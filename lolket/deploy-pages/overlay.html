@@ -16,9 +16,11 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
 .ov{position:absolute;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
 .hide{opacity:0!important}
 /* 팀 멤버 칸 (캠 자리) */
-.team{top:808px;height:272px;display:flex;flex-direction:column;background:rgba(8,10,14,.66)}
+.team{top:852px;height:228px;display:flex;flex-direction:column;--tc:#4C8DFF;--tcs:rgba(76,141,255,.20);
+  background:linear-gradient(90deg,var(--tcs),rgba(8,10,14,.0) 55%),linear-gradient(180deg,rgba(12,15,21,.86),rgba(8,10,14,.92));box-shadow:inset 0 2px 0 var(--tc),0 -6px 24px -12px rgba(0,0,0,.8)}
+.team.r{--tc:#FF5A5A;--tcs:rgba(255,90,90,.18);background:linear-gradient(270deg,var(--tcs),rgba(8,10,14,.0) 55%),linear-gradient(180deg,rgba(12,15,21,.86),rgba(8,10,14,.92))}
 /* 하단 관전 스코어보드(가운데)에 붙여서 · 왼쪽은 좌측 하단 이미지까지, 오른쪽은 미니맵까지 */
-.team.b{left:300px;width:328px}.team.r{left:1297px;width:363px}
+.team.b{left:300px;width:308px}.team.r{left:1344px;width:330px}
 .team.hide{transform:translateY(16px)}
 .hd{display:flex;align-items:center;gap:8px;padding:0 14px;height:46px;flex:0 0 46px;border-bottom:1px solid rgba(255,255,255,.06)}
 .tn{flex:1;min-width:0;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:26px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;padding-left:9px;border-left:4px solid #4C8DFF}
@@ -28,17 +30,20 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
 .pip.on{background:#2BD9C5;border-color:#2BD9C5}
 .pip.new{animation:pipIn .7s cubic-bezier(.2,.7,.2,1)}
 @keyframes pipIn{0%{transform:scale(2.2);box-shadow:0 0 0 6px rgba(43,217,197,.5)}100%{transform:none;box-shadow:0 0 0 0 rgba(43,217,197,0)}}
-.rows{flex:1;display:grid;grid-template-rows:repeat(5,1fr);padding:4px 0 6px}
-.row{display:flex;align-items:center;gap:10px;padding:0 14px;animation:rowIn .45s cubic-bezier(.2,.7,.2,1) both}
+.rows{display:grid;grid-template-rows:repeat(5,42.5px);padding:6px 0 0}
+.row{position:relative;display:flex;align-items:center;gap:10px;padding:0 12px 0 12px;animation:rowIn .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes rowIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 .r .row{animation-name:rowInR}
 @keyframes rowInR{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
-.ln{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;color:#A3ACBA}
-.ln svg{width:20px;height:20px}
-.nm{flex:1;min-width:0;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#F2F4F7;text-shadow:0 1px 3px #000}
+.row+.row::before{content:'';position:absolute;left:12px;right:12px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07) 20%,rgba(255,255,255,.07) 80%,transparent)}
+.row:nth-child(even){background:rgba(255,255,255,.022)}
+.b .row{flex-direction:row-reverse;text-align:right}   /* 블루: 스코어보드 쪽(오른쪽)에 라인 · 이름 */
+.ln{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:8px;color:#fff;background:linear-gradient(145deg,var(--tc),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 8px -2px var(--tc)}
+.ln svg{width:19px;height:19px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.nm{flex:1;min-width:0;font-weight:800;font-size:18px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#F2F4F7;text-shadow:0 1px 3px #000}
 .nm i{font-style:normal;font-weight:500;font-size:13px;opacity:.55;margin-left:2px}
 .cap{font-size:12px;margin-left:4px}
-.tr{font-weight:800;font-size:15px;white-space:nowrap;text-shadow:0 1px 3px #000}
+.tr{flex:0 0 auto;min-width:60px;text-align:center;font-weight:900;font-size:14px;line-height:1;padding:6px 8px;border-radius:7px;white-space:nowrap;background:var(--tbg);box-shadow:inset 0 0 0 1px var(--tbd);color:var(--tcol)}
 /* 위쪽 양 끝: 커뮤니티명 · 대진명 */
 .corner{top:calc(var(--gy,0px) + 4px);height:46px;display:flex;align-items:center;padding:0 14px;background:rgba(8,10,14,.62);font-weight:800;font-size:17px;white-space:nowrap;max-width:206px}
 .corner span{overflow:hidden;text-overflow:ellipsis}
@@ -53,13 +58,13 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
 @keyframes hdrSnowS{from{background-position:0 0}to{background-position:30px 180px}}
 @keyframes hdrSnowL{from{background-position:0 0}to{background-position:-50px 300px}}
 /* 상단 스코어 양 끝: 팀 이름 + 세트 스코어 (가운데 스코어·오브젝트 표시는 가리지 않음) */
-.plate{top:var(--gy,0px);width:248px;height:46px;display:flex;align-items:center;gap:12px;padding:0 30px 0 14px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.plate{top:var(--gy,0px);width:248px;height:64px;display:flex;align-items:center;gap:12px;padding:0 30px 0 14px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .plate.b{left:214px;background:linear-gradient(90deg,#163A8E,#2F6BFF);clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
 .plate.r{left:1458px;background:linear-gradient(270deg,#8E1F1F,#E64545);clip-path:polygon(0 0,100% 0,100% 100%,22px 100%);flex-direction:row-reverse;padding:0 14px 0 30px}
 .plate.hide{transform:translateY(-12px)}
-.pn{flex:1;min-width:0;text-align:center;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:27px;line-height:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pn{flex:1;min-width:0;text-align:center;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:30px;line-height:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.35)}
 .sets{display:flex;gap:4px;flex-shrink:0}
-.set{width:6px;height:22px;border-radius:2px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:background-color .4s,box-shadow .4s}
+.set{width:7px;height:26px;border-radius:2px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:background-color .4s,box-shadow .4s}
 .set.on{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
 .set.new{animation:setIn .7s cubic-bezier(.2,.7,.2,1)}
 @keyframes setIn{0%{transform:scaleY(1.8)}100%{transform:none}}
@@ -110,10 +115,11 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
   function text(el, v) { if (el.textContent !== v) el.textContent = v; }
 
   var last = {};   // 팀 칸마다 마지막으로 그린 내용 (같으면 다시 안 그림 → 깜빡임 없음)
+  // OBS 브라우저(옛 크롬)에서도 되게 색 섞기는 직접 계산
+  function rgba(hex, a) { var h = String(hex).replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
   function drawTeam(el, t, aram) {
     if (!t) { show(el, false); last[el.id] = ''; return; }
     var key = JSON.stringify([t.id, t.name, t.members, aram]);
-    var prevWins = last[el.id + 'w'] || 0;
     if (last[el.id] !== key) {
       last[el.id] = key;
       var rows = (t.members || []).map(function (m, i) {
@@ -121,17 +127,11 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
         return '<div class="row" style="animation-delay:' + (i * 0.06) + 's">' +
           (aram ? '' : '<span class="ln">' + (LANE[m.lane] || '') + '</span>') +
           '<span class="nm">' + esc(m.name) + (m.tag ? '<i>#' + esc(m.tag) + '</i>' : '') + (m.cap ? '<span class="cap">👑</span>' : '') + '</span>' +
-          '<span class="tr" style="color:' + (TC[k] || '#ccc') + '">' + esc(m.tier) + '</span></div>';
+          '<span class="tr" style="--tcol:' + (TC[k] || '#ccc') + ';--tbg:' + rgba(TC[k] || '#cccccc', .14) + ';--tbd:' + rgba(TC[k] || '#cccccc', .42) + '">' + esc(m.tier) + '</span></div>';
       }).join('');
-      el.innerHTML = '<div class="hd"><span class="tn"></span><span class="pips"></span></div><div class="rows">' + rows + '</div>';
-      el.querySelector('.tn').textContent = t.name;
-      prevWins = t.wins || 0;   // 팀이 바뀌면 승수 애니메이션 없이
+      // 팀 이름 · 세트 스코어는 위쪽 팀 칸에 있어서 여기엔 라인 · 닉네임 · 티어만
+      el.innerHTML = '<div class="rows">' + rows + '</div>';
     }
-    var w = t.wins || 0, n = Math.max(2, w);
-    el.querySelector('.pips').innerHTML = Array.apply(null, Array(n)).map(function (_, i) {
-      return '<span class="pip' + (i < w ? ' on' : '') + (i < w && i >= prevWins ? ' new' : '') + '"></span>';
-    }).join('');
-    last[el.id + 'w'] = w;
     show(el, true);
   }
   // 상단 팀 이름 + 세트 스코어(이번 내전에서 이긴 판 수 · 최소 2칸)

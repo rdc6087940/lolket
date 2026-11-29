@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>룽잉닷컴 밴픽 오버레이</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* OBS 브라우저 소스 1920×1080 · 배경 투명 · 롤 클라이언트 밴픽 화면 위
+   아래 빈 공간 · 오른쪽 아래 클라이언트 버튼 · 오른쪽 위 창 버튼(? – ㅁ ×)을 가려요
+   선수 자리 순서는 라인 순서와 다를 수 있어서 화면 자리에 맞추지 않고 아래 띠에 팀별로 따로 보여줘요 */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent!important;overflow:hidden}
+body{width:1920px;height:1080px;transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#EEF1F5;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.fade{transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.hide{opacity:0!important}
+/* 오른쪽 위 창 버튼 가림 */
+.tr-badge{right:0;top:0;width:200px;height:26px;display:flex;align-items:center;justify-content:center;gap:8px;background:#07090D;border-bottom-left-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.06);font:800 12px Pretendard;letter-spacing:.18em;color:#7FE9DC}
+.tr-badge i{width:8px;height:8px;border-radius:50%;background:#2BD9C5;box-shadow:0 0 8px #2BD9C5}
+/* 아래 띠 */
+.band{left:0;right:0;top:806px;bottom:0;background:linear-gradient(180deg,rgba(7,9,13,0),rgba(7,9,13,.94) 36px,#07090D 80px);overflow:hidden}
+.band::before{content:'';position:absolute;inset:36px 0 0 0;background:url('/poro-header-bg.webp') center 40%/cover no-repeat;opacity:.10}
+.band::after{content:'';position:absolute;inset:36px 0 0 0;pointer-events:none;background-image:radial-gradient(circle at 18px 24px,rgba(255,255,255,.8) 0 1.2px,transparent 1.8px),radial-gradient(circle at 92px 70px,rgba(255,255,255,.8) 0 1.2px,transparent 1.8px),radial-gradient(circle at 150px 12px,rgba(255,255,255,.8) 0 1.2px,transparent 1.8px),radial-gradient(circle at 40px 118px,rgba(255,255,255,.8) 0 1.2px,transparent 1.8px),radial-gradient(circle at 128px 140px,rgba(255,255,255,.8) 0 1.2px,transparent 1.8px);background-size:180px 180px;animation:snS 10s linear infinite;opacity:.35}
+@keyframes snS{to{background-position:30px 180px}}
+.half{top:842px;width:770px;height:228px}
+.half.b{left:22px}.half.r{right:22px}
+.half.hide{transform:translateY(14px)}
+.hh{display:flex;align-items:center;gap:12px;height:40px}
+.r .hh{flex-direction:row-reverse}
+.tn{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:30px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+.b .tn{color:#9CC0FF}.r .tn{color:#FFA3A3}
+.bar{width:5px;height:26px;border-radius:3px;flex:0 0 5px}.b .bar{background:#4C8DFF}.r .bar{background:#FF5A5A}
+.ban{margin-left:auto;display:flex;align-items:center;gap:6px}
+.r .ban{margin-left:0;margin-right:auto;flex-direction:row-reverse}
+.ban span{font:800 12px Pretendard;color:#FF8F8F;letter-spacing:.04em;margin-right:4px;white-space:nowrap}
+.r .ban span{margin:0 0 0 4px}
+.ban figure{position:relative;animation:pop .45s cubic-bezier(.2,.7,.2,1) both}
+.ban img{width:34px;height:34px;border-radius:8px;display:block;background:#1A202B;filter:grayscale(.15);box-shadow:inset 0 0 0 1px rgba(255,90,90,.6),0 0 0 2px rgba(255,90,90,.35)}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.cd{height:172px;border-radius:14px;background:rgba(17,21,29,.92);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);padding:12px 12px 10px;display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden;animation:cdIn .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes cdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cd::before{content:'';position:absolute;left:0;top:0;right:0;height:3px}
+.b .cd::before{background:linear-gradient(90deg,#4C8DFF,transparent)}.r .cd::before{background:linear-gradient(270deg,#FF5A5A,transparent)}
+.ct{display:flex;align-items:center;gap:7px;min-height:26px}
+.ln{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:0 0 26px}
+.b .ln{background:linear-gradient(145deg,#4C8DFF,#1B3E99)}.r .ln{background:linear-gradient(145deg,#FF5A5A,#9C2323)}
+.ln svg{width:16px;height:16px}
+.lk{font-size:12px;font-weight:700;color:#A9B2C0}
+.tier{position:absolute;top:12px;right:12px;font:900 12px Pretendard;padding:4px 7px;border-radius:6px}
+.nm{font-weight:800;font-size:17px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg{font-size:11.5px;color:#7D8797;font-weight:600;margin-top:-5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk{margin-top:auto}
+.pk small{display:block;font:800 10.5px Pretendard;color:#5BE3A8;letter-spacing:.04em;margin-bottom:5px}
+.pk div{display:flex;gap:5px}
+.pk figure{position:relative}
+.pk img{width:38px;height:38px;border-radius:9px;display:block;background:#1A202B;box-shadow:inset 0 0 0 1px rgba(91,227,168,.5)}
+.pk figcaption{position:absolute;left:0;right:0;bottom:-1px;font:900 9px Pretendard;text-align:center;background:rgba(0,0,0,.72);color:#5BE3A8;border-radius:0 0 9px 9px}
+.pk em{font-style:normal;font-size:11px;color:#7D8797;font-weight:600}
+.mid{left:812px;width:296px;top:850px;height:216px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.kick{font:800 13px Pretendard;letter-spacing:.32em;color:#2BD9C5}
+.vs{font:400 46px 'Black Han Sans';line-height:1;display:flex;align-items:center;gap:16px}
+.vs b{font-weight:400;color:#9CC0FF}.vs em{font-style:normal;color:#FFA3A3}.vs i{font:900 18px Pretendard;color:#7D8797;font-style:normal}
+.sub{font-size:13px;color:#A9B2C0;font-weight:700;line-height:1.5;max-width:296px}
+.sub b{color:#EEF1F5}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#5BE6D5,#1FB5A4);position:relative;box-shadow:0 0 20px rgba(43,217,197,.4)}
+.logo::after{content:'';position:absolute;left:50%;top:50%;width:13px;height:13px;background:#0A0D13;border-radius:3px;transform:translate(-50%,-50%) rotate(45deg)}
+.wait{left:0;right:0;top:900px;text-align:center;font-size:20px;font-weight:700;color:#A9B2C0}
+</style>
+</head>
+<body>
+<div class="abs tr-badge"><i></i>ROONGING.COM</div>
+<div class="abs band"></div>
+<div class="abs half b fade hide" id="hb"></div>
+<div class="abs half r fade hide" id="hr"></div>
+<div class="abs mid"><div class="logo"></div><div class="kick">BAN &amp; PICK</div><div class="vs fade hide" id="vs"><b id="wb">0</b><i>:</i><em id="wr">0</em></div><div class="sub" id="sub"></div></div>
+<div class="abs wait hide" id="wait">진행 중인 대진이 생기면 자동으로 보여드려요</div>
+<script>
+(function () {
+  var API = 'https://api.roonging.com/overlay-state';
+  var MODEL = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/';
+  var q = new URLSearchParams(location.search);
+  var cid = q.get('cid') || '', fixed = q.get('match') || '';
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
+  window.addEventListener('resize', fit); fit();
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rgba(hex, a) { var h = String(hex).replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  var LANE = {
+    top: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h13l-4 4H7v5l-4 4z"/><path fill="currentColor" opacity=".45" d="M21 21H8l4-4h5v-5l4-4z"/></svg>',
+    jg: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 2c1 4 0 6-2 9 2-1 3-1 4 0-2 3-2 6 0 11-3-3-6-6-5-11 0-4 2-7 3-9zm8 0c-1 4 0 6 2 9-2-1-3-1-4 0 2 3 2 6 0 11 3-3 6-6 5-11 0-4-2-7-3-9z"/></svg>',
+    mid: '<svg viewBox="0 0 24 24"><path fill="currentColor" opacity=".45" d="M3 3h7L3 10zM21 21h-7l7-7z"/><path fill="currentColor" d="M17 3h4v4L7 21H3v-4z"/></svg>',
+    bot: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 21H8l4-4h5v-5l4-4z"/><path fill="currentColor" opacity=".45" d="M3 3h13l-4 4H7v5l-4 4z"/></svg>',
+    sup: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 3h6l-1 4 3-2 5 2-4 4h-3l1 2-4 8-4-8 1-2H6L2 7l5-2 3 2z"/></svg>'
+  };
+  var LANE_KO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
+  var ROLE = { top: 'TOP', jg: 'JUNGLE', mid: 'MIDDLE', bot: 'BOTTOM', sup: 'UTILITY' };
+  var TC = { C: '#F4C874', GM: '#FF6B6B', M: '#C084FC', D: '#7C9CFF', E: '#34D399', P: '#2DD4BF', G: '#E8CB86', S: '#B6C2CF', B: '#C08457', I: '#9AA0A6', U: '#8B95A7' };
+
+  // 챔피언 이미지 (Data Dragon)
+  var DD = { v: '15.1.1', name: {} };
+  var ddReady = fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(function (r) { return r.json(); }).then(function (v) { DD.v = v[0] || DD.v; return fetch('https://ddragon.leagueoflegends.com/cdn/' + DD.v + '/data/ko_KR/champion.json'); })
+    .then(function (r) { return r.json(); }).then(function (j) { Object.keys(j.data || {}).forEach(function (k) { DD.name[j.data[k].id] = j.data[k].name; }); }).catch(function () {});
+  function img(key) { return 'https://ddragon.leagueoflegends.com/cdn/' + DD.v + '/img/champion/' + encodeURIComponent(key) + '.png'; }
+  function cname(key) { return DD.name[key] || key; }
+
+  // 내전 분석 랩 (전적 페이지 AI 분석 데이터)
+  var lab = null, labAt = 0;
+  function loadLab() {
+    if (lab && Date.now() - labAt < 10 * 60 * 1000) return Promise.resolve(lab);
+    var bust = Math.floor(Date.now() / 300000);
+    return fetch(MODEL + 'latest.json?t=' + bust).then(function (r) { return r.json(); }).then(function (model) {
+      var ent = (model.communities || []).filter(function (c) { return c && c.cid === cid && c.file; })[0];
+      var v = '?v=' + encodeURIComponent(model.version || bust);
+      var all = function () { return fetch(MODEL + (model.players_file || 'players.json') + v).then(function (r) { return r.json(); }); };
+      return ent ? fetch(MODEL + ent.file + v).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(all) : all();
+    }).then(function (pj) { lab = (pj && pj.players) || {}; labAt = Date.now(); return lab; }).catch(function () { return lab; });
+  }
+  function labOf(m) { return lab ? lab[(String(m.name || '').trim() + '#' + String(m.tag || '').trim()).toLowerCase()] || null : null; }
+
+  // 선수 주력 챔피언: 이 경기 라인 기록이 3판 이상이면 그 라인 위주 · 판수와 승률을 같이 봐요
+  //   점수 = 보정 승률((승+1)/(판+2)) × 판수 가중치(log)
+  function mains(m, n) {
+    var L = labOf(m); if (!L || !L.champs || !L.champs.length) return [];
+    var role = ROLE[m.lane], list = L.champs.map(function (c) { return { key: c[0], g: c[1] || 0, w: c[2] || 0, role: c[6] }; }).filter(function (c) { return c.g > 0; });
+    var inRole = list.filter(function (c) { return c.role === role; });
+    var pool = inRole.reduce(function (a, c) { return a + c.g; }, 0) >= 3 ? inRole.concat(list.filter(function (c) { return c.role !== role; }).map(function (c) { return Object.assign({}, c, { off: 1 }); })) : list;
+    var seen = {};
+    return pool.map(function (c) { return Object.assign({ sc: (c.w + 1) / (c.g + 2) * Math.log(c.g + 1.5) * (c.off ? 0.6 : 1) }, c); })
+      .sort(function (a, b) { return b.sc - a.sc; })
+      .filter(function (c) { if (seen[c.key]) return false; seen[c.key] = 1; return true; }).slice(0, n);
+  }
+  // 팀 추천 밴 = 상대 선수들 주력 챔피언 (선수마다 1~2개씩, 점수 높은 순 5개)
+  function bans(enemy) {
+    var cand = [];
+    (enemy.members || []).forEach(function (m) { mains(m, 2).forEach(function (c, i) { cand.push(Object.assign({ who: m.name, sc2: c.sc * (i ? 0.75 : 1) }, c)); }); });
+    var seen = {};
+    return cand.sort(function (a, b) { return b.sc2 - a.sc2; }).filter(function (c) { if (seen[c.key]) return false; seen[c.key] = 1; return true; }).slice(0, 5);
+  }
+  function pct(w, g) { return g ? Math.round(w / g * 100) : 0; }
+  function half(t, enemy, side) {
+    var bl = bans(enemy);
+    var banH = bl.length ? bl.map(function (c, i) { return '<figure style="animation-delay:' + (i * 0.05) + 's" title="' + esc(cname(c.key) + ' · ' + c.who) + '"><img src="' + img(c.key) + '" onerror="this.style.visibility=\'hidden\'"></figure>'; }).join('') : '<em style="font-size:12px;color:#7D8797;font-style:normal">데이터 없음</em>';
+    return '<div class="hh"><span class="bar"></span><span class="tn">' + esc(t.name) + '</span><div class="ban"><span>🚫 AI 추천 밴</span>' + banH + '</div></div>' +
+      '<div class="cards">' + (t.members || []).map(function (m, i) {
+        var k = (String(m.tier || 'U').match(/^[A-Z]+/) || ['U'])[0], col = TC[k] || '#ccc';
+        var pk = mains(m, 3);
+        var pkH = pk.length ? pk.map(function (c) { return '<figure title="' + esc(cname(c.key)) + ' · ' + c.g + '판"><img src="' + img(c.key) + '" onerror="this.style.visibility=\'hidden\'"><figcaption>' + pct(c.w, c.g) + '%</figcaption></figure>'; }).join('') : '<em>내전 기록 없음</em>';
+        return '<div class="cd" style="animation-delay:' + (i * 0.06) + 's"><div class="ct">' + (m.lane ? '<span class="ln">' + (LANE[m.lane] || '') + '</span><span class="lk">' + (LANE_KO[m.lane] || '') + '</span>' : '') + '</div>' +
+          '<span class="tier" style="color:' + col + ';background:' + rgba(col, .14) + ';box-shadow:inset 0 0 0 1px ' + rgba(col, .42) + '">' + esc(m.tier || '') + '</span>' +
+          '<div class="nm">' + esc(m.name) + (m.cap ? ' 👑' : '') + '</div>' + (m.tag ? '<div class="tg">#' + esc(m.tag) + '</div>' : '') +
+          '<div class="pk"><small>AI 추천 픽</small><div>' + pkH + '</div></div></div>';
+      }).join('') + '</div>';
+  }
+
+  var sig = '';
+  function render(d) {
+    var live = d && !d.idle && d.blue && d.red;
+    $('sub').innerHTML = d ? [d.community ? '<b>' + esc(d.community) + '</b>' : '', esc(d.match || '')].filter(Boolean).join(' · ') + (live && d.label ? '<br>' + esc(d.label) : '') : '';
+    $('wait').classList.toggle('hide', !!live);
+    ['hb', 'hr', 'vs'].forEach(function (id) { $(id).classList.toggle('hide', !live); });
+    if (!live) { sig = ''; return; }
+    $('wb').textContent = d.blue.wins || 0; $('wr').textContent = d.red.wins || 0;
+    var s = JSON.stringify([d.blue, d.red, !!lab, DD.v]);
+    if (s === sig) return;   // 같으면 다시 안 그림 (깜빡임 없음)
+    sig = s;
+    $('hb').innerHTML = half(d.blue, d.red, 'b');
+    $('hr').innerHTML = half(d.red, d.blue, 'r');
+  }
+  if (!cid) { $('wait').textContent = '내전 4·5단계의 📺 방송 오버레이 설정에서 밴픽 화면 링크를 복사해 넣어 주세요'; $('wait').classList.remove('hide'); return; }
+  var busy = false;
+  function poll() {
+    if (busy) return; busy = true;
+    Promise.all([fetch(API + '?cid=' + encodeURIComponent(cid) + (fixed ? '&match=' + encodeURIComponent(fixed) : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }), loadLab(), ddReady])
+      .then(function (a) { if (a[0] && a[0].ok) render(a[0]); })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+  poll(); setInterval(poll, 5000);
+})();
+</script>
+</body>
+</html>

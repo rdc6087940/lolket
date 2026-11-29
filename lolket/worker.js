@@ -1059,6 +1059,12 @@ const _WORKER = {
     if (path === '/overlay-wait-state' && request.method === 'GET') {
       return handleOverlayWaitState(request, env);
     }
+    if (path === '/overlay-highlight-state' && request.method === 'GET') {
+      return handleOverlayHighlightState(request, env);
+    }
+    if (path === '/chzzk-clip-src' && request.method === 'GET') {
+      return handleChzzkClipSrc(request, env);
+    }
     if (path === '/dooms-live' && (request.method === 'GET' || request.method === 'POST')) {
       return handleDoomsLive(request, env);
     }
@@ -4741,7 +4747,22 @@ async function _mdGuild(env, cid) {
   const E = _mdEnv(env, cid); const ci = await _mdJ(`${E.ci}.json${E.authQ}`) || {};
   return { ci, gid: ci.discordGuildId || ci.discordServerId || null, cat: ci.discordMatchVoiceCategoryId || null, cname: ci.name || '커뮤니티' };
 }
-async function _mdDel(env, ids) { await Promise.all(ids.filter(Boolean).map(id => _dcApi(env, 'DELETE', `/channels/${id}`))); }
+// 잠긴 구분선(음성 채널 · @everyone 연결 금지): 봇도 연결 권한이 없으면 디스코드가 그 채널을 못 지우게 해요(Missing Access)
+//   → 만들 때 봇에게 보기 · 연결 · 채널 관리를 따로 열어 두고, 지울 때 403 이면 봇 권한을 열고 다시 지워요
+const _DC_BOT_CH_ALLOW = String((1 << 10) | (1 << 20) | (1 << 4));
+function _dcBotId(env) { return String(env.DISCORD_APP_ID || '1500717088984010883'); }
+function _dcLockOw(env, gid) { return [{ id: gid, type: 0, deny: String(1 << 20), allow: '0' }, { id: _dcBotId(env), type: 1, allow: _DC_BOT_CH_ALLOW, deny: '0' }]; }
+async function _dcDelChan(env, id) {
+  let r = await _dcApi(env, 'DELETE', `/channels/${id}`);
+  if (r.ok || r.status === 404) return r;
+  if (r.status === 403) {
+    await _dcApi(env, 'PUT', `/channels/${id}/permissions/${_dcBotId(env)}`, { type: 1, allow: _DC_BOT_CH_ALLOW, deny: '0' });
+    r = await _dcApi(env, 'DELETE', `/channels/${id}`);
+    if (!r.ok && r.status !== 404) console.error('[channel delete]', id, r.status, JSON.stringify(r.j || {}).slice(0, 200));
+  }
+  return r;
+}
+async function _mdDel(env, ids) { await Promise.all(ids.filter(Boolean).map(id => _dcDelChan(env, id))); }
 async function _mdVoice(env, gid, cat, name, overwrites) {
   const r = await _dcApi(env, 'POST', `/guilds/${gid}/channels`, Object.assign({ name: String(name).slice(0, 100), type: 2, parent_id: cat }, overwrites ? { permission_overwrites: overwrites } : {}));
   return r.ok && r.j ? r.j.id : null;
@@ -4764,7 +4785,7 @@ async function _mdEnsureBase(env, cid, matchId, G, m, rooms) {
   rooms = rooms || {};
   const name = m && m.name || '내전';
   const alive = async (id) => id && (await _dcApi(env, 'GET', `/channels/${id}`)).ok;
-  if (!(await alive(rooms.sep))) rooms.sep = await _mdVoice(env, G.gid, G.cat, `══════ ${name} ══════`, [{ id: G.gid, type: 0, deny: String(1 << 20), allow: '0' }]);
+  if (!(await alive(rooms.sep))) rooms.sep = await _mdVoice(env, G.gid, G.cat, `══════ ${name} ══════`, _dcLockOw(env, G.gid));
   if (!(await alive(rooms.lobby))) {
     rooms.lobby = await _mdVoice(env, G.gid, G.cat, `🔊 ${name} 대기실`);
     if (rooms.lobby) {
@@ -5851,6 +5872,7 @@ async function handleDoom(request, env) {
         for (let i = 0; i < 4; i++) {
           const x = await fetch(`https://discord.com/api/v10/channels/${id}`, { method: 'DELETE', headers: H }).catch(() => null);
           if (x && (x.ok || x.status === 404)) return true;
+          if (x && x.status === 403) { const y = await _dcDelChan(env, id); return !!(y.ok || y.status === 404); }
           if (x && x.status === 429) { let w = 1; try { w = Number((await x.json()).retry_after) || 1; } catch (e) {} await new Promise(r => setTimeout(r, Math.min(5000, w * 1000 + 150))); continue; }
           if (i < 1) { await new Promise(r => setTimeout(r, 400)); continue; }
           return false;
@@ -5866,11 +5888,14 @@ async function handleDoom(request, env) {
           const A = String(sc.teamName || '팀'), B = String(sc.match.name || '상대 팀');
           const names = [`══════ [스크림] ${A} vs ${B} ══════`, `[스크림] ${A} vs ${B} 대기실`].map(x => x.slice(0, 100));
           const others = {};
-          Object.values(await rd(`${SP}.json${authQ}`) || {}).forEach(o => { if (o && o.id !== sc.id) (Array.isArray(o.rooms) ? o.rooms : Object.values(o.rooms || {})).forEach(r => { if (r && r.id) others[r.id] = 1; }); });
+          // 이 커뮤니티 모든 멸망전의 스크림이 쓰는 방 (같은 카테고리를 다른 멸망전이 같이 써도 안전하게)
+          Object.values(await rd(`${C}/doom_scrims.json${authQ}`) || {}).forEach(ds => Object.values(ds || {}).forEach(o => { if (o && o.id !== sc.id) (Array.isArray(o.rooms) ? o.rooms : Object.values(o.rooms || {})).forEach(r => { if (r && r.id) others[r.id] = 1; }); }));
           const ch = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: H }).catch(() => null);
           const all = ch && ch.ok ? await ch.json() : [];
           for (const c of (Array.isArray(all) ? all : [])) {
-            if (c.parent_id !== cat || done[c.id] || others[c.id] || names.indexOf(c.name) < 0) continue;
+            // 이 스크림 이름의 구분선 · 대기실 + 어느 스크림에도 안 쓰이는 [스크림] 구분선(예전에 못 지우고 남은 것)
+            const orphanSep = /^═+\s*\[스크림\]/.test(String(c.name || ''));
+            if (c.parent_id !== cat || done[c.id] || others[c.id] || (names.indexOf(c.name) < 0 && !orphanSep)) continue;
             if (await del1(c.id)) n++;
           }
         }
@@ -5950,7 +5975,7 @@ async function handleDoom(request, env) {
           const r = await fetch(`https://discord.com/api/v10/channels/${ex.id}`, { headers: H }).catch(() => null);
           if (r && r.ok) { rooms.push(ex); continue; }
         }
-        const r = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { method: 'POST', headers: H, body: JSON.stringify(Object.assign({ name: w.name.slice(0, 100), type: 2, parent_id: d.scrimVoiceCategoryId }, w.lock ? { permission_overwrites: [{ id: gid, type: 0, deny: String(1 << 20), allow: '0' }] } : {})) }).catch(() => null);
+        const r = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { method: 'POST', headers: H, body: JSON.stringify(Object.assign({ name: w.name.slice(0, 100), type: 2, parent_id: d.scrimVoiceCategoryId }, w.lock ? { permission_overwrites: _dcLockOw(env, gid) } : {})) }).catch(() => null);
         if (!r || !r.ok) {
           let m = ''; try { m = (await r.json()).message || ''; } catch (e) {}
           if (rooms.length) await put(`${SP}/${s.id}/rooms.json${authQ}`, rooms);
@@ -6271,6 +6296,107 @@ async function _overlayData(cid, fixed, env) {
     };
   }, 5);
   return data;
+}
+
+// ── OBS 하이라이트 재생 화면 (overlay-highlight.html 이 10초마다 읽음) ──
+//   운영진이 4·5단계 '방송 오버레이' 설정에 넣은 치지직 클립 (matches/{id}/_highlights · 넣을 때의 대진명이 같이 저장돼요)
+//   ?game=all 이 아니면 마지막으로 클립을 넣은 대진의 클립만 (방금 끝난 경기 하이라이트)
+//   클립 길이 · 제목 · 썸네일은 치지직 클립 정보에서 (못 받으면 길이 60초로)
+async function handleOverlayHighlightState(request, env) {
+  const u = new URL(request.url);
+  const cid = u.searchParams.get('cid') || '', mid = u.searchParams.get('match') || '', all = u.searchParams.get('game') === 'all';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || !/^[A-Za-z0-9_-]{1,80}$/.test(mid)) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-hl-v1-' + cid + '-' + mid + (all ? '-all' : ''), async () => {
+    const base = `communities/${cid}/matches/${mid}`;
+    const [name, hl, community] = await Promise.all([rd(`${base}/name`), rd(`${base}/_highlights`), rd(`communities_info/${cid}/name`)]);
+    let list = (Array.isArray(hl) ? hl : Object.values(hl || {})).filter(c => c && /^[A-Za-z0-9]{4,40}$/.test(String(c.uid || '')));
+    list.sort((a, b) => (a.at || 0) - (b.at || 0));
+    let label = '';
+    if (!all && list.length) { label = String(list[list.length - 1].label || ''); list = list.filter(c => String(c.label || '') === label); }
+    const clips = await Promise.all(list.slice(-30).map(async c => {
+      const info = await cachedFetch('chzzk-clip-' + c.uid, async () => {
+        try {
+          const r = await fetch(`https://api.chzzk.naver.com/service/v1/clips/${c.uid}/detail`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Accept': 'application/json' } });
+          const j = r.ok ? await r.json() : null; const ct = j && j.content;
+          return ct ? { title: ct.clipTitle || '', thumb: ct.thumbnailImageUrl || '', duration: Number(ct.duration) || 0, channel: (ct.optionalProperty && ct.optionalProperty.ownerChannel && ct.optionalProperty.ownerChannel.channelName) || '' } : { duration: 0 };
+        } catch (e) { return { duration: 0 }; }
+      }, 86400);
+      return { uid: c.uid, label: String(c.label || ''), memo: String(c.memo || '').slice(0, 60), title: (info && info.title) || '', thumb: (info && info.thumb) || '', duration: Math.min(180, (info && info.duration) || 60) };
+    }));
+    return { community: String(community || ''), match: String(name || '내전').slice(0, 60), label, clips };
+  }, 10);
+  return json({ ok: true, ...(data || { clips: [] }) });
+}
+
+// ── 치지직 클립 영상 파일 주소 (하이라이트 화면이 <video> 로 바로 자동 재생하려고) ──
+//   퍼가기 플레이어는 자동 재생이 안 돼서: play-info/clip/{클립ID} → videoId · inKey → neonplayer 재생 정보에서 mp4 주소
+//   (치지직 비공식 주소라 바뀔 수 있어요 · 못 찾으면 mp4: null → 화면은 퍼가기 플레이어로 돌아가요) · 10분 캐시(주소에 만료가 있어서)
+async function handleChzzkClipSrc(request, env) {
+  const uid = new URL(request.url).searchParams.get('uid') || '';
+  if (!/^[A-Za-z0-9]{4,40}$/.test(uid)) return json({ ok: false, error: 'uid' }, 400);
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const data = await cachedFetch('chzzk-clip-src-v1-' + uid, async () => {
+    const out = { mp4: null, title: '', duration: 0, why: '' };
+    try {
+      const r = await fetch(`https://api.chzzk.naver.com/service/v1/play-info/clip/${uid}`, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Referer': 'https://chzzk.naver.com/', 'Origin': 'https://chzzk.naver.com' } });
+      const j = r.ok ? await r.json() : null, ct = j && j.content;
+      if (!ct || !ct.videoId || !ct.inKey) { out.why = 'play-info ' + (r && r.status) + (ct && ct.adult ? ' (성인 클립)' : ''); return out; }
+      out.title = ct.contentTitle || '';
+      const pb = `https://apis.naver.com/neonplayer/vodplay/v2/playback/${ct.videoId}?key=${encodeURIComponent(ct.inKey)}`;
+      const reps = [];
+      // 1) JSON 형태
+      try {
+        const rj = await fetch(pb, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Referer': 'https://chzzk.naver.com/' } });
+        if (rj.ok) {
+          const t = await rj.text();
+          let pj = null; try { pj = JSON.parse(t); } catch (e) {}
+          if (pj) {
+            const per = [].concat(pj.period || (pj.MPD && pj.MPD.Period) || []);
+            per.forEach(p => [].concat(p.adaptationSet || p.AdaptationSet || []).forEach(a => {
+              const am = String(a.mimeType || '');
+              [].concat(a.representation || a.Representation || []).forEach(rp => {
+                const mt = String(rp.mimeType || am);
+                const bu = [].concat(rp.baseURL || rp.BaseURL || []).map(b => typeof b === 'string' ? b : (b && (b.value || b['#text']))).filter(Boolean)[0];
+                if (bu && /mp4/.test(mt)) reps.push({ url: bu, h: Number(rp.height) || 0, bw: Number(rp.bandwidth) || 0 });
+              });
+            }));
+            const dur = per[0] && (per[0].duration || pj.mediaPresentationDuration);
+            if (dur) out.duration = _isoDurSec(dur);
+          } else _mpdReps(t, reps, out);
+        }
+      } catch (e) {}
+      // 2) DASH(XML) 형태
+      if (!reps.length) {
+        try {
+          const rx = await fetch(pb, { headers: { 'User-Agent': UA, 'Accept': 'application/dash+xml', 'Referer': 'https://chzzk.naver.com/' } });
+          if (rx.ok) _mpdReps(await rx.text(), reps, out);
+        } catch (e) {}
+      }
+      const ok = reps.filter(x => /^https:\/\//.test(x.url)).sort((a, b) => ((b.h <= 1080) - (a.h <= 1080)) || (b.h - a.h) || (b.bw - a.bw));
+      out.mp4 = ok.length ? ok[0].url : null;
+      if (!out.mp4) out.why = 'mp4 없음';
+    } catch (e) { out.why = String(e && e.message || e); }
+    return out;
+  }, 600);
+  return json({ ok: true, uid, ...(data || {}) });
+}
+function _isoDurSec(v) {
+  if (typeof v === 'number') return v > 1000 ? Math.round(v / 1000) : Math.round(v);
+  const m = String(v || '').match(/PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?/);
+  return m ? Math.round((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) : 0;
+}
+function _mpdReps(xml, reps, out) {
+  const d = String(xml || '').match(/mediaPresentationDuration="([^"]+)"/); if (d) out.duration = _isoDurSec(d[1]);
+  (String(xml || '').match(/<AdaptationSet[\s\S]*?<\/AdaptationSet>/g) || []).forEach(a => {
+    const am = (a.match(/<AdaptationSet[^>]*mimeType="([^"]+)"/) || [])[1] || '';
+    (a.match(/<Representation[\s\S]*?<\/Representation>/g) || []).forEach(rp => {
+      const mt = (rp.match(/^<Representation[^>]*mimeType="([^"]+)"/) || [])[1] || am;
+      const bu = (rp.match(/<BaseURL>([^<]+)<\/BaseURL>/) || [])[1];
+      if (bu && /mp4/.test(mt)) reps.push({ url: bu.replace(/&amp;/g, '&'), h: +((rp.match(/height="(\d+)"/) || [])[1] || 0), bw: +((rp.match(/bandwidth="(\d+)"/) || [])[1] || 0) });
+    });
+  });
 }
 
 // ── OBS 경기 대기 화면 (overlay-wait.html 이 1분마다 읽음 · 1분 캐시) ──

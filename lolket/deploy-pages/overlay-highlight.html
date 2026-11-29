@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>룽잉닷컴 하이라이트</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* OBS 브라우저 소스 1920×1080 · 경기가 끝난 뒤 하이라이트 클립(치지직)을 이어서 자동 재생 · 끝나면 처음부터 다시 */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#07090D}
+body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#EEF1F5;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.bg{inset:0;background:radial-gradient(ellipse 60% 50% at 50% 40%,rgba(43,217,197,.08),transparent 70%),linear-gradient(180deg,rgba(7,9,13,.72),rgba(7,9,13,.94) 55%,rgba(7,9,13,.98)),url('/poro-header-bg.webp') center 40%/cover no-repeat #0A0D13}
+.snow{inset:0;pointer-events:none;background-image:radial-gradient(circle at 18px 24px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 92px 70px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 150px 12px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 40px 118px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 128px 140px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px);background-size:180px 180px;animation:sn 10s linear infinite;opacity:.4}
+@keyframes sn{to{background-position:30px 180px}}
+.top{left:240px;width:1440px;top:34px;height:100px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.kick{font:800 15px Pretendard;letter-spacing:.34em;color:#2BD9C5;display:flex;align-items:center;gap:10px}
+.kick i{width:10px;height:10px;border-radius:50%;background:#FF4D4D;box-shadow:0 0 10px #FF4D4D;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.ttl{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:56px;line-height:1.05;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1000px}
+.meta{text-align:right;font-size:17px;font-weight:700;color:#A9B2C0;line-height:1.5}
+.meta b{color:#EEF1F5}
+.cnt{font:800 34px Pretendard;color:#EEF1F5}
+.cnt small{font-size:20px;color:#7D8797}
+.stage{left:240px;width:1440px;top:150px;height:810px;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9),0 0 80px -30px rgba(43,217,197,.35)}
+.stage iframe,.stage video{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s ease;background:#000;object-fit:contain}
+.stage iframe.on,.stage video.on{opacity:1}
+.cap{left:240px;width:1440px;top:966px;height:20px;display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:#A9B2C0}
+.cap b{color:#EEF1F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1100px}
+.prog{left:240px;width:1440px;top:994px;height:4px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1FB5A4,#2BD9C5)}
+.q{left:240px;width:1440px;top:1010px;height:56px;display:flex;gap:8px;overflow:hidden}
+.qi{flex:0 0 100px;height:56px;border-radius:10px;overflow:hidden;position:relative;background:#11151D;box-shadow:0 0 0 1px rgba(255,255,255,.08);opacity:.5;transition:opacity .4s,box-shadow .4s,transform .4s}
+.qi img{width:100%;height:100%;object-fit:cover;display:block}
+.qi span{position:absolute;left:6px;bottom:4px;font:900 12px Pretendard;text-shadow:0 1px 3px #000}
+.qi.on{opacity:1;box-shadow:0 0 0 2px #2BD9C5,0 8px 20px -8px #2BD9C5;transform:translateY(-3px)}
+.qi.done{opacity:.75}
+.empty{left:240px;width:1440px;top:150px;height:810px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(17,21,29,.86);box-shadow:0 0 0 1px rgba(255,255,255,.07)}
+.empty b{font:400 54px 'Black Han Sans'}
+.empty span{font-size:20px;color:#A9B2C0;font-weight:600}
+.lg{width:84px;height:84px;border-radius:22px;background:linear-gradient(145deg,#5BE6D5,#1FB5A4);position:relative;box-shadow:0 0 40px rgba(43,217,197,.4)}
+.lg::after{content:'';position:absolute;left:50%;top:50%;width:32px;height:32px;background:#0A0D13;border-radius:6px;transform:translate(-50%,-50%) rotate(45deg)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="abs bg"></div><div class="abs snow"></div>
+<div class="abs top"><div><div class="kick"><i></i>HIGHLIGHTS</div><div class="ttl" id="ttl">하이라이트</div></div><div class="meta"><div class="cnt" id="cnt"></div><div id="meta"></div></div></div>
+<div class="abs stage hide" id="stage"></div>
+<div class="abs empty" id="empty"><div class="lg"></div><b>하이라이트 준비 중</b><span id="emptySub">운영진이 클립을 넣으면 자동으로 재생돼요</span></div>
+<div class="abs cap hide" id="cap"><b id="capT"></b><span id="capD"></span></div>
+<div class="abs prog hide" id="prog"><i id="progI"></i></div>
+<div class="abs q" id="q"></div>
+<script>
+(function () {
+  var API = 'https://api.roonging.com/overlay-highlight-state';
+  var SRC = 'https://api.roonging.com/chzzk-clip-src';
+  var q = new URLSearchParams(location.search);
+  var cid = q.get('cid') || '', mid = q.get('match') || '', game = q.get('game') || '';
+  // 치지직 클립 퍼가기 주소 (바뀌면 &tpl=...{uid}... 로 바꿔 쓸 수 있어요)
+  var TPL = q.get('tpl') || 'https://chzzk.naver.com/embed/clip/{uid}?autoPlay=true&autoplay=true';
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
+  window.addEventListener('resize', fit); fit();
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function mmss(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
+  var st = { clips: [], idx: -1, timer: null, raf: 0, t0: 0, dur: 0, sig: '' };
+  function queue() {
+    $('q').innerHTML = st.clips.map(function (c, i) {
+      return '<div class="qi' + (i === st.idx ? ' on' : i < st.idx ? ' done' : '') + '">' + (c.thumb ? '<img src="' + esc(c.thumb) + '" onerror="this.remove()">' : '') + '<span>' + (i + 1) + '</span></div>';
+    }).join('');
+  }
+  function tick() {
+    var p = st.dur ? Math.min(1, (Date.now() - st.t0) / (st.dur * 1000)) : 0;
+    $('progI').style.width = (p * 100) + '%';
+    st.raf = requestAnimationFrame(tick);
+  }
+  // 재생: 클립 영상 파일(mp4)을 <video> 로 바로 자동 재생 → 끝나면 다음 클립
+  //   영상 주소를 못 받으면 치지직 퍼가기 플레이어(자동 재생이 안 될 수 있음) + 클립 길이만큼 기다렸다 다음
+  var seq = 0;
+  function swapIn(el) {
+    var stage = $('stage'), olds = Array.prototype.slice.call(stage.children);
+    stage.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('on'); });
+    olds.forEach(function (o) { o.classList.remove('on'); if (o.pause) try { o.pause(); } catch (e) {} setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 700); });
+  }
+  function next(my) { if (my === seq) play(st.idx + 1); }
+  function play(i) {
+    if (!st.clips.length) return;
+    st.idx = (i + st.clips.length) % st.clips.length;
+    var c = st.clips[st.idx], my = ++seq;
+    $('capT').textContent = c.title || c.memo || ('하이라이트 ' + (st.idx + 1));
+    $('capD').textContent = mmss(c.duration);
+    $('cnt').innerHTML = (st.idx + 1) + ' <small>/ ' + st.clips.length + '</small>';
+    queue();
+    clearTimeout(st.timer); cancelAnimationFrame(st.raf);
+    var timed = function (sec) {   // 길이만큼 기다렸다 다음 (영상 끝 이벤트를 못 받을 때)
+      st.dur = sec; st.t0 = Date.now(); tick();
+      st.timer = setTimeout(function () { next(my); }, sec * 1000);
+    };
+    var iframe = function () {
+      var f = document.createElement('iframe');
+      f.allow = 'autoplay; fullscreen; encrypted-media'; f.setAttribute('allowfullscreen', '');
+      f.src = TPL.replace('{uid}', encodeURIComponent(c.uid));
+      swapIn(f); timed((c.duration || 60) + 2.5);
+    };
+    fetch(SRC + '?uid=' + encodeURIComponent(c.uid), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) {
+      if (my !== seq) return;
+      if (!j || !j.mp4) { iframe(); return; }
+      if (j.title && !c.title) $('capT').textContent = j.title;
+      var v = document.createElement('video');
+      v.src = j.mp4; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+      var started = false;
+      v.addEventListener('loadedmetadata', function () { if (my !== seq) return; if (isFinite(v.duration) && v.duration > 0) { $('capD').textContent = mmss(v.duration); st.dur = v.duration; st.t0 = Date.now() - (v.currentTime || 0) * 1000; } });
+      v.addEventListener('playing', function () { started = true; });
+      v.addEventListener('ended', function () { setTimeout(function () { next(my); }, 1200); });
+      v.addEventListener('error', function () { if (my === seq && !started) iframe(); });
+      swapIn(v);
+      // 소리 있는 자동 재생 (OBS 는 허용) → 일반 브라우저가 막으면 음소거로라도 재생
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); });
+      st.dur = (c.duration || j.duration || 60); st.t0 = Date.now(); tick();
+      // 안전장치: 끝 이벤트가 안 오면 길이 + 5초 뒤 다음
+      st.timer = setTimeout(function () { next(my); }, ((j.duration || c.duration || 60) + 5) * 1000);
+      v.addEventListener('loadedmetadata', function () { if (my !== seq || !isFinite(v.duration)) return; clearTimeout(st.timer); st.timer = setTimeout(function () { next(my); }, (v.duration + 5) * 1000); });
+    });
+  }
+  function apply(d) {
+    $('ttl').textContent = d.label || '하이라이트';   // 묶는 이름 = 오버레이 우측 상단 텍스트 (위에 HIGHLIGHTS 표시가 따로 있어요)
+    $('meta').innerHTML = [d.community ? '<b>' + esc(d.community) + '</b>' : '', esc(d.match || '')].filter(Boolean).join(' · ');
+    var clips = d.clips || [];
+    var has = clips.length > 0;
+    ['stage', 'cap', 'prog'].forEach(function (id) { $(id).classList.toggle('hide', !has); });
+    $('empty').classList.toggle('hide', has);
+    if (!has) { clearTimeout(st.timer); cancelAnimationFrame(st.raf); st.clips = []; st.sig = ''; $('stage').innerHTML = ''; $('q').innerHTML = ''; $('cnt').textContent = ''; return; }
+    var sig = JSON.stringify(clips.map(function (c) { return c.uid; }));
+    if (sig === st.sig) { st.clips = clips; return; }
+    var cur = st.clips[st.idx] && st.clips[st.idx].uid;
+    var sameGame = st.label === d.label;
+    st.sig = sig; st.clips = clips; st.label = d.label;
+    var keep = cur ? clips.findIndex(function (c) { return c.uid === cur; }) : -1;
+    if (sameGame && keep >= 0) { st.idx = keep; queue(); $('cnt').innerHTML = (st.idx + 1) + ' <small>/ ' + st.clips.length + '</small>'; }   // 클립이 늘어도 지금 재생은 그대로
+    else play(0);   // 처음이거나 다른 대진 하이라이트로 바뀌면 처음부터
+  }
+  if (!cid || !mid) { $('emptySub').textContent = '내전 4·5단계의 📺 방송 오버레이 설정에서 하이라이트 화면 링크를 복사해 넣어 주세요'; return; }
+  var busy = false;
+  function poll() {
+    if (busy) return; busy = true;
+    fetch(API + '?cid=' + encodeURIComponent(cid) + '&match=' + encodeURIComponent(mid) + (game ? '&game=' + encodeURIComponent(game) : ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) apply(d); }).catch(function () {})
+      .then(function () { busy = false; });
+  }
+  poll(); setInterval(poll, 10000);
+})();
+</script>
+</body>
+</html>

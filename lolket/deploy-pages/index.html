@@ -4665,8 +4665,39 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
         <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">경기 시작 전에 틀어 두는 화면 · 10명 레이팅 기록·모스트·AI 분석이 15초마다 넘어가고 양옆에 진행 중인 멸망전 배너가 나와요</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">밴픽 화면 링크 (1920×1080)</label>
+        <div style="display:flex;gap:6px;">
+          <input class="form-input" type="text" id="ovc-pick-link" readonly style="flex:1;font-size:12px;" onclick="this.select()">
+          <button class="btn-primary" onclick="copyOverlayPickLink()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">복사</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">롤 밴픽 화면 위에 띄우는 오버레이 · 아래 빈 공간·오른쪽 아래 버튼·창 버튼을 가리고 팀별 선수 · AI 추천 밴/픽을 보여줘요</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">하이라이트 화면 링크 (1920×1080)</label>
+        <div style="display:flex;gap:6px;">
+          <input class="form-input" type="text" id="ovc-hl-link" readonly style="flex:1;font-size:12px;" onclick="this.select()">
+          <button class="btn-primary" onclick="copyOverlayHlLink()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">복사</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">경기가 끝나고 틀어 두는 화면 · 마지막으로 클립을 넣은 대진의 하이라이트를 자동으로 이어서 재생해요 (끝나면 처음부터 다시)</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border-subtle);">
+        <label class="form-label">🎬 하이라이트 클립 (치지직)</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select class="form-input" id="ovc-hl-game" style="flex:0 0 170px;font-size:12px;"></select>
+          <input class="form-input" type="text" id="ovc-hl-url" placeholder="https://chzzk.naver.com/clips/..." style="flex:1;min-width:180px;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();ovHlAdd();}">
+          <button class="btn-primary" id="ovc-hl-add" onclick="ovHlAdd()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">추가</button>
+        </div>
+        <div id="ovc-hl-list" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;"></div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">클립 주소를 넣으면 바로 저장돼요 · 묶는 이름은 위의 <b>우측 상단 텍스트</b>가 기본이에요 (하이라이트 화면 제목으로 나와요 · 비어 있으면 대진명)</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:rgba(43,217,197,.05);border:1px solid rgba(43,217,197,.25);">
+        <label class="form-label">🎥 OBS 장면 모음 템플릿</label>
+        <button class="btn-primary" onclick="downloadObsTemplate()" style="padding:9px 14px;font-size:12px;">⬇ OBS 장면 모음 받기 (이 내전 링크가 들어간 .json)</button>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">OBS 메뉴 <b>장면 모음 → 가져오기</b>로 불러오면 대기 · 밴픽 · 인게임 · 대기(하이라이트) 장면이 그대로 만들어져요 · 롤 창 캡처는 그 PC에서 창을 한 번 다시 골라 주세요</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
         <label class="form-label">우측 상단 텍스트</label>
-        <input class="form-input" type="text" id="ovc-corner" maxlength="40" placeholder="비워 두면 대진명 자동 (예: 4강 1경기)">
+        <input class="form-input" type="text" id="ovc-corner" maxlength="40" placeholder="비워 두면 대진명 자동 (예: 4강 1경기)" oninput="ovHlGameOpts()">
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <label class="form-label">상단 여백 (px)</label>
@@ -21805,12 +21836,16 @@ async function openOverlayCfg() {
   if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
   document.getElementById('ovc-link').value = _overlayUrl(cid);
   document.getElementById('ovc-wait-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-wait?');
+  document.getElementById('ovc-pick-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-pick?');
+  document.getElementById('ovc-hl-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-highlight?');
+  var hlP = ovHlLoad();
   var cfg = {};
   try { cfg = (await window._fb.fbGet('communities/' + cid + '/matches/' + match.id + '/_ovCfg')) || {}; } catch (e) { cfg = window._ovCfg || {}; }
   window._ovCfg = cfg;
   var names = cfg.names || {};
   document.getElementById('ovc-corner').value = cfg.corner || '';
   document.getElementById('ovc-top').value = cfg.top ? cfg.top : '';
+  hlP.then(ovHlGameOpts);   // 우측 상단 텍스트를 읽은 뒤 클립 묶는 이름 기본값 다시
   var list = _ovcTeams();
   document.getElementById('ovc-teams').innerHTML = list.length ? list.map(function (t) {
     var def = getTeamName(t);
@@ -21837,6 +21872,147 @@ async function saveOverlayCfg() {
     toast('방송 오버레이 설정을 저장했어요 (5초 안에 반영)', 'ok');
   } catch (e) { toast('저장 실패: ' + e.message, 'err'); }
   finally { btn.disabled = false; }
+}
+// ── OBS 장면 모음 템플릿 (.json) ──
+//   대기(대기 화면 + 대기 브금) · 밴픽(롤 클라이언트 + 밴픽 오버레이) · 인게임(롤 인게임 + 음성 + 오버레이) · 대기(하이라이트)
+//   브라우저 소스 4개에 이 내전 링크를 넣어요 · 소스 목록은 아래가 먼저(맨 뒤가 맨 위에 보임)
+function downloadObsTemplate() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
+  var base = _overlayUrl(cid);
+  var uuid = function () { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); };
+  var src = function (name, id, settings, extra) {
+    return Object.assign({ prev_ver: 520093696, name: name, uuid: uuid(), id: id, versioned_id: id, settings: settings || {}, mixers: 255, sync: 0, flags: 0, volume: 1.0, balance: 0.5, enabled: true, muted: false,
+      'push-to-mute': false, 'push-to-mute-delay': 0, 'push-to-talk': false, 'push-to-talk-delay': 0, hotkeys: {}, deinterlace_mode: 0, deinterlace_field_order: 0, monitoring_type: 0, private_settings: {} }, extra || {});
+  };
+  var item = function (s, id) {
+    return { name: s.name, source_uuid: s.uuid, visible: true, locked: false, rot: 0.0, scale_ref: { x: 1920.0, y: 1080.0 }, align: 5, bounds_type: 0, bounds_align: 0, bounds_crop: false,
+      crop_left: 0, crop_top: 0, crop_right: 0, crop_bottom: 0, id: id, group_item_backup: false, pos: { x: 0.0, y: 0.0 }, pos_rel: { x: -1.7777777910232544, y: -1.0 },
+      scale: { x: 1.0, y: 1.0 }, scale_rel: { x: 1.0, y: 1.0 }, bounds: { x: 0.0, y: 0.0 }, bounds_rel: { x: 0.0, y: 0.0 }, scale_filter: 'disable', blend_method: 'default', blend_type: 'normal',
+      show_transition: { duration: 0 }, hide_transition: { duration: 0 }, private_settings: {} };
+  };
+  var scene = function (name, list) { return src(name, 'scene', { id_counter: list.length, custom_size: false, items: list.map(function (s, i) { return item(s, i + 1); }) }, { mixers: 0 }); };
+  var browser = function (name, url, audio) { return src(name, 'browser_source', Object.assign({ url: url, width: 1920, height: 1080 }, audio ? { reroute_audio: true } : {})); };
+  var wait = browser('대기화면', base.replace('/overlay?', '/overlay-wait?'));
+  var bgm = src('대기 브금', 'ffmpeg_source', { local_file: '', looping: true }, { volume: 0.55 });
+  var pick = browser('밴픽 브라우저', base.replace('/overlay?', '/overlay-pick?'));
+  var client = src('롤 클라이언트', 'window_capture', { window: 'League of Legends:RCLIENT:LeagueClientUx.exe', method: 2 });
+  var game = src('롤 인게임', 'window_capture', { window: 'League of Legends (TM) Client:RiotWindowClass:League of Legends.exe', capture_audio: true, method: 2 });
+  var voice = src('롤 인게임 음성', 'wasapi_process_output_capture', { window: 'Discord:Chrome_WidgetWin_1:Discord.exe' }, { volume: 0.2 });
+  var ui = browser('UI', base);
+  var hl = browser('하이라이트', base.replace('/overlay?', '/overlay-highlight?'), true);
+  var sWait = scene('대기', [wait, bgm]);
+  var sPick = scene('밴픽', [client, pick]);           // 오버레이가 롤 클라이언트 위에
+  var sGame = scene('인게임', [voice, game, ui]);       // 오버레이가 롤 화면 위에
+  var sHl = scene('대기 (하이라이트)', [hl]);
+  var audioDev = function (key, name, id) { return src(name, id, { device_id: 'default' }); };
+  var title = '룽잉닷컴 방송 · ' + (match.name || '내전');
+  var col = {
+    DesktopAudioDevice1: audioDev('d', '데스크탑 오디오', 'wasapi_output_capture'),
+    AuxAudioDevice1: audioDev('m', '마이크/Aux', 'wasapi_input_capture'),
+    current_scene: '대기', current_program_scene: '대기',
+    scene_order: [{ name: '대기' }, { name: '밴픽' }, { name: '인게임' }, { name: '대기 (하이라이트)' }],
+    name: title, groups: [],
+    quick_transitions: [{ name: '자르기', duration: 300, hotkeys: [], id: 1, fade_to_black: false }, { name: '서서히 사라지기', duration: 300, hotkeys: [], id: 2, fade_to_black: false }, { name: '서서히 사라지기', duration: 300, hotkeys: [], id: 3, fade_to_black: true }],
+    transitions: [], saved_projectors: [], current_transition: '서서히 사라지기', transition_duration: 500,
+    preview_locked: false, scaling_enabled: false, scaling_level: 0, scaling_off_x: 0.0, scaling_off_y: 0.0,
+    modules: {}, resolution: { x: 1920, y: 1080 }, version: 2,
+    sources: [wait, sWait, bgm, sHl, game, voice, client, sPick, pick, sGame, hl, ui]
+  };
+  var blob = new Blob([JSON.stringify(col, null, 4)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ('룽잉닷컴_OBS_' + (match.name || '내전')).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  toast('OBS 장면 모음을 받았어요 — OBS 장면 모음 → 가져오기로 불러오세요 🎥', 'ok');
+}
+function copyOverlayHlLink() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
+  var url = _overlayUrl(cid).replace('/overlay?', '/overlay-highlight?');
+  var done = function () { toast('하이라이트 화면 링크를 복사했어요 — OBS 브라우저 소스(1920×1080)에 붙여 넣으세요 🎬', 'ok'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { _copyFallback(url); });
+  else _copyFallback(url);
+}
+// ── 하이라이트 클립: communities/{cid}/matches/{id}/_highlights/{hid} = { uid, url, label(대진명), at } ──
+var _ovHl = {};
+function _ovHlPath() { var cid = window._currentCommunityId || (match && match.communityId); return 'communities/' + cid + '/matches/' + match.id + '/_highlights'; }
+function _ovHlGames() {
+  // 대진 목록 + 지금 진행 중인 대진 (오버레이가 보여주는 대진과 같은 기준)
+  var list = [], cur = '';
+  var rms = (resultMatches || []).filter(function (r) { return r && r.teamA && r.teamB; });
+  if (rms.length) { rms.forEach(function (r) { if (r.label && list.indexOf(r.label) < 0) list.push(r.label); }); var c = rms.find(function (r) { return !r.winner; }) || rms[rms.length - 1]; cur = c.label || ''; }
+  else {
+    var R = (bracketRounds || []).length;
+    (bracketRounds || []).forEach(function (rd, r) { (rd || []).forEach(function (m, i) {
+      if (!m || !m.a || !m.b) return;
+      var st = R - 1 - r, lb = (st === 0 ? '결승' : Math.pow(2, st + 1) + '강 ' + (i + 1) + '경기');
+      if (list.indexOf(lb) < 0) list.push(lb);
+      if (!cur && !m.winner) cur = lb;
+    }); });
+  }
+  if (!list.length) list.push('경기');
+  return { list: list, cur: cur || list[list.length - 1] };
+}
+function _ovHlUid(url) {
+  var m = String(url || '').trim().match(/chzzk\.naver\.com\/(?:embed\/)?clips?\/([A-Za-z0-9]{4,40})/);
+  return m ? m[1] : (/^[A-Za-z0-9]{6,40}$/.test(String(url || '').trim()) ? String(url).trim() : '');
+}
+async function ovHlLoad() {
+  try { _ovHl = (await window._fb.fbGet(_ovHlPath())) || {}; } catch (e) { _ovHl = _ovHl || {}; }
+  ovHlGameOpts();
+  ovHlDraw();
+}
+// 클립을 묶는 이름 = 오버레이 '우측 상단 텍스트' (예: Santa 6oom VS 심~~해) · 비어 있으면 대진명
+//   하이라이트 화면 제목도 이 이름으로 나와요
+function ovHlGameOpts() {
+  var sel = document.getElementById('ovc-hl-game'); if (!sel) return;
+  var corner = (document.getElementById('ovc-corner').value || '').trim();
+  var g = _ovHlGames(), list = [], used = {};
+  Object.keys(_ovHl).forEach(function (k) { var lb = _ovHl[k] && _ovHl[k].label; if (lb && !used[lb]) { used[lb] = 1; list.push(lb); } });
+  if (corner && !used[corner]) { used[corner] = 1; list.unshift(corner); }
+  g.list.forEach(function (lb) { if (!used[lb]) { used[lb] = 1; list.push(lb); } });
+  var def = corner || g.cur;
+  sel.innerHTML = list.map(function (lb) { return '<option value="' + _ovcEsc(lb) + '"' + (lb === def ? ' selected' : '') + '>' + _ovcEsc(lb) + (lb === corner ? ' (우측 상단)' : lb === g.cur ? ' (진행 중)' : '') + '</option>'; }).join('');
+}
+function ovHlDraw() {
+  var el = document.getElementById('ovc-hl-list'); if (!el) return;
+  var arr = Object.keys(_ovHl).map(function (k) { return Object.assign({ hid: k }, _ovHl[k]); }).filter(function (c) { return c && c.uid; }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  if (!arr.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:4px 2px;">아직 넣은 클립이 없어요</div>'; return; }
+  var by = {}; arr.forEach(function (c) { (by[c.label || ''] = by[c.label || ''] || []).push(c); });
+  el.innerHTML = Object.keys(by).map(function (lb) {
+    return '<div style="font-size:11px;font-weight:700;color:var(--gold,#E8CB86);margin-top:4px;">' + _ovcEsc(lb || '대진 없음') + ' · ' + by[lb].length + '개</div>' + by[lb].map(function (c, i) {
+      return '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.03);font-size:12px;"><span style="color:var(--text-muted);flex:0 0 16px;">' + (i + 1) + '</span>' +
+        '<a href="https://chzzk.naver.com/clips/' + _ovcEsc(c.uid) + '" target="_blank" rel="noopener" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-primary,#EEF1F5);">' + _ovcEsc(c.uid) + '</a>' +
+        '<button onclick="ovHlDel(\'' + _ovcEsc(c.hid) + '\')" style="border:none;background:none;color:#FF8F8F;cursor:pointer;font-size:13px;" title="빼기">✕</button></div>';
+    }).join('');
+  }).join('');
+}
+async function ovHlAdd() {
+  var inp = document.getElementById('ovc-hl-url'), btn = document.getElementById('ovc-hl-add');
+  var uid = _ovHlUid(inp.value);
+  if (!uid) { toast('치지직 클립 주소를 넣어 주세요 (https://chzzk.naver.com/clips/...)', 'err'); return; }
+  if (Object.keys(_ovHl).some(function (k) { return _ovHl[k] && _ovHl[k].uid === uid; })) { toast('이미 넣은 클립이에요', 'err'); return; }
+  var label = document.getElementById('ovc-hl-game').value || '';
+  var hid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  var item = { uid: uid, url: 'https://chzzk.naver.com/clips/' + uid, label: label, at: Date.now() };
+  btn.disabled = true;
+  try { await _workerWrite(_ovHlPath() + '/' + hid, item, 'admin'); _ovHl[hid] = item; inp.value = ''; ovHlDraw(); toast('🎬 하이라이트 클립을 넣었어요 · ' + label, 'ok'); }
+  catch (e) { toast('클립 저장 실패: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+async function ovHlDel(hid) {
+  try { await _workerWrite(_ovHlPath() + '/' + hid, null, 'admin'); delete _ovHl[hid]; ovHlDraw(); }
+  catch (e) { toast('빼기 실패: ' + e.message, 'err'); }
+}
+function copyOverlayPickLink() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
+  var url = _overlayUrl(cid).replace('/overlay?', '/overlay-pick?');
+  var done = function () { toast('밴픽 화면 링크를 복사했어요 — OBS 브라우저 소스(1920×1080)에 붙여 넣으세요 🎯', 'ok'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { _copyFallback(url); });
+  else _copyFallback(url);
 }
 function copyOverlayWaitLink() {
   var cid = window._currentCommunityId || (match && match.communityId);

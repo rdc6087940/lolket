@@ -1209,6 +1209,11 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
 /* ── 유저 상세: AI 분석 탭 (내전 분석 랩) ── */
 #dm-lab{overflow-y:auto;max-height:560px;padding:.85rem 1rem 1rem;font-family:'IBM Plex Sans KR',sans-serif}
 .lab-empty{padding:2.2rem 1rem;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;display:flex;flex-direction:column;align-items:center;gap:8px}
+.lab-capbar{display:flex;justify-content:flex-end;margin:-.2rem 0 .55rem}
+.lab-capbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid rgba(244,200,74,.4);background:rgba(244,200,74,.08);color:#F4C84A;font:700 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer;transition:background-color .15s,transform .1s}
+.lab-capbtn:hover{background:rgba(244,200,74,.16)}
+.lab-capbtn:active{transform:scale(.97)}
+.lab-capbtn:disabled{opacity:.6;cursor:default}
 .lab-h{display:flex;align-items:baseline;gap:8px;margin:1.1rem 0 .5rem;font-size:12px;font-weight:700;color:var(--white);letter-spacing:.5px}
 .lab-h em{font-style:normal;font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0}
 .lab-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -3585,7 +3590,7 @@ async function renderLabTab(member) {
   if (_labRoleFor !== p.key || !p.roles[_labRoleSel]) { _labRoleSel = p.main_role; _labRoleFor = p.key; }
   var ver = String(M.version || '');
   var verTxt = ver.length >= 8 ? ver.slice(0, 4) + '.' + ver.slice(4, 6) + '.' + ver.slice(6, 8) : ver;
-  var h = '';
+  var h = '<div class="lab-capbar"><button type="button" class="lab-capbtn" id="lab-capbtn" onclick="copyLabImage()">📋 이미지 복사</button></div>';
   // 요약
   h += '<div class="lab-sum">' +
     '<div><b>' + Math.round(p.custom_elo || 0) + '</b><span>내전 Elo</span></div>' +
@@ -3669,6 +3674,73 @@ async function renderLabTab(member) {
   el.innerHTML = h;
 }
 window.renderLabTab = renderLabTab;
+// AI 분석 탭 내용 전체(스크롤로 가려진 부분까지)를 이미지로 만들어 클립보드에 복사 · 안 되면 PNG 저장
+var _h2cP = null;
+function _loadH2C() {
+  if (window.html2canvas) return Promise.resolve(window.html2canvas);
+  if (_h2cP) return _h2cP;
+  _h2cP = new Promise(function (res, rej) {
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    sc.onload = function () { res(window.html2canvas); }; sc.onerror = function () { _h2cP = null; rej(new Error('이미지 도구를 불러오지 못했어요')); };
+    document.head.appendChild(sc);
+  });
+  return _h2cP;
+}
+async function _labCapture() {
+  var src = document.getElementById('dm-lab'), m = _currentMember;
+  if (!src) throw new Error('AI 분석 내용이 없어요');
+  var h2c = await _loadH2C();
+  var bg = getComputedStyle(document.body).backgroundColor || '#0A0D13';
+  if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = '#0A0D13';
+  // 화면 밖에 펼친 복사본 (최대 높이 · 스크롤 없이 전체)
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + Math.max(420, src.clientWidth) + 'px;background:' + bg + ';padding:18px 18px 14px;border-radius:0;z-index:-1';
+  var name = m ? (m.riot_name || '') + (m.riot_tag ? '#' + m.riot_tag : '') : '';
+  var comm = String(document.title || '').replace(/\s*전적.*$/, '');   // 페이지 제목 = '커뮤니티 전적'
+  var head = document.createElement('div');
+  head.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);font-family:'IBM Plex Sans KR',sans-serif";
+  head.innerHTML = '<div style="font-size:16px;font-weight:800;color:#F4C84A">🧪 ' + _labEsc(name || '내전') + ' <span style="font-size:12px;font-weight:600;color:var(--muted)">AI 전적 분석</span></div>' +
+    '<div style="font-size:11px;font-weight:600;color:var(--muted)">' + _labEsc(String(comm).trim()) + (comm ? ' · ' : '') + '룽잉닷컴</div>';
+  var clone = src.cloneNode(true);
+  clone.id = 'dm-lab-capture';
+  clone.style.cssText = 'display:block;max-height:none;overflow:visible;padding:0';
+  var bar = clone.querySelector('.lab-capbar'); if (bar) bar.remove();
+  clone.querySelectorAll('img[loading]').forEach(function (im) { im.removeAttribute('loading'); });
+  box.appendChild(head); box.appendChild(clone);
+  document.body.appendChild(box);
+  try {
+    // 이미지(챔피언 아이콘)가 다 뜰 때까지 잠깐 기다림
+    await Promise.all(Array.prototype.map.call(box.querySelectorAll('img'), function (im) { return im.complete ? 0 : new Promise(function (r) { im.onload = im.onerror = r; setTimeout(r, 2500); }); }));
+    var cv = await h2c(box, { backgroundColor: bg, scale: Math.min(2, window.devicePixelRatio || 1) < 2 ? 2 : 2, useCORS: true, logging: false });
+    return await new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('이미지를 만들지 못했어요')); }, 'image/png'); });
+  } finally { box.remove(); }
+}
+async function copyLabImage() {
+  var btn = document.getElementById('lab-capbtn'); if (btn && btn.disabled) return;
+  var old = btn ? btn.textContent : '';
+  var done = function (t) { if (btn) { btn.textContent = t; setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 2000); } };
+  if (btn) { btn.disabled = true; btn.textContent = '이미지 만드는 중…'; }
+  var m = _currentMember, fname = 'AI분석_' + ((m && m.riot_name) || '내전') + '.png';
+  var p = _labCapture();
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      // 사파리는 클릭 직후에 클립보드 쓰기를 시작해야 해서 Promise 를 그대로 넘겨요
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]);
+      done('✅ 복사했어요');
+      return;
+    }
+    throw new Error('noclip');
+  } catch (e) {
+    try {
+      var blob = await p;
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      done('💾 복사가 안 돼서 저장했어요');
+    } catch (e2) { done('❌ ' + (e2.message || '실패')); }
+  }
+}
+window.copyLabImage = copyLabImage;
 </script>
 <script>
 // ══════════════════════════════════════════
