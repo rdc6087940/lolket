@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>룽잉닷컴 경기 대기 화면</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* OBS 브라우저 소스 1920×1080 · 경기 시작 전 대기 화면 (멤버 15초마다 자동 전환 · 양옆 멸망전 후원 배너) */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#07090D;--s1:rgba(17,21,29,.86);--s2:rgba(26,32,43,.9);--line:rgba(255,255,255,.07);--t1:#EEF1F5;--t2:#A9B2C0;--t3:#7D8797;--ac:#2BD9C5;--blue:#4C8DFF;--red:#FF5A5A;--gold:#E8CB86;--ease:cubic-bezier(.2,.7,.2,1)}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg)}
+body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased;position:relative}
+/* 배경: 전적 페이지 헤더와 같은 겨울 포로 마을 + 눈 */
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 30%,rgba(43,217,197,.08),transparent 70%),linear-gradient(180deg,rgba(7,9,13,.72),rgba(7,9,13,.93) 55%,rgba(7,9,13,.98)),url('/poro-header-bg.webp') center 40%/cover no-repeat #0A0D13}
+.snow{position:absolute;inset:0;pointer-events:none;background-repeat:repeat}
+.snow.s{background-image:radial-gradient(circle at 18px 24px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 92px 70px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 150px 12px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 40px 118px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 128px 140px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 70px 166px,rgba(255,255,255,.85) 0 1.2px,transparent 1.8px);background-size:180px 180px;animation:snS 9s linear infinite;opacity:.45}
+.snow.l{background-image:radial-gradient(circle at 30px 40px,rgba(255,255,255,.75) 0 2px,transparent 2.6px),radial-gradient(circle at 210px 90px,rgba(255,255,255,.75) 0 2px,transparent 2.6px),radial-gradient(circle at 120px 200px,rgba(255,255,255,.75) 0 2px,transparent 2.6px),radial-gradient(circle at 260px 250px,rgba(255,255,255,.75) 0 2px,transparent 2.6px);background-size:300px 300px;animation:snL 15s linear infinite;opacity:.3}
+@keyframes snS{to{background-position:30px 180px}}@keyframes snL{to{background-position:-50px 300px}}
+.abs{position:absolute}
+/* 양옆 멸망전 배너 (160×600 → 240×900) */
+.side{top:100px;width:240px;height:900px}
+.side.l{left:40px}.side.r{right:40px}
+.ban{position:absolute;inset:0;border-radius:16px;overflow:hidden;background:var(--s1);box-shadow:0 0 0 1px var(--line),0 24px 60px -20px rgba(0,0,0,.8);opacity:0;transform:scale(.97);transition:opacity .9s ease,transform .9s var(--ease)}
+.ban.on{opacity:1;transform:none}
+.ban img{width:100%;height:100%;object-fit:cover;display:block}
+.ban-tag{position:absolute;left:0;right:0;top:-34px;text-align:center;font-weight:800;font-size:15px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ban-tag b{color:#FF8A4C}
+.ph{position:absolute;inset:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,rgba(43,217,197,.10),rgba(17,21,29,.9) 40%);box-shadow:0 0 0 1px var(--line)}
+.ph .lg{width:84px;height:84px;border-radius:22px;background:linear-gradient(145deg,#5BE6D5,#1FB5A4);position:relative;box-shadow:0 0 40px rgba(43,217,197,.4)}
+.ph .lg::after{content:'';position:absolute;left:50%;top:50%;width:32px;height:32px;background:#0A0D13;border-radius:6px;transform:translate(-50%,-50%) rotate(45deg)}
+.ph .tx{font:400 34px 'Black Han Sans';writing-mode:vertical-rl;letter-spacing:.12em;color:#fff}
+/* 위쪽: 대진 */
+.top{left:320px;width:1280px;top:28px;height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.kick{font-weight:800;font-size:16px;letter-spacing:.32em;color:var(--ac);display:flex;align-items:center;gap:10px}
+.kick::before,.kick::after{content:'';width:36px;height:1px;background:linear-gradient(90deg,transparent,var(--ac))}
+.kick::after{transform:scaleX(-1)}
+.vs{display:flex;align-items:center;gap:26px;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:50px;line-height:1}
+.vs .tb{color:#9CC0FF;text-shadow:0 0 26px rgba(76,141,255,.45);max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs .tr{color:#FFA3A3;text-shadow:0 0 26px rgba(255,90,90,.45);max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs i{font-style:normal;font:900 26px Pretendard;color:var(--t3)}
+.sub{font-size:16px;font-weight:600;color:var(--t2)}
+.sub b{color:var(--t1)}
+/* 가운데: 멤버 카드 */
+.stage{left:320px;width:1280px;top:162px;height:744px}
+.card{position:absolute;inset:0;border-radius:22px;background:var(--s1);box-shadow:0 0 0 1px var(--line),0 30px 80px -30px rgba(0,0,0,.9);overflow:hidden;display:grid;grid-template-columns:420px 1fr;opacity:0;transform:translateX(40px);transition:opacity .7s ease,transform .7s var(--ease)}
+.card.on{opacity:1;transform:none}
+.card.out{opacity:0;transform:translateX(-40px)}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--tc)}
+.pf{position:relative;padding:40px 34px 34px 42px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(160deg,var(--tg),transparent 55%);border-right:1px solid var(--line)}
+.side-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:15px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px var(--tc);color:var(--tc2)}
+.lane{display:flex;align-items:center;gap:8px;color:var(--t2);font-weight:700;font-size:17px}
+.lane svg{width:24px;height:24px}
+.pname{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:66px;line-height:1.02;color:#fff;word-break:keep-all;overflow-wrap:anywhere;max-height:140px;overflow:hidden}
+.ptag{font-size:20px;color:var(--t3);font-weight:600;margin-top:-6px}
+.tier{align-self:flex-start;font-weight:900;font-size:22px;padding:6px 14px;border-radius:10px}
+.facts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.fact{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:700;color:var(--t3)}
+.fact b{color:var(--t1);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbox{margin-top:auto;padding:18px 20px;border-radius:16px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px var(--line)}
+.rlab{font-size:14px;font-weight:700;color:var(--t3);letter-spacing:.04em}
+.rval{display:flex;align-items:baseline;gap:12px;margin-top:6px}
+.rval b{font:800 54px Pretendard;color:var(--gold);letter-spacing:-.02em;line-height:1}
+.dl{font-weight:800;font-size:20px}.dl.up{color:#3DDC97}.dl.dn{color:#FF6B6B}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st{padding:12px 12px;border-radius:14px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px var(--line)}
+.st span{display:block;font-size:13px;color:var(--t3);font-weight:700}
+.st b{display:block;margin-top:4px;font:800 26px Pretendard;color:var(--t1)}
+.rt{padding:30px 34px;display:grid;grid-template-rows:auto auto 1fr;gap:20px;min-width:0}
+.sec{min-width:0}
+.sh{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--t1);margin-bottom:12px}
+.sh::before{content:'';width:4px;height:16px;border-radius:2px;background:var(--ac)}
+.sh small{font-weight:600;font-size:13px;color:var(--t3)}
+.chart{height:178px;border-radius:14px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px var(--line);position:relative;overflow:hidden}
+.chart svg{position:absolute;inset:0}
+.none{display:flex;align-items:center;justify-content:center;height:100%;color:var(--t3);font-size:15px;font-weight:600}
+.champs{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.ch{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.ch img{width:58px;height:58px;border-radius:12px;flex:0 0 58px;background:#1A202B}
+.ch div{min-width:0}
+.ch b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch span{display:block;font-size:13px;color:var(--t2);font-weight:600;margin-top:2px;white-space:nowrap}
+.ch em{font-style:normal;font-weight:800}
+.ai{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;min-height:0}
+.roles{display:flex;flex-direction:column;gap:9px}
+.rl{display:grid;grid-template-columns:44px 1fr 52px;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--t2)}
+.rl .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+.rl .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1FB5A4,var(--ac));width:0;transition:width 1.1s var(--ease)}
+.rl.me{color:var(--t1)}.rl.me .bar i{background:linear-gradient(90deg,#D9A93F,var(--gold))}
+.rl b{text-align:right;color:var(--t1)}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.tg{padding:5px 10px;border-radius:999px;font-size:13px;font-weight:800}
+.tg.g{background:rgba(61,220,151,.12);color:#5BE3A8;box-shadow:inset 0 0 0 1px rgba(61,220,151,.3)}
+.tg.b{background:rgba(255,107,107,.1);color:#FF8F8F;box-shadow:inset 0 0 0 1px rgba(255,107,107,.28)}
+.rc{display:flex;gap:4px;flex-wrap:nowrap}
+.rg{width:34px;height:34px;border-radius:9px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 2px var(--c)}
+.rg img{width:100%;height:100%;display:block;opacity:.92}
+.rg::after{content:attr(data-r);position:absolute;left:0;right:0;bottom:0;font:900 10px Pretendard;text-align:center;background:var(--c);color:#06110F}
+.duo{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.du{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--t2);padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.2)}
+.du b{color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.du em{font-style:normal;color:#5BE3A8;white-space:nowrap}
+/* 아래: 10명 순서 */
+.dock{left:320px;width:1280px;top:926px;height:118px;display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;gap:14px}
+.dteam{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.dm{position:relative;height:66px;border-radius:12px;background:var(--s1);box-shadow:0 0 0 1px var(--line);padding:9px 10px 0;overflow:hidden;transition:transform .4s var(--ease),box-shadow .4s}
+.dm b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--t3);font-weight:700;margin-top:3px}
+.dm span svg{width:14px;height:14px}
+.dm::before{content:'';position:absolute;left:0;top:0;right:0;height:3px;background:var(--c);opacity:.6}
+.dm.on{transform:translateY(-6px);box-shadow:0 0 0 2px var(--c),0 14px 30px -12px var(--c)}
+.dm .pg{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--c)}
+.dm.on .pg{animation:pg linear forwards}
+@keyframes pg{from{width:0}to{width:100%}}
+.dvs{text-align:center;font:900 18px Pretendard;color:var(--t3)}
+.idle{left:320px;width:1280px;top:162px;height:744px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border-radius:22px;background:var(--s1);box-shadow:0 0 0 1px var(--line)}
+.idle b{font:400 54px 'Black Han Sans'}
+.idle span{font-size:20px;color:var(--t2);font-weight:600}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="snow s"></div><div class="snow l"></div>
+<div class="abs side l" id="sideL"></div>
+<div class="abs side r" id="sideR"></div>
+<div class="abs top"><div class="kick">경기 대기 중</div><div class="vs" id="vs"><span class="tb" id="vsB">—</span><i>VS</i><span class="tr" id="vsR">—</span></div><div class="sub" id="sub"></div></div>
+<div class="abs stage" id="stage"></div>
+<div class="abs idle hide" id="idle"><b>잠시 후 경기가 시작됩니다</b><span id="idleSub">진행 중인 대진이 생기면 자동으로 보여드려요</span></div>
+<div class="abs dock" id="dock"><div class="dteam" id="dB"></div><div class="dvs">VS</div><div class="dteam" id="dR"></div></div>
+<script>
+(function () {
+  var API = 'https://api.roonging.com/overlay-wait-state';
+  var MODEL = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/';
+  var SLIDE = 15000, BAN = 10000;
+  var q = new URLSearchParams(location.search);
+  var cid = q.get('cid') || '', fixed = q.get('match') || '';
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
+  window.addEventListener('resize', fit); fit();
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var LANE = {
+    top: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h13l-4 4H7v5l-4 4z"/><path fill="currentColor" opacity=".45" d="M21 21H8l4-4h5v-5l4-4z"/></svg>',
+    jg: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 2c1 4 0 6-2 9 2-1 3-1 4 0-2 3-2 6 0 11-3-3-6-6-5-11 0-4 2-7 3-9zm8 0c-1 4 0 6 2 9-2-1-3-1-4 0 2 3 2 6 0 11 3-3 6-6 5-11 0-4-2-7-3-9z"/></svg>',
+    mid: '<svg viewBox="0 0 24 24"><path fill="currentColor" opacity=".45" d="M3 3h7L3 10zM21 21h-7l7-7z"/><path fill="currentColor" d="M17 3h4v4L7 21H3v-4z"/></svg>',
+    bot: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 21H8l4-4h5v-5l4-4z"/><path fill="currentColor" opacity=".45" d="M3 3h13l-4 4H7v5l-4 4z"/></svg>',
+    sup: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 3h6l-1 4 3-2 5 2-4 4h-3l1 2-4 8-4-8 1-2H6L2 7l5-2 3 2z"/></svg>'
+  };
+  var LANE_KO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
+  var ROLE = { top: 'TOP', jg: 'JUNGLE', mid: 'MIDDLE', bot: 'BOTTOM', sup: 'UTILITY' };
+  var ROLE_KO = { TOP: '탑', JUNGLE: '정글', MIDDLE: '미드', BOTTOM: '원딜', UTILITY: '서폿' };
+  var ROLES = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
+  var TC = { C: '#F4C874', GM: '#FF6B6B', M: '#C084FC', D: '#7C9CFF', E: '#34D399', P: '#2DD4BF', G: '#E8CB86', S: '#B6C2CF', B: '#C08457', I: '#9AA0A6', U: '#8B95A7' };
+  var TIER_KO = { C: '챌린저', GM: '그랜드마스터', M: '마스터', D: '다이아', E: '에메랄드', P: '플래티넘', G: '골드', S: '실버', B: '브론즈', I: '아이언', U: '언랭' };
+  // 내전 분석 랩 항목 이름 (전적 페이지 AI 분석과 같음)
+  var LABEL = { tier: '티어', elo: '내전 Elo', role_elo: '라인 Elo', wr: '내전 승률', games: '내전 경험', role_wr: '라인 승률', role_share: '라인 숙련도', form: '최근 폼', ai: 'AI 점수', lane_ai: '라인전 AI 점수', kda: 'KDA', kp: '킬 관여', cspm: '분당 CS', dpm: '분당 딜량', gpm: '분당 골드', dtpm: '탱킹', vision: '와드 활용', dmg_share: '팀 내 딜 비중', gold_share: '팀 내 골드 비중', early_death: '초반 데스', solo_kill: '솔로킬', obj: '오브젝트 관여', gd10: '10분 골드 차이', gd15: '15분 골드 차이', csd15: '15분 CS 차이', xpd15: '15분 경험치 차이', laning_adv: '라인전 우위', plates: '포탑 방패', vspm: '시야 점수', ccpm: 'CC 기여', dead_pct: '죽어 있던 시간', champ_games: '챔피언 숙련', champ_wr: '챔피언 승률', duo: '팀원 궁합', lane_vs: '맞라인 상대전적', champ_vs: '챔피언 상성' };
+
+  // ── 챔피언 이미지 (Data Dragon) ──
+  var DD = { v: '15.1.1', byId: {} };
+  var ddReady = fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(function (r) { return r.json(); }).then(function (v) { DD.v = v[0] || DD.v; return fetch('https://ddragon.leagueoflegends.com/cdn/' + DD.v + '/data/ko_KR/champion.json'); })
+    .then(function (r) { return r.json(); }).then(function (j) { Object.keys(j.data || {}).forEach(function (k) { var c = j.data[k]; DD.byId[c.key] = { id: c.id, name: c.name }; DD.byKey = DD.byKey || {}; DD.byKey[c.id] = c.name; }); }).catch(function () {});
+  function champImg(key) { return 'https://ddragon.leagueoflegends.com/cdn/' + DD.v + '/img/champion/' + key + '.png'; }
+  function champName(key) { return (DD.byKey && DD.byKey[key]) || key; }
+
+  // ── 내전 분석 랩 (전적 페이지 AI 분석 데이터: GitHub model) ──
+  var lab = null, labAt = 0;
+  function loadLab() {
+    if (lab && Date.now() - labAt < 10 * 60 * 1000) return Promise.resolve(lab);
+    var bust = Math.floor(Date.now() / 300000);
+    return fetch(MODEL + 'latest.json?t=' + bust).then(function (r) { return r.json(); }).then(function (model) {
+      var ent = (model.communities || []).filter(function (c) { return c && c.cid === cid && c.file; })[0];
+      var v = '?v=' + encodeURIComponent(model.version || bust);
+      var all = function () { return fetch(MODEL + (model.players_file || 'players.json') + v).then(function (r) { return r.json(); }); };
+      return (ent ? fetch(MODEL + ent.file + v).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(all) : all());
+    }).then(function (pj) {
+      var players = (pj && pj.players) || {}, byPu = {};
+      Object.keys(players).forEach(function (k) { var p = players[k]; if (p && p.puuid) byPu[p.puuid] = p; });
+      lab = { players: players, byPu: byPu }; labAt = Date.now(); return lab;
+    }).catch(function () { return lab; });
+  }
+  function labOf(m) {
+    if (!lab || !m) return null;
+    return lab.players[(String(m.name || '').trim() + '#' + String(m.tag || '').trim()).toLowerCase()] || (m.puu && lab.byPu[m.puu]) || null;
+  }
+
+  // ── 그리기 ──
+  var st = { d: null, list: [], idx: -1, timer: null, sig: '' };
+  function tierKey(t) { return (String(t || 'U').match(/^[A-Z]+/) || ['U'])[0]; }
+  function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function chartSvg(log) {
+    if (!log || log.length < 2) return '<div class="none">' + (log && log.length === 1 ? '레이팅 기록 1경기 · ' + log[0].rating : '최근 레이팅 기록이 없어요') + '</div>';
+    var W = 760, H = 178, P = 26, vals = log.map(function (e) { return e.rating; });
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals); if (mx - mn < 20) { mx += 10; mn -= 10; }
+    var X = function (i) { return P + i * (W - P * 2) / (log.length - 1); }, Y = function (v) { return H - P - (v - mn) / (mx - mn) * (H - P * 2); };
+    var pts = log.map(function (e, i) { return X(i).toFixed(1) + ',' + Y(e.rating).toFixed(1); }).join(' ');
+    var area = 'M' + X(0) + ',' + (H - 8) + ' L' + pts.split(' ').join(' L') + ' L' + X(log.length - 1) + ',' + (H - 8) + ' Z';
+    var dots = log.map(function (e, i) {
+      var c = e.delta > 0 ? '#3DDC97' : e.delta < 0 ? '#FF6B6B' : '#A9B2C0';
+      return '<circle cx="' + X(i) + '" cy="' + Y(e.rating) + '" r="4.5" fill="' + c + '" stroke="#11151D" stroke-width="2"/>' +
+        (i === log.length - 1 || i === 0 ? '<text x="' + X(i) + '" y="' + (Y(e.rating) - 12) + '" text-anchor="' + (i === 0 ? 'start' : 'end') + '" fill="#EEF1F5" font-size="15" font-weight="800">' + e.rating + '</text>' : '');
+    }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" width="100%" height="100%"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8CB86" stop-opacity=".28"/><stop offset="1" stop-color="#E8CB86" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + area + '" fill="url(#ga)"/><polyline points="' + pts + '" fill="none" stroke="#E8CB86" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' + dots + '</svg>';
+  }
+  // 프로필 아래 요약: AI 추천 라인 · 최근 10경기 · 내전 Elo
+  function factsHtml(m, L) {
+    if (!L) return '';
+    var rows = [];
+    var br = L.best_role && L.roles && L.roles[L.best_role];
+    if (br) rows.push(['AI 추천 라인', ROLE_KO[L.best_role] + ' · ' + br.score.toFixed(1) + '점']);
+    var rec = (L.recent || []).slice(0, 10);
+    if (rec.length) { var w = rec.filter(function (g) { return g[3]; }).length; rows.push(['최근 ' + rec.length + '경기', w + '승 ' + (rec.length - w) + '패']); }
+    if (typeof L.custom_elo === 'number') rows.push(['내전 Elo', Math.round(L.custom_elo).toLocaleString()]);
+    return rows.length ? '<div class="facts">' + rows.map(function (r) { return '<div class="fact"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>' : '';
+  }
+  function cardHtml(m) {
+    var blue = m._side === 'b', tk = tierKey(m.tier), col = TC[tk] || '#ccc';
+    var L = labOf(m);
+    var games = L && L.custom_games != null ? L.custom_games : m.games, wins = L && L.custom_wins != null ? L.custom_wins : m.wins;
+    var r = m.rating, last = (m.log || [])[m.log ? m.log.length - 1 : 0];
+    var dl = last && last.delta ? '<span class="dl ' + (last.delta > 0 ? 'up' : 'dn') + '">' + (last.delta > 0 ? '▲ ' : '▼ ') + Math.abs(last.delta) + '</span>' : '';
+    // 모스트 (분석 랩 챔피언 기록 → 없으면 deeplol 모스트 3)
+    var champs = [];
+    if (L && L.champs && L.champs.length) champs = L.champs.slice(0, 5).map(function (c) { return { key: c[0], g: c[1], w: c[2], kda: c[4] ? ((c[3] + c[5]) / c[4]) : (c[3] + c[5]) }; });
+    else (m.most3 || []).forEach(function (id) { var c = DD.byId[String(id)]; if (c) champs.push({ key: c.id }); });
+    var champHtml = champs.length ? '<div class="champs">' + champs.map(function (c) {
+      return '<div class="ch"><img src="' + champImg(c.key) + '" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(champName(c.key)) + '</b>' +
+        (c.g ? '<span>' + c.g + '판 · <em style="color:' + (pct(c.w, c.g) >= 55 ? '#5BE3A8' : pct(c.w, c.g) < 45 ? '#FF8F8F' : '#EEF1F5') + '">' + pct(c.w, c.g) + '%</em></span><span>KDA ' + c.kda.toFixed(2) + '</span>' : '<span>모스트</span>') + '</div></div>';
+    }).join('') + '</div>' : '<div class="chart" style="height:80px"><div class="none">챔피언 기록이 없어요</div></div>';
+    // AI 분석: 라인별 전력 점수 · 강점/약점 · 최근 경기 · 궁합
+    var aiHtml;
+    if (L && L.roles) {
+      var myRole = ROLE[m.lane] || L.best_role || L.main_role;
+      var sc = ROLES.map(function (R) { return L.roles[R] ? L.roles[R].score : null; });
+      var have = sc.filter(function (x) { return typeof x === 'number'; });
+      var lo = Math.min.apply(null, have.concat([0])), hi = Math.max.apply(null, have.concat([1]));
+      var roles = ROLES.map(function (R, i) {
+        var v = sc[i]; if (typeof v !== 'number') return '';
+        var w = Math.max(6, Math.round((v - lo) / ((hi - lo) || 1) * 100));
+        return '<div class="rl' + (R === myRole ? ' me' : '') + '"><span>' + ROLE_KO[R] + '</span><span class="bar"><i data-w="' + w + '"></i></span><b>' + v.toFixed(1) + '</b></div>';
+      }).join('');
+      var parts = (L.roles[myRole] && L.roles[myRole].parts) || {};
+      var ks = Object.keys(parts).filter(function (k) { return LABEL[k] && Math.abs(parts[k]) > 0.01; });
+      var good = ks.filter(function (k) { return parts[k] > 0; }).sort(function (a, b) { return parts[b] - parts[a]; }).slice(0, 4);
+      var bad = ks.filter(function (k) { return parts[k] < 0; }).sort(function (a, b) { return parts[a] - parts[b]; }).slice(0, 3);
+      var tags = good.map(function (k) { return '<span class="tg g">▲ ' + LABEL[k] + '</span>'; }).join('') + bad.map(function (k) { return '<span class="tg b">▼ ' + LABEL[k] + '</span>'; }).join('');
+      var rec = (L.recent || []).slice(0, 10).map(function (g) { var win = !!g[3]; return '<div class="rg" style="--c:' + (win ? '#3DDC97' : '#FF6B6B') + '" data-r="' + (win ? '승' : '패') + '"><img src="' + champImg(g[2]) + '" onerror="this.style.visibility=\'hidden\'"></div>'; }).join('');
+      var duo = (L.duo || []).filter(function (x) { return x[1] >= 3; }).sort(function (a, b) { return (b[2] / b[1]) - (a[2] / a[1]) || b[1] - a[1]; }).slice(0, 2)
+        .map(function (x) { return '<div class="du"><b>🤝 ' + esc(String(x[0]).split('#')[0]) + '</b><em>' + x[1] + '판 ' + pct(x[2], x[1]) + '%</em></div>'; }).join('');
+      aiHtml = '<div class="ai"><div><div class="roles">' + roles + '</div>' + (tags ? '<div class="tags">' + tags + '</div>' : '') + '</div>' +
+        '<div>' + (rec ? '<div class="rc">' + rec + '</div>' : '<div class="none" style="height:40px">최근 경기 없음</div>') + (duo ? '<div class="duo">' + duo + '</div>' : '') + '</div></div>';
+    } else aiHtml = '<div class="chart" style="height:150px"><div class="none">AI 분석 데이터가 아직 없어요 (내전 기록이 쌓이면 생겨요)</div></div>';
+
+    var team = blue ? st.d.blue : st.d.red;
+    return '<div class="card" style="--tc:' + (blue ? 'var(--blue)' : 'var(--red)') + ';--tc2:' + (blue ? '#9CC0FF' : '#FFA3A3') + ';--tg:' + (blue ? 'rgba(76,141,255,.16)' : 'rgba(255,90,90,.14)') + '">' +
+      '<div class="pf"><span class="side-chip">' + (blue ? 'BLUE' : 'RED') + ' · ' + esc(team && team.name) + (m.cap ? ' · 👑 팀장' : '') + '</span>' +
+      (m.lane ? '<div class="lane">' + (LANE[m.lane] || '') + LANE_KO[m.lane] + '</div>' : '') +
+      '<div class="pname">' + esc(m.name) + '</div>' + (m.tag ? '<div class="ptag">#' + esc(m.tag) + '</div>' : '') +
+      '<span class="tier" style="color:' + col + ';background:' + col + '1f;box-shadow:inset 0 0 0 1px ' + col + '55">' + esc(TIER_KO[tk] || '') + ' ' + esc(String(m.tier || '').replace(/^[A-Z]+/, '')) + '</span>' +
+      factsHtml(m, L) +
+      '<div class="rbox"><div class="rlab">커뮤니티 레이팅' + (r && r.games ? ' · ' + r.games + '경기' : '') + '</div><div class="rval"><b>' + (r ? r.current.toLocaleString() : '배치중') + '</b>' + dl + '</div></div>' +
+      '<div class="stats3"><div class="st"><span>내전</span><b>' + (games != null ? games + '판' : '—') + '</b></div><div class="st"><span>승률</span><b>' + (games ? pct(wins, games) + '%' : '—') + '</b></div><div class="st"><span>KDA</span><b>' + (m.kda != null ? m.kda.toFixed(2) : '—') + '</b></div></div></div>' +
+      '<div class="rt"><div class="sec"><div class="sh">레이팅 기록 <small>최근 ' + ((m.log || []).length) + '경기</small></div><div class="chart">' + chartSvg(m.log) + '</div></div>' +
+      '<div class="sec"><div class="sh">모스트 챔피언 <small>내전 기준</small></div>' + champHtml + '</div>' +
+      '<div class="sec"><div class="sh">AI 전적 분석 <small>' + (L && L.roles ? '라인별 전력 · 강점/약점 · 최근 10경기 · 궁합' : '') + '</small></div>' + aiHtml + '</div></div></div>';
+  }
+  function dockHtml(list, side) {
+    return list.map(function (m) {
+      var i = st.list.indexOf(m);
+      return '<div class="dm" data-i="' + i + '" style="--c:' + (side === 'b' ? '#4C8DFF' : '#FF5A5A') + '"><b>' + esc(m.name) + '</b><span>' + (LANE[m.lane] || '') + (LANE_KO[m.lane] || '') + ' · ' + esc(m.tier || '') + '</span><i class="pg"></i></div>';
+    }).join('');
+  }
+  function show(i) {
+    if (!st.list.length) return;
+    st.idx = (i + st.list.length) % st.list.length;
+    var m = st.list[st.idx], stage = $('stage');
+    var old = stage.querySelector('.card.on');
+    if (old) { old.classList.remove('on'); old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 800); }
+    var box = document.createElement('div'); box.innerHTML = cardHtml(m); var card = box.firstChild;
+    stage.appendChild(card);
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      card.classList.add('on');
+      card.querySelectorAll('.bar i').forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
+    }); });
+    document.querySelectorAll('.dm').forEach(function (el) {
+      var on = +el.getAttribute('data-i') === st.idx;
+      el.classList.toggle('on', on);
+      var pg = el.querySelector('.pg'); pg.style.animation = 'none'; void pg.offsetWidth; pg.style.animation = on ? 'pg ' + (SLIDE / 1000) + 's linear forwards' : '';
+    });
+    clearTimeout(st.timer); st.timer = setTimeout(function () { show(st.idx + 1); }, SLIDE);
+  }
+  function apply(d) {
+    st.d = d;
+    var live = d && !d.idle && d.blue && d.red;
+    $('idle').classList.toggle('hide', !!live); $('stage').classList.toggle('hide', !live); $('dock').classList.toggle('hide', !live);
+    $('vsB').textContent = live ? d.blue.name : '—'; $('vsR').textContent = live ? d.red.name : '—';
+    $('sub').innerHTML = d ? [d.community ? '<b>' + esc(d.community) + '</b>' : '', esc(d.match || ''), esc(d.label || '')].filter(Boolean).join('  ·  ') : '';
+    banners(d && d.banners);
+    if (!live) { clearTimeout(st.timer); st.list = []; st.sig = ''; $('stage').innerHTML = ''; return; }
+    var B = (d.blue.members || []).map(function (m) { return Object.assign({ _side: 'b' }, m); }), R = (d.red.members || []).map(function (m) { return Object.assign({ _side: 'r' }, m); });
+    var sig = JSON.stringify([d.blue.id, d.red.id, d.blue.name, d.red.name, B.map(function (m) { return m.name + m.tag; }), R.map(function (m) { return m.name + m.tag; })]);
+    var keep = st.list[st.idx] ? st.list[st.idx].name + '#' + st.list[st.idx].tag : null;
+    st.list = B.concat(R);
+    if (sig !== st.sig) { st.sig = sig; $('dB').innerHTML = dockHtml(B, 'b'); $('dR').innerHTML = dockHtml(R, 'r'); show(0); }
+    else {   // 같은 대진: 데이터만 새로 (지금 보던 사람 그대로 · 타이머 유지)
+      var i = st.list.findIndex(function (m) { return m.name + '#' + m.tag === keep; });
+      st.idx = i < 0 ? 0 : i;
+    }
+  }
+  // ── 양옆 멸망전 배너 (왼쪽·오른쪽 겹치지 않게 반씩 나눠서 10초마다) ──
+  var ban = { sig: '', i: 0, t: null };
+  function banners(list) {
+    list = list || [];
+    var sig = JSON.stringify(list.map(function (b) { return b.img; }));
+    if (sig === ban.sig) return; ban.sig = sig; clearInterval(ban.t); ban.i = 0;
+    var L = [], R = [];
+    list.forEach(function (b, i) { (i % 2 ? R : L).push(b); });
+    if (list.length === 1) R = L.slice();
+    [[$('sideL'), L], [$('sideR'), R]].forEach(function (p) {
+      var el = p[0], arr = p[1];
+      if (!arr.length) { el.innerHTML = '<div class="ph"><div class="lg"></div><div class="tx">룽잉닷컴</div></div>'; return; }
+      el.innerHTML = arr.map(function (b, k) { return '<div class="ban' + (k ? '' : ' on') + '"><img src="' + esc(b.img) + '" alt=""></div>'; }).join('') + '<div class="ban-tag">🔥 <b>' + esc(arr[0].doom) + '</b></div>';
+      el._arr = arr;
+    });
+    ban.t = setInterval(function () {
+      ban.i++;
+      [$('sideL'), $('sideR')].forEach(function (el) {
+        var arr = el._arr; if (!arr || arr.length < 2) return;
+        var k = ban.i % arr.length;
+        el.querySelectorAll('.ban').forEach(function (b, j) { b.classList.toggle('on', j === k); });
+        var tg = el.querySelector('.ban-tag'); if (tg) tg.innerHTML = '🔥 <b>' + esc(arr[k].doom) + '</b>';
+      });
+    }, BAN);
+  }
+
+  if (!cid) { $('idleSub').textContent = '내전 4·5단계의 📺 방송 오버레이 설정에서 경기 대기 화면 링크를 복사해 넣어 주세요'; apply({ idle: true }); return; }
+  var busy = false;
+  function poll() {
+    if (busy) return; busy = true;
+    Promise.all([fetch(API + '?cid=' + encodeURIComponent(cid) + (fixed ? '&match=' + encodeURIComponent(fixed) : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }), loadLab(), ddReady])
+      .then(function (a) { if (a[0] && a[0].ok) apply(a[0]); })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+  poll(); setInterval(poll, 60000);
+})();
+</script>
+</body>
+</html>

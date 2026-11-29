@@ -3445,21 +3445,31 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
     gold_share: '팀 내 골드 비중', early_death: '초반 데스', solo_kill: '솔로킬', obj: '오브젝트 관여',
     gd10: '10분 골드 차이', gd15: '15분 골드 차이', csd15: '15분 CS 차이', xpd15: '15분 경험치 차이',
     laning_adv: '라인전 우위', plates: '포탑 방패', vspm: '시야 점수', ccpm: 'CC 기여', dead_pct: '죽어 있던 시간',
-    champ_games: '챔피언 숙련', champ_wr: '챔피언 승률', duo: '팀원 궁합', lane_vs: '맞라인 상대전적',
+    champ_games: '챔피언 숙련', champ_wr: '챔피언 승률', duo: '팀원 궁합', lane_vs: '맞라인 상대전적', champ_vs: '챔피언 상성',
   };
   // 값이 클수록 좋은 항목은 +1, 작을수록 좋은 항목은 -1.
   // 학습 가중치 부호가 이 방향과 반대인 항목은 다른 항목과 겹치는 부분을 덜어내는 '보정' 이라 강점·약점에서 뺌
   var GOOD_DIR = { early_death: -1, dead_pct: -1 };
-  var _p = null, _champ = {};
+  var _pc = {}, _champ = {};
+  // 지금 보고 있는 커뮤니티 (stats: ?cid= · index: 열려 있는 커뮤니티) → 그 커뮤니티 학습 파일을 먼저 씀
+  function cidNow() {
+    try { if (typeof COMMUNITY_ID !== 'undefined' && COMMUNITY_ID) return String(COMMUNITY_ID); } catch (e) {}
+    return window._currentCommunityId ? String(window._currentCommunityId) : '';
+  }
   function norm(name, tag) { return (String(name || '').trim() + '#' + String(tag || '').trim()).toLowerCase(); }
   function load() {
-    if (_p) return _p;
+    var cid = cidNow();
+    if (_pc[cid]) return _pc[cid];
     var bust = Math.floor(Date.now() / 300000); // 5분 단위로 새 버전 확인
-    _p = fetch(BASE + 'latest.json?t=' + bust).then(function (r) { if (!r.ok) throw new Error('latest ' + r.status); return r.json(); })
+    var _p = _pc[cid] = fetch(BASE + 'latest.json?t=' + bust).then(function (r) { if (!r.ok) throw new Error('latest ' + r.status); return r.json(); })
       .then(function (model) {
-        return fetch(BASE + 'players.json?v=' + encodeURIComponent(model.version || bust)).then(function (r) {
-          if (!r.ok) throw new Error('players ' + r.status); return r.json();
-        }).then(function (pj) {
+        var v = '?v=' + encodeURIComponent(model.version || bust);
+        // 커뮤니티별 선수 파일(레이팅·멤버 간 상성은 커뮤니티마다 따로) → 없으면 공용 합본 players.json
+        var ent = (model.communities || []).filter(function (c) { return c && c.cid === cid && c.file; })[0];
+        var all = function () { return fetch(BASE + (model.players_file || 'players.json') + v).then(function (r) { if (!r.ok) throw new Error('players ' + r.status); return r.json(); }); };
+        var first = ent ? fetch(BASE + ent.file + v).then(function (r) { if (!r.ok) throw new Error('community ' + r.status); return r.json(); }).catch(function () { ent = null; return all(); }) : all();
+        return first.then(function (pj) {
+          model._community = ent ? ent.cid : null;
           var players = (pj && pj.players) || {};
           var byPuuid = {}, byName = {};
           Object.keys(players).forEach(function (k) {
@@ -3471,7 +3481,7 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
           return { model: model, players: players, byPuuid: byPuuid, byName: byName, _pct: {} };
         });
       })
-      .catch(function (e) { console.warn('[RGLab] 불러오기 실패', e && e.message); _p = null; return null; });
+      .catch(function (e) { console.warn('[RGLab] 불러오기 실패', e && e.message); delete _pc[cid]; return null; });
     return _p;
   }
   // m: { name, tag, puuid(deeplol) } → 선수 데이터 (닉네임#태그 → deeplol puuid → 태그 없이 이름 하나뿐일 때)

@@ -24,7 +24,7 @@ TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "
 NAMES = ["룽", "포로", "누룽지", "짱구", "덕냥", "현냥", "밀키", "니집", "꾸팡", "예성", "두부", "주사위", "과거", "소나무", "정민"]
 
 
-def make_demo(cfg, n_players=60, n_games=1200, log=print, seed=7):
+def make_demo(cfg, n_players=60, n_games=1200, log=print, seed=7, n_communities=2):
     rng = random.Random(seed)
     np.random.seed(seed)
     if os.path.exists(cfg["db_path"]):
@@ -43,10 +43,25 @@ def make_demo(cfg, n_players=60, n_games=1200, log=print, seed=7):
         db.x("INSERT INTO members(puuid, game_name, tag_line, source, added_at, scan_done, riot_puuid, riot_status, riot_scan_done) "
              "VALUES(?,?,?,?,?,1,?,200,1)", (p["puuid"], p["name"], p["tag"], "seed", now_ms(), p["riot"]))
     db.set_meta("champ_names", {str(k): v for k, v in CHAMP_NAMES.items()})
+    # 가짜 커뮤니티 (여러 곳이면 멤버를 나누고 몇 명은 두 곳 모두에 넣어요 → 커뮤니티별 분리 확인용)
+    groups = [players]
+    if n_communities > 1:
+        size = n_players // n_communities
+        groups = []
+        for ci in range(n_communities):
+            g = players[ci * size:(ci + 1) * size]
+            if ci > 0:
+                g = g + players[:4]          # 앞 4명은 여러 커뮤니티에 있음
+            groups.append(g)
+        for ci, g in enumerate(groups):
+            cid = f"demo_{chr(97 + ci)}"
+            db.x("INSERT INTO communities(cid, name, dl_server_id, selected) VALUES(?,?,?,1)", (cid, f"데모 커뮤니티 {chr(65 + ci)}", str(900 + ci)))
+            for p in g:
+                db.x("INSERT INTO community_members VALUES(?,?,?,?,?,?,1)", (cid, p["puuid"], p["name"], p["tag"], 10, now_ms()))
     t = now_ms() - 365 * 86400000
     made, mid = 0, 8000000000
     while made < n_games:
-        ten = rng.sample(players, 10)
+        ten = rng.sample(rng.choice(groups), 10)
         a, b = ten[:5], ten[5:]
         for g in range(rng.choice([2, 3])):
             ra, rb = POS[:], POS[:]

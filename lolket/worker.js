@@ -1052,6 +1052,13 @@ const _WORKER = {
     }
     // 내가 등록된(디스코드 연동) 커뮤니티 목록 + 로그인 토큰 연장
     // 메인 페이지 홍보: 모든 커뮤니티에서 '종료'가 아닌 멸망전 목록 (5분 캐시)
+    // OBS 방송 오버레이: 커뮤니티에서 지금 진행 중인 내전(4·5단계)의 현재 대진 · 팀 · 멤버
+    if (path === '/overlay-state' && request.method === 'GET') {
+      return handleOverlayState(request, env);
+    }
+    if (path === '/overlay-wait-state' && request.method === 'GET') {
+      return handleOverlayWaitState(request, env);
+    }
     if (path === '/dooms-live' && (request.method === 'GET' || request.method === 'POST')) {
       return handleDoomsLive(request, env);
     }
@@ -2049,7 +2056,7 @@ function _teamPostMessages(d) {
   const people = teams.reduce((n, t) => n + (d.lane ? (t.slots || []).filter(x => x && x.m).length : (t.members || []).length), 0);
   const head = [
     `## ⚔️ ${_tpClip(d.name || '내전', 60)}`,
-    `-# ${[d.admin ? '🎙️ 진행자 ' + _tpClip(d.admin, 40) : '', d.type || '', `${teams.length}팀 · ${people}명`].filter(Boolean).join('  ·  ')}`,
+    `-# ${[d.admin ? '🎙️ 진행자 ' + _tpClip(d.admin, 40) : '', d.type || '', d.aram ? `${people}명` : `${teams.length}팀 · ${people}명`].filter(Boolean).join('  ·  ')}`,
   ].join('\n');
   // 색 코드 블록(ansi): 라인 = 밝은 회색, 티어 = 티어색 굵게, 닉네임#태그 = 흰색 굵게, 칸 맞춤
   const TIER_C = { IRON: '1;30', BRONZE: '1;31', SILVER: '1;37', GOLD: '1;33', PLATINUM: '1;36', EMERALD: '1;32', DIAMOND: '1;34', MASTER: '1;35', GRANDMASTER: '1;31', CHALLENGER: '1;33', UNRANKED: '1;30' };
@@ -2058,7 +2065,7 @@ function _teamPostMessages(d) {
   const tierC = (m) => TIER_C[m.tk] || '1;37';
   const crown = (m) => m.cap ? ' 👑' : '';
   const embeds = teams.map((t, ti) => {
-    const [emo, color] = _TP_TEAM[ti % _TP_TEAM.length];
+    const [emo, color] = d.aram ? ['👥', 0x7DD3FC] : _TP_TEAM[ti % _TP_TEAM.length];   // 칼바람 내전: 팀 구분 없는 멤버 리스트 한 장
     let lines;
     if (d.lane) {
       const rows = (t.slots || []).map(sl => sl || {});
@@ -5239,10 +5246,14 @@ async function _scSoloLeave(env, cid, doomId, scrimId, did) {
   return { ok: true, scrim: s };
 }
 // 스크림 만들기 · 팀 신청 자격: 디스코드 서버 역할(설정의 스크림 개설 역할) + 이 멸망전에서 수락된 팀의 팀장
-async function _scCaptainOf(env, cid, doom, did, roles) {
+//   한 사람이 여러 팀의 팀장일 수 있어요 → teamId 로 고르고(없으면 첫 팀) · 내 팀 목록(teams)도 같이 돌려줘요
+async function _scCaptainOf(env, cid, doom, did, roles, teamId) {
   const { C, authQ } = _dmBase(env, cid);
-  const teams = Object.values(await _dmRd(`${C}/doom_teams/${doom.id}.json${authQ}`) || {}).filter(Boolean);
-  const team = teams.find(t => (t.status || 'approved') === 'approved' && t.captain && String(t.captain.did) === String(did)) || null;
+  const all = Object.values(await _dmRd(`${C}/doom_teams/${doom.id}.json${authQ}`) || {}).filter(Boolean);
+  const mineT = all.filter(t => (t.status || 'approved') === 'approved' && t.captain && String(t.captain.did) === String(did)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const team = (teamId ? mineT.find(t => t.id === String(teamId)) : mineT[0]) || null;
+  const teams = mineT;
+  if (teamId && !team && mineT.length) return { ok: false, team: null, teams, reason: '내가 팀장인 팀이 아니에요' };
   const need = (doom.scrimRoleIds || []).map(String);
   let roleOk = true;
   if (need.length) {
@@ -5260,9 +5271,9 @@ async function _scCaptainOf(env, cid, doom, did, roles) {
     }
     roleOk = need.some(r => roles.map(String).indexOf(r) >= 0);
   }
-  if (!roleOk) return { ok: false, team, reason: '팀장만 가능합니다' };
-  if (!team) return { ok: false, team, reason: '팀장만 가능합니다 (이 멸망전에 수락된 내 팀이 없어요)' };
-  return { ok: true, team, reason: '' };
+  if (!roleOk) return { ok: false, team, teams, reason: '팀장만 가능합니다' };
+  if (!team) return { ok: false, team, teams, reason: '팀장만 가능합니다 (이 멸망전에 수락된 내 팀이 없어요)' };
+  return { ok: true, team, teams, reason: '' };
 }
 // 성사: 비공개 스레드(설정한 텍스트 채널) + 참가자 초대
 async function _scMatchThread(env, doom, s, match) {
@@ -5366,7 +5377,7 @@ async function handleDoom(request, env) {
     // 스크림 만들기 · 팀 단위 신청 자격 (디스코드 스크림 개설 역할 + 수락된 팀의 팀장)
     let scrim = null;
     const dd = body.doomId ? await doomOf(body.doomId) : null;
-    if (dd) { const cap = await _scCaptainOf(env, cid, dd, dUser.did); scrim = { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason }; }
+    if (dd) { const cap = await _scCaptainOf(env, cid, dd, dUser.did); scrim = { ok: cap.ok, teamId: cap.team ? cap.team.id : null, teamIds: (cap.teams || []).map(t => t.id), reason: cap.reason }; }
     return json({ ok: true, user: { did: dUser.did, name: dUser.name, avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null },
       profile: prof && prof.riotName ? { name: prof.riotName, tag: prof.riotTag || '' } : null, canCreate, reason, isAdmin, scrim });
   }
@@ -5568,7 +5579,7 @@ async function handleDoom(request, env) {
     }
     return json({ ok: true, dm });
   }
-  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice') {
+  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice' || action === 'team-transfer') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const d = await doomOf(body.doomId);
     if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
@@ -5599,6 +5610,8 @@ async function handleDoom(request, env) {
             if (still) keep = keep.concat((Array.isArray(dd.scrimRoleIds) ? dd.scrimRoleIds : Object.values(dd.scrimRoleIds || {})).map(String));
           });
         } catch (e) {}
+        // 같은 멸망전에서 다른 수락된 팀의 팀장도 겸하고 있으면 빼지 않아요
+        if (teams.some(x => x && x.id !== team.id && stOf(x) === 'approved' && x.captain && String(x.captain.did) === did)) keep = keep.concat(rids);
       }
       const targets = rids.filter(r => keep.indexOf(r) < 0);
       let why = '';
@@ -5614,6 +5627,40 @@ async function handleDoom(request, env) {
       const names = (Array.isArray(d.scrimRoleNames) ? d.scrimRoleNames : Object.values(d.scrimRoleNames || {}));
       return { done: res.filter(Boolean).length, fail: res.filter(x => !x).length, kept: rids.length - targets.length, names, why };
     };
+    // 팀장 넘기기 (팀장 또는 관리자): 디스코드 연동된 팀원에게 · 수락된 팀이면 스크림 개설 역할도 옮겨요
+    //   이 팀이 연 스크림 · 신청한 스크림의 팀장 정보도 새 팀장으로 바꿔요
+    if (action === 'team-transfer') {
+      if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
+      if (!isAdmin && !isCaptain) return json({ ok: false, error: '팀장 또는 관리자만 팀장을 넘길 수 있어요' }, 403);
+      const to = String(body.toDid || '');
+      const mem = Object.values(prev.members || {}).find(m => m && String(m.did) === to);
+      if (!mem) return json({ ok: false, error: '이 팀의 팀원 중에서 골라 주세요' }, 400);
+      if (!/^\d{5,25}$/.test(to) || mem.dc === false) return json({ ok: false, error: '디스코드 연동된 팀원에게만 넘길 수 있어요' }, 400);
+      if (prev.captain && String(prev.captain.did) === to) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
+      const prof = await rd(`${C}/discord_profiles/${to}.json${authQ}`);
+      const newCap = { did: to, name: (prof && prof.riotName) || mem.name || '팀장' };
+      const oldTeam = prev, newTeam = Object.assign({}, prev, { captain: newCap, updatedAt: Date.now() });
+      await fetch(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ captain: newCap, updatedAt: newTeam.updatedAt }) });
+      // 스크림의 팀장 정보 (끝난 스크림은 그대로)
+      try {
+        const SPx = `${C}/doom_scrims/${d.id}`;
+        const all = await rd(`${SPx}.json${authQ}`) || {};
+        const ups = {};
+        Object.values(all).forEach(sc => {
+          if (!sc || !sc.id || sc.status === 'ended') return;
+          if (sc.teamId === prev.id) ups[`${sc.id}/captain`] = newCap;
+          if (sc.match && sc.match.teamId === prev.id) ups[`${sc.id}/match/captain`] = newCap;
+          if (sc.apps && sc.apps.teams && sc.apps.teams[prev.id]) ups[`${sc.id}/apps/teams/${prev.id}/captain`] = newCap;
+        });
+        if (Object.keys(ups).length) await fetch(`${SPx}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ups) });
+      } catch (e) {}
+      // 디스코드 스크림 개설 역할: 새 팀장에게 붙이고 · 전 팀장은 (다른 팀 팀장을 겸하지 않으면) 빼요
+      let role = null;
+      if (stOf(prev) === 'approved') {
+        try { const add = await capRoles(newTeam, true), rm = await capRoles(oldTeam, false); role = { add, rm }; } catch (e) { role = { error: e.message }; }
+      }
+      return json({ ok: true, team: newTeam, role });
+    }
     // 관리자: 수락된 팀의 팀장에게 역할 다시 부여 (봇 권한 · 역할 순서를 고친 뒤 재시도용)
     // 팀 음성 채팅방: 설정한 카테고리 안에 팀원만 들어갈 수 있는 음성 채널을 만들거나(이미 있으면 권한을 다시 맞춰요)
     if (action === 'team-voice') {
@@ -5711,7 +5758,7 @@ async function handleDoom(request, env) {
       // 신청 자격: 디스코드 로그인 + 소환사 등록 (역할 조건 없음, 관리자가 수락해야 확정)
       const prof = await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`);
       if (!prof || !prof.riotName) return json({ ok: false, error: '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)' }, 403);
-      if (teams.some(x => x.captain && String(x.captain.did) === String(dUser.did))) return json({ ok: false, error: '이 멸망전에 이미 내가 신청한 팀이 있어요' }, 400);
+      // 한 사람이 여러 팀의 팀장을 겸할 수 있어요 (같은 이름의 팀만 막아요)
     }
     const name = String(t.name || '').trim().slice(0, 24);
     if (!name) return json({ ok: false, error: '팀 이름을 입력해 주세요' }, 400);
@@ -5844,7 +5891,7 @@ async function handleDoom(request, env) {
         if (!team || (team.status || 'approved') !== 'approved') return bad('수락된 팀을 골라 주세요');
       } else {
         if (!dUser) return bad('디스코드 로그인이 필요해요', 401);
-        const cap = await _scCaptainOf(env, cid, d, dUser.did);
+        const cap = await _scCaptainOf(env, cid, d, dUser.did, null, x.teamId ? String(x.teamId) : '');
         if (!cap.ok) return bad(cap.reason, 403);
         team = cap.team;
       }
@@ -5952,7 +5999,12 @@ async function handleDoom(request, env) {
     }
     if (action === 'scrim-team-apply' || action === 'scrim-team-cancel') {
       if (!dUser) return bad('디스코드 로그인이 필요해요', 401);
-      const cap = await _scCaptainOf(env, cid, d, dUser.did);
+      // 여러 팀의 팀장이면 신청할 팀(teamId)을 골라요 (없으면 이 스크림을 연 팀이 아닌 첫 팀)
+      let cap = await _scCaptainOf(env, cid, d, dUser.did, null, body.teamId ? String(body.teamId) : '');
+      if (cap.ok && !body.teamId && cap.team.id === s.teamId) {
+        const other = (cap.teams || []).find(t => t.id !== s.teamId);
+        if (other) cap = Object.assign({}, cap, { team: other });
+      }
       if (!cap.ok) return bad(cap.reason, 403);
       if (cap.team.id === s.teamId) return bad('내 팀이 연 스크림이에요');
       if (action === 'scrim-team-cancel') {
@@ -6134,6 +6186,148 @@ async function handleDoomsLive(request, env) {
     return { list: out.slice(0, 20), at: Date.now() };
   }, 300);
   return json({ ok: true, dooms: (data && data.list) || [] });
+}
+
+// ── OBS 방송 오버레이 (overlay.html 이 5초마다 읽음 · 5초 캐시) ──
+//   ?cid=커뮤니티  (&match=내전ID 로 고정 가능)
+//   지금 진행 중인 내전 = 최근 내전 중 4단계(대진표)·5단계(결과)에 있고 12시간 안에 바뀐 것 중 가장 최근
+//   블루·레드 = 5단계는 결과 카드 순서(⇄로 바꿈) · 4단계는 대진표 순서 + _ovSwap('A팀id|B팀id': true 면 바꿈)
+//   현재 대진 = 5단계 결과 목록에서 승자가 안 정해진 첫 대진 (없으면 마지막) → 결과가 없으면 대진표의 첫 미완료 대진
+async function handleOverlayState(request, env) {
+  const u = new URL(request.url);
+  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed))) return json({ ok: false, error: 'cid' }, 400);
+  const data = await _overlayData(cid, fixed, env);
+  return json({ ok: true, ...(data || { idle: true }) });
+}
+async function _overlayData(cid, fixed, env) {
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const sep = aq ? '&' : '?';
+  const rd = async (path, shallow) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}${shallow ? sep + 'shallow=true' : ''}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-v1-' + cid + '-' + fixed, async () => {
+    const base = `communities/${cid}/matches`;
+    let mid = fixed;
+    if (!mid) {
+      const keys = Object.keys(await rd(base, true) || {}).sort().reverse().slice(0, 6);
+      const info = await Promise.all(keys.map(async k => {
+        const [scr, at] = await Promise.all([rd(`${base}/${k}/_currentScreen`), rd(`${base}/${k}/_updatedAt`)]);
+        return { k, scr, at: +at || 0 };
+      }));
+      const live = info.filter(x => (x.scr === 'screen-4' || x.scr === 'screen-5') && Date.now() - x.at < 12 * 3600 * 1000).sort((a, b) => b.at - a.at)[0];
+      if (!live) return { idle: true };
+      mid = live.k;
+    }
+    const [name, results, bracket, aram, community, ovSwap, ovCfg] = await Promise.all([
+      rd(`${base}/${mid}/name`), rd(`${base}/${mid}/_resultMatches`), rd(`${base}/${mid}/_bracketRounds`), rd(`${base}/${mid}/aramTeam`), rd(`communities_info/${cid}/name`),
+      rd(`${base}/${mid}/_ovSwap`), rd(`${base}/${mid}/_ovCfg`),
+    ]);
+    const ovNames = (ovCfg && ovCfg.names) || {}, ovCorner = String((ovCfg && ovCfg.corner) || '').slice(0, 40);
+    if (name == null) return { idle: true };
+    const arr = (o) => Array.isArray(o) ? o : Object.keys(o || {}).sort((a, b) => a - b).map(k => o[k]);
+    const LANE = { top: 'top', TOP: 'top', jg: 'jg', JUNGLE: 'jg', JG: 'jg', mid: 'mid', MID: 'mid', MIDDLE: 'mid', bot: 'bot', ADC: 'bot', BOTTOM: 'bot', BOT: 'bot', sup: 'sup', SUPPORT: 'sup', UTILITY: 'sup', SUP: 'sup' };
+    const ORD = { top: 0, jg: 1, mid: 2, bot: 3, sup: 4 };
+    const tierText = (m) => {
+      const tf = String(m.tierFull || m.tier || 'UNRANKED').trim().toUpperCase();
+      const HIGH = { GRANDMASTER: 'GM', CHALLENGER: 'C', MASTER: 'M' }, MID = { DIAMOND: 'D', EMERALD: 'E', PLATINUM: 'P', GOLD: 'G', SILVER: 'S', BRONZE: 'B', IRON: 'I' };
+      const lp = tf.match(/^(GRANDMASTER|CHALLENGER|MASTER|GM|C|M)\s*(\d+)(?:LP)?/);
+      if (lp) return (HIGH[lp[1]] || lp[1]) + lp[2];
+      if (!tf || tf === 'UNRANKED') return 'U';
+      const p = tf.split(/\s+/), dv = { I: '1', II: '2', III: '3', IV: '4' };
+      const d = p[1] ? p[1].replace(/^([IVX1-4]+).*/, '$1') : '';
+      return (HIGH[p[0]] || MID[p[0]] || p[0][0]) + (dv[d] || d || '');
+    };
+    const teamOut = (t, wins) => {
+      if (!t) return null;
+      const mem = arr(t.members).filter(Boolean);
+      const cap = t.captainId != null ? mem.find(m => m.id === t.captainId) : null;
+      // 4단계 '방송 오버레이' 설정에서 정한 팀 이름이 있으면 그걸로
+      const tname = (ovNames[t.id] && String(ovNames[t.id]).trim()) || (cap ? cap.name + '팀' : (t.name || ('팀 ' + (t.id ?? ''))));
+      let list = mem.map((m, i) => ({ i, lane: LANE[m.mainLane] || '', name: String(m.name || '?').slice(0, 24), tag: String(m.tag || '').slice(0, 10), tier: tierText(m), cap: !!(cap && m.id === cap.id) }));
+      if (!aram) list.sort((a, b) => ((ORD[a.lane] ?? 9) - (ORD[b.lane] ?? 9)) || (a.i - b.i));
+      return { id: t.id ?? null, name: String(tname).slice(0, 30), wins: wins[t.id] || 0, members: list.slice(0, 5).map(({ i, ...r }) => r) };
+    };
+    const wins = {};
+    const rms = arr(results).filter(r => r && r.teamA && r.teamB);
+    let cur = null, label = '';
+    if (rms.length) {
+      rms.forEach(r => { const w = r.winner === 'a' ? r.teamA : r.winner === 'b' ? r.teamB : null; if (w) wins[w.id] = (wins[w.id] || 0) + 1; });
+      cur = rms.find(r => !r.winner) || rms[rms.length - 1];
+      label = cur.label || '';
+      cur = { a: cur.teamA, b: cur.teamB };
+    } else {
+      const rounds = arr(bracket).map(arr);
+      const R = rounds.length;
+      rounds.forEach(rd2 => rd2.forEach(m => { if (m && m.winner && m[m.winner]) { const w = m[m.winner]; wins[w.id] = (wins[w.id] || 0) + 1; } }));
+      outer: for (let r = 0; r < R; r++) for (let i = 0; i < rounds[r].length; i++) {
+        const m = rounds[r][i];
+        // 4단계 '오버레이 좌우 바꾸기'로 바꾼 대진이면 블루·레드를 바꿔서 (5단계는 결과 카드의 ⇄ 를 따름)
+        if (m && m.a && m.b && !m.winner) { cur = (ovSwap && ovSwap[m.a.id + '|' + m.b.id]) ? { a: m.b, b: m.a } : m; const s = R - 1 - r; label = (s === 0 ? '결승' : Math.pow(2, s + 1) + '강') + (s === 0 ? '' : ' ' + (i + 1) + '경기'); break outer; }
+      }
+    }
+    return {
+      top: Math.max(0, Math.min(300, parseInt(ovCfg && ovCfg.top, 10) || 0)),
+      community: String(community || ''), match: String(name || '내전').slice(0, 60), matchId: mid, label: ovCorner || String(label).slice(0, 40), aram: aram === true,
+      blue: cur ? teamOut(cur.a, wins) : null, red: cur ? teamOut(cur.b, wins) : null, at: Date.now(),
+    };
+  }, 5);
+  return data;
+}
+
+// ── OBS 경기 대기 화면 (overlay-wait.html 이 1분마다 읽음 · 1분 캐시) ──
+//   지금 대진(블루·레드 10명) + 멤버별 deeplol 내전 기록(판수·승·KDA·모스트) · 커뮤니티 레이팅 · 최근 레이팅 기록
+//   + 이 커뮤니티에서 진행 중인 멸망전의 후원 배너
+async function handleOverlayWaitState(request, env) {
+  const u = new URL(request.url);
+  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed))) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const sep = aq ? '&' : '?';
+  const rd = async (path, q) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}${q ? sep + q : ''}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const base = await _overlayData(cid, fixed, env);
+  const extra = await cachedFetch('overlay-wait-v1-' + cid, async () => {
+    const [serverId, ratings, hist, dooms] = await Promise.all([
+      rd(`communities_info/${cid}/deeplolServerId`),
+      cachedFetch(`ratings-${cid}-default`, async () => (await rd(`communities/${cid}/ratings/default`)) || {}, 21600),
+      rd(`communities/${cid}/rating_history`, 'orderBy=%22%24key%22&limitToLast=40'),
+      rd(`communities/${cid}/dooms`),
+    ]);
+    // deeplol 커뮤니티 멤버 (닉네임#태그 → deeplol puu_id · 내전 판수·승·KDA·모스트)
+    let list = [];
+    if (serverId) {
+      const si = await cachedFetch(`server-info-${serverId}`, async () => {
+        const r = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${serverId}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Referer': 'https://www.deeplol.gg/', 'Origin': 'https://www.deeplol.gg', 'Accept': 'application/json, text/plain, */*', 'Accept-Language': 'ko-KR,ko;q=0.9' } }).catch(() => null);
+        return r && r.ok ? await r.json() : null;
+      }, 3600);
+      list = (si && si.tournament_stats && si.tournament_stats.tournament_stats_all_list) || [];
+    }
+    const byKey = {};
+    list.forEach(m => { if (m && m.puu_id) byKey[(String(m.riot_name || '') + '#' + String(m.riot_tag || '')).toLowerCase().replace(/\s+/g, '')] = m; });
+    // 진행 중인 멸망전 후원 배너
+    const banners = [];
+    Object.values(dooms || {}).forEach(d => {
+      if (!d || !d.id || (d.status || 'open') === 'ended') return;
+      (Array.isArray(d.banners) ? d.banners : Object.values(d.banners || {})).forEach(b => { if (b && /^https:\/\/raw\.githubusercontent\.com\//.test(String(b.img || ''))) banners.push({ img: String(b.img), name: String(b.name || '').slice(0, 80), doom: String(d.name || '멸망전').slice(0, 40) }); });
+    });
+    return { byKey, ratings: ratings || {}, hist: hist || {}, banners: banners.slice(0, 40) };
+  }, 60);
+  const ex = extra || { byKey: {}, ratings: {}, hist: {}, banners: [] };
+  const histKeys = Object.keys(ex.hist || {}).sort();
+  const enrich = (t) => {
+    if (!t) return t;
+    return Object.assign({}, t, { members: (t.members || []).map(m => {
+      const dm = ex.byKey[(String(m.name || '') + '#' + String(m.tag || '')).toLowerCase().replace(/\s+/g, '')] || null;
+      const pu = dm ? dm.puu_id : null;
+      const r = pu ? ex.ratings[pu] : null;
+      const log = pu ? histKeys.map(k => { const e = ex.hist[k] && ex.hist[k][pu]; return e && typeof e.rating === 'number' ? { k, rating: Math.round(e.rating), delta: Math.round(e.delta || 0), ts: e.timestamp || 0 } : null; }).filter(Boolean).slice(-15) : [];
+      return Object.assign({}, m, {
+        puu: pu, games: dm ? (dm.cnt || 0) : null, wins: dm ? (dm.win || 0) : null, kda: dm && dm.kda ? Math.round(dm.kda * 100) / 100 : null,
+        most3: dm ? (dm.most_three_champ || []).slice(0, 3) : [], mostPos: dm ? (dm.most_position || '') : '',
+        rating: r ? { current: Math.round(r.current || 0), games: r.games || 0, delta: Math.round(r.delta || 0) } : null, log,
+      });
+    }) });
+  };
+  const d = base || { idle: true };
+  return json({ ok: true, ...d, blue: enrich(d.blue), red: enrich(d.red), banners: ex.banners });
 }
 
 // ── 메인(앱) 디스코드 로그인 ──
@@ -8082,8 +8276,12 @@ async function handleDiscordInteraction(request, env, ctx) {
             if (!doom || !s) return say('❌ 없는 스크림이에요');
             const cap = await _scCaptainOf(env, cid, doom, did, roles);
             if (!cap.ok) return say('❌ ' + cap.reason);
-            if (cap.team.id === s.teamId) return say('❌ 내 팀이 연 스크림이에요');
+            const can = (cap.teams || []).filter(t => t.id !== s.teamId);
+            if (!can.length) return say('❌ 내 팀이 연 스크림이에요');
             const why = _scClosedWhy(s); if (why) return say('❌ ' + why);
+            if (can.length > 1) return say(`👑 팀장인 팀이 ${can.length}개예요 (${can.map(t => '**' + t.name + '**').join(', ')}).\n페이지에서 신청할 팀과 교체 인원을 고른 뒤 **스크림 신청하기**를 눌러 주세요. (웹에서 디스코드 로그인이 필요해요)`,
+              [{ type: 1, components: [{ type: 2, style: 5, label: '팀 스크림 신청 열기', url: _scUrl(env, cid, doomId, scrimId, 'apply') }] }]);
+            cap.team = can[0];
             return say(`👑 **${cap.team.name}** 팀으로 신청하는 페이지예요.\n교체할 인원을 정한 뒤 **스크림 신청하기**를 눌러 주세요. (웹에서 디스코드 로그인이 필요해요)`,
               [{ type: 1, components: [{ type: 2, style: 5, label: '팀 스크림 신청 열기', url: _scUrl(env, cid, doomId, scrimId, 'apply') }] }]);
           }

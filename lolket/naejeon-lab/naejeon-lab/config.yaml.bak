@@ -1,0 +1,29 @@
+# 내전 분석 랩 설정 (응용프로그램에서 저장)
+db_path: data/lab.sqlite
+output_dir: output
+env_path: .env
+collect:
+  days: 365
+  queues:
+  - 0
+  - 420
+  - 440
+  discover_custom_coplayers: true
+  discover_min_custom_games: 1
+  league_snapshot_hours: 24
+series_gap_hours: 3
+github:
+  repo_dir: ''
+  repo: rdc6087940/lolket
+  branch: main
+  path: model
+members_filter:
+  recent_days: 90
+  min_games: 5
+run:
+  sync: true
+  collect: true
+  llm: true
+  publish: true
+  loops: 2
+  trials: 80

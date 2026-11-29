@@ -115,7 +115,7 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Do+Hyeon&display=swap" rel="stylesheet">
 <style>:root{--gold:#C8AA6E;--gold-light:#F0E6D3;--gold-dark:#785A28;--blue-bright:#0AC8B9;--blue-dim:#0397AB;--bg-darkest:#010A13;--bg-dark:#0A1628;--bg-panel:#0D1B2E;--bg-card:#112035;--bg-card-hover:#162840;--border-gold:#463714;--border-subtle:#1E2D40;--text-primary:#C8AA6E;--text-light:#A8917A;--text-muted:#5B6474;--text-white:#E8E0D0;--tier-iron:#959AA0;--tier-bronze:#8C5A28;--tier-silver:#8FA3B4;--tier-gold:#C8AA6E;--tier-plat:#1E9E8A;--tier-emerald:#2DB87A;--tier-diamond:#576BCE;--tier-master:#9D48E0;--tier-grandmaster:#CF3333;--tier-challenger:#F4C874;--present-color:#0AC8B9;--absent-color:#3D4555;--danger:#C03030;--success:#0AC8B9}*{box-sizing:border-box;margin:0;padding:0}body{font-family:'IBM Plex Sans KR',sans-serif;background-color:var(--bg-darkest);color:var(--text-white);min-height:100vh;background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(10,200,185,0.07) 0%,transparent 60%),url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z' fill='none' stroke='%231E2D40' stroke-width='0.3' opacity='0.4'/%3E%3C/svg%3E")}.header{background:linear-gradient(180deg,#0A1628 0%,rgba(10,22,40,0.95) 100%);border-bottom:1px solid var(--border-gold);padding:0 2rem;position:sticky;top:0;z-index:100}.header-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:56px}.logo{font-family:'IBM Plex Sans KR',sans-serif;font-size:20px;font-weight:400;letter-spacing:2px;color:var(--gold);display:flex;align-items:center;gap:10px}.logo-diamond{width:10px;height:10px;background:var(--blue-bright);transform:rotate(45deg);flex-shrink:0}.stage-indicator{display:flex;align-items:center;gap:0}.stage-pip{display:flex;align-items:center;gap:6px;padding:4px 14px;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;color:var(--text-muted);border-bottom:2px solid transparent;transition:all .2s}.stage-pip.active{color:var(--blue-bright);border-bottom-color:var(--blue-bright)}.stage-pip.done{color:var(--gold-dark);border-bottom-color:var(--gold-dark)}.stage-pip-dot{width:6px;height:6px;border-radius:50%;background:currentColor}.header-actions{display:flex;gap:8px;align-items:center}.main{max-width:1400px;margin:0 auto;padding:1.5rem 2rem;display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto 1fr;gap:1.25rem}.section-full{grid-column:1 / -1}.match-bar{background:var(--bg-panel);border:1px solid var(--border-gold);border-radius:4px;padding:1rem 1.5rem;display:flex;align-items:center;gap:2rem;position:relative;overflow:hidden}.match-bar::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue-bright)}.match-bar-field{display:flex;flex-direction:column;gap:2px}.match-bar-label{font-size:10px;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;font-family:'IBM Plex Sans KR',sans-serif}.match-bar-value{font-size:15px;font-weight:500;color:var(--text-white);font-family:'IBM Plex Sans KR',sans-serif}.match-bar-divider{width:1px;background:var(--border-subtle);align-self:stretch}.status-badge{padding:4px 14px;border-radius:2px;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;background:rgba(10,200,185,0.12);color:var(--blue-bright);border:1px solid rgba(10,200,185,0.3)}.match-bar-spacer{flex:1}.progress-block{display:flex;flex-direction:column;gap:5px;min-width:180px}.progress-label{font-size:11px;letter-spacing:1px;color:var(--text-white);font-family:'IBM Plex Sans KR',sans-serif;font-weight:700;display:flex;justify-content:space-between}.progress-bar-bg{height:6px;background:var(--border-subtle);border-radius:3px;overflow:hidden}.progress-bar-fill{height:100%;background:var(--blue-bright);border-radius:3px;transition:width .4s ease;box-shadow:0 0 6px rgba(10,200,185,0.4)}.panel{background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;overflow:hidden}.panel-header{padding:.75rem 1.25rem;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;background:rgba(200,170,110,0.04)}.panel-title{font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px}.panel-title-dot{width:5px;height:5px;background:var(--blue-bright);border-radius:50%}.count-badge{font-size:11px;font-family:'IBM Plex Sans KR',sans-serif;font-weight:700;background:var(--border-subtle);color:var(--text-muted);padding:2px 8px;border-radius:2px}.count-badge.lit{background:rgba(10,200,185,0.15);color:var(--blue-bright)}.panel-body{padding:1rem 1.25rem}.member-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:112px;gap:8px;padding:1rem 1.25rem;max-height:calc(100vh - 280px);overflow-y:auto;overflow-x:hidden}.member-grid::-webkit-scrollbar{width:6px}.member-grid::-webkit-scrollbar-track{background:var(--bg-dark);border-radius:3px}.member-grid::-webkit-scrollbar-thumb{background:var(--border-gold);border-radius:3px}.member-grid::-webkit-scrollbar-thumb:hover{background:var(--gold)}.member-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:3px;padding:.65rem .85rem;display:flex;align-items:flex-start;gap:10px;transition:background .15s,border-color .15s;position:relative;overflow:hidden;width:100%;height:112px;box-sizing:border-box}@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.member-card:hover{background:var(--bg-card-hover);border-color:var(--border-gold)}.member-card.present{border-left:2px solid var(--present-color)}.member-card.absent{border-left:2px solid var(--border-subtle);opacity:.75}.member-card.present::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,200,185,0.06) 0%,transparent 60%);pointer-events:none}.avatar{width:38px;height:38px;border-radius:2px;flex:0 0 38px;margin-top:1px;background:var(--bg-dark);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Sans KR',sans-serif;font-size:16px;color:var(--text-muted);overflow:hidden;position:relative}.avatar img{width:100%;height:100%;object-fit:cover}.avatar-rank-border{position:absolute;inset:-1px;border-radius:2px;border:1px solid currentColor;pointer-events:none}.member-info{flex:1 1 0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center}.member-name{font-size:13px;font-weight:500;color:var(--text-white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;max-width:100%;display:block}.member-meta{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow:hidden;min-width:0}.tier-badge{font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;padding:1px 6px;border-radius:2px;flex-shrink:0;white-space:nowrap}.lane-icon{height:16px;flex:0 0 auto;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:IBM Plex Sans KR,sans-serif;background:rgba(10,200,185,.12);border:1px solid rgba(10,200,185,.25);border-radius:2px;color:var(--blue-bright)}.lane-sep{color:var(--border-subtle);font-size:10px;flex-shrink:0;margin:0 1px}.lane-icon-sub{background:rgba(200,170,110,.1)!important;border-color:rgba(200,170,110,.25)!important;color:var(--gold)!important;opacity:.85;}.member-actions{display:flex;gap:5px;flex:0 0 auto;align-items:flex-start;margin-top:1px;}.btn-attend{padding:4px 8px;border-radius:2px;border:1px solid;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .15s;white-space:nowrap;min-width:42px;text-align:center}.btn-attend.off{background:transparent;color:var(--text-muted);border-color:var(--border-subtle)}.btn-attend.off:hover{border-color:var(--blue-bright);color:var(--blue-bright)}.btn-attend.on{background:rgba(10,200,185,0.15);color:var(--blue-bright);border-color:rgba(10,200,185,0.5)}.btn-delete{width:26px;height:26px;flex:0 0 26px;display:flex;align-items:center;justify-content:center;border-radius:2px;border:1px solid transparent;background:transparent;color:var(--text-muted);cursor:pointer;transition:all .15s;font-size:13px}.btn-delete:hover{background:rgba(192,48,48,0.15);color:#E05050;border-color:rgba(192,48,48,0.3)}.empty-state{grid-column:1 / -1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2rem;gap:12px;color:var(--text-muted)}.empty-hex{width:56px;height:56px;border:1px solid var(--border-subtle);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--border-subtle);background:var(--bg-dark)}.empty-text{font-size:13px;color:var(--text-muted)}.search-section{display:flex;flex-direction:column;gap:.75rem}.search-box-wrap{position:relative}.search-box-wrap input{width:100%;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;padding:10px 42px 10px 14px;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;color:var(--text-white);outline:none;transition:border .15s}.search-box-wrap input::placeholder{color:var(--text-muted)}.search-box-wrap input:focus{border-color:var(--blue-bright)}.search-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;background:var(--blue-bright);border:none;border-radius:2px;color:var(--bg-darkest);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:opacity .15s}.search-btn:hover{opacity:.85}.search-btn:disabled{background:var(--border-subtle);color:var(--text-muted);cursor:not-allowed}.search-hint{font-size:11px;color:var(--text-muted);line-height:1.5}.search-hint span{color:var(--gold)}.search-result{background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;overflow:hidden}.result-profile{padding:1rem;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-subtle)}.result-avatar{width:52px;height:52px;border-radius:2px;background:var(--bg-panel);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Sans KR',sans-serif;font-size:22px;color:var(--text-muted);overflow:hidden}.result-avatar img{width:100%;height:100%;object-fit:cover}.result-name{font-size:14px;font-weight:500;color:var(--text-white);margin-bottom:4px}.result-tag{font-size:11px;color:var(--text-muted)}.result-tiers{padding:.75rem 1rem;display:flex;flex-direction:column;gap:6px}.tier-row{display:flex;align-items:center;justify-content:space-between;font-size:12px}.tier-row-label{color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif}.tier-row-val{font-family:'IBM Plex Sans KR',sans-serif;font-weight:700}.lane-select{padding:.75rem 1rem;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px}.lane-select-label{font-size:11px;color:var(--text-muted);letter-spacing:1px;font-family:'IBM Plex Sans KR',sans-serif}.lane-buttons{display:flex;gap:6px}.lane-btn{flex:1;padding:6px 4px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);border-radius:2px;cursor:pointer;font-size:11px;font-family:'IBM Plex Sans KR',sans-serif;font-weight:600;transition:all .15s;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;line-height:1}.lane-btn:hover{border-color:var(--gold);color:var(--gold)}.lane-btn.selected{background:rgba(200,170,110,0.15);border-color:var(--gold);color:var(--gold)}.btn-add-member{width:100%;padding:10px;background:rgba(10,200,185,0.1);border:1px solid rgba(10,200,185,0.4);border-radius:3px;color:var(--blue-bright);cursor:pointer;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;transition:all .15s}.btn-add-member:hover{background:rgba(10,200,185,0.2)}.btn-add-member:disabled{opacity:.4;cursor:not-allowed}.next-wrap{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:12px;align-items:center;position:sticky;bottom:0;z-index:50;background:var(--bg-darkest);padding:.75rem 0;border-top:1px solid var(--border-subtle);margin-top:.5rem}.next-condition{font-size:12px;color:var(--text-muted);display:flex;gap:14px}.cond-item{display:flex;align-items:center;gap:5px}.cond-dot{width:6px;height:6px;border-radius:50%;background:var(--border-subtle);transition:background .3s}.cond-dot.met{background:var(--blue-bright)}.btn-next{padding:10px 28px;background:linear-gradient(180deg,rgba(200,170,110,0.2) 0%,rgba(200,170,110,0.1) 100%);border:1px solid var(--gold-dark);border-radius:3px;color:var(--gold);cursor:pointer;font-family:'IBM Plex Sans KR',sans-serif;font-size:14px;font-weight:700;letter-spacing:3px;transition:all .2s;position:relative;overflow:hidden}.btn-next::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(200,170,110,0.15) 0%,transparent 100%);opacity:0;transition:opacity .2s}.btn-next:hover::before{opacity:1}.btn-next:hover{border-color:var(--gold)}.btn-next:disabled{opacity:.3;cursor:not-allowed}.spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--border-subtle);border-top-color:var(--blue-bright);animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.toast-area{position:fixed;bottom:1.5rem;right:1.5rem;display:flex;flex-direction:column;gap:8px;z-index:999}.toast{background:var(--bg-panel);border:1px solid var(--border-gold);border-radius:3px;padding:10px 16px;font-size:12px;color:var(--text-white);font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:.5px;animation:toastIn .2s ease,toastOut .3s ease 2.5s forwards;display:flex;gap:8px;align-items:center}.toast.err{border-color:rgba(192,48,48,0.5)}.toast-icon{font-size:14px}@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes toastOut{to{opacity:0;transform:translateY(8px)}}.modal-overlay{position:fixed;inset:0;background:rgba(1,10,19,0.85);display:none;align-items:center;justify-content:center;z-index:500;padding:2rem;backdrop-filter:blur(2px)}
 #master-login-modal{z-index:9000;}.modal{background:var(--bg-panel);border:1px solid var(--border-gold);border-radius:4px;width:100%;max-width:460px;padding:1.5rem;animation:modalIn .2s ease}@keyframes modalIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}.modal-title{font-family:'IBM Plex Sans KR',sans-serif;font-size:20px;letter-spacing:3px;color:var(--gold);margin-bottom:1.25rem;padding-bottom:.75rem;border-bottom:1px solid var(--border-gold)}.form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem}.form-label{font-size:11px;letter-spacing:1.5px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;text-transform:uppercase}.form-input{background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;padding:9px 12px;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;color:var(--text-white);outline:none;transition:border .15s}.form-input:focus{border-color:var(--blue-bright)}.modal-actions{display:flex;gap:8px;margin-top:1.5rem;justify-content:flex-end}.btn-secondary{padding:8px 20px;border-radius:2px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);cursor:pointer;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;transition:all .15s}.btn-secondary:hover{border-color:var(--text-muted);color:var(--text-white)}.btn-primary{padding:8px 20px;border-radius:2px;border:1px solid var(--gold-dark);background:rgba(200,170,110,0.15);color:var(--gold);cursor:pointer;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;transition:all .15s}.btn-primary:hover{border-color:var(--gold);background:rgba(200,170,110,0.25)}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-subtle);border-radius:2px}.screen{display:none}.screen.active{display:block}.type-select-wrap{max-width:1400px;margin:0 auto;padding:2rem;display:flex;flex-direction:column;align-items:center;gap:2rem}.type-cards{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;width:100%;max-width:760px}.type-card{background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:6px;padding:2rem 1.75rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}.type-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(200,170,110,0.06) 0%,transparent 60%);opacity:0;transition:opacity .2s}.type-card:hover::before{opacity:1}.type-card:hover{border-color:var(--border-gold)}.type-card.selected{border-color:var(--gold);background:rgba(200,170,110,0.07)}.type-card.selected::after{content:'✓';position:absolute;top:12px;right:14px;font-size:14px;color:var(--gold)}.type-card-icon{font-size:28px;margin-bottom:4px}.type-card-title{font-family:'IBM Plex Sans KR',sans-serif;font-size:22px;letter-spacing:3px;color:var(--gold)}.type-card-desc{font-size:12px;color:var(--text-muted);line-height:1.7}.type-card-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.type-tag{font-size:10px;padding:2px 8px;border-radius:2px;background:var(--border-subtle);color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-weight:600;letter-spacing:.5px}.type-select-footer{display:flex;justify-content:flex-end;width:100%;max-width:760px}.builder-wrap{max-width:1400px;margin:0 auto;padding:1.25rem 2rem}.builder-layout{display:grid;grid-template-columns:380px 1fr;gap:.75rem;align-items:start}.builder-layout.auction-layout{grid-template-columns:260px 1fr 260px}.pool-panel{background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}.pool-header{padding:.65rem 1rem;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;background:rgba(200,170,110,0.04)}.pool-title{font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--gold);display:flex;align-items:center;gap:6px}.pool-body{padding:.5rem;display:flex;flex-direction:column;gap:5px;min-height:80px;max-height:600px;overflow-y:auto;overflow-x:visible}#n-pool,#lane-pool-list{display:grid !important;grid-template-columns:repeat(2,1fr) !important;gap:4px !important;}.pool-body.drag-over{background:rgba(10,200,185,0.04);outline:1px dashed rgba(10,200,185,0.3);outline-offset:-2px}.mini-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;display:flex;align-items:flex-start;gap:5px;cursor:grab;transition:all .15s;user-select:none;position:relative;width:100%;box-sizing:border-box}.mini-card:hover{background:var(--bg-card-hover);border-color:var(--border-gold)}.mini-card.dragging{opacity:.4;cursor:grabbing}.mini-card.captain{border-left:2px solid var(--gold)}.mini-card.selected-for-auction{border-color:rgba(10,200,185,0.6);background:rgba(10,200,185,0.07)}.mini-avatar{width:24px;height:24px;border-radius:2px;flex-shrink:0;background:var(--bg-dark);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);overflow:hidden}.mini-avatar img{width:100%;height:100%;object-fit:cover}.mini-info{flex:1;min-width:0}.mini-name{font-size:10px;font-weight:500;color:var(--text-white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-meta{display:flex;gap:4px;align-items:center;margin-top:2px}.mini-tier{font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;font-weight:700;padding:0px 4px;border-radius:1px}.mini-lane{font-size:9px;font-weight:700;font-family:IBM Plex Sans KR,sans-serif;color:var(--blue-bright);background:rgba(10,200,185,.1);border:1px solid rgba(10,200,185,.2);border-radius:2px;padding:0 3px;white-space:nowrap}.mini-lane.sub{color:var(--gold);background:rgba(200,170,110,.1);border-color:rgba(200,170,110,.25);opacity:.85}.captain-badge{font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;font-weight:700;color:var(--gold);background:rgba(200,170,110,0.15);padding:1px 5px;border-radius:1px;letter-spacing:.5px}.teams-area{display:flex;flex-direction:column;gap:.75rem}.teams-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}.team-panel{background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;overflow:hidden;transition:border-color .15s}.team-panel.drag-over{border-color:rgba(10,200,185,0.5);background:rgba(10,200,185,0.03)}.team-header{padding:.4rem .65rem;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;background:rgba(200,170,110,0.05)}.team-name{font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--gold)}.team-count{font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif}.team-slots{padding:.3rem;display:flex;flex-direction:column;gap:3px;min-height:50px}.team-slot-empty{height:36px;border:1px dashed var(--border-subtle);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-muted)}.team-points{padding:.4rem .85rem;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between}.points-val{font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;color:var(--gold)}.points-label{font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif}.add-team-btn{border:1px dashed var(--border-subtle);border-radius:4px;padding:.75rem;background:transparent;color:var(--text-muted);cursor:pointer;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:600;letter-spacing:1px;transition:all .15s;width:100%}.add-team-btn:hover{border-color:var(--gold);color:var(--gold)}.auction-panel{background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;overflow:hidden;position:sticky;top:72px}
 
@@ -3802,6 +3802,158 @@ body:has(#btn-back.visible) #fab-trigger,body:has(#btn-back.visible) #fab-menu{d
 }
 @media (prefers-reduced-motion:reduce){.rg-dp,.rg-dp-card,.rg-dp-img,.st-running .rg-dp-st i{animation:none;transition:none}}
 </style>
+<style id="rg-stage-v3">
+/* ═══ 내전 진행 1~5단계 v3 — 디자인·애니메이션·UX만 (기능·조건 변경 없음) ═══ */
+@keyframes rgsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rgsPop{0%{transform:scale(.96);opacity:.4}60%{transform:scale(1.015)}100%{transform:none;opacity:1}}
+@keyframes rgsGlow{0%,100%{box-shadow:0 0 0 1px rgba(43,217,197,.35),0 0 24px -6px rgba(43,217,197,.35)}50%{box-shadow:0 0 0 1px rgba(43,217,197,.6),0 0 36px -4px rgba(43,217,197,.55)}}
+@keyframes rgsDash{to{background-position:16px 0}}
+body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5).active){background-color:var(--rg-bg)!important;background-image:radial-gradient(ellipse 70% 40% at 50% -8%,rgba(43,217,197,.06),transparent 60%)!important}
+
+/* ── 상단 단계 표시: 번호 원 + 연결선 ── */
+.stage-indicator{gap:0!important;padding:4px;border-radius:999px;background:var(--rg-s1);box-shadow:0 0 0 1px var(--rg-line)}
+.stage-pip{position:relative;gap:7px!important;padding:6px 12px!important;border:none!important;border-radius:999px;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;color:var(--rg-t4)!important;transition:background-color .25s var(--rg-ease),color .25s!important}
+.stage-pip-dot{width:8px!important;height:8px!important;transition:transform .3s var(--rg-ease),background-color .3s}
+.stage-pip.done{color:var(--rg-t2)!important}
+.stage-pip.done .stage-pip-dot{background:var(--rg-accent)!important}
+.stage-pip.active{background:rgba(43,217,197,.12);color:var(--rg-accent)!important}
+.stage-pip.active .stage-pip-dot{transform:scale(1.25);animation:rgPulse 1.8s infinite}
+
+/* ── 공통 패널·카드 ── */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .panel,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-panel,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .result-match-card,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .uv-team-card,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) #guide-section-wrap,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .auction-panel{background:var(--rg-s1)!important;border:1px solid var(--rg-line)!important;border-radius:14px!important;box-shadow:none!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .panel-header,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-header,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .result-match-header,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .uv-team-head,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .auction-header{background:transparent!important;border-bottom:1px solid var(--rg-line)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .panel-title,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .auction-title{font-size:14px!important;letter-spacing:0!important;text-transform:none!important;color:var(--rg-t1)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .panel-title-dot{background:var(--rg-accent)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .count-badge{border-radius:999px!important;padding:2px 9px!important;background:var(--rg-s3)!important;color:var(--rg-t3)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .count-badge.lit{background:rgba(43,217,197,.14)!important;color:var(--rg-accent)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar::before{width:3px;border-radius:3px;background:var(--rg-accent)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar-label{font-size:11px!important;letter-spacing:0!important;color:var(--rg-t4)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar-value{font-weight:600!important;color:var(--rg-t1)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar-divider{background:var(--rg-line)!important}
+
+/* ── 툴바 버튼: 모양 통일 (색 = 기능 구분은 글자색으로 유지) ── */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row button:not(.btn-next),:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar button,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .next-wrap button:not(.btn-next),:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .results-topbar button,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) #screen-4 button[onclick]:not(.btn-next):not(.win-btn),:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .auction-body button[style]{border-radius:9px!important;border:1px solid var(--rg-ring)!important;background:var(--rg-s2)!important;letter-spacing:0!important;font-weight:600!important;transition:background-color .15s,border-color .15s,transform .1s!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row button:not(.btn-next):hover,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .match-bar button:hover,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .next-wrap button:not(.btn-next):hover,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .results-topbar button:hover,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) #screen-4 button[onclick]:not(.btn-next):not(.win-btn):hover{background:var(--rg-s4)!important;border-color:#2C3543!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) button:active{transform:scale(.97)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row button{min-height:32px;padding:0 11px!important;font-size:12px!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row{padding:6px 8px!important;gap:6px!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-next,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-primary{border-radius:10px!important;border:none!important;background:var(--rg-accent)!important;color:var(--rg-bg)!important;letter-spacing:0!important;font-weight:700!important;box-shadow:0 6px 20px -8px rgba(43,217,197,.6)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-next:hover:not(:disabled),:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-primary:hover:not(:disabled){background:#5BE6D5!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-next::before{display:none!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row .btn-next{min-height:32px;padding:0 14px!important;font-size:12px!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-next:disabled{background:var(--rg-s3)!important;color:var(--rg-t4)!important;box-shadow:none;opacity:1!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-secondary{border-radius:10px!important;border:1px solid var(--rg-ring)!important;background:var(--rg-s2)!important;color:var(--rg-t2)!important;letter-spacing:0!important}
+
+/* ── 하단 진행 바: 유리 느낌 + 조건 점 ── */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .next-wrap{background:rgba(10,13,19,.78)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--rg-line)!important;border-radius:14px 14px 0 0;padding:.7rem .9rem!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .cond-dot{transition:background-color .3s,box-shadow .3s}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .cond-dot.met{background:var(--rg-accent)!important;box-shadow:0 0 0 3px rgba(43,217,197,.18)}
+
+/* ── 필터 칩 ── */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .filter-search-input{border-radius:10px!important;background:var(--rg-s2)!important;border:1px solid var(--rg-ring)!important;color:var(--rg-t1)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .filter-search-input:focus{border-color:var(--rg-accent)!important;box-shadow:0 0 0 3px rgba(43,217,197,.14)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .lane-filter-btn,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .filter-row button{border-radius:999px!important;transition:background-color .15s,color .15s,border-color .15s!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .filter-label{color:var(--rg-t4)!important;letter-spacing:0!important}
+
+/* ── 1단계 멤버 카드 ── */
+#screen-1 .member-card{background:var(--rg-s2)!important;border:1px solid var(--rg-line)!important;border-radius:12px!important;animation:rgsIn .35s var(--rg-ease) both;transition:transform .18s var(--rg-ease),background-color .15s,border-color .15s,box-shadow .2s!important}
+#screen-1 .member-card:hover{transform:translateY(-2px);background:var(--rg-s3)!important;border-color:var(--rg-ring)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.8)}
+#screen-1 .member-card.present{box-shadow:inset 3px 0 0 var(--rg-accent)}
+#screen-1 .member-card.present::after{background:linear-gradient(90deg,rgba(43,217,197,.07),transparent 55%)!important}
+#screen-1 .member-card.absent{opacity:.55!important;filter:saturate(.4)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .avatar,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-avatar{border-radius:9px!important;border-color:var(--rg-ring)!important;background:var(--rg-s3)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .tier-badge,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .lane-icon{border-radius:6px!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-attend{border-radius:999px!important;min-width:46px;transition:all .2s var(--rg-ease)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-attend.on{background:rgba(43,217,197,.16)!important;border-color:rgba(43,217,197,.55)!important;color:var(--rg-accent)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-attend.on:active,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-attend.off:active{animation:rgsPop .3s var(--rg-ease)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .btn-delete{border-radius:8px!important}
+#screen-1 .member-grid{gap:10px!important}
+
+/* ── 2단계 종류 카드 ── */
+#screen-2 .type-card{transition:transform .25s var(--rg-ease),box-shadow .25s,border-color .2s!important}
+#screen-2 .type-card:hover{transform:translateY(-3px)}
+
+/* ── 3단계 미니카드 · 팀 패널 · 빈 슬롯 ── */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-card{background:var(--rg-s2)!important;border:1px solid var(--rg-line)!important;border-radius:10px!important;padding:6px 8px!important;transition:transform .15s var(--rg-ease),background-color .15s,border-color .15s,box-shadow .2s!important;animation:rgsIn .3s var(--rg-ease) both}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-card:hover{background:var(--rg-s3)!important;border-color:var(--rg-ring)!important;transform:translateY(-1px)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-card:active{cursor:grabbing;transform:scale(.98)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-card.dragging,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-card[style*="opacity: 0.4"]{opacity:.35!important;transform:scale(.97)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .mini-name{color:var(--rg-t1)!important;font-weight:600!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-panel{transition:border-color .2s,box-shadow .25s!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-panel:hover{border-color:var(--rg-ring)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-panel.drag-over,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-slots.drag-over,:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .drag-over{border-color:rgba(43,217,197,.6)!important;box-shadow:0 0 0 3px rgba(43,217,197,.14)!important;background:rgba(43,217,197,.04)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-header{padding:.6rem .85rem!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-name{color:var(--rg-t1)!important;letter-spacing:0!important;font-weight:700!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-slot-empty{height:38px!important;border:1px dashed #2A3342!important;border-radius:10px!important;color:var(--rg-t4)!important;background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(255,255,255,.015) 8px 16px);transition:border-color .15s,background-color .15s}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-slot-empty:hover{border-color:rgba(43,217,197,.45)!important;color:var(--rg-t2)!important}
+/* 경매 매물 카드 */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .on-sale-card{border-radius:14px!important;background:var(--rg-s2)!important;transition:box-shadow .3s}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .on-sale-card:not(:has(.on-sale-empty)){animation:rgsGlow 2.4s ease-in-out infinite,rgsPop .4s var(--rg-ease)}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .on-sale-empty{color:var(--rg-t4)!important}
+
+/* ── 4단계 대진표 ── */
+#screen-4 #bracket-canvas{border-radius:14px;box-shadow:0 0 0 1px var(--rg-line);animation:rgsIn .4s var(--rg-ease) both}
+#screen-4 .bracket-wrap,#screen-4 #bracket-canvas{max-width:100%}
+
+/* ── 5단계 결과 ── */
+#screen-5 .result-match-card{animation:rgsIn .35s var(--rg-ease) both}
+#screen-5 .result-match-card.has-result{border-color:rgba(43,217,197,.35)!important;box-shadow:inset 0 2px 0 rgba(43,217,197,.5)!important}
+#screen-5 .win-btn{min-width:76px;border-radius:10px!important;border:1px solid var(--rg-ring)!important;background:var(--rg-s2)!important;color:var(--rg-t3)!important;font-size:12px!important;letter-spacing:0!important;transition:all .2s var(--rg-ease)!important}
+#screen-5 .win-btn[onclick*="'a'"]:hover{border-color:rgba(91,141,255,.6)!important;color:#8FB0FF!important}
+#screen-5 .win-btn[onclick*="'b'"]:hover{border-color:rgba(255,99,99,.6)!important;color:#FF9A9A!important}
+#screen-5 .win-btn[onclick*="'a'"].active{background:rgba(91,141,255,.18)!important;border-color:#5B8DFF!important;color:#B9CEFF!important;animation:rgsPop .35s var(--rg-ease)}
+#screen-5 .win-btn[onclick*="'b'"].active{background:rgba(255,99,99,.16)!important;border-color:#FF6363!important;color:#FFC2C2!important;animation:rgsPop .35s var(--rg-ease)}
+#screen-5 .uv-team-card{transition:border-color .2s,transform .2s var(--rg-ease)}
+#screen-5 .uv-team-card:hover{border-color:var(--rg-ring)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) input.form-input,#screen-5 input{border-radius:10px!important}
+
+
+.stage-pip{height:32px!important}
+.stage-pip::after{display:none!important}
+/* 1단계 상단 설정 토글: 칩 모양으로 */
+#screen-1 .match-bar>div:first-child>div[style*="flex-direction:column"]{background:var(--rg-s2);border-radius:10px;padding:5px 9px;gap:4px!important;box-shadow:0 0 0 1px var(--rg-line)}
+#screen-1 .match-bar>div:first-child>div[style*="width:1px"]{display:none}
+#screen-1 .match-bar>div:first-child{gap:6px!important}
+#screen-1 .match-bar>div:first-child span[style*="font-size:9px"]{font-size:10.5px!important;letter-spacing:0!important;color:var(--rg-t3)!important}
+#screen-1 .match-bar>div:first-child>div>button,#screen-1 .match-bar>div:first-child>div>div>button{border-radius:999px!important;min-width:44px;padding:2px 10px!important;background:var(--rg-s3)!important}
+#screen-1 .member-card.present{border-left-width:1px!important;background:linear-gradient(135deg,rgba(43,217,197,.07),var(--rg-s2) 45%)!important;box-shadow:inset 3px 0 0 var(--rg-accent)}
+#screen-1 .member-card .member-name{font-size:14px!important;font-weight:700!important}
+/* 3단계 팀 패널 강조 */
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-panel{box-shadow:inset 0 2px 0 rgba(43,217,197,.35)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-panel:not(:has(.team-slot-empty)){box-shadow:inset 0 2px 0 var(--rg-accent),0 0 0 1px rgba(43,217,197,.18)!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-name{font-size:15px!important}
+:is(#screen-3-normal,#screen-3-auction,#screen-3-lane) .team-name{font-family:'Do Hyeon','IBM Plex Sans KR',sans-serif!important;font-weight:400!important;font-size:18px!important;letter-spacing:.01em!important}
+:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .team-count{border-radius:999px;padding:1px 8px;background:var(--rg-s3);color:var(--rg-t2)!important}
+/* 4단계 대진표 가운데 · 넓게 */
+#screen-4 .bracket-scroll{padding:18px!important;border-radius:16px;background:#11151D;box-shadow:0 0 0 1px var(--rg-line);min-height:360px;display:block}
+#screen-4 #bracket-canvas{display:block;margin:0;box-shadow:none}
+/* 5단계 블루/레드 진영색 */
+#screen-5 .result-match-card .result-match-body{background:linear-gradient(90deg,rgba(91,141,255,.08),transparent 32%,transparent 68%,rgba(255,99,99,.08)),var(--rg-s2)!important}
+#screen-5 .win-btn[onclick*="'a'"]{color:#8FB0FF!important;border-color:rgba(91,141,255,.35)!important;background:rgba(91,141,255,.06)!important}
+#screen-5 .win-btn[onclick*="'b'"]{color:#FF9A9A!important;border-color:rgba(255,99,99,.35)!important;background:rgba(255,99,99,.06)!important}
+#screen-5 .win-btn{min-height:38px!important;min-width:84px;font-size:13px!important;font-weight:700!important}
+#screen-5 .result-match-label{color:var(--rg-t1)!important;font-weight:700!important;letter-spacing:0!important}
+
+/* ── 모바일 ── */
+@media (max-width:768px){
+  :is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+  :is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row .btn-next{position:sticky;right:0;z-index:2;flex-shrink:0;box-shadow:-12px 0 14px 2px var(--rg-s1),0 6px 20px -8px rgba(43,217,197,.6)}
+  :is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row::-webkit-scrollbar{display:none}
+  :is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .builder-topbar-row button{flex-shrink:0;white-space:nowrap}
+  #screen-1 .member-card:hover{transform:none}
+  #screen-4 .bracket-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;width:100%}
+  #screen-4 .bracket-actions>button{width:100%;min-height:38px;padding:0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important}
+  #screen-4 .bracket-actions>.btn-next{grid-column:1/-1;min-height:46px;font-size:15px!important}
+  #screen-5 .result-match-body div:has(>div>div>.win-btn){flex-wrap:wrap!important;row-gap:10px}
+  #screen-5 .result-match-body div:has(>div>div>.win-btn)>div:has(>div>.win-btn){order:3;flex:1 0 100%!important}
+  #screen-5 .result-match-body div:has(>div>div>.win-btn)>div:has(>div>.win-btn)>div{width:100%}
+  #screen-5 .result-match-body div:has(>div>div>.win-btn) .win-btn{flex:1}
+  #screen-5 .result-match-body div:has(>div>div>.win-btn)>div:not(:has(.win-btn)){flex:1 1 40%!important;min-width:0}
+  :is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .next-wrap{border-radius:16px 16px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.8)}
+  #screen-4 .bracket-scroll{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) *{animation:none!important}}
+</style>
 </head>
 <body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-msg" onclick="closeAccountMenu();toggleMsgPanel()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="hdr-item-title">메시지</span><span id="msg-badge" style="display:none;">0</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
   <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileDrawer()" aria-label="메뉴">
@@ -4486,11 +4638,52 @@ body:has(#btn-back.visible) #fab-trigger,body:has(#btn-back.visible) #fab-menu{d
 </div>
 </div>
 
-<div id="screen-4" class="screen"> <div class="bracket-wrap"> <div class="ar-timer" style="display:none;"><span class="ar-text"></span><button type="button" class="ar-btn" onclick="manualAutoResult(this)" title="자동 저장과 같은 방법으로 지금 바로 Riot 기록에서 이 내전 게임을 찾아 저장합니다 (이미 저장된 경기는 건너뜀)">🔄 게임 결과 가져오기</button></div> <div class="bracket-topbar"> <div class="bracket-title">토너먼트 대진표</div> <div class="bracket-actions"> <button onclick="copyMatchLink()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="내전 상세 링크 복사">링크 복사</button> <button onclick="copyTeamText()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(200,170,110,.4);background:rgba(200,170,110,.06);color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="팀 정보 텍스트 복사">팀 정보 복사</button> <button onclick="issueAnalysisCode()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(157,72,224,.4);background:rgba(157,72,224,.06);color:#B97EEA;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="대진 분석 코드 발급">분석코드</button> <button id="btn-md-setup" onclick="mdSetupDiscord(this)" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(88,101,242,.5);background:rgba(88,101,242,.1);color:#9AA6FF;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="지금 대진표대로 디스코드에 팀별 음성방을 만들고, 대진마다 토너먼트 코드 3개를 두 팀 음성방 채팅에 올려요. 다시 누르면 기존 팀방을 지우고 다시 세팅해요.">🎙️ 대진 확정(디스코드 세팅)</button> <button class="btn-secondary" onclick="goBackToStage3()">← 이전 단계</button> <button class="btn-regen" onclick="generateBracket()">↺ 재추첨</button> <button class="btn-secondary" onclick="openExtraMatchModal()">+ 추가 대진</button> <button class="btn-copy-img" onclick="copyBracketImage()"> <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1" y="3" width="8" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 3V2a1 1 0 011-1h5a1 1 0 011 1v7a1 1 0 01-1 1h-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+<div id="screen-4" class="screen"> <div class="bracket-wrap"> <div class="ar-timer" style="display:none;"><span class="ar-text"></span><button type="button" class="ar-btn" onclick="manualAutoResult(this)" title="자동 저장과 같은 방법으로 지금 바로 Riot 기록에서 이 내전 게임을 찾아 저장합니다 (이미 저장된 경기는 건너뜀)">🔄 게임 결과 가져오기</button></div> <div class="bracket-topbar"> <div class="bracket-title">토너먼트 대진표</div> <div class="bracket-actions"> <button onclick="copyMatchLink()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="내전 상세 링크 복사">링크 복사</button> <button onclick="copyTeamText()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(200,170,110,.4);background:rgba(200,170,110,.06);color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="팀 정보 텍스트 복사">팀 정보 복사</button> <button onclick="issueAnalysisCode()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(157,72,224,.4);background:rgba(157,72,224,.06);color:#B97EEA;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="대진 분석 코드 발급">분석코드</button> <button id="btn-md-setup" onclick="mdSetupDiscord(this)" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(88,101,242,.5);background:rgba(88,101,242,.1);color:#9AA6FF;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="지금 대진표대로 디스코드에 팀별 음성방을 만들고, 대진마다 토너먼트 코드 3개를 두 팀 음성방 채팅에 올려요. 다시 누르면 기존 팀방을 지우고 다시 세팅해요.">🎙️ 대진 확정(디스코드 세팅)</button> <button class="btn-secondary" onclick="goBackToStage3()">← 이전 단계</button> <button class="btn-regen" onclick="generateBracket()">↺ 재추첨</button> <button class="btn-secondary" onclick="openExtraMatchModal()">+ 추가 대진</button> <button onclick="openOverlayCfg()" title="방송 오버레이 설정 — OBS 링크 복사 · 팀 이름 · 우측 상단 텍스트" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(43,217,197,.4);background:rgba(43,217,197,.06);color:#2BD9C5;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;">📺 방송 오버레이</button> <button onclick="toggleOverlaySwap()" title="방송 오버레이에 지금 나오는 대진의 블루·레드(왼쪽·오른쪽 멤버 리스트)를 바꿔요 · 5단계에서는 결과 카드의 ⇄ 버튼으로 바꿔요" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(43,217,197,.4);background:rgba(43,217,197,.06);color:#2BD9C5;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;">⇄ 오버레이 좌우</button> <button class="btn-copy-img" onclick="copyBracketImage()"> <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1" y="3" width="8" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 3V2a1 1 0 011-1h5a1 1 0 011 1v7a1 1 0 01-1 1h-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
  이미지 복사
  </button> <button class="btn-next" id="btn-stage4-next" onclick="goToStage5()">다음 단계 →</button> </div> </div> <div class="bracket-scroll"> <canvas id="bracket-canvas" style="cursor:pointer;" onclick="onBracketClick(event)"></canvas> </div> </div>
 </div>
 <!-- 분석 코드 발급 모달 -->
+<!-- 방송 오버레이 설정 모달 (4단계 📺 방송 오버레이) -->
+<div class="modal-overlay" id="overlay-cfg-modal" style="display:none;" onclick="if(event.target===this)closeOverlayCfg()">
+  <div class="modal" style="max-width:460px;display:flex;flex-direction:column;max-height:90vh;padding:0;overflow:hidden;">
+    <div class="modal-title" style="padding:1.25rem 1.5rem .5rem;flex-shrink:0;">📺 방송 오버레이 설정</div>
+    <div style="display:flex;flex-direction:column;gap:1rem;overflow-y:auto;padding:0 1.5rem 1rem;flex:1;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">OBS 브라우저 소스 링크 (1920×1080)</label>
+        <div style="display:flex;gap:6px;">
+          <input class="form-input" type="text" id="ovc-link" readonly style="flex:1;font-size:12px;" onclick="this.select()">
+          <button class="btn-primary" onclick="copyOverlayLink()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">복사</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">이 내전 전용 링크예요 · 내전마다 OBS 링크를 새로 넣어 주세요</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">경기 대기 화면 링크 (1920×1080)</label>
+        <div style="display:flex;gap:6px;">
+          <input class="form-input" type="text" id="ovc-wait-link" readonly style="flex:1;font-size:12px;" onclick="this.select()">
+          <button class="btn-primary" onclick="copyOverlayWaitLink()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">복사</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">경기 시작 전에 틀어 두는 화면 · 10명 레이팅 기록·모스트·AI 분석이 15초마다 넘어가고 양옆에 진행 중인 멸망전 배너가 나와요</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">우측 상단 텍스트</label>
+        <input class="form-input" type="text" id="ovc-corner" maxlength="40" placeholder="비워 두면 대진명 자동 (예: 4강 1경기)">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">상단 여백 (px)</label>
+        <input class="form-input" type="number" id="ovc-top" min="0" max="300" step="1" placeholder="0" style="max-width:140px;">
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">OBS 화면에서 게임 화면이 맨 위보다 내려가 있으면 그만큼 입력 (예: 86) · 상단 팀 이름 칸과 양 끝 정보칸이 그만큼 내려가요 · 게임을 꽉 채웠으면 0</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="form-label">팀 이름 <span style="font-weight:400;color:var(--text-muted);">— 비워 두면 기본 팀 이름</span></label>
+        <div id="ovc-teams" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+    <div class="modal-actions" style="padding:.75rem 1.5rem 1.25rem;border-top:1px solid var(--border-subtle);flex-shrink:0;">
+      <button class="btn-secondary" onclick="closeOverlayCfg()">취소</button>
+      <button class="btn-primary" id="ovc-save" onclick="saveOverlayCfg()">저장</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="analysis-code-modal" style="display:none;">
   <div class="modal" style="max-width:380px;">
     <div class="modal-title">분석 코드 발급</div>
@@ -4518,7 +4711,7 @@ body:has(#btn-back.visible) #fab-trigger,body:has(#btn-back.visible) #fab-menu{d
   <!-- 탭1: 기존 내전 결과 -->
   <div id="s5-panel-result">
   <div class="ar-timer" style="display:none;"><span class="ar-text"></span><button type="button" class="ar-btn" onclick="manualAutoResult(this)" title="자동 저장과 같은 방법으로 지금 바로 Riot 기록에서 이 내전 게임을 찾아 저장합니다 (이미 저장된 경기는 건너뜀)">🔄 게임 결과 가져오기</button></div>
- <div class="results-topbar"> <div class="results-title">내전 결과 입력</div> <div style="display:flex;gap:8px;"> <button onclick="copyMatchLink()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="내전 상세 링크 복사">링크 복사</button> <button onclick="copyTeamText()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(200,170,110,.4);background:rgba(200,170,110,.06);color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="팀 정보 텍스트 복사">팀 정보 복사</button> <button onclick="issueAnalysisCode()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(157,72,224,.4);background:rgba(157,72,224,.06);color:#B97EEA;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="대진 분석 코드 발급">분석코드</button> <button id="btn-review-dm" onclick="sendReviewDM()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(157,72,224,.4);background:rgba(157,72,224,.06);color:#B97EEA;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="내전 후기 DM 발송">후기 DM</button> <button class="btn-discord-share" id="btn-discord-share-result" onclick="shareResultToDiscord()" style="display:none;" title="Discord 채널에 내전 결과 전송">
+ <div class="results-topbar"> <div class="results-title">내전 결과 입력</div> <div style="display:flex;gap:8px;"> <button onclick="copyMatchLink()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="내전 상세 링크 복사">링크 복사</button> <button onclick="copyTeamText()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(200,170,110,.4);background:rgba(200,170,110,.06);color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="팀 정보 텍스트 복사">팀 정보 복사</button> <button onclick="issueAnalysisCode()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(157,72,224,.4);background:rgba(157,72,224,.06);color:#B97EEA;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="대진 분석 코드 발급">분석코드</button> <button id="btn-review-dm" onclick="sendReviewDM()" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(157,72,224,.4);background:rgba(157,72,224,.06);color:#B97EEA;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;" title="내전 후기 DM 발송">후기 DM</button> <button onclick="openOverlayCfg()" title="방송 오버레이 설정 — OBS 링크 복사 · 팀 이름 · 우측 상단 텍스트" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(43,217,197,.4);background:rgba(43,217,197,.06);color:#2BD9C5;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;">📺 방송 오버레이</button> <button onclick="toggleOverlaySwap()" title="방송 오버레이에 지금 나오는 대진(승자가 안 정해진 첫 결과 카드)의 블루·레드를 바꿔요 · 결과 카드의 ⇄ 와 같아요" style="padding:7px 14px;border-radius:2px;border:1px solid rgba(43,217,197,.4);background:rgba(43,217,197,.06);color:#2BD9C5;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;">⇄ 오버레이 좌우</button> <button class="btn-discord-share" id="btn-discord-share-result" onclick="shareResultToDiscord()" style="display:none;" title="Discord 채널에 내전 결과 전송">
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
   Discord 전송
 </button> <button class="btn-secondary" onclick="addResultMatch()">+ 대진 추가</button> <button class="dev-send-btn admin-only" id="btn-dev-api-send" onclick="openDevApiSendModal()" style="display:none;" title="등록된 외부 API로 내전 데이터 전송">API 전송</button> </div> </div> <div class="match-list" id="result-match-list"></div> </div>
@@ -7718,11 +7911,22 @@ async function _postTeamInfoToDiscord() {
     toast('디스코드 팀 정보 전송 오류: ' + e.message, 'err');
   }
 }
+// 칼바람 내전(2단계 칼바람 내전): 팀 구분 없이 팀에 들어간 멤버 전체를 1단계 등록 순서로 (팀 정보 복사 · 디스코드 공용)
+function _aramListMembers() {
+  var inTeam = [];
+  [].concat(teams).filter(Boolean).forEach(function (t) {
+    (Array.isArray(t.members) ? t.members : Object.values(t.members || {})).filter(Boolean).forEach(function (m) { inTeam.push(m); });
+  });
+  var ids = {}; inTeam.forEach(function (m) { ids[m.id] = m; });
+  var order = (Array.isArray(members) ? members : []).filter(function (m) { return m && ids[m.id]; });
+  var seen = {}; order.forEach(function (m) { seen[m.id] = 1; });
+  return order.map(function (m) { return ids[m.id]; }).concat(inTeam.filter(function (m) { return !seen[m.id]; }));
+}
 // 디스코드 팀 정보 메시지용 데이터 (팀 정보 복사와 같은 정보: 1단계 등록 티어 · 주/부라인 · 라인고정 슬롯)
 function _teamPostData() {
   var POS_KO = { top:'탑', jg:'정글', mid:'미드', bot:'원딜', sup:'서폿' };
   var TYPE_KO = { normal: '일반 내전', lane: '라인고정 내전', auction: '경매 내전' };
-  var typeLabel = match.isAram ? '칼바람 내전' : match.balVoteMode ? '밸투라고소' : (match.randomTeam ? '랜덤뽑기 내전' : (TYPE_KO[matchType] || ''));
+  var typeLabel = (match.isAram || match.aramTeam) ? '칼바람 내전' : match.balVoteMode ? '밸투라고소' : (match.randomTeam ? '랜덤뽑기 내전' : (TYPE_KO[matchType] || ''));
   var tierKey = function (m) { return String(m.tierFull || m.tier || 'UNRANKED').trim().toUpperCase().split(/\s+/)[0]; };
   var row = function (m, capId) {
     m = _teamCopyFullMember(m);
@@ -7740,6 +7944,10 @@ function _teamPostData() {
         return { lane: POS_KO[sl], m: m ? row(m, t.captainId) : null };
       }) });
     });
+  } else if (match.aramTeam) {
+    // 칼바람 내전은 1팀·2팀으로 나누지 않고 멤버 리스트로
+    out.aram = true;
+    out.teams.push({ name: '참가 멤버', members: _aramListMembers().map(function (m) { return row(m, null); }) });
   } else {
     [].concat(teams).filter(Boolean).sort(function (a, b) { return a.id - b.id; }).forEach(function (t, ti) {
       var mem = Array.isArray(t.members) ? t.members : Object.values(t.members || {});
@@ -9956,9 +10164,9 @@ canvas.style.height=totalH+'px';
 canvas.style.minWidth=totalW+'px';
 const ctx=canvas.getContext('2d');
 ctx.scale(dpr, dpr);
-ctx.fillStyle='#0D1B2E';
+ctx.fillStyle='#11151D';
 ctx.fillRect(0, 0, totalW, totalH);
-ctx.strokeStyle='rgba(30,45,64,0.6)';
+ctx.strokeStyle='rgba(255,255,255,0.018)';
 ctx.lineWidth=0.4;
 const ps=40;
 for (let x=0; x<totalW+ps; x += ps){
@@ -9974,7 +10182,7 @@ const round=bracketRounds[r];
 const x=PAD_X+r*(BOX_W+ROUND_GAP);
 ctx.save();
 ctx.font="700 11px 'IBM Plex Sans KR', sans-serif";
-ctx.fillStyle='#5B6474';
+ctx.fillStyle='#7D8797';
 ctx.letterSpacing='2px';
 ctx.fillText(getRoundName(bracketRounds.length, r).toUpperCase(), x, PAD_Y-16);
 ctx.restore();
@@ -9990,8 +10198,8 @@ const nextMatchIdx=Math.floor(m/2);
 const nextMatchY=getMatchY(r+1, nextMatchIdx);
 const nextMidY = nextMatchY + BOX_H + BOX_GAP_Y / 2;
 const nextX=PAD_X+(r+1)*(BOX_W+ROUND_GAP);
-ctx.strokeStyle='#2A3A50';
-ctx.lineWidth=1.5;
+ctx.strokeStyle=match.winner?'rgba(43,217,197,0.75)':'#2C3543'; // 승자가 나온 길은 강조색
+ctx.lineWidth=match.winner?2:1.5;
 ctx.beginPath();
 ctx.moveTo(lineX, midY);
 ctx.lineTo(lineX+ROUND_GAP/2, midY);
@@ -10019,21 +10227,21 @@ const by=y+i*(BOX_H+BOX_GAP_Y);
 const isBye=team === null;
 const isWin=(i === 0 && isWinnerA) || (i === 1 && isWinnerB);
 const isLose=(i === 0 && isWinnerB) || (i === 1 && isWinnerA);
-ctx.fillStyle=isBye?'#080F1A' :
-isWin?'rgba(10,200,185,0.1)' :
-isLose?'rgba(30,45,64,0.5)' :
-'#112035';
-roundRect(ctx, x, by, BOX_W, BOX_H, 3);
+ctx.fillStyle=isBye?'#0E1218' :
+isWin?'rgba(43,217,197,0.12)' :
+isLose?'#141820' :
+'#1A202B';
+roundRect(ctx, x, by, BOX_W, BOX_H, 8);
 ctx.fill();
-ctx.strokeStyle=isBye?'#0A1628' :
-isWin?'rgba(10,200,185,0.5)' :
-isLose?'#1E2D40' :
-'#1E3050';
+ctx.strokeStyle=isBye?'#161B24' :
+isWin?'rgba(43,217,197,0.65)' :
+isLose?'#1A1F29' :
+'#252D3A';
 ctx.lineWidth=isWin?1.5:1;
-roundRect(ctx, x, by, BOX_W, BOX_H, 3);
+roundRect(ctx, x, by, BOX_W, BOX_H, 8);
 ctx.stroke();
 if (isBye){
-ctx.fillStyle='#2A3A50';
+ctx.fillStyle='#3A4352';
 ctx.font="400 11px 'IBM Plex Sans KR', sans-serif";
 ctx.fillText('BYE', x+12, by+BOX_H/2+4);
 return;
@@ -10041,23 +10249,23 @@ return;
 const teamName=getTeamName(team);
 const color=getTeamColor(team);
 ctx.fillStyle=color;
-roundRect(ctx, x, by, 4, BOX_H, [3, 0, 0, 3]);
+roundRect(ctx, x, by, 4, BOX_H, [8, 0, 0, 8]);
 ctx.fill();
 // 팀 번호 (0라운드만 표시: matchIdx*2+i+1)
 if (roundIdx === 0 && matchIdx !== undefined) {
   const num = matchIdx * 2 + i + 1;
   const label = num + '팀';
   ctx.font="700 11px 'IBM Plex Sans KR', sans-serif";
-  ctx.fillStyle='#C8AA6E';
+  ctx.fillStyle='#E8CB86';
   ctx.fillText(label, x + 8, by + BOX_H/2 + 4);
 }
 const numW = (roundIdx === 0 && matchIdx !== undefined) ? 26 : 0;
 ctx.font=isWin?"700 13px 'IBM Plex Sans KR', sans-serif":"600 12px 'IBM Plex Sans KR', sans-serif";
-ctx.fillStyle=isLose?'#3D4F66':(isWin?'#E8E0D0':'#A8B8CC');
+ctx.fillStyle=isLose?'#4A5363':(isWin?'#E9ECF1':'#C4CBD6');
 const displayName = teamName.length > 13 ? teamName.slice(0,12)+'…' : teamName;
 ctx.fillText(displayName, x+14+numW, by+BOX_H/2+5);
 if (isWin){
-ctx.fillStyle='#0AC8B9';
+ctx.fillStyle='#2BD9C5';
 ctx.font="12px serif";
 ctx.fillText('✓', x+BOX_W-20, by+BOX_H/2+5);
 }
@@ -10174,7 +10382,11 @@ const pips=document.querySelectorAll('.stage-pip');
 pips[3].classList.remove('active'); pips[3].classList.add('done');
 pips[4].classList.add('active');
 // 결과가 자동 저장된 내전이면 그 결과를 그대로 둠
-if (!(match.autoResult && resultMatches.some(function(r){ return r && r.auto; }))) initResultMatches();
+if (!(match.autoResult && resultMatches.some(function(r){ return r && r.auto; }))) {
+  // 4단계에서 '오버레이 좌우'로 바꾼 대진은 결과 카드도 같은 블루·레드로
+  try { var _ovc = window._currentCommunityId || match.communityId; window._ovSwap = (await window._fb.fbGet('communities/' + _ovc + '/matches/' + match.id + '/_ovSwap')) || {}; } catch (e) {}
+  initResultMatches();
+}
 showScreen('screen-5');
 match.status='내전 종료';
 gaEvent('match_completed', { community_id: window._currentCommunityId });
@@ -10193,11 +10405,12 @@ bracketRounds.forEach((round, rIdx) =>{
 const roundName=getRoundName(bracketRounds.length, rIdx);
 round.forEach((match, mIdx) =>{
 if (!match.a && !match.b) return;
+var _ovS = !!(match.a && match.b && window._ovSwap && window._ovSwap[match.a.id + '|' + match.b.id]);
 resultMatches.push({
 id: _0xB1++,
 label: `${roundName} ${mIdx + 1}경기`,
-teamA: match.a,
-teamB: match.b,
+teamA: _ovS ? match.b : match.a,
+teamB: _ovS ? match.a : match.b,
 winner: null,
 customCode: '',
 gameData: null,
@@ -21382,7 +21595,7 @@ function _teamCopyHeader() {
   var TYPE_KO = { normal: '일반 내전', lane: '라인고정 내전', auction: '경매 내전' };
   var name = (match && match.name) || '내전';
   var admin = (match && match.admin) || '';
-  var typeLabel = TYPE_KO[matchType] || '';
+  var typeLabel = (match && match.aramTeam && matchType === 'normal') ? '칼바람 내전' : (TYPE_KO[matchType] || '');
   return '📌 ' + name + (admin ? '  |  진행자: ' + admin : '') + (typeLabel ? '  |  ' + typeLabel : '');
 }
 // 1단계에서 등록한 멤버 원본 (팀/슬롯에는 일부 필드만 저장되어 있을 수 있음)
@@ -21482,11 +21695,14 @@ function _buildTeamText() {
   lines.push(_teamCopyHeader());
   lines.push('');
 
-  const sortedTeams = [...teams].sort((a, b) => a.id - b.id);
+  // 칼바람 내전은 1팀·2팀으로 나누지 않고 멤버 리스트 하나로
+  const _aramList = !!(match && match.aramTeam && matchType === 'normal');
+  const sortedTeams = _aramList ? [{ id: 0, members: _aramListMembers() }] : [...teams].sort((a, b) => a.id - b.id);
 
   sortedTeams.forEach((team, ti) => {
     const emoji = TEAM_EMOJI[ti] || '⚪';
-    lines.push(emoji + ' ' + (ti + 1) + '팀');
+    if (_aramList) lines.push('👥 참가 멤버 (' + (team.members || []).length + '명)');
+    else lines.push(emoji + ' ' + (ti + 1) + '팀');
 
     // team.members는 멤버 객체 배열
     const teamMembers = Array.isArray(team.members) ? team.members : Object.values(team.members || {});
@@ -21537,6 +21753,108 @@ function _buildTeamText() {
   return lines.join('\n');
 }
 
+// OBS 방송 오버레이 링크 — 내전마다 따로 (cid + match) · 다른 내전이 새로 생겨도 이 내전만 보여줘요
+function _overlayUrl(cid) { return location.origin + '/overlay?cid=' + encodeURIComponent(cid) + '&match=' + encodeURIComponent(match.id); }
+// 4단계: 지금 오버레이에 나오는 대진(대진표에서 안 끝난 첫 대진)의 블루·레드 좌우 바꾸기
+//   communities/{cid}/matches/{id}/_ovSwap = { 'A팀id|B팀id': true } · 5단계로 넘어가면 결과 카드도 이 방향으로 만들어요
+var _ovSwapBusy = false;
+async function toggleOverlaySwap() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id || _ovSwapBusy) return;
+  if (currentScreen === 'screen-5') {
+    // 5단계: 오버레이는 결과 카드의 블루·레드를 따라가요 → 지금 나오는 결과 카드(승자가 안 정해진 첫 대진, 없으면 마지막)를 ⇄
+    var rms = (resultMatches || []).filter(function (r) { return r && r.teamA && r.teamB; });
+    var rm = rms.find(function (r) { return !r.winner; }) || rms[rms.length - 1];
+    if (!rm) { toast('오버레이에 나오는 대진이 없어요', 'err'); return; }
+    swapResultTeams(rm.id);
+    toast('오버레이 좌우를 바꿨어요 — ' + (rm.label || '') + ' 블루 ' + getTeamName(rm.teamA) + ' · 레드 ' + getTeamName(rm.teamB) + ' (5초 안에 반영)', 'ok');
+    return;
+  }
+  var cur = null;
+  for (var r = 0; r < bracketRounds.length && !cur; r++) for (var i = 0; i < bracketRounds[r].length; i++) {
+    var m = bracketRounds[r][i];
+    if (m && m.a && m.b && !m.winner) { cur = m; break; }
+  }
+  if (!cur) { toast('오버레이에 나오는 진행 중인 대진이 없어요', 'err'); return; }
+  _ovSwapBusy = true;
+  try {
+    var path = 'communities/' + cid + '/matches/' + match.id + '/_ovSwap';
+    var sw = {};
+    try { sw = (await window._fb.fbGet(path)) || {}; } catch (e) { sw = window._ovSwap || {}; }
+    var key = cur.a.id + '|' + cur.b.id;
+    if (sw[key]) delete sw[key]; else sw[key] = true;
+    await _workerWrite(path, Object.keys(sw).length ? sw : null, 'admin');
+    window._ovSwap = sw;
+    var blue = sw[key] ? cur.b : cur.a, red = sw[key] ? cur.a : cur.b;
+    toast('오버레이 좌우를 바꿨어요 — 블루 ' + getTeamName(blue) + ' · 레드 ' + getTeamName(red) + ' (5초 안에 반영)', 'ok');
+  } catch (e) {
+    toast('오버레이 좌우 바꾸기 실패: ' + e.message, 'err');
+  } finally { _ovSwapBusy = false; }
+}
+// 방송 오버레이 설정: communities/{cid}/matches/{id}/_ovCfg = { names: { 팀id: '표시 이름' }, corner: '우측 상단 텍스트', top: 상단 여백 px }
+function _ovcEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function _ovcTeams() {
+  // 대진표에 들어간 팀 (없으면 지금 팀 목록) · 팀 번호 순서
+  var seen = {}, out = [];
+  (bracketRounds || []).forEach(function (r) { (r || []).forEach(function (m) { [m && m.a, m && m.b].forEach(function (t) { if (t && t.id != null && !seen[t.id]) { seen[t.id] = 1; out.push(t); } }); }); });
+  (teams || []).forEach(function (t) { if (t && t.id != null && !seen[t.id]) { seen[t.id] = 1; out.push(t); } });
+  return out.sort(function (a, b) { return a.id - b.id; });
+}
+async function openOverlayCfg() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
+  document.getElementById('ovc-link').value = _overlayUrl(cid);
+  document.getElementById('ovc-wait-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-wait?');
+  var cfg = {};
+  try { cfg = (await window._fb.fbGet('communities/' + cid + '/matches/' + match.id + '/_ovCfg')) || {}; } catch (e) { cfg = window._ovCfg || {}; }
+  window._ovCfg = cfg;
+  var names = cfg.names || {};
+  document.getElementById('ovc-corner').value = cfg.corner || '';
+  document.getElementById('ovc-top').value = cfg.top ? cfg.top : '';
+  var list = _ovcTeams();
+  document.getElementById('ovc-teams').innerHTML = list.length ? list.map(function (t) {
+    var def = getTeamName(t);
+    return '<div style="display:flex;align-items:center;gap:8px;"><span style="flex:0 0 112px;font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + _ovcEsc(def) + '">' + _ovcEsc(def) + '</span>' +
+      '<input class="form-input ovc-name" data-tid="' + _ovcEsc(t.id) + '" type="text" maxlength="24" style="flex:1;font-size:13px;" placeholder="' + _ovcEsc(def) + '" value="' + _ovcEsc(names[t.id] || '') + '"></div>';
+  }).join('') : '<div style="font-size:12px;color:var(--text-muted);">팀이 없습니다</div>';
+  document.getElementById('overlay-cfg-modal').style.display = 'flex';
+}
+function closeOverlayCfg() { document.getElementById('overlay-cfg-modal').style.display = 'none'; }
+async function saveOverlayCfg() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) return;
+  var btn = document.getElementById('ovc-save'); if (btn.disabled) return;
+  var names = {};
+  document.querySelectorAll('#ovc-teams .ovc-name').forEach(function (el) { var v = el.value.trim(); if (v) names[el.getAttribute('data-tid')] = v.slice(0, 24); });
+  var corner = document.getElementById('ovc-corner').value.trim().slice(0, 40);
+  var top = Math.max(0, Math.min(300, parseInt(document.getElementById('ovc-top').value, 10) || 0));
+  var cfg = {}; if (Object.keys(names).length) cfg.names = names; if (corner) cfg.corner = corner; if (top) cfg.top = top;
+  btn.disabled = true;
+  try {
+    await _workerWrite('communities/' + cid + '/matches/' + match.id + '/_ovCfg', Object.keys(cfg).length ? cfg : null, 'admin');
+    window._ovCfg = cfg;
+    closeOverlayCfg();
+    toast('방송 오버레이 설정을 저장했어요 (5초 안에 반영)', 'ok');
+  } catch (e) { toast('저장 실패: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+function copyOverlayWaitLink() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
+  var url = _overlayUrl(cid).replace('/overlay?', '/overlay-wait?');
+  var done = function () { toast('경기 대기 화면 링크를 복사했어요 — OBS 브라우저 소스(1920×1080)에 붙여 넣으세요 ⏳', 'ok'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { _copyFallback(url); });
+  else _copyFallback(url);
+}
+function copyOverlayLink() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid) { toast('커뮤니티 정보가 없습니다', 'err'); return; }
+  if (!match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
+  var url = _overlayUrl(cid);
+  var done = function () { toast('방송 오버레이 링크를 복사했어요 — OBS 브라우저 소스(1920×1080)에 붙여 넣으세요 📺', 'ok'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { _copyFallback(url); });
+  else _copyFallback(url);
+}
 function copyMatchLink() {
   var cid = window._currentCommunityId || (match && match.communityId) || 'default';
   var mid = match && match.id;
@@ -24289,12 +24607,18 @@ function _balTierScore(m) {
 }
 
 async function _balLoadModel() {
-  if (_balModel && Date.now() - _balModelAt < 10 * 60 * 1000) return _balModel;
+  var _cidNow = window._currentCommunityId ? String(window._currentCommunityId) : '';
+  if (_balModel && _balModel.cid === _cidNow && Date.now() - _balModelAt < 10 * 60 * 1000) return _balModel;
   if (!RG_BALANCE_BASE) throw new Error('밸런스 모델 주소(RG_BALANCE_BASE)가 설정되지 않았습니다');
   var r1 = await fetch(RG_BALANCE_BASE + 'latest.json', { cache: 'no-cache' });
-  var r2 = await fetch(RG_BALANCE_BASE + 'players.json', { cache: 'no-cache' });
-  if (!r1.ok || !r2.ok) throw new Error('모델 파일을 불러오지 못했습니다 (' + r1.status + '/' + r2.status + ')');
-  var latest = await r1.json(), pj = await r2.json();
+  if (!r1.ok) throw new Error('모델 파일을 불러오지 못했습니다 (' + r1.status + ')');
+  var latest = await r1.json();
+  // 이 커뮤니티 선수 파일(레이팅·멤버 간 상성 커뮤니티별) → 없으면 공용 합본 players.json
+  var _ent = (latest.communities || []).filter(function (c) { return c && c.cid === _cidNow && c.file; })[0];
+  var r2 = _ent ? await fetch(RG_BALANCE_BASE + _ent.file, { cache: 'no-cache' }).catch(function () { return null; }) : null;
+  if (!r2 || !r2.ok) r2 = await fetch(RG_BALANCE_BASE + (latest.players_file || 'players.json'), { cache: 'no-cache' });
+  if (!r2.ok) throw new Error('모델 파일을 불러오지 못했습니다 (' + r1.status + '/' + r2.status + ')');
+  var pj = await r2.json();
   var players = pj.players || pj;
   var byPuuid = {}, byKey = {};
   Object.keys(players).forEach(function (k) {
@@ -24332,7 +24656,7 @@ async function _balLoadModel() {
       (pr.vs || []).forEach(function (r) { syn.vs[ids[r[0]] + '|' + ids[r[1]]] = [r[2], r[3]]; });
     }
   } catch (e) { syn = null; }
-  _balModel = { latest: latest, byPuuid: byPuuid, byKey: byKey, fit: fit, sideBias: latest.side_bias || 0, version: latest.version || pj.version || '', syn: syn };
+  _balModel = { cid: _cidNow, latest: latest, byPuuid: byPuuid, byKey: byKey, fit: fit, sideBias: latest.side_bias || 0, version: latest.version || pj.version || '', syn: syn };
   _balModelAt = Date.now();
   return _balModel;
 }
@@ -28801,21 +29125,31 @@ function showLaneMismatchPopup(opts) {
     gold_share: '팀 내 골드 비중', early_death: '초반 데스', solo_kill: '솔로킬', obj: '오브젝트 관여',
     gd10: '10분 골드 차이', gd15: '15분 골드 차이', csd15: '15분 CS 차이', xpd15: '15분 경험치 차이',
     laning_adv: '라인전 우위', plates: '포탑 방패', vspm: '시야 점수', ccpm: 'CC 기여', dead_pct: '죽어 있던 시간',
-    champ_games: '챔피언 숙련', champ_wr: '챔피언 승률', duo: '팀원 궁합', lane_vs: '맞라인 상대전적',
+    champ_games: '챔피언 숙련', champ_wr: '챔피언 승률', duo: '팀원 궁합', lane_vs: '맞라인 상대전적', champ_vs: '챔피언 상성',
   };
   // 값이 클수록 좋은 항목은 +1, 작을수록 좋은 항목은 -1.
   // 학습 가중치 부호가 이 방향과 반대인 항목은 다른 항목과 겹치는 부분을 덜어내는 '보정' 이라 강점·약점에서 뺌
   var GOOD_DIR = { early_death: -1, dead_pct: -1 };
-  var _p = null, _champ = {};
+  var _pc = {}, _champ = {};
+  // 지금 보고 있는 커뮤니티 (stats: ?cid= · index: 열려 있는 커뮤니티) → 그 커뮤니티 학습 파일을 먼저 씀
+  function cidNow() {
+    try { if (typeof COMMUNITY_ID !== 'undefined' && COMMUNITY_ID) return String(COMMUNITY_ID); } catch (e) {}
+    return window._currentCommunityId ? String(window._currentCommunityId) : '';
+  }
   function norm(name, tag) { return (String(name || '').trim() + '#' + String(tag || '').trim()).toLowerCase(); }
   function load() {
-    if (_p) return _p;
+    var cid = cidNow();
+    if (_pc[cid]) return _pc[cid];
     var bust = Math.floor(Date.now() / 300000); // 5분 단위로 새 버전 확인
-    _p = fetch(BASE + 'latest.json?t=' + bust).then(function (r) { if (!r.ok) throw new Error('latest ' + r.status); return r.json(); })
+    var _p = _pc[cid] = fetch(BASE + 'latest.json?t=' + bust).then(function (r) { if (!r.ok) throw new Error('latest ' + r.status); return r.json(); })
       .then(function (model) {
-        return fetch(BASE + 'players.json?v=' + encodeURIComponent(model.version || bust)).then(function (r) {
-          if (!r.ok) throw new Error('players ' + r.status); return r.json();
-        }).then(function (pj) {
+        var v = '?v=' + encodeURIComponent(model.version || bust);
+        // 커뮤니티별 선수 파일(레이팅·멤버 간 상성은 커뮤니티마다 따로) → 없으면 공용 합본 players.json
+        var ent = (model.communities || []).filter(function (c) { return c && c.cid === cid && c.file; })[0];
+        var all = function () { return fetch(BASE + (model.players_file || 'players.json') + v).then(function (r) { if (!r.ok) throw new Error('players ' + r.status); return r.json(); }); };
+        var first = ent ? fetch(BASE + ent.file + v).then(function (r) { if (!r.ok) throw new Error('community ' + r.status); return r.json(); }).catch(function () { ent = null; return all(); }) : all();
+        return first.then(function (pj) {
+          model._community = ent ? ent.cid : null;
           var players = (pj && pj.players) || {};
           var byPuuid = {}, byName = {};
           Object.keys(players).forEach(function (k) {
@@ -28827,7 +29161,7 @@ function showLaneMismatchPopup(opts) {
           return { model: model, players: players, byPuuid: byPuuid, byName: byName, _pct: {} };
         });
       })
-      .catch(function (e) { console.warn('[RGLab] 불러오기 실패', e && e.message); _p = null; return null; });
+      .catch(function (e) { console.warn('[RGLab] 불러오기 실패', e && e.message); delete _pc[cid]; return null; });
     return _p;
   }
   // m: { name, tag, puuid(deeplol) } → 선수 데이터 (닉네임#태그 → deeplol puuid → 태그 없이 이름 하나뿐일 때)

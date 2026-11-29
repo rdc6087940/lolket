@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>룽잉닷컴 방송 오버레이</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* OBS 브라우저 소스: 1920×1080 · 배경 투명 · 롤 관전 HUD(상단 스코어·하단 스코어보드·미니맵·양옆 초상화)는 가리지 않음 */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent!important;overflow:hidden}
+body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#F2F4F7;-webkit-font-smoothing:antialiased}
+.ov{position:absolute;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.hide{opacity:0!important}
+/* 팀 멤버 칸 (캠 자리) */
+.team{top:808px;height:272px;display:flex;flex-direction:column;background:rgba(8,10,14,.66)}
+/* 하단 관전 스코어보드(가운데)에 붙여서 · 왼쪽은 좌측 하단 이미지까지, 오른쪽은 미니맵까지 */
+.team.b{left:300px;width:328px}.team.r{left:1297px;width:363px}
+.team.hide{transform:translateY(16px)}
+.hd{display:flex;align-items:center;gap:8px;padding:0 14px;height:46px;flex:0 0 46px;border-bottom:1px solid rgba(255,255,255,.06)}
+.tn{flex:1;min-width:0;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:26px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;padding-left:9px;border-left:4px solid #4C8DFF}
+.r .tn{border-left-color:#FF5A5A}
+.pips{display:flex;gap:5px;flex-shrink:0}
+.pip{width:11px;height:11px;border-radius:50%;border:2px solid rgba(255,255,255,.35);transition:background-color .4s,border-color .4s,transform .4s}
+.pip.on{background:#2BD9C5;border-color:#2BD9C5}
+.pip.new{animation:pipIn .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes pipIn{0%{transform:scale(2.2);box-shadow:0 0 0 6px rgba(43,217,197,.5)}100%{transform:none;box-shadow:0 0 0 0 rgba(43,217,197,0)}}
+.rows{flex:1;display:grid;grid-template-rows:repeat(5,1fr);padding:4px 0 6px}
+.row{display:flex;align-items:center;gap:10px;padding:0 14px;animation:rowIn .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rowIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.r .row{animation-name:rowInR}
+@keyframes rowInR{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.ln{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;color:#A3ACBA}
+.ln svg{width:20px;height:20px}
+.nm{flex:1;min-width:0;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#F2F4F7;text-shadow:0 1px 3px #000}
+.nm i{font-style:normal;font-weight:500;font-size:13px;opacity:.55;margin-left:2px}
+.cap{font-size:12px;margin-left:4px}
+.tr{font-weight:800;font-size:15px;white-space:nowrap;text-shadow:0 1px 3px #000}
+/* 위쪽 양 끝: 커뮤니티명 · 대진명 */
+.corner{top:calc(var(--gy,0px) + 4px);height:46px;display:flex;align-items:center;padding:0 14px;background:rgba(8,10,14,.62);font-weight:800;font-size:17px;white-space:nowrap;max-width:206px}
+.corner span{overflow:hidden;text-overflow:ellipsis}
+.corner.l{left:0}.corner.r{right:0}
+.corner.l::before{content:'';width:8px;height:8px;border-radius:50%;background:#2BD9C5;margin-right:10px;flex-shrink:0;box-shadow:0 0 8px #2BD9C5}
+/* 상단 여백(게임 화면 위 빈 공간): 전적 페이지 헤더와 같은 겨울 포로 마을 + 눈 내리는 효과 */
+.band{left:0;top:0;width:1920px;height:var(--gy,0px);overflow:hidden;isolation:isolate;
+  background:linear-gradient(90deg,rgba(7,9,13,.82) 0%,rgba(7,9,13,.66) 40%,rgba(7,9,13,.58) 100%),linear-gradient(180deg,rgba(7,9,13,.20) 0%,rgba(7,9,13,.55) 100%),url('/poro-header-bg.webp') center 60%/cover no-repeat #0A0D13;box-shadow:inset 0 -1px 0 rgba(43,217,197,.28)}
+.band::before,.band::after{content:'';position:absolute;inset:0;pointer-events:none;background-repeat:repeat}
+.band::before{background-image:radial-gradient(circle at 18px 24px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 92px 70px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 150px 12px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 40px 118px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 128px 140px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 70px 166px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 165px 96px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px),radial-gradient(circle at 8px 80px,rgba(255,255,255,0.85) 0 1.2px,transparent 1.8px);background-size:180px 180px;animation:hdrSnowS 9s linear infinite;opacity:.75}
+.band::after{background-image:radial-gradient(circle at 30px 40px,rgba(255,255,255,0.75) 0 2.0px,transparent 2.6px),radial-gradient(circle at 210px 90px,rgba(255,255,255,0.75) 0 2.0px,transparent 2.6px),radial-gradient(circle at 120px 200px,rgba(255,255,255,0.75) 0 2.0px,transparent 2.6px),radial-gradient(circle at 260px 250px,rgba(255,255,255,0.75) 0 2.0px,transparent 2.6px),radial-gradient(circle at 60px 270px,rgba(255,255,255,0.75) 0 2.0px,transparent 2.6px),radial-gradient(circle at 180px 20px,rgba(255,255,255,0.75) 0 2.0px,transparent 2.6px);background-size:300px 300px;animation:hdrSnowL 15s linear infinite;opacity:.5}
+@keyframes hdrSnowS{from{background-position:0 0}to{background-position:30px 180px}}
+@keyframes hdrSnowL{from{background-position:0 0}to{background-position:-50px 300px}}
+/* 상단 스코어 양 끝: 팀 이름 + 세트 스코어 (가운데 스코어·오브젝트 표시는 가리지 않음) */
+.plate{top:var(--gy,0px);width:248px;height:46px;display:flex;align-items:center;gap:12px;padding:0 30px 0 14px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.plate.b{left:214px;background:linear-gradient(90deg,#163A8E,#2F6BFF);clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+.plate.r{left:1458px;background:linear-gradient(270deg,#8E1F1F,#E64545);clip-path:polygon(0 0,100% 0,100% 100%,22px 100%);flex-direction:row-reverse;padding:0 14px 0 30px}
+.plate.hide{transform:translateY(-12px)}
+.pn{flex:1;min-width:0;text-align:center;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:27px;line-height:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.sets{display:flex;gap:4px;flex-shrink:0}
+.set{width:6px;height:22px;border-radius:2px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transition:background-color .4s,box-shadow .4s}
+.set.on{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
+.set.new{animation:setIn .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes setIn{0%{transform:scaleY(1.8)}100%{transform:none}}
+/* 왼쪽 아래: 룽잉닷컴 × 스크림 (관전 설정 창 가림) */
+.brand{left:0;top:960px;width:300px;height:120px}
+.brand img{display:block;width:300px;height:120px}
+/* 설치 안내 (cid 없을 때만) */
+.help{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,10,14,.85);padding:28px 34px;border-radius:16px;font-size:22px;line-height:1.6;text-align:center}
+.help b{color:#2BD9C5}
+</style>
+</head>
+<body>
+<div class="ov band" id="band"></div>
+<div class="ov corner l hide" id="cl"><span id="cl-t"></span></div>
+<div class="ov corner r hide" id="cr"><span id="cr-t"></span></div>
+<div class="ov team b hide" id="tb"></div>
+<div class="ov team r hide" id="tr"></div>
+<div class="ov plate b hide" id="pb"><span class="sets"></span><span class="pn"></span></div>
+<div class="ov plate r hide" id="pr"><span class="sets"></span><span class="pn"></span></div>
+<div class="ov brand" id="brand"><img src="overlay-brand.png" alt="룽잉닷컴 × 스크림"></div>
+<div class="ov help hide" id="help">룽잉닷컴 방송 오버레이<br>내전 <b>4단계</b>의 <b>📺 방송 오버레이</b>에서 그 내전 링크를 복사해서<br>OBS 브라우저 소스(1920×1080)에 넣어 주세요</div>
+<script>
+(function () {
+  var API = 'https://api.roonging.com/overlay-state';
+  var q = new URLSearchParams(location.search);
+  var cid = q.get('cid') || '', fixed = q.get('match') || '', demo = q.get('demo') === '1';
+  // OBS 소스 크기가 1920×1080 이 아니어도 비율대로 맞춤
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
+  window.addEventListener('resize', fit); fit();
+  // 게임 화면이 OBS 화면 맨 위에 붙어 있지 않을 때: &top=게임 화면 위쪽 여백(px) → 상단 팀 이름 칸을 그만큼 내림
+  //   (링크에 &top 이 없으면 4·5단계 '방송 오버레이' 설정의 상단 여백을 써요)
+  var urlTop = q.get('top') != null ? (parseInt(q.get('top'), 10) || 0) : null;
+  function setTop(v) { document.body.style.setProperty('--gy', (Math.max(0, Math.min(300, v || 0))) + 'px'); }
+  if (urlTop != null) setTop(urlTop);
+  if (q.get('bg')) { document.documentElement.style.background = '#1b2530'; document.body.style.background = '#1b2530'; }
+
+  var LANE = {
+    top: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h13l-4 4H7v5l-4 4z"/><path fill="currentColor" opacity=".45" d="M21 21H8l4-4h5v-5l4-4z"/></svg>',
+    jg: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 2c1 4 0 6-2 9 2-1 3-1 4 0-2 3-2 6 0 11-3-3-6-6-5-11 0-4 2-7 3-9zm8 0c-1 4 0 6 2 9-2-1-3-1-4 0 2 3 2 6 0 11 3-3 6-6 5-11 0-4-2-7-3-9z"/></svg>',
+    mid: '<svg viewBox="0 0 24 24"><path fill="currentColor" opacity=".45" d="M3 3h7L3 10zM21 21h-7l7-7z"/><path fill="currentColor" d="M17 3h4v4L7 21H3v-4z"/></svg>',
+    bot: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 21H8l4-4h5v-5l4-4z"/><path fill="currentColor" opacity=".45" d="M3 3h13l-4 4H7v5l-4 4z"/></svg>',
+    sup: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 3h6l-1 4 3-2 5 2-4 4h-3l1 2-4 8-4-8 1-2H6L2 7l5-2 3 2z"/></svg>'
+  };
+  var TC = { C: '#F4C874', GM: '#FF6B6B', M: '#C084FC', D: '#7C9CFF', E: '#34D399', P: '#2DD4BF', G: '#E8CB86', S: '#B6C2CF', B: '#C08457', I: '#9AA0A6', U: '#8B95A7' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function show(el, on) { el.classList.toggle('hide', !on); }
+  function text(el, v) { if (el.textContent !== v) el.textContent = v; }
+
+  var last = {};   // 팀 칸마다 마지막으로 그린 내용 (같으면 다시 안 그림 → 깜빡임 없음)
+  function drawTeam(el, t, aram) {
+    if (!t) { show(el, false); last[el.id] = ''; return; }
+    var key = JSON.stringify([t.id, t.name, t.members, aram]);
+    var prevWins = last[el.id + 'w'] || 0;
+    if (last[el.id] !== key) {
+      last[el.id] = key;
+      var rows = (t.members || []).map(function (m, i) {
+        var k = (String(m.tier).match(/^[A-Z]+/) || ['U'])[0];
+        return '<div class="row" style="animation-delay:' + (i * 0.06) + 's">' +
+          (aram ? '' : '<span class="ln">' + (LANE[m.lane] || '') + '</span>') +
+          '<span class="nm">' + esc(m.name) + (m.tag ? '<i>#' + esc(m.tag) + '</i>' : '') + (m.cap ? '<span class="cap">👑</span>' : '') + '</span>' +
+          '<span class="tr" style="color:' + (TC[k] || '#ccc') + '">' + esc(m.tier) + '</span></div>';
+      }).join('');
+      el.innerHTML = '<div class="hd"><span class="tn"></span><span class="pips"></span></div><div class="rows">' + rows + '</div>';
+      el.querySelector('.tn').textContent = t.name;
+      prevWins = t.wins || 0;   // 팀이 바뀌면 승수 애니메이션 없이
+    }
+    var w = t.wins || 0, n = Math.max(2, w);
+    el.querySelector('.pips').innerHTML = Array.apply(null, Array(n)).map(function (_, i) {
+      return '<span class="pip' + (i < w ? ' on' : '') + (i < w && i >= prevWins ? ' new' : '') + '"></span>';
+    }).join('');
+    last[el.id + 'w'] = w;
+    show(el, true);
+  }
+  // 상단 팀 이름 + 세트 스코어(이번 내전에서 이긴 판 수 · 최소 2칸)
+  function drawPlate(el, t) {
+    if (!t) { show(el, false); last[el.id] = null; return; }
+    text(el.querySelector('.pn'), t.name || '');
+    var w = t.wins || 0, n = Math.max(2, w), prev = last[el.id] && last[el.id].id === t.id ? last[el.id].w : w;
+    var html = Array.apply(null, Array(n)).map(function (_, i) { return '<span class="set' + (i < w ? ' on' : '') + (i < w && i >= prev ? ' new' : '') + '"></span>'; }).join('');
+    var sets = el.querySelector('.sets'); if (sets.innerHTML !== html) sets.innerHTML = html;
+    last[el.id] = { id: t.id, w: w };
+    show(el, true);
+  }
+  function render(d) {
+    if (urlTop == null && d && typeof d.top === 'number') setTop(d.top);
+    var live = d && !d.idle && (d.blue || d.red);
+    text($('cl-t'), (d && d.community) || '');
+    show($('cl'), !!(d && d.community));
+    text($('cr-t'), live ? (d.label || '') : '');
+    show($('cr'), !!(live && d.label));
+    drawPlate($('pb'), live ? d.blue : null);
+    drawPlate($('pr'), live ? d.red : null);
+    drawTeam($('tb'), live ? d.blue : null, d && d.aram);
+    drawTeam($('tr'), live ? d.red : null, d && d.aram);
+  }
+
+  if (demo) {
+    render({ community: '룽잉 커뮤니티', match: '금요 정기 내전', label: '4강 1경기', blue: { id: 1, name: '현냥팀', wins: 1, members: [{ lane: 'top', name: '제우스', tag: 'KR1', tier: 'D2' }, { lane: 'jg', name: '오너', tag: 'KR1', tier: 'M120', cap: true }, { lane: 'mid', name: '페이커', tag: 'KR1', tier: 'GM980' }, { lane: 'bot', name: '구마유시', tag: 'KR1', tier: 'D1' }, { lane: 'sup', name: '케리아', tag: 'KR1', tier: 'M310' }] }, red: { id: 2, name: '쵸비팀', wins: 0, members: [{ lane: 'top', name: '기인', tag: 'KR1', tier: 'E1' }, { lane: 'jg', name: '캐니언', tag: 'KR1', tier: 'D3' }, { lane: 'mid', name: '쵸비', tag: 'KR1', tier: 'C1520', cap: true }, { lane: 'bot', name: '바이퍼', tag: 'KR1', tier: 'M44' }, { lane: 'sup', name: '베릴', tag: 'KR1', tier: 'P2' }] } });
+    return;
+  }
+  if (!cid) { show($('help'), true); return; }
+  var busy = false;
+  function poll() {
+    if (busy) return; busy = true;
+    fetch(API + '?cid=' + encodeURIComponent(cid) + (fixed ? '&match=' + encodeURIComponent(fixed) : ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok) render(d); })
+      .catch(function () { /* 잠깐 끊겨도 마지막 화면 유지 */ })
+      .then(function () { busy = false; });
+  }
+  poll(); setInterval(poll, 5000);
+})();
+</script>
+</body>
+</html>

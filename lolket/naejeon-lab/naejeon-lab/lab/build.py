@@ -574,6 +574,9 @@ def build(db, log=print, series_gap_h=3):
         db.many("INSERT OR REPLACE INTO game_timeline VALUES(" + ",".join("?" * 16) + ")", bt)
     db.commit()
     _group_series(db, series_gap_h)
+    # 경기마다 어느 커뮤니티 내전인지 (멤버 간 궁합·상대전적·Elo 는 커뮤니티별로 따로 계산)
+    from .community import community_of_games
+    community_of_games(db, log=log)
     ne = db.one("SELECT COUNT(*) c FROM game_events")["c"]
     ns = db.one("SELECT COUNT(DISTINCT series_id) c FROM games")["c"]
     log(f"정리 완료: 커뮤니티 내전 {n}경기 (Riot 상세 {n_riot} · 타임라인 {n_tl} · deeplol 만 {n - n_riot}) "

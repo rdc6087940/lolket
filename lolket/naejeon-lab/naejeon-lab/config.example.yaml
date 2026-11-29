@@ -25,3 +25,17 @@ github:
   repo: ""                        # 방법2) owner/name  (+ .env 의 GITHUB_TOKEN)
   branch: main
   path: model
+
+# 응용프로그램(내전랩.bat) · python -m lab sync / all 이 쓰는 값 (응용프로그램에서 바꾸면 여기 저장돼요)
+# 최근 게임 필터: 최근 recent_days 일 안에 내전을 했고(0 = 기간 제한 없음) 내전 min_games 판 이상인 멤버만 수집 대상
+members_filter:
+  recent_days: 90
+  min_games: 5
+# 전체 실행 기본값
+run:
+  loops: 2
+  trials: 80
+  llm: true
+  publish: true
+  sync: true
+  collect: true

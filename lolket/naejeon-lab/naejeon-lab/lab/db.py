@@ -123,6 +123,30 @@ CREATE TABLE IF NOT EXISTS game_timeline (
   PRIMARY KEY (match_id, minute)
 );
 
+-- 룽잉닷컴 커뮤니티 (응용프로그램에서 학습 대상으로 고름)
+CREATE TABLE IF NOT EXISTS communities (
+  cid          TEXT PRIMARY KEY,     -- 룽잉닷컴 커뮤니티 ID
+  name         TEXT,
+  dl_server_id TEXT,                 -- deeplol 커뮤니티(서버) 번호 (멤버 목록 출처)
+  selected     INTEGER DEFAULT 0,    -- 학습 대상 여부
+  synced_at    INTEGER,
+  roster_count INTEGER DEFAULT 0,    -- deeplol 멤버 전체
+  active_count INTEGER DEFAULT 0     -- 최근 게임 필터를 통과한 멤버 (수집 대상)
+);
+-- 커뮤니티별 멤버 명단 (같은 사람이 여러 커뮤니티에 있을 수 있음)
+--   경기를 어느 커뮤니티 내전으로 볼지(games.cid) 정할 때 쓰는 기준 명단
+CREATE TABLE IF NOT EXISTS community_members (
+  cid     TEXT,
+  puuid   TEXT,                      -- deeplol puuid
+  name    TEXT,
+  tag     TEXT,
+  games   INTEGER DEFAULT 0,         -- deeplol 기준 내전 판수
+  last_ms INTEGER DEFAULT 0,         -- 마지막 내전 시각
+  active  INTEGER DEFAULT 0,         -- 최근 게임 필터 통과
+  PRIMARY KEY (cid, puuid)
+);
+CREATE INDEX IF NOT EXISTS ix_cm_puuid ON community_members(puuid);
+
 CREATE TABLE IF NOT EXISTS meta (
   k TEXT PRIMARY KEY,
   v TEXT
@@ -132,10 +156,12 @@ CREATE TABLE IF NOT EXISTS meta (
 
 # v3 에서 추가된 칸 (예전 DB 에도 자동으로 추가됨)
 EXTRA_COLS = {
-    "members": {"riot_puuid": "TEXT", "riot_status": "INTEGER DEFAULT 0", "riot_scan_done": "INTEGER DEFAULT 0",
+    "members": {"active": "INTEGER DEFAULT 1",   # 최근 게임 필터 통과(수집 대상). 0 이면 목록은 안 훑고 내전 판정에만 씀
+                "riot_puuid": "TEXT", "riot_status": "INTEGER DEFAULT 0", "riot_scan_done": "INTEGER DEFAULT 0",
                 "riot_list_count": "INTEGER DEFAULT 0", "riot_scanned_at": "INTEGER DEFAULT 0"},
     "member_matches": {"src": "TEXT DEFAULT 'dl'"},
-    "games": {"src": "TEXT", "tournament_code": "TEXT", "bans_json": "TEXT",
+    "games": {"cid": "TEXT",   # 이 경기가 속한 커뮤니티 (커뮤니티별 학습 데이터 분리 기준)
+              "src": "TEXT", "tournament_code": "TEXT", "bans_json": "TEXT",
               "blue_atakhan": "INTEGER", "red_atakhan": "INTEGER", "first_inhib": "TEXT",
               "blue_gold10": "INTEGER", "red_gold10": "INTEGER", "blue_gold15": "INTEGER", "red_gold15": "INTEGER",
               "blue_plates": "INTEGER", "red_plates": "INTEGER", "surrender": "INTEGER"},

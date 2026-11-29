@@ -34,6 +34,7 @@ FEATURE_GROUPS = {
     "map": ["vision", "vspm", "obj"],
     "champion": ["champ_games", "champ_wr"],
     "social": ["duo", "lane_vs"],
+    "matchup": ["champ_vs"],   # 공용 챔피언 상성
 }
 _GROUP_OF = {f: g for g, fs in FEATURE_GROUPS.items() for f in fs}
 
@@ -200,6 +201,7 @@ class Trainer:
         self._locked_off = locked_off
 
         def objective(trial):
+            self.log(f"@@TICK 최적화 {trial.number + 1}/{n_trials}")   # 응용프로그램: 진행 표시 · 중지 확인 (명령창에는 안 보임)
             P = FeatureParams(
                 window_days=trial.suggest_categorical("window_days", [90, 180, 365, 540, 730]),
                 half_life_days=trial.suggest_float("half_life_days", 14, 365, log=True),

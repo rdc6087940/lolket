@@ -106,6 +106,10 @@ class Collector:
             self.riot = None
         self._roster = None
         self._roster_names = {}
+        # 응용프로그램에서 학습 대상 커뮤니티를 골랐으면 그 커뮤니티들의 deeplol 명단을 써요
+        sel = [r["dl_server_id"] for r in self.db.q("SELECT dl_server_id FROM communities WHERE selected=1 AND dl_server_id IS NOT NULL")]
+        if sel:
+            self.dl_servers = sel
 
     # ── deeplol 커뮤니티 멤버 목록 ──────────────────────────
     def roster(self):
@@ -213,7 +217,7 @@ class Collector:
 
     def resolve_riot(self):
         todo = self.db.q("SELECT puuid, game_name, tag_line FROM members "
-                         "WHERE riot_puuid IS NULL AND COALESCE(riot_status,0)=0 AND game_name IS NOT NULL")
+                         "WHERE riot_puuid IS NULL AND COALESCE(riot_status,0)=0 AND game_name IS NOT NULL AND COALESCE(active,1)=1")
         total = len(todo)
         if not total:
             return
@@ -459,7 +463,8 @@ class Collector:
     # ── 현황 ─────────────────────────────────────────────────
     def status(self):
         one = lambda q, a=(): self.db.one(q, a)["c"]
-        mem = one("SELECT COUNT(*) c FROM members")
+        mem = one("SELECT COUNT(*) c FROM members WHERE COALESCE(active,1)=1")
+        mem_all = one("SELECT COUNT(*) c FROM members")
         linked = one("SELECT COUNT(*) c FROM members WHERE riot_puuid IS NOT NULL")
         rscan = one("SELECT COUNT(*) c FROM members WHERE riot_scan_done=1")
         scanned = one("SELECT COUNT(*) c FROM members WHERE scan_done=1")
@@ -475,12 +480,13 @@ class Collector:
                     "WHERE d.status=200 AND (r.status IS NULL OR r.status NOT IN (204)))")
         left = len(self.candidates())
         self.log("── 수집 현황 ─────────────────────────────")
-        self.log(f"  멤버       {mem}명 · Riot 연결 {_bar(linked / max(1, mem), 12)} {linked}/{mem}")
+        self.log(f"  멤버       수집 대상 {mem}명" + (f" (명단 전체 {mem_all}명)" if mem_all != mem else "") +
+                 f" · Riot 연결 {_bar(linked / max(1, mem_all), 12)} {linked}/{mem_all}")
         self.log(f"  목록       Riot 훑음 {rscan}/{mem} · deeplol 훑음 {scanned}/{mem}")
         self.log(f"  경기 목록  합계 {listed}경기 (Riot 목록 {l_riot}) → 멤버 10명 모두 나온 경기 {cand_all}")
         self.log(f"  내전 상세  커뮤니티 내전 {total}경기 (Riot 상세 {r_ok} · 타임라인 {r_tl} · deeplol 상세 {d_ok}) · 남음 {left}")
         self.log("──────────────────────────────────────────")
-        return {"members": mem, "linked": linked, "listed": listed, "community": total, "left": left}
+        return {"members": mem, "members_all": mem_all, "linked": linked, "listed": listed, "community": total, "left": left}
 
     # ── 전체 실행 ────────────────────────────────────────────
     def run(self, rounds=None):
@@ -495,7 +501,7 @@ class Collector:
             k += 1
             self.log(f"[{datetime.now():%H:%M}] {k}/{N} Riot 계정 연결")
             self.resolve_riot()
-            mem = self.db.q("SELECT * FROM members WHERE riot_puuid IS NOT NULL ORDER BY riot_scan_done, added_at")
+            mem = self.db.q("SELECT * FROM members WHERE riot_puuid IS NOT NULL AND COALESCE(active,1)=1 ORDER BY riot_scan_done, added_at")
             n = len(mem)
             k += 1
             self.log(f"[{datetime.now():%H:%M}] {k}/{N} Riot 토너먼트 경기 목록 ({n}명)")
@@ -508,7 +514,7 @@ class Collector:
                          f"(남은 약 {_dur(el / i * (n - i))} · Riot {self.riot.calls}회)")
                 _set_title(f"내전 랩 · Riot 목록 {i}/{n} ({i * 100 // n}%)")
         if "dl_list" in steps:
-            mem = self.db.q("SELECT puuid, game_name, tag_line, scan_done FROM members ORDER BY scan_done, added_at")
+            mem = self.db.q("SELECT puuid, game_name, tag_line, scan_done FROM members WHERE COALESCE(active,1)=1 ORDER BY scan_done, added_at")
             n = len(mem)
             if not n:
                 self.log("멤버가 없습니다. members.txt 를 넣고 seed 하세요.")

@@ -4,6 +4,11 @@
 
 선수 1명의 특징을 만들고, 팀은 평균을 낸 뒤 '블루 − 레드' 차이를 모델 입력으로 쓴다.
 선형 모델이면 선수마다 '전력 점수'가 하나로 떨어져서(가산적) 룽잉닷컴에서 바로 쓸 수 있다.
+
+공용 / 커뮤니티별 분리
+  - 공용 (모든 커뮤니티 기록을 합쳐서): 라인별 지표 평균(표본 적은 선수 보정 기준값), 챔피언 상성(champ_vs), 학습되는 수식 자체
+  - 커뮤니티별 (그 커뮤니티 내전만): 선수 기록 · Elo · 팀원 궁합(duo) · 맞라인 상대전적(lane_vs)
+    → 같은 사람이 두 커뮤니티에 있어도 커뮤니티마다 따로 계산돼요 (games.cid 기준)
 """
 import math
 from dataclasses import dataclass, asdict
@@ -68,6 +73,7 @@ PLAYER_FEATURES = [
     ("champ_wr", "이번 챔피언 내전 승률 (표본 보정)"),
     ("duo", "이번 팀원들과 같은 팀일 때 승률 (쌍별, 표본 보정, −0.5)"),
     ("lane_vs", "이번 맞라인 상대와의 상대전적 승률 (표본 보정, −0.5)"),
+    ("champ_vs", "이번 챔피언 vs 맞라인 상대 챔피언 상성 (모든 커뮤니티 공용 기록, 표본 보정, −0.5)"),
 ]
 FEATURE_NAMES = [f for f, _ in PLAYER_FEATURES]
 
@@ -81,19 +87,35 @@ _STAT_FEAT = {"ai_score": "ai", "lane_ai": "lane_ai", "kda": "kda", "kill_part":
               "plates": "plates", "vspm": "vspm", "ccpm": "ccpm", "dead_pct": "dead_pct"}
 
 
-class History:
-    """선수별 커뮤니티 내전 기록 배열 (시간 정렬)"""
+_HIST_SQL = (
+    "SELECT p.puuid, p.game_start, p.win, p.role, p.champion, p.tier_score, p.ai_score, p.lane_ai, p.kda, p.kill_part, p.cspm, "
+    "p.dpm, p.gpm, p.dtpm, p.vision, p.dmg_share, p.gold_share, p.early_deaths, p.solo_kills, "
+    "(COALESCE(p.monster_kills,0)+COALESCE(p.tower_kills,0)+COALESCE(p.obj_assists,0)) obj, "
+    "p.gd10, p.gd15, p.csd15, p.xpd15, p.laning_adv, p.plates, p.vspm, p.ccpm, "
+    "CASE WHEN p.time_dead IS NULL OR p.duration IS NULL OR p.duration=0 THEN NULL ELSE CAST(p.time_dead AS REAL)/p.duration END dead_pct, "
+    "COALESCE(g.cid, '_all') cid "
+    "FROM game_players p LEFT JOIN games g ON g.match_id=p.match_id WHERE p.duration > 300 ORDER BY p.puuid, p.game_start")
 
-    def __init__(self, db):
+
+def histories(db):
+    """공용 History (라인별 평균 계산용) + 커뮤니티별 History {cid: History} — 선수 기록은 커뮤니티마다 따로"""
+    rows = db.q(_HIST_SQL)
+    shared = History(rows=rows)
+    by_c = {}
+    for r in rows:
+        by_c.setdefault(r["cid"], []).append(r)
+    return shared, {c: History(rows=rs, means=(shared.role_mean, shared.global_mean)) for c, rs in by_c.items()}
+
+
+class History:
+    """선수별 커뮤니티 내전 기록 배열 (시간 정렬)
+    rows 를 주면 그 기록만 (커뮤니티별), means 를 주면 라인별 평균은 그 값(공용)을 씀"""
+
+    def __init__(self, db=None, rows=None, means=None):
         self.by_player = {}
         self.last_tier = {}
-        rows = db.q(
-            "SELECT puuid, game_start, win, role, champion, tier_score, ai_score, lane_ai, kda, kill_part, cspm, dpm, gpm, "
-            "dtpm, vision, dmg_share, gold_share, early_deaths, solo_kills, "
-            "(COALESCE(monster_kills,0)+COALESCE(tower_kills,0)+COALESCE(obj_assists,0)) obj, "
-            "gd10, gd15, csd15, xpd15, laning_adv, plates, vspm, ccpm, "
-            "CASE WHEN time_dead IS NULL OR duration IS NULL OR duration=0 THEN NULL ELSE CAST(time_dead AS REAL)/duration END dead_pct "
-            "FROM game_players WHERE duration > 300 ORDER BY puuid, game_start")
+        if rows is None:
+            rows = db.q(_HIST_SQL)
         cur, buf = None, []
         for r in rows:
             if r["puuid"] != cur:
@@ -103,7 +125,10 @@ class History:
             buf.append(r)
         if cur:
             self._store(cur, buf)
-        # 라인별·전체 평균 (표본 적은 선수 보정용 기준값)
+        # 라인별·전체 평균 (표본 적은 선수 보정용 기준값) — 공용 값을 받으면 그대로 사용
+        if means is not None:
+            self.role_mean, self.global_mean = means
+            return
         self.role_mean, self.global_mean = {}, {}
         for c in _STAT_COLS:
             vals = {}
@@ -199,20 +224,30 @@ def player_features(hist, puuid, t, role, champ, P: FeatureParams, state=None, t
     return f
 
 
+def new_state():
+    return {"__pairs__": {}, "__vs__": {}, "__role__": {}, "__tier__": {}}
+
+
 def build_dataset(db, P: FeatureParams, log=print):
-    """내전 1경기 = 1행. X = 블루평균 − 레드평균, y = 블루 승"""
-    hist = History(db)
-    games = db.q("SELECT match_id, game_start, blue_win, series_id, series_idx FROM games "
+    """내전 1경기 = 1행. X = 블루평균 − 레드평균, y = 블루 승
+    선수 기록·Elo·궁합·상대전적은 커뮤니티별 상태(states[cid])로, 챔피언 상성은 공용 상태(champvs)로 계산.
+    → (X, y, meta, per_player, hist{cid: History}, states{cid: state})"""
+    shared, hists = histories(db)
+    games = db.q("SELECT match_id, game_start, blue_win, series_id, series_idx, COALESCE(cid, '_all') cid FROM games "
                  "WHERE blue_win IS NOT NULL AND duration > 300 ORDER BY game_start")
     gp = {}
     for r in db.q("SELECT match_id, puuid, team, role, champion, win, tier_score FROM game_players"):
         gp.setdefault(r["match_id"], []).append(dict(r))
-    state = {"__pairs__": {}, "__vs__": {}, "__role__": {}, "__tier__": {}}
+    states = {}
+    champvs = {}   # 공용: (라인, 내 챔피언, 상대 챔피언) → (승, 판)
     X, y, meta, per_player = [], [], [], []
     for g in games:
         ps = gp.get(g["match_id"], [])
         if len(ps) != 10:
             continue
+        cid = g["cid"]
+        hist = hists.get(cid) or History(rows=[], means=(shared.role_mean, shared.global_mean))
+        state = states.setdefault(cid, new_state())
         blue = [p for p in ps if p["team"] == 100]
         red = [p for p in ps if p["team"] == 200]
         opp_of = {}
@@ -220,6 +255,7 @@ def build_dataset(db, P: FeatureParams, log=print):
             o = next((q for q in red if q["role"] and q["role"] == p["role"]), None)
             if o:
                 opp_of[p["puuid"]], opp_of[o["puuid"]] = o["puuid"], p["puuid"]
+        by_pu = {p["puuid"]: p for p in ps}
         # 경기 당시 티어가 없으면(deeplol 상세 없음) 그 이전 마지막으로 본 티어
         for p in ps:
             if p["tier_score"] is None:
@@ -228,9 +264,14 @@ def build_dataset(db, P: FeatureParams, log=print):
         for p in ps:
             team = blue if p["team"] == 100 else red
             mates = [q["puuid"] for q in team if q["puuid"] != p["puuid"]]
-            feats[p["puuid"]] = player_features(hist, p["puuid"], g["game_start"], p["role"], p["champion"], P, state,
-                                                tier=p["tier_score"] if P.use_snapshot_tier else None,
-                                                mates=mates, opp=opp_of.get(p["puuid"]))
+            f = player_features(hist, p["puuid"], g["game_start"], p["role"], p["champion"], P, state,
+                                tier=p["tier_score"] if P.use_snapshot_tier else None,
+                                mates=mates, opp=opp_of.get(p["puuid"]))
+            o = by_pu.get(opp_of.get(p["puuid"]))
+            if o is not None and p["champion"] and o["champion"]:
+                w_, g_ = champvs.get((p["role"], p["champion"], o["champion"]), (0, 0))
+                f["champ_vs"] = _shrunk_rate(w_, g_, P.prior_games) - 0.5
+            feats[p["puuid"]] = f
         row = {}
         for fn in FEATURE_NAMES:
             bv = [feats[p["puuid"]][fn] for p in blue if not _isnan(feats[p["puuid"]][fn])]
@@ -239,49 +280,61 @@ def build_dataset(db, P: FeatureParams, log=print):
         X.append([row[fn] for fn in FEATURE_NAMES])
         y.append(g["blue_win"])
         meta.append({"match_id": g["match_id"], "t": g["game_start"], "series_id": g["series_id"],
-                     "series_idx": g["series_idx"]})
+                     "series_idx": g["series_idx"], "cid": cid})
         for p in ps:
             per_player.append({"match_id": g["match_id"], "puuid": p["puuid"], "team": p["team"], "role": p["role"],
-                               "win": p["win"], **{k: feats[p["puuid"]][k] for k in FEATURE_NAMES}})
-        # 경기 후 상태 갱신: Elo(전체·라인별) · 팀원 쌍 · 맞라인 상대전적 · 마지막 티어
-        for p in ps:
-            if p["tier_score"] is not None:
-                state["__tier__"][p["puuid"]] = p["tier_score"]
-            if p["puuid"] not in state:
-                state[p["puuid"]] = {"elo": _elo_init(p["tier_score"], P), "g": 0, "w": 0}
-            rk = (p["puuid"], p["role"])
-            if p["role"] and rk not in state["__role__"]:
-                state["__role__"][rk] = {"elo": state[p["puuid"]]["elo"], "g": 0}
-        res_b = float(g["blue_win"])
-        eb = np.mean([state[p["puuid"]]["elo"] for p in blue])
-        er = np.mean([state[p["puuid"]]["elo"] for p in red])
-        exp_b = 1 / (1 + 10 ** ((er - eb) / 400))
-        rb = np.mean([state["__role__"].get((p["puuid"], p["role"]), state[p["puuid"]])["elo"] for p in blue])
-        rr = np.mean([state["__role__"].get((p["puuid"], p["role"]), state[p["puuid"]])["elo"] for p in red])
-        rexp_b = 1 / (1 + 10 ** ((rr - rb) / 400))
-        for p in ps:
-            s = state[p["puuid"]]
-            sign = 1 if p["team"] == 100 else -1
-            s["elo"] += P.elo_k * sign * (res_b - exp_b)
-            s["g"] += 1
-            s["w"] += p["win"]
-            r_ = state["__role__"].get((p["puuid"], p["role"]))
-            if r_ is not None:
-                k_eff = P.elo_k * (1 + 2.0 / (1 + r_["g"]))       # 라인 판수가 적을수록 빨리 움직임
-                r_["elo"] += k_eff * sign * (res_b - rexp_b)
-                r_["g"] += 1
-        for team in (blue, red):
-            for i in range(len(team)):
-                for j in range(i + 1, len(team)):
-                    k = tuple(sorted((team[i]["puuid"], team[j]["puuid"])))
-                    w_, g_ = state["__pairs__"].get(k, (0, 0))
-                    state["__pairs__"][k] = (w_ + team[i]["win"], g_ + 1)
+                               "win": p["win"], "cid": cid, **{k: feats[p["puuid"]][k] for k in FEATURE_NAMES}})
+        _update_state(state, P, g, ps, blue, red, opp_of)
+        # 공용 챔피언 상성 갱신
         for a, b in opp_of.items():
-            w_, g_ = state["__vs__"].get((a, b), (0, 0))
-            win_a = next(p["win"] for p in ps if p["puuid"] == a)
-            state["__vs__"][(a, b)] = (w_ + win_a, g_ + 1)
-    log(f"학습 데이터: 커뮤니티 내전 {len(y)}경기 · 변수 {len(FEATURE_NAMES)}개")
-    return np.array(X, dtype=float), np.array(y, dtype=float), meta, per_player, hist, state
+            pa, pb = by_pu[a], by_pu[b]
+            if pa["champion"] and pb["champion"]:
+                k = (pa["role"], pa["champion"], pb["champion"])
+                w_, g_ = champvs.get(k, (0, 0))
+                champvs[k] = (w_ + pa["win"], g_ + 1)
+    nc = len([c for c in states if not c.startswith("_")]) or len(states)
+    log(f"학습 데이터: 커뮤니티 내전 {len(y)}경기 (커뮤니티 {nc}곳) · 변수 {len(FEATURE_NAMES)}개")
+    return np.array(X, dtype=float), np.array(y, dtype=float), meta, per_player, hists, states
+
+
+def _update_state(state, P, g, ps, blue, red, opp_of):
+    """경기 후 상태 갱신 (커뮤니티별): Elo(전체·라인별) · 팀원 쌍 · 맞라인 상대전적 · 마지막 티어"""
+    for p in ps:
+        if p["tier_score"] is not None:
+            state["__tier__"][p["puuid"]] = p["tier_score"]
+        if p["puuid"] not in state:
+            state[p["puuid"]] = {"elo": _elo_init(p["tier_score"], P), "g": 0, "w": 0}
+        rk = (p["puuid"], p["role"])
+        if p["role"] and rk not in state["__role__"]:
+            state["__role__"][rk] = {"elo": state[p["puuid"]]["elo"], "g": 0}
+    res_b = float(g["blue_win"])
+    eb = np.mean([state[p["puuid"]]["elo"] for p in blue])
+    er = np.mean([state[p["puuid"]]["elo"] for p in red])
+    exp_b = 1 / (1 + 10 ** ((er - eb) / 400))
+    rb = np.mean([state["__role__"].get((p["puuid"], p["role"]), state[p["puuid"]])["elo"] for p in blue])
+    rr = np.mean([state["__role__"].get((p["puuid"], p["role"]), state[p["puuid"]])["elo"] for p in red])
+    rexp_b = 1 / (1 + 10 ** ((rr - rb) / 400))
+    for p in ps:
+        s = state[p["puuid"]]
+        sign = 1 if p["team"] == 100 else -1
+        s["elo"] += P.elo_k * sign * (res_b - exp_b)
+        s["g"] += 1
+        s["w"] += p["win"]
+        r_ = state["__role__"].get((p["puuid"], p["role"]))
+        if r_ is not None:
+            k_eff = P.elo_k * (1 + 2.0 / (1 + r_["g"]))       # 라인 판수가 적을수록 빨리 움직임
+            r_["elo"] += k_eff * sign * (res_b - rexp_b)
+            r_["g"] += 1
+    for team in (blue, red):
+        for i in range(len(team)):
+            for j in range(i + 1, len(team)):
+                k = tuple(sorted((team[i]["puuid"], team[j]["puuid"])))
+                w_, g_ = state["__pairs__"].get(k, (0, 0))
+                state["__pairs__"][k] = (w_ + team[i]["win"], g_ + 1)
+    for a, b in opp_of.items():
+        w_, g_ = state["__vs__"].get((a, b), (0, 0))
+        win_a = next(p["win"] for p in ps if p["puuid"] == a)
+        state["__vs__"][(a, b)] = (w_ + win_a, g_ + 1)
 
 
 def current_profiles(db, hist, state, P: FeatureParams, accounts):

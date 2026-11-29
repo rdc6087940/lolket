@@ -1103,18 +1103,21 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   var STT = { approved: '', pending: '수락 대기', rejected: '거절됨' };
   function teamsHtml(anim) {
     var d = S.doom, me = S.me, did = myDid();
-    var mine = S.teams.find(function (t) { return t.captain && String(t.captain.did) === did; });
+    // 한 사람이 여러 팀의 팀장을 겸할 수 있어요
+    var mineList = S.teams.filter(function (t) { return t.captain && String(t.captain.did) === did; });
+    var mine = mineList.length === 1 ? mineList[0] : null;
     var can = S.isAdmin || (me && me.canCreate);
     var msg = '', cls = '';
     if (d.status === 'ended') msg = '끝난 멸망전이에요.';
     else if (!dc() && !S.isAdmin) msg = '팀을 신청하려면 디스코드로 로그인해 주세요.';
+    else if (mineList.length > 1 && !S.isAdmin) { cls = 'ok'; msg = '내가 팀장인 팀 <b>' + mineList.length + '</b>개 · ' + mineList.map(function (t) { return '<b>' + esc(t.name) + '</b>' + (stOf(t) === 'pending' ? '(수락 대기)' : stOf(t) === 'rejected' ? '(거절됨)' : ''); }).join(', '); }
     else if (mine && !S.isAdmin) { cls = { pending: 'wait', rejected: 'bad', approved: 'ok' }[stOf(mine)]; msg = '내 팀 <b>' + esc(mine.name) + '</b> · ' + (stOf(mine) === 'pending' ? '관리자 수락을 기다리는 중이에요' : stOf(mine) === 'rejected' ? '거절됐어요. 고쳐서 다시 신청할 수 있어요' : mine.entry === 'confirmed' ? '🏆 최종 출전이 확정됐어요' : mine.entry === 'requested' ? '최종 출전 확정을 요청했어요. 관리자 확인을 기다리는 중이에요' : '참가가 확정됐어요. 출전 조건을 갖췄으면 "최종 출전 확정"을 눌러 주세요'); }
     else if (!can) { cls = 'bad'; msg = esc((me && me.reason) || '팀을 신청할 수 없어요'); }
     else if (S.isAdmin) msg = nPending() ? '수락을 기다리는 신청이 <b>' + nPending() + '</b>개 있어요.' : '관리자가 만든 팀은 바로 확정돼요.';
     else msg = '팀을 신청하면 관리자가 수락한 뒤 확정돼요.';
     var h = '<div class="bar"><span class="msg ' + cls + '"><i></i><span>' + msg + '</span></span><span class="sp"></span>';
     if (!dc() && !S.isAdmin && d.status !== 'ended') h += '<button class="btn sm" onclick="dcLogin()">디스코드 로그인</button>';
-    if (d.status !== 'ended' && can && (!mine || S.isAdmin)) h += '<button class="btn gold cut" onclick="editTeam()">' + ICON_PLUS + (S.isAdmin ? '팀 만들기' : '팀 신청') + '</button>';
+    if (d.status !== 'ended' && can) h += '<button class="btn gold cut" onclick="editTeam()">' + ICON_PLUS + (S.isAdmin ? '팀 만들기' : mineList.length ? '팀 하나 더 신청' : '팀 신청') + '</button>';
     h += '</div>';
     if (!S.teams.length) return h + '<div class="empty"><b>아직 팀이 없어요</b>디스코드로 로그인하고 소환사 등록이 된 사람은 누구나 팀을 신청할 수 있어요.</div>';
     var ord = S.isAdmin ? { pending: 0, approved: 1, rejected: 2 } : { approved: 0, pending: 1, rejected: 2 };
@@ -1126,6 +1129,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (d.status !== 'ended' || S.isAdmin) {
         if (S.isAdmin && st === 'pending') acts += '<button class="btn sm danger" onclick="reviewTeam(\'' + t.id + '\',\'reject\')">거절</button><button class="btn sm gold" onclick="reviewTeam(\'' + t.id + '\',\'approve\')">수락</button>';
         if (S.isAdmin && st === 'rejected') acts += '<button class="btn sm" onclick="reviewTeam(\'' + t.id + '\',\'approve\')">수락</button>';
+        if ((S.isAdmin || isCap) && d.status !== 'ended') acts += '<button class="btn sm" onclick="capTransfer(\'' + t.id + '\')">👑 팀장 넘기기</button>';
         if (S.isAdmin || (isCap && st !== 'approved')) acts += '<button class="btn sm" onclick="editTeam(\'' + t.id + '\')">' + (isCap && !S.isAdmin && st === 'rejected' ? '고쳐서 다시 신청' : '수정') + '</button>';
         // 최종 출전 확정
         if (st === 'approved') {
@@ -1837,7 +1841,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       var re = rangeErr(s, a.total), mine = did && a.captain && String(a.captain.did) === did, foot = '';
       foot += re ? '<span class="rtag bad">' + re + '</span>' : (hasRange(s) ? '<span class="rtag ok">점수 조건 충족</span>' : '');
       foot += '<span class="sp"></span>';
-      if (mine) foot += '<button class="btn sm" onclick="scTeamApply()">신청 수정</button>';
+      if (mine) foot += '<button class="btn sm" onclick="scTeamApply(\'' + esc(a.teamId || a.id) + '\')">신청 수정</button>';
       if (mng) foot += '<button class="btn sm gold" onclick="scMatchTeam(\'' + a.id + '\')">이 팀과 성사</button>';
       return rosterCard({ name: a.teamName, color: a.teamColor, captain: a.captain, roster: a.roster, total: a.total, bonus: a.bonus }, { max: max, foot: foot, cls: re ? 'warnr' : '' });
     }).join('') + '</div>' : '<div class="empty sm">아직 팀 신청이 없어요</div>';
@@ -2034,7 +2038,9 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function drawScrimForm() {
     var f = _se.form, edit = !!_se.scrimId, T = seTotals();
     var approved = S.teams.filter(function (t) { return stOf(t) === 'approved'; });
-    var teamSel = !edit && S.isAdmin ? '<div class="f"><label>스크림 팀 (관리자)</label><select class="in" id="sf-team" onchange="seTeam(this.value)">' + approved.map(function (t) { return '<option value="' + t.id + '"' + (t.id === _se.team.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' : '';
+    var myIds = (S.me && S.me.scrim && S.me.scrim.teamIds) || [];
+    var pickList = S.isAdmin ? approved : approved.filter(function (t) { return myIds.indexOf(t.id) >= 0; });
+    var teamSel = !edit && (S.isAdmin || pickList.length > 1) ? '<div class="f"><label>스크림 팀' + (S.isAdmin ? ' (관리자)' : ' (내가 팀장인 팀)') + '</label><select class="in" id="sf-team" onchange="seTeam(this.value)">' + pickList.map(function (t) { return '<option value="' + t.id + '"' + (t.id === _se.team.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select></div>' : '';
     openModal('<h2>' + (edit ? '스크림 수정' : '스크림 만들기') + '</h2><div class="sub">' + esc(_se.team.name) + ' · 만들면 디스코드 스크림 채널에 포스트가 올라가요</div>' +
       '<div class="form">' + teamSel +
       '<div class="f"><label>스크림 이름</label><input class="in" id="sf-name" maxlength="40" value="' + esc(f.name) + '" placeholder="예: 금요일 밤 스크림"></div>' +
@@ -2059,25 +2065,35 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
 
   // ── 팀 스크림 신청 (팀장 전용 · VS 화면) ──
-  window.scTeamApply = async function () {
+  window.scTeamApply = async function (prefTeam) {
     var s = curScrim(); if (!s) return;
     if (!dc()) { needLogin('팀 스크림 신청은 디스코드 로그인 후 할 수 있어요.'); return; }
     var me = S.me;
     if (!me || !me.scrim || !me.scrim.ok) { toast('팀장만 가능합니다', true); return; }
-    if (me.scrim.teamId === s.teamId) { toast('내 팀이 연 스크림이에요', true); return; }
-    var team = S.teams.find(function (t) { return t.id === me.scrim.teamId; });
-    if (!team) { toast('팀장만 가능합니다', true); return; }
+    var cands = (me.scrim.teamIds && me.scrim.teamIds.length ? me.scrim.teamIds : [me.scrim.teamId]).filter(function (id) { return id && id !== s.teamId; })
+      .map(function (id) { return S.teams.find(function (t) { return t.id === id; }); }).filter(Boolean);
+    if (!cands.length) { toast('내 팀이 연 스크림이에요', true); return; }
+    // 이미 신청한 팀이 있으면 그 팀부터
+    var team = (prefTeam && cands.find(function (t) { return t.id === prefTeam; })) || cands.find(function (t) { return s.apps && s.apps.teams && s.apps.teams[t.id]; }) || cands[0];
     openModal('<div class="mini-spin"></div>');
     try { await ensurePool(); } catch (e) { toast(e.message, true); closeModal(); return; }
     var prev = s.apps && s.apps.teams && s.apps.teams[team.id], subs = {};
     if (prev) LANES.forEach(function (l) { var m = prev.roster[l]; if (m && m.sub) subs[l] = m.did; });
-    _se = { mode: 'apply', team: team, subs: subs, scrimId: s.id, form: {}, again: !!prev };
+    _se = { mode: 'apply', team: team, subs: subs, scrimId: s.id, form: {}, again: !!prev, cands: cands };
     drawApply();
+  };
+  window.seApplyTeam = function (id) {
+    var s = curScrim(), t = (_se.cands || []).find(function (x) { return x.id === id; }); if (!s || !t) return;
+    var prev = s.apps && s.apps.teams && s.apps.teams[t.id], subs = {};
+    if (prev) LANES.forEach(function (l) { var m = prev.roster[l]; if (m && m.sub) subs[l] = m.did; });
+    _se.team = t; _se.subs = subs; _se.again = !!prev; drawApply();
   };
   function drawApply() {
     var s = curScrim(), T = seTotals(), re = rangeErr(s, T.total);
     var hs = hostSide(s);
+    var cs = _se.cands || [];
     openModal('<h2>팀 스크림 신청</h2><div class="sub">' + esc(s.name) + ' · ' + fmtT(s.startAt) + ' · 시간이 안 되는 멤버는 교체 인원으로 바꿔서 신청하세요</div>' +
+      (cs.length > 1 ? '<div class="form" style="margin-bottom:10px"><div class="f"><label>신청할 팀 (내가 팀장인 팀)</label><select class="in" onchange="seApplyTeam(this.value)">' + cs.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === _se.team.id ? ' selected' : '') + '>' + esc(t.name) + (s.apps && s.apps.teams && s.apps.teams[t.id] ? ' · 신청함' : '') + '</option>'; }).join('') + '</select></div></div>' : '') +
       '<div class="vsm"><div class="vsm-side"><div class="vsm-h" style="--tc:' + esc(hs.color) + '"><span class="emb sm">' + esc(String(hs.name).charAt(0)) + '</span><b>' + esc(hs.name) + '</b><em>' + hs.total + '</em></div>' +
       LANES.map(function (l) { var m = hs.roster[l]; return '<div class="vsm-r"><span class="lt">' + EN[l] + '</span><span>' + esc(m.name) + (m.sub ? ' <i class="src sub">교체</i>' : '') + '</span><em>' + (m.score != null ? m.score : '—') + '</em></div>'; }).join('') + '</div>' +
       '<div class="vsm-x">VS</div>' +
@@ -2088,12 +2104,12 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   window.scTeamGo = async function () {
     var b = $('ap-go'); if (b) b.disabled = true;
-    try { await api('scrim-team-apply', { doomId: S.doom.id, scrimId: _se.scrimId, subs: _se.subs }); closeModal(); toast(_se.again ? '팀 신청을 수정했어요' : '팀 스크림을 신청했어요. 성사되면 디스코드 DM으로 알려 드려요'); await reloadDetail(); }
+    try { await api('scrim-team-apply', { doomId: S.doom.id, scrimId: _se.scrimId, subs: _se.subs, teamId: _se.team.id }); closeModal(); toast(_se.again ? '팀 신청을 수정했어요' : '팀 스크림을 신청했어요. 성사되면 디스코드 DM으로 알려 드려요'); await reloadDetail(); }
     catch (e) { if (b) b.disabled = false; toast(e.message, true); }
   };
   window.scTeamCancel = async function () {
     if (!confirm('팀 스크림 신청을 취소할까요?')) return;
-    try { await api('scrim-team-cancel', { doomId: S.doom.id, scrimId: _se.scrimId }); closeModal(); toast('팀 신청을 취소했어요'); await reloadDetail(); }
+    try { await api('scrim-team-cancel', { doomId: S.doom.id, scrimId: _se.scrimId, teamId: _se.team.id }); closeModal(); toast('팀 신청을 취소했어요'); await reloadDetail(); }
     catch (e) { toast(e.message, true); }
   };
   // 디스코드의 "팀 스크림 신청" 버튼으로 들어오면 (#/d/{id}/scrims/{sid}/apply) 바로 신청 화면을 열어요
@@ -2225,6 +2241,32 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     } catch (e) { if (b) b.disabled = false; toast(e.message, true); }
   };
   // 팀 음성 채팅방 만들기 · 권한 다시 맞추기
+  // ── 팀장 넘기기 (팀장 · 관리자): 디스코드 연동된 팀원 중에서 ──
+  window.capTransfer = function (tid) {
+    var t = S.teams.find(function (x) { return x.id === tid; }); if (!t) return;
+    var cur = t.captain && String(t.captain.did);
+    var list = LANES.map(function (l) { var m = (t.members || {})[l]; return m ? { l: l, m: m } : null; }).filter(function (x) { return x && String(x.m.did) !== cur; });
+    var ok = list.filter(function (x) { return isDc(x.m); });
+    openModal('<h2>👑 팀장 넘기기</h2><div class="sub">' + esc(t.name) + ' · 지금 팀장 <b>' + esc((t.captain && t.captain.name) || '-') + '</b></div>' +
+      (ok.length ? '<div class="form"><div class="f"><label>새 팀장</label><select class="in" id="ct-to">' + ok.map(function (x) { return '<option value="' + esc(x.m.did) + '">' + EN[x.l] + ' · ' + esc(x.m.name) + (x.m.tag ? '#' + esc(x.m.tag) : '') + '</option>'; }).join('') + '</select></div>' +
+        (list.length > ok.length ? '<div class="note">디스코드 연동이 안 된 팀원(' + list.filter(function (x) { return !isDc(x.m); }).map(function (x) { return esc(x.m.name); }).join(', ') + ')에게는 넘길 수 없어요.</div>' : '') +
+        '<div class="note">넘기면 팀 수정 · 스크림 개설/신청 · 음성 채팅방 · 최종 출전 확정은 새 팀장이 해요.' + (stOf(t) === 'approved' ? ' 디스코드 스크림 개설 역할도 새 팀장에게 옮겨요.' : '') + '</div></div>' +
+        '<div class="mact"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="ct-go" onclick="capTransferGo(\'' + t.id + '\')">팀장 넘기기</button></div>'
+      : '<div class="note warn">넘길 수 있는 팀원이 없어요. 디스코드 연동된 팀원에게만 넘길 수 있어요.</div><div class="mact"><button class="btn" onclick="closeModal()">닫기</button></div>'));
+  };
+  window.capTransferGo = async function (tid) {
+    var sel = $('ct-to'), b = $('ct-go'); if (!sel) return;
+    var name = sel.options[sel.selectedIndex].text.replace(/^\S+ · /, '');
+    if (!confirm(name + ' 님에게 팀장을 넘길까요?')) return;
+    if (b) b.disabled = true;
+    try {
+      var j = await api('team-transfer', { doomId: S.doom.id, team: { id: tid }, toDid: sel.value });
+      closeModal();
+      var rf = j.role && j.role.add && j.role.add.fail ? ' · 디스코드 역할은 옮기지 못했어요 (봇 권한 확인)' : '';
+      toast('팀장을 ' + name + ' 님에게 넘겼어요' + rf);
+      await reloadDetail();
+    } catch (e) { if (b) b.disabled = false; toast(e.message, true); }
+  };
   window.teamVoice = async function (tid, fromEdit) {
     var b = fromEdit ? $('tm-voice') : null, old = b ? b.textContent : '';
     if (b) { b.disabled = true; b.textContent = '만드는 중…'; }
