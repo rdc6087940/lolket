@@ -89,7 +89,21 @@
   // 두 번 톡 확대는 touch-action:manipulation 으로 막아요 (빠르게 여러 번 누르는 버튼은 그대로 동작)
 })();
 </script>
-<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
+<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* OBS 도크 (4·5단계 · OBS 연결 중일 때) */
+#obs-dock{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px;background:rgba(10,13,19,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px rgba(0,0,0,.8);font-family:'IBM Plex Sans KR',sans-serif;animation:obsIn .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes obsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#obs-dock .od-dot{width:8px;height:8px;border-radius:50%;background:#3DDC97;box-shadow:0 0 8px #3DDC97}
+#obs-dock .od-t{font-size:11px;letter-spacing:.12em;color:#A9B2C0;margin-right:4px}
+#obs-dock button{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#C9D1DC;border-radius:9px;padding:6px 10px;font:700 12px 'IBM Plex Sans KR',sans-serif;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+#obs-dock button:hover{background:rgba(255,255,255,.09)}
+#obs-dock .od-s.on{background:rgba(43,217,197,.16);border-color:rgba(43,217,197,.6);color:#2BD9C5}
+#obs-dock .od-live{margin-left:6px;border-color:rgba(255,77,77,.5);color:#FF8F8F}
+#obs-dock .od-live.on{background:#E5393B;border-color:#E5393B;color:#fff;animation:obsLive 1.6s ease-in-out infinite}
+@keyframes obsLive{50%{box-shadow:0 0 0 4px rgba(229,57,59,.25)}}
+#obs-dock .od-cfg{padding:6px 8px}
+@media (max-width:768px){#obs-dock{left:8px;right:8px;bottom:8px;overflow-x:auto;scrollbar-width:none}}
+</style>
 
 <title>룽잉닷컴 — 내전 관리</title>
 <meta name="description" content="룽잉닷컴 리그오브레전드 내전 관리 플랫폼. 경매/일반 내전, 팀 구성, 대진표, 결과 기록까지.">
@@ -4648,6 +4662,30 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   <div class="modal" style="max-width:460px;display:flex;flex-direction:column;max-height:90vh;padding:0;overflow:hidden;">
     <div class="modal-title" style="padding:1.25rem 1.5rem .5rem;flex-shrink:0;">📺 방송 오버레이 설정</div>
     <div style="display:flex;flex-direction:column;gap:1rem;overflow-y:auto;padding:0 1.5rem 1rem;flex:1;">
+      <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:rgba(76,141,255,.06);border:1px solid rgba(76,141,255,.3);">
+        <label class="form-label" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;">🔌 OBS 연결 (이 PC의 OBS를 룽잉닷컴에서 제어) <span id="obs-dot" style="width:9px;height:9px;border-radius:50%;background:#5B6474;display:inline-block;"></span><span id="obs-state" style="font-size:11px;font-weight:600;color:var(--text-muted);">연결 안 됨</span></label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input class="form-input" type="text" id="obs-url" placeholder="ws://127.0.0.1:4455" style="flex:0 0 170px;font-size:12px;">
+          <input class="form-input" type="password" id="obs-pw" placeholder="WebSocket 비밀번호" autocomplete="off" style="flex:1;min-width:140px;font-size:12px;">
+          <button class="btn-primary" onclick="obsConnect(false)" style="white-space:nowrap;padding:8px 14px;font-size:12px;">연결</button>
+          <button class="btn-secondary" onclick="obsDisconnect()" style="white-space:nowrap;padding:8px 10px;font-size:12px;">끊기</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">OBS 메뉴 <b>도구 → WebSocket 서버 설정</b>에서 <b>WebSocket 서버 사용</b>을 켜고, <b>연결 정보 표시</b>의 비밀번호를 넣어 주세요 · 주소는 <b>ws://127.0.0.1:4455</b> 그대로 두면 돼요 (연결 정보의 192.168… IP는 쓰지 않아요) · OBS는 직접 켜 둬야 해요 · 주소·비밀번호는 이 PC 브라우저에만 저장돼요</div>
+        <div id="obs-on" style="display:none;flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-primary" id="obs-setup-btn" onclick="obsAutoSetup()" style="padding:8px 12px;font-size:12px;">⚡ 자동 세팅</button>
+            <button class="btn-secondary" onclick="obsApplyLinks()" style="padding:8px 12px;font-size:12px;">🔗 이 내전 링크로 바꾸기</button>
+            <button class="btn-secondary" onclick="obsCheck()" style="padding:8px 12px;font-size:12px;">✅ 송출 전 점검</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);cursor:pointer;"><input type="checkbox" id="obs-autohl" onchange="obsToggleAutoHl(this.checked)"> 5단계에서 승자를 고르면 하이라이트 장면으로 자동 전환</label>
+          <div id="obs-check" style="display:flex;flex-direction:column;gap:4px;"></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:rgba(43,217,197,.05);border:1px solid rgba(43,217,197,.25);">
+        <label class="form-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">🎥 OBS 장면 모음 템플릿 <a href="/guide#obs-overview" target="_blank" rel="noopener" style="font-size:11px;font-weight:700;color:#2BD9C5;text-decoration:none;">📖 OBS 설정 가이드 ↗</a></label>
+        <button class="btn-primary" onclick="downloadObsTemplate()" style="padding:9px 14px;font-size:12px;">⬇ OBS 장면 모음 받기 (이 내전 링크가 들어간 .json)</button>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">OBS 메뉴 <b>장면 모음 → 가져오기</b>로 불러오면 대기 · 밴픽 · 인게임 · 대기(하이라이트) 장면이 그대로 만들어져요 · 롤 창 캡처는 그 PC에서 창을 한 번 다시 골라 주세요</div>
+      </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <label class="form-label">OBS 브라우저 소스 링크 (1920×1080)</label>
         <div style="display:flex;gap:6px;">
@@ -4689,11 +4727,6 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
         </div>
         <div id="ovc-hl-list" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;"></div>
         <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">클립 주소를 넣으면 바로 저장돼요 · 묶는 이름은 위의 <b>우측 상단 텍스트</b>가 기본이에요 (하이라이트 화면 제목으로 나와요 · 비어 있으면 대진명)</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:rgba(43,217,197,.05);border:1px solid rgba(43,217,197,.25);">
-        <label class="form-label">🎥 OBS 장면 모음 템플릿</label>
-        <button class="btn-primary" onclick="downloadObsTemplate()" style="padding:9px 14px;font-size:12px;">⬇ OBS 장면 모음 받기 (이 내전 링크가 들어간 .json)</button>
-        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">OBS 메뉴 <b>장면 모음 → 가져오기</b>로 불러오면 대기 · 밴픽 · 인게임 · 대기(하이라이트) 장면이 그대로 만들어져요 · 롤 창 캡처는 그 PC에서 창을 한 번 다시 골라 주세요</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <label class="form-label">우측 상단 텍스트</label>
@@ -10709,6 +10742,7 @@ rm.winner=rm.winner === side?null:side;
 syncBracketWinner(rm);
 renderResultMatches();
 await saveCurrentMatch();
+try { _obsAfterResult(rm); } catch (e) {}   // OBS: 하이라이트 장면 자동 전환 (켜 둔 경우)
 }
 function syncBracketWinner(rm){
 bracketRounds.forEach(round =>{
@@ -21839,6 +21873,9 @@ async function openOverlayCfg() {
   document.getElementById('ovc-pick-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-pick?');
   document.getElementById('ovc-hl-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-highlight?');
   var hlP = ovHlLoad();
+  try { var _ou = document.getElementById('obs-url'); if (_ou && !_ou.value) _ou.value = _obsNormUrl(_obsLS('url')); } catch (e) {}
+  _obsDraw();
+  if (OBS.ok) obsCheck(); else if (_obsLS('auto') === '1') obsConnect(true).then(function (ok) { if (ok) obsCheck(); });
   var cfg = {};
   try { cfg = (await window._fb.fbGet('communities/' + cid + '/matches/' + match.id + '/_ovCfg')) || {}; } catch (e) { cfg = window._ovCfg || {}; }
   window._ovCfg = cfg;
@@ -21873,56 +21910,332 @@ async function saveOverlayCfg() {
   } catch (e) { toast('저장 실패: ' + e.message, 'err'); }
   finally { btn.disabled = false; }
 }
+// ══════════════ OBS 원격 제어 (같은 PC의 OBS · obs-websocket 5) ══════════════
+//   OBS 28+ 도구 → WebSocket 서버 설정 → 서버 켜기 · 비밀번호 → 룽잉닷컴에서 연결
+//   연결하면: 장면 자동 세팅 · 이 내전 링크로 바꾸기 · 송출 전 점검 · 장면 전환 · 방송 시작/종료 · (선택) 결과 입력 뒤 하이라이트 자동 전환
+//   주소 · 비밀번호는 이 PC 브라우저에만 저장(localStorage)
+var OBS = { ws: null, ok: false, seq: 0, wait: {}, scene: '', stream: false, streamT: '', ver: '', statusTimer: null, connecting: false };
+var OBS_COL = '룽잉닷컴 방송';
+var OBS_SCENES = ['대기', '밴픽', '인게임', '대기 (하이라이트)'];
+var OBS_SCENE_LABEL = { '대기': '⏳ 대기', '밴픽': '🎯 밴픽', '인게임': '🎮 인게임', '대기 (하이라이트)': '🎬 하이라이트' };
+// 장면별 소스 (아래 → 위 · 맨 뒤가 맨 위에 보임)
+var OBS_LAYOUT = {
+  '대기': [['대기화면', 'browser_source', 'wait'], ['대기 브금', 'ffmpeg_source', 'bgm']],
+  '밴픽': [['롤 클라이언트', 'window_capture', 'client'], ['밴픽 브라우저', 'browser_source', 'pick']],
+  '인게임': [['롤 인게임 음성', 'wasapi_process_output_capture', 'voice'], ['롤 인게임', 'window_capture', 'game'], ['UI', 'browser_source', 'ui']],
+  '대기 (하이라이트)': [['하이라이트', 'browser_source', 'hl']]
+};
+var OBS_BROWSER = { '대기화면': '/overlay-wait?', '밴픽 브라우저': '/overlay-pick?', 'UI': '/overlay?', '하이라이트': '/overlay-highlight?' };
+function _obsLS(k, v) { try { if (v === undefined) return localStorage.getItem('rg_obs_' + k); if (v === null) localStorage.removeItem('rg_obs_' + k); else localStorage.setItem('rg_obs_' + k, v); } catch (e) { return null; } }
+async function _obsSha(str) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); var s = ''; new Uint8Array(b).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); }
+// 주소 정리: 'ws://' 빠지면 붙이고, OBS '연결 정보 표시'의 내부 IP(192.168.x 등)는
+// https 페이지에서 막히므로(혼합 콘텐츠) 같은 PC 주소 127.0.0.1로 바꿈
+function _obsNormUrl(u) {
+  u = String(u || '').trim().replace(/\/+$/, '');
+  if (!u) return 'ws://127.0.0.1:4455';
+  if (!/^wss?:\/\//i.test(u)) u = 'ws://' + u.replace(/^[a-z]+:\/\//i, '');
+  var m = u.match(/^(wss?):\/\/([^\/:]+)(?::(\d+))?/i);
+  if (!m) return u;
+  var host = m[2], port = m[3] || '4455';
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host) || /^0\.0\.0\.0$/.test(host)) host = '127.0.0.1';
+  return m[1].toLowerCase() + '://' + host + ':' + port;
+}
+function obsConnect(silent) {
+  var urlEl = document.getElementById('obs-url'), pwEl = document.getElementById('obs-pw');
+  var url = _obsNormUrl((urlEl && urlEl.value) || _obsLS('url') || 'ws://127.0.0.1:4455');
+  if (urlEl) urlEl.value = url;
+  var pw = (pwEl && pwEl.value !== undefined && pwEl.value !== '') ? pwEl.value : (_obsLS('pw') || '');
+  if (OBS.connecting) return Promise.resolve(false);
+  if (OBS.ws) try { OBS.ws.close(); } catch (e) {}
+  OBS.connecting = true; _obsDraw('연결 중…');
+  return new Promise(function (resolve) {
+    var done = false, ws;
+    var fin = function (ok, msg) { if (done) return; done = true; OBS.connecting = false; if (!ok) { OBS.ok = false; _obsDraw(msg); if (!silent) toast('OBS 연결 실패 — ' + msg, 'err'); } resolve(ok); };
+    try { ws = new WebSocket(url); } catch (e) { fin(false, '주소가 올바르지 않아요'); return; }
+    OBS.ws = ws;
+    var to = setTimeout(function () { try { ws.close(); } catch (e) {} fin(false, 'OBS가 켜져 있는지, WebSocket 서버가 켜져 있는지 확인해 주세요'); }, 5000);
+    ws.onmessage = async function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.op === 0) {   // Hello → Identify
+        var d = { rpcVersion: 1, eventSubscriptions: 1 | 2 | 4 | 64 };
+        if (m.d.authentication) {
+          if (!pw) { clearTimeout(to); try { ws.close(); } catch (e) {} fin(false, 'WebSocket 비밀번호를 넣어 주세요'); return; }
+          d.authentication = await _obsSha((await _obsSha(pw + m.d.authentication.salt)) + m.d.authentication.challenge);
+        }
+        OBS.ver = m.d.obsWebSocketVersion || '';
+        ws.send(JSON.stringify({ op: 1, d: d }));
+      } else if (m.op === 2) {   // Identified
+        clearTimeout(to); OBS.ok = true;
+        _obsLS('url', url); if (pw) _obsLS('pw', pw); _obsLS('auto', '1');
+        fin(true);
+        if (!silent) toast('🎥 OBS에 연결했어요', 'ok');
+        _obsRefresh(); _obsStatusLoop();
+      } else if (m.op === 7) {   // RequestResponse
+        var w = OBS.wait[m.d.requestId]; if (!w) return; delete OBS.wait[m.d.requestId];
+        if (m.d.requestStatus && m.d.requestStatus.result) w.res(m.d.responseData || {}); else w.rej(new Error((m.d.requestStatus && (m.d.requestStatus.comment || ('코드 ' + m.d.requestStatus.code))) || '실패'));
+      } else if (m.op === 5) {   // Event
+        var e = m.d.eventType, ed = m.d.eventData || {};
+        if (e === 'CurrentProgramSceneChanged') { OBS.scene = ed.sceneName; _obsDraw(); }
+        else if (e === 'StreamStateChanged') { OBS.stream = !!ed.outputActive; _obsDraw(); }
+        else if (e === 'CurrentSceneCollectionChanged') _obsRefresh();
+        else if (e === 'ExitStarted') { try { ws.close(); } catch (x) {} }
+      }
+    };
+    ws.onclose = function (ev) {
+      clearTimeout(to);
+      var was = OBS.ok; OBS.ok = false; OBS.stream = false;
+      Object.keys(OBS.wait).forEach(function (k) { OBS.wait[k].rej(new Error('연결이 끊겼어요')); }); OBS.wait = {};
+      if (!done) fin(false, ev.code === 4009 ? 'WebSocket 비밀번호가 틀렸어요' : 'OBS가 켜져 있는지, WebSocket 서버가 켜져 있는지 확인해 주세요');
+      else { _obsDraw(was ? 'OBS 연결이 끊겼어요' : ''); if (was) toast('OBS 연결이 끊겼어요', 'err'); }
+    };
+    ws.onerror = function () {};
+  });
+}
+function obsDisconnect() { _obsLS('auto', null); if (OBS.ws) try { OBS.ws.close(); } catch (e) {} OBS.ok = false; _obsDraw('연결 안 됨'); }
+function obsReq(type, data) {
+  if (!OBS.ok || !OBS.ws) return Promise.reject(new Error('OBS에 연결되어 있지 않아요'));
+  var id = 'r' + (++OBS.seq);
+  return new Promise(function (res, rej) {
+    OBS.wait[id] = { res: res, rej: rej };
+    setTimeout(function () { if (OBS.wait[id]) { delete OBS.wait[id]; rej(new Error(type + ' 응답 없음')); } }, 15000);
+    OBS.ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+  });
+}
+async function _obsRefresh() {
+  if (!OBS.ok) return;
+  try { var sl = await obsReq('GetSceneList'); OBS.scene = sl.currentProgramSceneName || ''; OBS.scenes = (sl.scenes || []).map(function (s) { return s.sceneName; }); } catch (e) {}
+  try { var ss = await obsReq('GetStreamStatus'); OBS.stream = !!ss.outputActive; OBS.streamT = ss.outputTimecode || ''; } catch (e) {}
+  _obsDraw();
+}
+function _obsStatusLoop() {
+  clearInterval(OBS.statusTimer);
+  OBS.statusTimer = setInterval(function () {
+    if (!OBS.ok) { clearInterval(OBS.statusTimer); return; }
+    if (OBS.stream) obsReq('GetStreamStatus').then(function (ss) { OBS.stream = !!ss.outputActive; OBS.streamT = ss.outputTimecode || ''; _obsDrawDock(); }).catch(function () {});
+  }, 2000);
+}
+function _obsWait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function _obsLinks() {
+  var cid = window._currentCommunityId || (match && match.communityId);
+  if (!cid || !match || !match.id) return null;
+  var base = _overlayUrl(cid), out = {};
+  Object.keys(OBS_BROWSER).forEach(function (n) { out[n] = base.replace('/overlay?', OBS_BROWSER[n]); });
+  return out;
+}
+// 열린 창 중에서 롤 · 디스코드 창 찾기 (창 캡처 · 소리 캡처 대상)
+async function _obsPickWindow(inputName, want) {
+  try {
+    var r = await obsReq('GetInputPropertiesListPropertyItems', { inputName: inputName, propertyName: 'window' });
+    var it = (r.propertyItems || []).find(function (x) { return x.itemValue && want.test(String(x.itemValue)); });
+    if (it) { await obsReq('SetInputSettings', { inputName: inputName, inputSettings: { window: it.itemValue }, overlay: true }); return true; }
+  } catch (e) {}
+  return false;
+}
+var OBS_WIN = { game: /RiotWindowClass:League of Legends\.exe/i, client: /LeagueClientUx\.exe/i, voice: /Discord\.exe/i };
+// ── 자동 세팅: 장면 모음 → 장면 4개 → 소스 → 순서 · 링크 · 롤 창 · 하이라이트 소리 ──
+async function obsAutoSetup() {
+  var links = _obsLinks(); if (!links) { toast('내전 정보가 없습니다', 'err'); return; }
+  var btn = document.getElementById('obs-setup-btn'); if (btn) btn.disabled = true;
+  var log = [];
+  var step = function (t) { log.push(t); _obsDraw('세팅 중… ' + t); };
+  try {
+    if (!OBS.ok && !(await obsConnect(false))) return;
+    var st = await obsReq('GetStreamStatus');
+    if (st.outputActive) { toast('방송 중에는 자동 세팅을 할 수 없어요 (방송을 끈 뒤 해 주세요)', 'err'); return; }
+    // 1) 장면 모음
+    step('장면 모음');
+    var cl = await obsReq('GetSceneCollectionList');
+    if (cl.currentSceneCollectionName !== OBS_COL) {
+      if ((cl.sceneCollections || []).indexOf(OBS_COL) >= 0) await obsReq('SetCurrentSceneCollection', { sceneCollectionName: OBS_COL });
+      else await obsReq('CreateSceneCollection', { sceneCollectionName: OBS_COL });
+      for (var t = 0; t < 20; t++) { await _obsWait(500); try { var c2 = await obsReq('GetSceneCollectionList'); if (c2.currentSceneCollectionName === OBS_COL) break; } catch (e) {} }
+      await _obsWait(800);
+    }
+    // 2) 장면
+    step('장면');
+    var sl = await obsReq('GetSceneList'), have = (sl.scenes || []).map(function (s) { return s.sceneName; });
+    for (var i = 0; i < OBS_SCENES.length; i++) if (have.indexOf(OBS_SCENES[i]) < 0) await obsReq('CreateScene', { sceneName: OBS_SCENES[i] });
+    // 3) 소스 (없으면 만들고, 장면에 없으면 넣기)
+    step('소스');
+    var inputs = ((await obsReq('GetInputList')).inputs || []).map(function (x) { return x.inputName; });
+    var settingsOf = function (key, name) {
+      if (OBS_BROWSER[name]) return Object.assign({ url: links[name], width: 1920, height: 1080 }, key === 'hl' ? { reroute_audio: true } : {});
+      if (key === 'bgm') return { looping: true };
+      if (key === 'game') return { method: 2, capture_audio: true };
+      if (key === 'client') return { method: 2 };
+      return {};
+    };
+    var missingKind = [];
+    for (var sc in OBS_LAYOUT) {
+      var items = ((await obsReq('GetSceneItemList', { sceneName: sc })).sceneItems || []);
+      for (var k = 0; k < OBS_LAYOUT[sc].length; k++) {
+        var L = OBS_LAYOUT[sc][k], name = L[0], kind = L[1], key = L[2];
+        if (inputs.indexOf(name) < 0) {
+          try { await obsReq('CreateInput', { sceneName: sc, inputName: name, inputKind: kind, inputSettings: settingsOf(key, name), sceneItemEnabled: true }); inputs.push(name); }
+          catch (e) { missingKind.push(name + ' (' + e.message + ')'); }
+        } else if (!items.some(function (x) { return x.sourceName === name; })) {
+          try { await obsReq('CreateSceneItem', { sceneName: sc, sourceName: name, sceneItemEnabled: true }); } catch (e) {}
+        }
+      }
+      // 순서: 레이아웃 순서대로 (오버레이가 롤 캡처 위)
+      items = ((await obsReq('GetSceneItemList', { sceneName: sc })).sceneItems || []);
+      var order = OBS_LAYOUT[sc].map(function (L) { return items.find(function (x) { return x.sourceName === L[0]; }); }).filter(Boolean);
+      var n = items.length;
+      for (var j = 0; j < order.length; j++) { try { await obsReq('SetSceneItemIndex', { sceneName: sc, sceneItemId: order[j].sceneItemId, sceneItemIndex: n - order.length + j }); } catch (e) {} }
+    }
+    // 4) 링크 · 크기 · 하이라이트 소리
+    step('링크');
+    await obsApplyLinks(true);
+    try { await obsReq('SetInputMute', { inputName: '하이라이트', inputMuted: false }); } catch (e) {}
+    // 5) 롤 · 디스코드 창
+    step('롤 창');
+    var gotGame = await _obsPickWindow('롤 인게임', OBS_WIN.game), gotClient = await _obsPickWindow('롤 클라이언트', OBS_WIN.client), gotVoice = await _obsPickWindow('롤 인게임 음성', OBS_WIN.voice);
+    // 6) 해상도
+    step('해상도');
+    try { var vs = await obsReq('GetVideoSettings'); if (vs.baseWidth !== 1920 || vs.baseHeight !== 1080) await obsReq('SetVideoSettings', { baseWidth: 1920, baseHeight: 1080, outputWidth: vs.outputWidth || 1920, outputHeight: vs.outputHeight || 1080 }); } catch (e) {}
+    try { await obsReq('SetCurrentProgramScene', { sceneName: '대기' }); } catch (e) {}
+    await _obsRefresh();
+    var warn = [];
+    if (!gotGame) warn.push('롤 인게임 창');
+    if (!gotClient) warn.push('롤 클라이언트 창');
+    if (!gotVoice) warn.push('디스코드 창(음성)');
+    toast('🎥 OBS 자동 세팅 끝' + (warn.length ? ' — ' + warn.join(' · ') + '을 못 찾았어요. 켠 뒤 점검에서 다시 연결해 주세요' : ''), warn.length ? 'err' : 'ok');
+    if (missingKind.length) toast('만들지 못한 소스: ' + missingKind.join(', '), 'err');
+    obsCheck();
+  } catch (e) { toast('OBS 세팅 실패 (' + (log[log.length - 1] || '') + '): ' + e.message, 'err'); _obsDraw(); }
+  finally { if (btn) btn.disabled = false; }
+}
+// 이 내전 링크로 브라우저 소스 4개 바꾸기
+async function obsApplyLinks(quiet) {
+  var links = _obsLinks(); if (!links) { toast('내전 정보가 없습니다', 'err'); return false; }
+  if (!OBS.ok && !(await obsConnect(false))) return false;
+  var n = 0, miss = [];
+  for (var name in links) {
+    try { await obsReq('SetInputSettings', { inputName: name, inputSettings: Object.assign({ url: links[name], width: 1920, height: 1080 }, name === '하이라이트' ? { reroute_audio: true } : {}), overlay: true }); n++; }
+    catch (e) { miss.push(name); }
+  }
+  if (!quiet) toast(miss.length ? 'OBS에 없는 소스: ' + miss.join(', ') + ' — 자동 세팅을 먼저 해 주세요' : '🎥 OBS 오버레이 4개를 이 내전 링크로 바꿨어요', miss.length ? 'err' : 'ok');
+  if (!quiet) obsCheck();
+  return !miss.length;
+}
+// ── 송출 전 점검 ──
+async function obsCheck() {
+  var box = document.getElementById('obs-check'); if (!box) return;
+  if (!OBS.ok) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">점검 중…</div>';
+  var rows = [], links = _obsLinks() || {};
+  var add = function (ok, label, detail, fix) { rows.push({ ok: ok, label: label, detail: detail || '', fix: fix || '' }); };
+  try {
+    var cl = await obsReq('GetSceneCollectionList');
+    add(cl.currentSceneCollectionName === OBS_COL, '장면 모음', cl.currentSceneCollectionName === OBS_COL ? OBS_COL : '지금: ' + cl.currentSceneCollectionName, 'obsAutoSetup()');
+    var sl = await obsReq('GetSceneList'), have = (sl.scenes || []).map(function (s) { return s.sceneName; });
+    var missS = OBS_SCENES.filter(function (s) { return have.indexOf(s) < 0; });
+    add(!missS.length, '장면 4개', missS.length ? '없음: ' + missS.join(', ') : '대기 · 밴픽 · 인게임 · 하이라이트', 'obsAutoSetup()');
+    var badLink = [];
+    for (var name in links) { try { var s = await obsReq('GetInputSettings', { inputName: name }); if ((s.inputSettings || {}).url !== links[name]) badLink.push(name); } catch (e) { badLink.push(name); } }
+    add(!badLink.length, '이 내전 링크', badLink.length ? '다른 링크: ' + badLink.join(', ') : '오버레이 4개 모두 이 내전', 'obsApplyLinks()');
+    var win = async function (nm) { try { var s = await obsReq('GetInputSettings', { inputName: nm }); return String((s.inputSettings || {}).window || ''); } catch (e) { return null; } };
+    var wg = await win('롤 인게임'), wc = await win('롤 클라이언트'), wv = await win('롤 인게임 음성');
+    add(!!wg && OBS_WIN.game.test(wg) && !!wc && OBS_WIN.client.test(wc), '롤 창 캡처', (!wc || !OBS_WIN.client.test(wc) ? '클라이언트 미연결 ' : '') + (!wg || !OBS_WIN.game.test(wg) ? '인게임 미연결(게임 중에만 잡혀요)' : '') || '클라이언트 · 인게임 연결됨', 'obsRepickWindows()');
+    add(!!wv && OBS_WIN.voice.test(wv), '음성(디스코드)', wv && OBS_WIN.voice.test(wv) ? '연결됨' : '디스코드 창 미연결', 'obsRepickWindows()');
+    var mu = true; try { mu = (await obsReq('GetInputMute', { inputName: '하이라이트' })).inputMuted; } catch (e) {}
+    add(!mu, '하이라이트 소리', mu ? '음소거되어 있어요' : '켜짐', 'obsUnmuteHl()');
+    var vs = await obsReq('GetVideoSettings');
+    add(vs.baseWidth === 1920 && vs.baseHeight === 1080, '해상도', vs.baseWidth + '×' + vs.baseHeight + (vs.outputWidth ? ' → 출력 ' + vs.outputWidth + '×' + vs.outputHeight : ''), 'obsFixVideo()');
+    var key = false; try { var sv = await obsReq('GetStreamServiceSettings'); key = !!(sv.streamServiceSettings && sv.streamServiceSettings.key); } catch (e) {}
+    add(key, '스트림 키', key ? '입력됨 (내용은 보지 않아요)' : 'OBS 설정 → 방송에서 치지직 스트림 키를 넣어 주세요', '');
+  } catch (e) { box.innerHTML = '<div style="font-size:12px;color:#FF8F8F;">점검 실패: ' + _ovcEsc(e.message) + '</div>'; return; }
+  var allOk = rows.every(function (r) { return r.ok; });
+  box.innerHTML = rows.map(function (r) {
+    return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:' + (r.ok ? 'rgba(61,220,151,.06)' : 'rgba(255,170,60,.08)') + ';font-size:12px;">' +
+      '<span style="flex:0 0 18px;">' + (r.ok ? '✅' : '⚠️') + '</span><b style="flex:0 0 96px;color:var(--text-primary,#EEF1F5);">' + r.label + '</b>' +
+      '<span style="flex:1;min-width:0;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _ovcEsc(r.detail) + '</span>' +
+      (!r.ok && r.fix ? '<button onclick="' + r.fix + '" style="flex-shrink:0;padding:3px 9px;border-radius:6px;border:1px solid rgba(43,217,197,.4);background:rgba(43,217,197,.08);color:#2BD9C5;font-size:11px;font-weight:700;cursor:pointer;">고치기</button>' : '') + '</div>';
+  }).join('') + '<div style="margin-top:6px;font-size:12px;font-weight:700;color:' + (allOk ? '#5BE3A8' : '#FFB547') + ';">' + (allOk ? '✅ 송출 준비 완료 — 아래 도크의 🔴 방송 시작을 누르면 돼요' : '⚠️ 위 항목을 확인해 주세요 (방송은 시작할 수 있어요)') + '</div>';
+}
+async function obsRepickWindows() {
+  var a = await _obsPickWindow('롤 인게임', OBS_WIN.game), b = await _obsPickWindow('롤 클라이언트', OBS_WIN.client), c = await _obsPickWindow('롤 인게임 음성', OBS_WIN.voice);
+  toast((a && b && c) ? '롤 · 디스코드 창을 다시 연결했어요' : '찾지 못한 창이 있어요 — 롤 클라이언트(게임 중이면 인게임) · 디스코드를 켠 뒤 다시 눌러 주세요', (a && b && c) ? 'ok' : 'err');
+  obsCheck();
+}
+async function obsUnmuteHl() { try { await obsReq('SetInputMute', { inputName: '하이라이트', inputMuted: false }); await obsReq('SetInputSettings', { inputName: '하이라이트', inputSettings: { reroute_audio: true }, overlay: true }); } catch (e) { toast(e.message, 'err'); } obsCheck(); }
+async function obsFixVideo() {
+  try { if (OBS.stream) throw new Error('방송 중에는 해상도를 바꿀 수 없어요'); await obsReq('SetVideoSettings', { baseWidth: 1920, baseHeight: 1080, outputWidth: 1920, outputHeight: 1080 }); toast('해상도를 1920×1080으로 맞췄어요', 'ok'); } catch (e) { toast(e.message, 'err'); }
+  obsCheck();
+}
+// ── 장면 전환 · 방송 ──
+async function obsScene(name) {
+  if (!OBS.ok && !(await obsConnect(false))) return;
+  try { await obsReq('SetCurrentProgramScene', { sceneName: name }); OBS.scene = name; _obsDraw(); }
+  catch (e) { toast('장면 전환 실패: ' + e.message + ' (자동 세팅을 먼저 해 주세요)', 'err'); }
+}
+async function obsToggleStream() {
+  if (!OBS.ok && !(await obsConnect(false))) return;
+  try {
+    var st = await obsReq('GetStreamStatus');
+    if (st.outputActive) {
+      if (!confirm('방송을 종료할까요?')) return;
+      await obsReq('StopStream'); toast('⏹ 방송을 종료했어요', 'ok');
+    } else {
+      var key = false; try { var sv = await obsReq('GetStreamServiceSettings'); key = !!(sv.streamServiceSettings && sv.streamServiceSettings.key); } catch (e) {}
+      if (!key) { toast('OBS에 스트림 키가 없어요 — OBS 설정 → 방송에서 치지직 스트림 키를 넣어 주세요', 'err'); return; }
+      if (!confirm('지금 방송을 시작할까요?\n현재 장면: ' + (OBS.scene || '-'))) return;
+      await obsReq('StartStream'); toast('🔴 방송을 시작했어요', 'ok');
+    }
+    setTimeout(_obsRefresh, 1500); _obsStatusLoop();
+  } catch (e) { toast('방송 ' + (e.message || '실패'), 'err'); }
+}
+// 결과 입력(승자 선택) 뒤 하이라이트 장면으로 (켜 둔 경우만)
+function _obsAfterResult(rm) {
+  if (!rm || !rm.winner || !OBS.ok || _obsLS('autohl') !== '1') return;
+  if (OBS.scene === '대기 (하이라이트)') return;
+  obsScene('대기 (하이라이트)').then(function () { toast('🎬 결과가 들어가서 하이라이트 장면으로 바꿨어요', 'ok'); });
+}
+function obsToggleAutoHl(on) { _obsLS('autohl', on ? '1' : null); _obsDraw(); }
+// ── 화면: 팝업 안 OBS 칸 + 떠 있는 OBS 도크 ──
+function _obsDraw(msg) {
+  var dot = document.getElementById('obs-dot'), txt = document.getElementById('obs-state');
+  if (dot) dot.style.background = OBS.ok ? '#3DDC97' : OBS.connecting ? '#FFB547' : '#5B6474';
+  if (txt) txt.textContent = msg || (OBS.ok ? '연결됨' + (OBS.ver ? ' · WebSocket ' + OBS.ver : '') + (OBS.scene ? ' · 지금 장면: ' + OBS.scene : '') : '연결 안 됨');
+  var on = document.getElementById('obs-on'); if (on) on.style.display = OBS.ok ? 'flex' : 'none';
+  var ah = document.getElementById('obs-autohl'); if (ah) ah.checked = _obsLS('autohl') === '1';
+  _obsDrawDock();
+}
+function _obsDrawDock() {
+  var d = document.getElementById('obs-dock');
+  var show = OBS.ok && (currentScreen === 'screen-4' || currentScreen === 'screen-5');
+  if (!d) {
+    if (!show) return;
+    d = document.createElement('div'); d.id = 'obs-dock'; document.body.appendChild(d);
+  }
+  d.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  d.innerHTML = '<span class="od-dot"></span><b class="od-t">OBS</b>' +
+    OBS_SCENES.map(function (s) { return '<button class="od-s' + (OBS.scene === s ? ' on' : '') + '" onclick="obsScene(\'' + s + '\')">' + OBS_SCENE_LABEL[s] + '</button>'; }).join('') +
+    '<button class="od-live' + (OBS.stream ? ' on' : '') + '" onclick="obsToggleStream()">' + (OBS.stream ? '⏹ 방송 종료' + (OBS.streamT ? ' · ' + String(OBS.streamT).split('.')[0] : '') : '🔴 방송 시작') + '</button>' +
+    '<button class="od-cfg" onclick="openOverlayCfg()" title="OBS 설정 · 점검">⚙</button>';
+}
+// 4·5단계에 들어오면 저장된 연결로 조용히 다시 연결
+function _obsAutoReconnect() { if (!OBS.ok && !OBS.connecting && _obsLS('auto') === '1' && (currentScreen === 'screen-4' || currentScreen === 'screen-5')) obsConnect(true); else _obsDrawDock(); }
+setInterval(_obsAutoReconnect, 4000);
+
 // ── OBS 장면 모음 템플릿 (.json) ──
-//   대기(대기 화면 + 대기 브금) · 밴픽(롤 클라이언트 + 밴픽 오버레이) · 인게임(롤 인게임 + 음성 + 오버레이) · 대기(하이라이트)
-//   브라우저 소스 4개에 이 내전 링크를 넣어요 · 소스 목록은 아래가 먼저(맨 뒤가 맨 위에 보임)
+//   운영진이 쓰는 OBS 장면 모음 그대로(대기 · 밴픽 · 인게임 · 대기(하이라이트)) · 브라우저 소스 4개 링크만 이 내전 것으로 바꿔요
+var _OBS_TPL = {"DesktopAudioDevice1":{"prev_ver":520093696,"name":"데스크탑 오디오","uuid":"b53e2d0c-c077-4b1d-ae3e-2d64f85edd4b","id":"wasapi_output_capture","versioned_id":"wasapi_output_capture","settings":{"device_id":"default"},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":true,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},"AuxAudioDevice1":{"prev_ver":520093696,"name":"마이크/Aux","uuid":"f4f93a50-c3ea-44b0-a0e2-f6bde70a9b57","id":"wasapi_input_capture","versioned_id":"wasapi_input_capture","settings":{"device_id":"default"},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":true,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{"volume_locked":true}},"current_scene":"대기","current_program_scene":"대기","scene_order":[{"name":"대기"},{"name":"밴픽"},{"name":"인게임"},{"name":"대기 (하이라이트)"}],"name":"룽잉닷컴 방송","groups":[],"quick_transitions":[{"name":"자르기","duration":300,"hotkeys":[],"id":1,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":2,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":3,"fade_to_black":true}],"transitions":[],"saved_projectors":[],"current_transition":"서서히 사라지기","transition_duration":500,"preview_locked":false,"scaling_enabled":false,"scaling_level":0,"scaling_off_x":0.0,"scaling_off_y":0.0,"virtual-camera":{"type2":3},"modules":{"scripts-tool":[],"output-timer":{"streamTimerHours":0,"streamTimerMinutes":0,"streamTimerSeconds":30,"recordTimerHours":0,"recordTimerMinutes":0,"recordTimerSeconds":30,"autoStartStreamTimer":false,"autoStartRecordTimer":false,"pauseRecordTimer":true},"auto-scene-switcher":{"interval":300,"non_matching_scene":"","switch_if_not_matching":false,"active":false,"switches":[]},"captions":{"source":"","enabled":false,"lang_id":1042,"provider":"mssapi"}},"resolution":{"x":1920,"y":1080},"version":2,"sources":[{"prev_ver":520093696,"name":"대기화면","uuid":"0bdf071f-a00f-4676-8799-e138ae822dda","id":"browser_source","versioned_id":"browser_source","settings":{"url":"https://roonging.com/overlay-wait?cid=c_1778500089386&match=match_1795869769084","width":1960,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기","uuid":"632bee59-a301-4873-9472-6779c41325bd","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"대기화면","source_uuid":"0bdf071f-a00f-4676-8799-e138ae822dda","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"대기 브금","source_uuid":"5026d819-e579-49ba-9fa8-fb07487a94d7","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 브금","uuid":"5026d819-e579-49ba-9fa8-fb07487a94d7","id":"ffmpeg_source","versioned_id":"ffmpeg_source","settings":{"local_file":"C:/BOX/Study/Git/lolket/lolket/대회 소스/음원/대회 대기 브금.mp3","looping":true},"mixers":255,"sync":0,"flags":0,"volume":0.543346107006073,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"MediaSource.Restart":[],"MediaSource.Play":[],"MediaSource.Pause":[],"MediaSource.Stop":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 (하이라이트)","uuid":"6e82e8a3-4bba-48d9-98cc-a836341a8581","id":"scene","versioned_id":"scene","settings":{"id_counter":1,"custom_size":false,"items":[{"name":"하이라이트","source_uuid":"f891e615-ab5c-47ce-9578-1dacd8b730ed","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임","uuid":"1f5c950d-b131-425c-ab2f-e669d92dcea8","id":"window_capture","versioned_id":"window_capture","settings":{"window":"League of Legends (TM) Client:RiotWindowClass:League of Legends.exe","capture_audio":true,"method":2},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임 음성","uuid":"001753dd-48be-4f11-965e-8438176b0991","id":"wasapi_process_output_capture","versioned_id":"wasapi_process_output_capture","settings":{"window":"#22⊹₊જ⁀❀ㆍ협곡내전관리𓂃˖‧₊˚⊹ | 🐱롤하냥🐱 - Discord:Chrome_WidgetWin_1:Discord.exe"},"mixers":255,"sync":0,"flags":0,"volume":0.20003296434879303,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 클라이언트","uuid":"0bdc68c1-9e49-444c-bd89-44db01a1e9d4","id":"window_capture","versioned_id":"window_capture","settings":{},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽","uuid":"ef870904-e02e-416a-86ba-3ace0098f024","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"밴픽 브라우저","source_uuid":"6efab99e-7770-41ae-a28e-1d82a316289e","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 클라이언트","source_uuid":"0bdc68c1-9e49-444c-bd89-44db01a1e9d4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽 브라우저","uuid":"6efab99e-7770-41ae-a28e-1d82a316289e","id":"browser_source","versioned_id":"browser_source","settings":{"url":"https://roonging.com/overlay-pick?cid=c_1778500089386&match=match_1795952139660","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"인게임","uuid":"8e2f3742-09c9-4c22-9ccb-e7a7b9e69897","id":"scene","versioned_id":"scene","settings":{"id_counter":22,"custom_size":false,"items":[{"name":"롤 인게임 음성","source_uuid":"001753dd-48be-4f11-965e-8438176b0991","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":13,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 인게임","source_uuid":"1f5c950d-b131-425c-ab2f-e669d92dcea8","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":21,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"UI","source_uuid":"bfb81d69-6fc2-4259-96c0-768f42d5d8f1","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":7,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.13":[],"libobs.hide_scene_item.13":[],"libobs.show_scene_item.21":[],"libobs.hide_scene_item.21":[],"libobs.show_scene_item.7":[],"libobs.hide_scene_item.7":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"하이라이트","uuid":"f891e615-ab5c-47ce-9578-1dacd8b730ed","id":"browser_source","versioned_id":"browser_source","settings":{"width":1920,"height":1080,"url":"https://roonging.com/overlay-highlight?cid=c_1778500089386&match=match_1795952139660","reroute_audio":true},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":true,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"UI","uuid":"bfb81d69-6fc2-4259-96c0-768f42d5d8f1","id":"browser_source","versioned_id":"browser_source","settings":{"url":"https://roonging.com/overlay?cid=c_1778500089386&match=match_1795952139660","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}}]};
+var _OBS_TPL_URL = { '대기화면': '/overlay-wait?', '밴픽 브라우저': '/overlay-pick?', '하이라이트': '/overlay-highlight?', 'UI': '/overlay?' };
 function downloadObsTemplate() {
   var cid = window._currentCommunityId || (match && match.communityId);
   if (!cid || !match || !match.id) { toast('내전 정보가 없습니다', 'err'); return; }
   var base = _overlayUrl(cid);
-  var uuid = function () { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); };
-  var src = function (name, id, settings, extra) {
-    return Object.assign({ prev_ver: 520093696, name: name, uuid: uuid(), id: id, versioned_id: id, settings: settings || {}, mixers: 255, sync: 0, flags: 0, volume: 1.0, balance: 0.5, enabled: true, muted: false,
-      'push-to-mute': false, 'push-to-mute-delay': 0, 'push-to-talk': false, 'push-to-talk-delay': 0, hotkeys: {}, deinterlace_mode: 0, deinterlace_field_order: 0, monitoring_type: 0, private_settings: {} }, extra || {});
-  };
-  var item = function (s, id) {
-    return { name: s.name, source_uuid: s.uuid, visible: true, locked: false, rot: 0.0, scale_ref: { x: 1920.0, y: 1080.0 }, align: 5, bounds_type: 0, bounds_align: 0, bounds_crop: false,
-      crop_left: 0, crop_top: 0, crop_right: 0, crop_bottom: 0, id: id, group_item_backup: false, pos: { x: 0.0, y: 0.0 }, pos_rel: { x: -1.7777777910232544, y: -1.0 },
-      scale: { x: 1.0, y: 1.0 }, scale_rel: { x: 1.0, y: 1.0 }, bounds: { x: 0.0, y: 0.0 }, bounds_rel: { x: 0.0, y: 0.0 }, scale_filter: 'disable', blend_method: 'default', blend_type: 'normal',
-      show_transition: { duration: 0 }, hide_transition: { duration: 0 }, private_settings: {} };
-  };
-  var scene = function (name, list) { return src(name, 'scene', { id_counter: list.length, custom_size: false, items: list.map(function (s, i) { return item(s, i + 1); }) }, { mixers: 0 }); };
-  var browser = function (name, url, audio) { return src(name, 'browser_source', Object.assign({ url: url, width: 1920, height: 1080 }, audio ? { reroute_audio: true } : {})); };
-  var wait = browser('대기화면', base.replace('/overlay?', '/overlay-wait?'));
-  var bgm = src('대기 브금', 'ffmpeg_source', { local_file: '', looping: true }, { volume: 0.55 });
-  var pick = browser('밴픽 브라우저', base.replace('/overlay?', '/overlay-pick?'));
-  var client = src('롤 클라이언트', 'window_capture', { window: 'League of Legends:RCLIENT:LeagueClientUx.exe', method: 2 });
-  var game = src('롤 인게임', 'window_capture', { window: 'League of Legends (TM) Client:RiotWindowClass:League of Legends.exe', capture_audio: true, method: 2 });
-  var voice = src('롤 인게임 음성', 'wasapi_process_output_capture', { window: 'Discord:Chrome_WidgetWin_1:Discord.exe' }, { volume: 0.2 });
-  var ui = browser('UI', base);
-  var hl = browser('하이라이트', base.replace('/overlay?', '/overlay-highlight?'), true);
-  var sWait = scene('대기', [wait, bgm]);
-  var sPick = scene('밴픽', [client, pick]);           // 오버레이가 롤 클라이언트 위에
-  var sGame = scene('인게임', [voice, game, ui]);       // 오버레이가 롤 화면 위에
-  var sHl = scene('대기 (하이라이트)', [hl]);
-  var audioDev = function (key, name, id) { return src(name, id, { device_id: 'default' }); };
-  var title = '룽잉닷컴 방송 · ' + (match.name || '내전');
-  var col = {
-    DesktopAudioDevice1: audioDev('d', '데스크탑 오디오', 'wasapi_output_capture'),
-    AuxAudioDevice1: audioDev('m', '마이크/Aux', 'wasapi_input_capture'),
-    current_scene: '대기', current_program_scene: '대기',
-    scene_order: [{ name: '대기' }, { name: '밴픽' }, { name: '인게임' }, { name: '대기 (하이라이트)' }],
-    name: title, groups: [],
-    quick_transitions: [{ name: '자르기', duration: 300, hotkeys: [], id: 1, fade_to_black: false }, { name: '서서히 사라지기', duration: 300, hotkeys: [], id: 2, fade_to_black: false }, { name: '서서히 사라지기', duration: 300, hotkeys: [], id: 3, fade_to_black: true }],
-    transitions: [], saved_projectors: [], current_transition: '서서히 사라지기', transition_duration: 500,
-    preview_locked: false, scaling_enabled: false, scaling_level: 0, scaling_off_x: 0.0, scaling_off_y: 0.0,
-    modules: {}, resolution: { x: 1920, y: 1080 }, version: 2,
-    sources: [wait, sWait, bgm, sHl, game, voice, client, sPick, pick, sGame, hl, ui]
-  };
+  var col = JSON.parse(JSON.stringify(_OBS_TPL));
+  (col.sources || []).forEach(function (src) {
+    var path = _OBS_TPL_URL[src.name];
+    if (path && src.id === 'browser_source' && src.settings) src.settings.url = base.replace('/overlay?', path);
+  });
   var blob = new Blob([JSON.stringify(col, null, 4)], { type: 'application/json' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = ('룽잉닷컴_OBS_' + (match.name || '내전')).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.json';
+  a.download = '룽잉닷컴 방송.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   toast('OBS 장면 모음을 받았어요 — OBS 장면 모음 → 가져오기로 불러오세요 🎥', 'ok');

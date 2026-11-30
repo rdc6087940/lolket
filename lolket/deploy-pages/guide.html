@@ -413,6 +413,23 @@ ul.guide-list li b { color: var(--text-white); }
       <a class="nav-item" href="#stats-etc" onclick="setActive(this)">
         <span class="nav-icon">🔧</span> 기타 관리 기능
       </a>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">방송 (OBS)</div>
+      <a class="nav-item" href="#obs-overview" onclick="setActive(this)">
+        <span class="nav-icon">📺</span> 방송 오버레이 소개
+      </a>
+      <a class="nav-item" href="#obs-control" onclick="setActive(this)">
+        <span class="nav-icon">🔌</span> 룽잉닷컴에서 OBS 제어
+      </a>
+      <a class="nav-item" href="#obs-setup" onclick="setActive(this)">
+        <span class="nav-icon">🎥</span> OBS 설정하기 (템플릿)
+      </a>
+      <a class="nav-item" href="#obs-run" onclick="setActive(this)">
+        <span class="nav-icon">🎬</span> 방송 진행 · 하이라이트
+      </a>
+      <a class="nav-item" href="#obs-trouble" onclick="setActive(this)">
+        <span class="nav-icon">🛠</span> 문제 해결
+      </a>
     </div>
   </aside>
 
@@ -1536,6 +1553,313 @@ ul.guide-list li b { color: var(--text-white); }
       <div class="callout callout-warning">
         <span class="callout-icon">⚠️</span>
         <div>관리자 전용 버튼은 로그인 후에만 표시됩니다. 전적 페이지 우측 상단 <b>🔑 관리자 로그인</b> 버튼으로 로그인하세요.</div>
+      </div>
+    </section>
+
+
+    <section class="doc-section" id="obs-overview">
+      <div class="section-header">
+        <div class="section-icon">📺</div>
+        <div>
+          <h2 class="section-title">방송 오버레이 소개</h2>
+          <p class="section-subtitle">관리자 전용 — OBS로 내전을 치지직 등에 방송할 때 쓰는 화면들</p>
+        </div>
+      </div>
+
+      <p style="color:var(--text-white);line-height:1.8;margin-bottom:1.5rem;">
+        룽잉닷컴은 방송용 화면 4가지를 링크로 제공합니다. OBS에 <b>브라우저 소스(1920×1080)</b>로 넣어 두면 내전 데이터(팀 · 멤버 · 티어 · 세트 스코어 · AI 분석)가 자동으로 채워지고,
+        관리자가 룽잉닷컴에서 결과를 입력하거나 설정을 바꾸면 방송 화면도 몇 초 안에 따라 바뀝니다.
+      </p>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-body" style="padding:0;overflow-x:auto;">
+          <table class="cmp-table">
+            <thead><tr><th>화면</th><th>언제</th><th>보여주는 것</th></tr></thead>
+            <tbody>
+              <tr><td><b>⏳ 경기 대기 화면</b></td><td>경기 시작 전</td><td>블루 vs 레드 대진 · 10명 선수 카드(레이팅 기록 그래프 · 모스트 챔피언 · AI 전적 분석)가 15초마다 넘어감 · 양옆에 진행 중인 멸망전 후원 배너</td></tr>
+              <tr><td><b>🎯 밴픽 화면</b></td><td>롤 밴픽 중</td><td>롤 클라이언트 위에 얹는 투명 오버레이 · 팀별 선수 카드 · 선수별 AI 추천 픽 · 팀별 AI 추천 밴 · 오른쪽 위 창 버튼과 아래 빈 공간을 가림</td></tr>
+              <tr><td><b>🎮 인게임 오버레이</b></td><td>게임 중</td><td>롤 관전 화면 위에 얹는 투명 오버레이 · 상단 스코어 양 끝 팀 이름 + 세트 스코어 · 하단 스코어보드 양옆 라인별 닉네임 · 티어 · 좌측 하단 룽잉닷컴×스크림 이미지</td></tr>
+              <tr><td><b>🎬 하이라이트 화면</b></td><td>게임이 끝난 뒤</td><td>운영진이 넣은 치지직 클립을 자동으로 이어서 재생 · 끝나면 처음부터 다시</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout callout-info">
+        <span class="callout-icon">ℹ️</span>
+        <div>링크는 <b>내전마다 따로</b>입니다. 다른 내전이 새로 열려도 OBS에 넣은 링크의 내전만 보여주므로, 내전을 새로 열 때마다 링크를 바꿔 넣거나 템플릿을 다시 받으세요.</div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="obs-control">
+      <div class="section-header">
+        <div class="section-icon">🔌</div>
+        <div>
+          <h2 class="section-title">룽잉닷컴에서 OBS 제어</h2>
+          <p class="section-subtitle">추천 — 장면 세팅부터 송출 전 점검 · 장면 전환 · 방송 시작까지 룽잉닷컴에서</p>
+        </div>
+      </div>
+
+      <p style="color:var(--text-white);line-height:1.8;margin-bottom:1.5rem;">
+        OBS 28 이상에 들어 있는 <b>WebSocket 서버</b>를 켜면, 같은 PC에서 연 룽잉닷컴이 OBS를 직접 조작합니다. 템플릿 파일을 받거나 링크를 하나씩 붙여 넣을 필요가 없어요.
+      </p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">OBS 켜기</div>
+            <div class="step-desc">OBS는 직접 실행해 주세요. 웹페이지는 보안상 PC 프로그램을 실행할 수 없어요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">2</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">WebSocket 서버 켜기 (처음 한 번)</div>
+            <div class="step-desc">OBS 메뉴 <code>도구</code> → <code>WebSocket 서버 설정</code> → <b>WebSocket 서버 사용</b> 체크 → <code>연결 정보 표시</code>에서 <b>서버 비밀번호</b>를 복사합니다.</div>
+            <div class="step-tip">서버 포트는 기본값 4455 그대로 두면 돼요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">룽잉닷컴에서 연결</div>
+            <div class="step-desc">내전 4·5단계 <code>📺 방송 오버레이</code> → 맨 위 <b>🔌 OBS 연결</b>에 비밀번호를 넣고 <code>연결</code>. 한 번 연결하면 이 PC에서는 다음부터 자동으로 연결돼요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">⚡ 자동 세팅</div>
+            <div class="step-desc"><b>룽잉닷컴 방송</b> 장면 모음과 대기 · 밴픽 · 인게임 · 대기(하이라이트) 장면, 오버레이 4개(이 내전 링크), 롤 클라이언트 · 인게임 · 디스코드 창, 하이라이트 소리, 1920×1080 해상도까지 한 번에 맞춥니다.</div>
+            <div class="step-tip">롤 클라이언트와 디스코드를 켜 둔 상태에서 누르면 창까지 자동으로 잡혀요. 인게임 창은 게임이 시작돼야 잡히니, 게임 중에 점검의 <code>고치기</code>를 한 번 눌러 주세요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">5</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">✅ 송출 전 점검</div>
+            <div class="step-desc">장면 모음 · 장면 · 이 내전 링크 · 롤 창 · 디스코드 음성 · 하이라이트 소리 · 해상도 · 스트림 키를 하나씩 확인하고, 문제가 있으면 <code>고치기</code>로 바로 고칩니다.</div>
+            <div class="step-tip">스트림 키는 비밀 정보라 룽잉닷컴이 넣지 않아요. OBS <code>설정 → 방송</code>에서 치지직 스트림 키를 직접 넣어 주세요 (들어 있는지만 확인해요).</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">6</div></div>
+          <div class="step-body">
+            <div class="step-title">🔴 방송 시작 · 장면 전환</div>
+            <div class="step-desc">연결되면 4·5단계 화면 왼쪽 아래에 <b>OBS 도크</b>가 떠요. <code>⏳ 대기</code> <code>🎯 밴픽</code> <code>🎮 인게임</code> <code>🎬 하이라이트</code>로 장면을 바꾸고, <code>🔴 방송 시작</code> / <code>⏹ 방송 종료</code>로 송출을 켜고 끕니다 (누르면 한 번 더 확인해요).</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:1rem;margin:1.5rem 0;">
+        <div class="card">
+          <div class="card-header">🔗 새 내전을 열었을 때</div>
+          <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">새 내전 4단계에서 <code>📺 방송 오버레이</code> → <code>🔗 이 내전 링크로 바꾸기</code>만 누르면 OBS 오버레이 4개가 새 내전으로 바뀝니다.</div>
+        </div>
+        <div class="card">
+          <div class="card-header">🎬 결과 입력 뒤 하이라이트 자동 전환</div>
+          <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">OBS 연결 칸의 <b>"5단계에서 승자를 고르면 하이라이트 장면으로 자동 전환"</b>을 켜 두면, 결과 카드에서 승자를 누르는 순간 OBS가 <code>대기 (하이라이트)</code> 장면으로 바뀝니다.</div>
+        </div>
+      </div>
+
+      <div class="callout callout-warning">
+        <span class="callout-icon">⚠️</span>
+        <div>OBS와 룽잉닷컴은 <b>같은 PC</b>에서 열어야 해요. 연결이 안 되면 ① OBS가 켜져 있는지 ② WebSocket 서버가 켜져 있는지 ③ 비밀번호가 맞는지 확인하세요. 방송 중에는 자동 세팅 · 해상도 변경을 할 수 없어요.</div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="obs-setup">
+      <div class="section-header">
+        <div class="section-icon">🎥</div>
+        <div>
+          <h2 class="section-title">OBS 설정하기 (템플릿)</h2>
+          <p class="section-subtitle">OBS 연결을 쓰지 않을 때 · 장면 모음 템플릿 파일로</p>
+        </div>
+      </div>
+
+      <p style="color:var(--text-white);line-height:1.8;margin-bottom:1.5rem;">
+        내전 <b>4단계(대진표)</b> 또는 <b>5단계(결과)</b> 툴바의 <code>📺 방송 오버레이</code> 버튼을 누르면 설정 팝업이 열립니다. 여기서 OBS 장면 모음 템플릿을 받아 불러오면
+        <b>대기 · 밴픽 · 인게임 · 대기(하이라이트)</b> 4개 장면이 링크까지 들어간 채로 만들어집니다.
+      </p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">템플릿 받기</div>
+            <div class="step-desc"><code>📺 방송 오버레이</code> 팝업 맨 위 <code>⬇ OBS 장면 모음 받기</code>를 누르면 <code>룽잉닷컴 방송.json</code> 파일이 받아집니다. 이 내전의 링크 4개가 들어 있어요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">2</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">OBS에서 가져오기</div>
+            <div class="step-desc">OBS 위쪽 메뉴 <code>장면 모음</code> → <code>가져오기</code> → 받은 파일을 고른 뒤, <code>장면 모음</code> 메뉴에서 <b>룽잉닷컴 방송</b>으로 바꿉니다.</div>
+            <div class="step-tip">같은 장면 모음이 이미 있으면 가져오기 전에 이름을 확인하세요. 다른 PC에서도 같은 방법으로 똑같이 만들 수 있어요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">롤 창 · 소리 다시 고르기</div>
+            <div class="step-desc">가져온 PC에서 롤 클라이언트 · 롤 인게임 창 캡처와 음성(디스코드) 소스를 더블클릭해 대상 창을 한 번 다시 골라 주세요. <code>대기 브금</code>은 mp3 파일 경로가 PC마다 달라서 다시 골라야 할 수 있어요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">소스 순서 확인</div>
+            <div class="step-desc">각 장면의 소스 목록에서 <b>룽잉닷컴 브라우저 소스(오버레이)가 롤 캡처보다 위</b>에 있어야 오버레이가 보입니다. 특히 <code>밴픽</code> 장면에서 <code>밴픽 브라우저</code>가 <code>롤 클라이언트</code> 위에 있는지 확인하세요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">5</div></div>
+          <div class="step-body">
+            <div class="step-title">하이라이트 소리 켜기</div>
+            <div class="step-desc"><code>하이라이트</code> 브라우저 소스 속성에서 <b>OBS를 통해 오디오 제어</b>를 켜고, 오디오 믹서에서 <code>하이라이트</code>가 음소거(🔇)되어 있지 않은지 확인하세요.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin:1.5rem 0;">
+        <div class="card-header">✋ 직접 추가할 때 (템플릿 없이)</div>
+        <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">
+          <code>📺 방송 오버레이</code> 팝업에서 화면별 링크의 <code>복사</code>를 누른 뒤, OBS 소스 <code>+</code> → <code>브라우저</code>로 추가하고 아래처럼 설정합니다.<br>
+          • 너비 <b>1920</b> · 높이 <b>1080</b> (다른 크기여도 비율대로 맞춰지지만 1920×1080을 권장)<br>
+          • 인게임 · 밴픽 오버레이는 <b>롤 캡처 위</b>에, 대기 · 하이라이트 화면은 장면에 단독으로<br>
+          • 하이라이트 화면은 <b>OBS를 통해 오디오 제어</b> 켜기<br>
+          • <b>보이지 않을 때 소스 종료</b>는 끄는 것을 권장 (장면을 바꿔도 화면이 미리 준비돼 있어요)
+        </div>
+      </div>
+
+      <div class="callout callout-warning">
+        <span class="callout-icon">⚠️</span>
+        <div>게임 화면이 OBS 화면 맨 위에 꽉 차지 않고 위쪽에 여백이 있으면, 팝업의 <b>상단 여백(px)</b>에 그 높이(예: 86)를 넣어 주세요. 인게임 오버레이의 위쪽 팀 칸이 롤 스코어바 옆에 맞춰지고, 남는 여백은 겨울 배경으로 채워집니다.</div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="obs-run">
+      <div class="section-header">
+        <div class="section-icon">🎬</div>
+        <div>
+          <h2 class="section-title">방송 진행 · 하이라이트</h2>
+          <p class="section-subtitle">경기 흐름에 맞춰 장면 바꾸기 · 오버레이 설정 · 클립 넣기</p>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">⏳ 대기</div>
+            <div class="step-desc">경기 전에는 <code>대기</code> 장면을 띄웁니다. 대진표에서 아직 안 끝난 첫 대진의 블루 · 레드 팀과 선수 카드가 자동으로 나와요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">2</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">🎯 밴픽</div>
+            <div class="step-desc">밴픽이 시작되면 <code>밴픽</code> 장면으로 바꿉니다. 선수 자리 순서는 라인 순서와 다를 수 있어서, 오버레이는 롤 화면 자리와 상관없이 팀별로 라인 아이콘과 함께 보여줍니다.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">🎮 인게임</div>
+            <div class="step-desc">게임이 시작되면 <code>인게임</code> 장면으로 바꿉니다. 게임 중에 운영진이 치지직에서 클립을 따면 바로 하이라이트에 넣어 두세요 (아래 참고).</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
+          <div class="step-body">
+            <div class="step-title">🎬 하이라이트</div>
+            <div class="step-desc">게임이 끝나면 <code>대기 (하이라이트)</code> 장면으로 바꿉니다. 방금 넣은 클립들이 자동으로 이어서 재생되고, 다 끝나면 처음부터 다시 돌아요.</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-left"><div class="step-num">5</div></div>
+          <div class="step-body">
+            <div class="step-title">결과 입력 → 다음 경기</div>
+            <div class="step-desc">5단계에서 결과를 입력하면 세트 스코어와 다음 대진이 모든 화면에 자동 반영됩니다. 다시 <code>대기</code> 장면으로 돌아가면 돼요.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:1rem;margin:1.5rem 0;">
+        <div class="card">
+          <div class="card-header">⚙️ 오버레이 설정 (📺 방송 오버레이 팝업)</div>
+          <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">
+            • <b>우측 상단 텍스트</b> — 인게임 오버레이 오른쪽 위에 나오는 문구 (예: <code>Santa 6oom VS 심~~해</code>). 비우면 대진명이 자동으로 나와요. 하이라이트 클립을 묶는 이름과 하이라이트 화면 제목으로도 쓰여요.<br>
+            • <b>팀 이름</b> — 방송에만 쓰는 팀 이름. 비우면 기본 팀 이름(팀장명팀)이에요.<br>
+            • <b>상단 여백</b> — 게임 화면 위 여백 높이(px).<br>
+            • 저장하면 5초 안에 방송 화면에 반영됩니다.
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">⇄ 블루 · 레드 바꾸기</div>
+          <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">
+            실제 게임에서 진영이 바뀌었으면 4단계 · 5단계 툴바의 <code>⇄ 오버레이 좌우</code>를 누르세요. 지금 오버레이에 나오는 대진의 좌우(블루 · 레드)가 바뀌고, 5단계 결과 카드에도 같은 방향으로 반영됩니다.
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">🎬 하이라이트 클립 넣기</div>
+          <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">
+            1) 치지직에서 클립을 만든 뒤 클립 주소(<code>https://chzzk.naver.com/clips/...</code>)를 복사합니다.<br>
+            2) <code>📺 방송 오버레이</code> 팝업 맨 아래 <b>🎬 하이라이트 클립</b> 칸에 붙여 넣고 <code>추가</code> (엔터)를 누르면 바로 저장돼요.<br>
+            3) 묶는 이름은 <b>우측 상단 텍스트</b>가 기본으로 골라집니다. 하이라이트 화면은 <b>마지막으로 클립을 넣은 이름</b>의 클립만 넣은 순서대로 재생해요.<br>
+            4) 잘못 넣은 클립은 목록의 ✕로 뺍니다.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc-section" id="obs-trouble">
+      <div class="section-header">
+        <div class="section-icon">🛠</div>
+        <div>
+          <h2 class="section-title">문제 해결</h2>
+          <p class="section-subtitle">방송 화면이 이상할 때 먼저 확인할 것</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <div class="card-body" style="padding:0;overflow-x:auto;">
+          <table class="cmp-table">
+            <thead><tr><th>증상</th><th>확인할 것</th></tr></thead>
+            <tbody>
+              <tr><td>오버레이가 안 보여요</td><td>소스 목록에서 브라우저 소스가 롤 캡처보다 <b>위</b>에 있는지 · 소스 눈(👁)이 켜져 있는지</td></tr>
+              <tr><td>다른 내전 정보가 나와요</td><td>OBS 링크가 이번 내전 링크인지 (<code>&amp;match=</code> 뒤가 내전마다 달라요) · 팝업에서 링크를 다시 복사하거나 템플릿을 다시 받기</td></tr>
+              <tr><td>팀이 안 나오고 대기 중이라고 나와요</td><td>대진표(4단계)가 만들어졌는지 · 진행 중인(승자가 안 정해진) 대진이 있는지</td></tr>
+              <tr><td>블루 · 레드가 반대예요</td><td><code>⇄ 오버레이 좌우</code> 버튼</td></tr>
+              <tr><td>하이라이트 소리가 안 나요</td><td>OBS 오디오 믹서에서 <code>하이라이트</code> 음소거 해제 · 소스 속성의 <b>OBS를 통해 오디오 제어</b> 켜기</td></tr>
+              <tr><td>하이라이트가 안 넘어가요 / 재생 버튼을 눌러야 해요</td><td>클립 주소가 맞는지 · 브라우저에서 <code>https://api.roonging.com/chzzk-clip-src?uid=클립ID</code>를 열어 <code>"mp4"</code> 주소가 나오는지 확인 (안 나오면 관리자에게 알려 주세요)</td></tr>
+              <tr><td>바꾼 설정이 바로 안 보여요</td><td>오버레이는 5초(대기 화면은 1분)마다 새로 읽어요 · 급하면 소스를 우클릭 → <code>새로 고침</code></td></tr>
+              <tr><td>위쪽 팀 칸이 롤 스코어바와 어긋나요</td><td>팝업의 <b>상단 여백</b> 값 · 게임 화면이 OBS 화면에 꽉 차 있는지(1920×1080)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout callout-info">
+        <span class="callout-icon">💡</span>
+        <div>AI 추천 밴 · 픽과 대기 화면의 AI 전적 분석은 <b>내전 분석 랩</b>이 학습해 올린 데이터를 씁니다. 내전 기록이 없는 선수는 "내전 기록 없음"으로 나와요.</div>
       </div>
     </section>
 

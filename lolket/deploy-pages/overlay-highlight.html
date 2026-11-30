@@ -29,6 +29,17 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
 .stage{left:240px;width:1440px;top:150px;height:810px;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9),0 0 80px -30px rgba(43,217,197,.35)}
 .stage iframe,.stage video{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s ease;background:#000;object-fit:contain}
 .stage iframe.on,.stage video.on{opacity:1}
+.stage video.pre{opacity:0;transition:none}
+/* 클립 사이 전환 화면: 다음 영상이 버퍼링되는 동안 덮어서 끊김이 안 보이게 */
+.tr{left:240px;width:1440px;top:150px;height:810px;border-radius:22px;overflow:hidden;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 50% 45%,rgba(18,44,52,.94),rgba(6,8,12,.98) 70%);opacity:0;pointer-events:none;transition:opacity .45s ease}
+.tr.on{opacity:1}
+.tr .k{font:800 16px Pretendard;letter-spacing:.42em;color:#2BD9C5;transform:translateY(10px);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s}
+.tr .t{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:62px;line-height:1.1;max-width:1240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(16px);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.2,1) .06s,opacity .55s .06s}
+.tr .n{font:800 20px Pretendard;color:#7D8797;transform:translateY(10px);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1) .12s,opacity .5s .12s}
+.tr.on .k,.tr.on .t,.tr.on .n{transform:none;opacity:1}
+.tr .bar{width:240px;height:3px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;position:relative;margin-top:6px}
+.tr .bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,#2BD9C5,transparent);animation:trs 1.1s linear infinite}
+@keyframes trs{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .cap{left:240px;width:1440px;top:966px;height:20px;display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:#A9B2C0}
 .cap b{color:#EEF1F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:1100px}
 .prog{left:240px;width:1440px;top:994px;height:4px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
@@ -51,6 +62,7 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
 <div class="abs bg"></div><div class="abs snow"></div>
 <div class="abs top"><div><div class="kick"><i></i>HIGHLIGHTS</div><div class="ttl" id="ttl">하이라이트</div></div><div class="meta"><div class="cnt" id="cnt"></div><div id="meta"></div></div></div>
 <div class="abs stage hide" id="stage"></div>
+<div class="abs tr" id="tr"><div class="k" id="trK">NEXT CLIP</div><div class="t" id="trT"></div><div class="n" id="trN"></div><div class="bar"></div></div>
 <div class="abs empty" id="empty"><div class="lg"></div><b>하이라이트 준비 중</b><span id="emptySub">운영진이 클립을 넣으면 자동으로 재생돼요</span></div>
 <div class="abs cap hide" id="cap"><b id="capT"></b><span id="capD"></span></div>
 <div class="abs prog hide" id="prog"><i id="progI"></i></div>
@@ -69,7 +81,7 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function mmss(s) { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
-  var st = { clips: [], idx: -1, timer: null, raf: 0, t0: 0, dur: 0, sig: '' };
+  var st = { clips: [], idx: -1, timer: null, raf: 0, t0: 0, dur: 0, sig: '', pre: null, first: true };
   function queue() {
     $('q').innerHTML = st.clips.map(function (c, i) {
       return '<div class="qi' + (i === st.idx ? ' on' : i < st.idx ? ' done' : '') + '">' + (c.thumb ? '<img src="' + esc(c.thumb) + '" onerror="this.remove()">' : '') + '<span>' + (i + 1) + '</span></div>';
@@ -83,50 +95,116 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
   // 재생: 클립 영상 파일(mp4)을 <video> 로 바로 자동 재생 → 끝나면 다음 클립
   //   영상 주소를 못 받으면 치지직 퍼가기 플레이어(자동 재생이 안 될 수 있음) + 클립 길이만큼 기다렸다 다음
   var seq = 0;
+  // 영상 주소 캐시 (다음 클립 미리 받기용, 20분 지나면 새로)
+  var srcCache = {};
+  function getSrc(uid) {
+    var e = srcCache[uid];
+    if (e && Date.now() - e.at < 20 * 60 * 1000) return e.p;
+    var p = fetch(SRC + '?uid=' + encodeURIComponent(uid), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })
+      .then(function (j) { if (!j || !j.mp4) delete srcCache[uid]; return j; });
+    srcCache[uid] = { at: Date.now(), p: p };
+    return p;
+  }
+  function newVideo(url) {
+    var v = document.createElement('video');
+    v.preload = 'auto'; v.playsInline = true; v.className = 'pre'; v.src = url;
+    $('stage').appendChild(v);   // 보이지 않게 붙여 두고 미리 버퍼링
+    return v;
+  }
+  function dropPre() { if (st.pre) { var v = st.pre.v; st.pre = null; if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} if (v.parentNode) v.parentNode.removeChild(v); } } }
+  // 지금 클립이 재생되기 시작하면 다음 클립을 미리 받아 둠
+  function preloadNext() {
+    if (st.clips.length < 2) return;
+    var ni = (st.idx + 1) % st.clips.length, c = st.clips[ni];
+    if (st.pre && st.pre.uid === c.uid) return;
+    dropPre();
+    var mark = { uid: c.uid, v: null, j: null }; st.pre = mark;
+    getSrc(c.uid).then(function (j) {
+      if (st.pre !== mark) return;
+      if (!j || !j.mp4) { st.pre = null; return; }
+      mark.j = j; mark.v = newVideo(j.mp4);
+    });
+  }
+  function cardOn(c, i) {
+    $('trK').textContent = i === 0 && st.first ? 'HIGHLIGHT' : 'NEXT CLIP';
+    $('trT').textContent = c.title || c.memo || ('하이라이트 ' + (i + 1));
+    $('trN').textContent = (i + 1) + ' / ' + st.clips.length;
+    $('tr').classList.add('on');
+  }
+  function cardOff() { $('tr').classList.remove('on'); }
   function swapIn(el) {
-    var stage = $('stage'), olds = Array.prototype.slice.call(stage.children);
-    stage.appendChild(el);
+    var stage = $('stage'), keep = st.pre && st.pre.v;
+    var olds = Array.prototype.slice.call(stage.children).filter(function (o) { return o !== el && o !== keep; });
+    el.classList.remove('pre');
+    if (!el.parentNode) stage.appendChild(el);
     requestAnimationFrame(function () { el.classList.add('on'); });
     olds.forEach(function (o) { o.classList.remove('on'); if (o.pause) try { o.pause(); } catch (e) {} setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 700); });
   }
   function next(my) { if (my === seq) play(st.idx + 1); }
+  var CARD_MIN = 900;   // 전환 화면 최소 표시 시간(ms)
   function play(i) {
     if (!st.clips.length) return;
+    st.first = st.idx < 0;
     st.idx = (i + st.clips.length) % st.clips.length;
     var c = st.clips[st.idx], my = ++seq;
     $('capT').textContent = c.title || c.memo || ('하이라이트 ' + (st.idx + 1));
     $('capD').textContent = mmss(c.duration);
     $('cnt').innerHTML = (st.idx + 1) + ' <small>/ ' + st.clips.length + '</small>';
     queue();
-    clearTimeout(st.timer); cancelAnimationFrame(st.raf);
+    clearTimeout(st.timer); cancelAnimationFrame(st.raf); $('progI').style.width = '0%';
+    cardOn(c, st.idx);
+    var cardAt = Date.now();
+    var afterCard = function (fn) { setTimeout(fn, Math.max(0, CARD_MIN - (Date.now() - cardAt))); };
     var timed = function (sec) {   // 길이만큼 기다렸다 다음 (영상 끝 이벤트를 못 받을 때)
       st.dur = sec; st.t0 = Date.now(); tick();
       st.timer = setTimeout(function () { next(my); }, sec * 1000);
     };
     var iframe = function () {
-      var f = document.createElement('iframe');
-      f.allow = 'autoplay; fullscreen; encrypted-media'; f.setAttribute('allowfullscreen', '');
-      f.src = TPL.replace('{uid}', encodeURIComponent(c.uid));
-      swapIn(f); timed((c.duration || 60) + 2.5);
+      afterCard(function () {
+        if (my !== seq) return;
+        var f = document.createElement('iframe');
+        f.allow = 'autoplay; fullscreen; encrypted-media'; f.setAttribute('allowfullscreen', '');
+        f.src = TPL.replace('{uid}', encodeURIComponent(c.uid));
+        swapIn(f); timed((c.duration || 60) + 2.5);
+        f.addEventListener('load', function () { setTimeout(function () { if (my === seq) cardOff(); }, 600); });
+        setTimeout(function () { if (my === seq) cardOff(); }, 4000);
+      });
     };
-    fetch(SRC + '?uid=' + encodeURIComponent(c.uid), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (j) {
+    var pre = (st.pre && st.pre.uid === c.uid && st.pre.v) ? st.pre : null;
+    if (pre) st.pre = null; else dropPre();
+    (pre ? Promise.resolve(pre.j) : getSrc(c.uid)).then(function (j) {
       if (my !== seq) return;
       if (!j || !j.mp4) { iframe(); return; }
-      if (j.title && !c.title) $('capT').textContent = j.title;
-      var v = document.createElement('video');
-      v.src = j.mp4; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
-      var started = false;
-      v.addEventListener('loadedmetadata', function () { if (my !== seq) return; if (isFinite(v.duration) && v.duration > 0) { $('capD').textContent = mmss(v.duration); st.dur = v.duration; st.t0 = Date.now() - (v.currentTime || 0) * 1000; } });
-      v.addEventListener('playing', function () { started = true; });
-      v.addEventListener('ended', function () { setTimeout(function () { next(my); }, 1200); });
-      v.addEventListener('error', function () { if (my === seq && !started) iframe(); });
-      swapIn(v);
-      // 소리 있는 자동 재생 (OBS 는 허용) → 일반 브라우저가 막으면 음소거로라도 재생
-      var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); });
-      st.dur = (c.duration || j.duration || 60); st.t0 = Date.now(); tick();
-      // 안전장치: 끝 이벤트가 안 오면 길이 + 5초 뒤 다음
-      st.timer = setTimeout(function () { next(my); }, ((j.duration || c.duration || 60) + 5) * 1000);
-      v.addEventListener('loadedmetadata', function () { if (my !== seq || !isFinite(v.duration)) return; clearTimeout(st.timer); st.timer = setTimeout(function () { next(my); }, (v.duration + 5) * 1000); });
+      if (j.title && !c.title) { $('capT').textContent = j.title; $('trT').textContent = j.title; }
+      var v = pre ? pre.v : newVideo(j.mp4);
+      var started = false, shown = false, gone = false;
+      v.addEventListener('loadedmetadata', function () { if (my !== seq) return; if (isFinite(v.duration) && v.duration > 0) { $('capD').textContent = mmss(v.duration); st.dur = v.duration; } });
+      if (v.readyState >= 1 && isFinite(v.duration) && v.duration > 0) { $('capD').textContent = mmss(v.duration); st.dur = v.duration; }
+      v.addEventListener('ended', function () { if (my === seq) setTimeout(function () { next(my); }, 250); });
+      v.addEventListener('error', function () { if (my === seq && !started) { try { v.remove(); } catch (e) {} iframe(); } });
+      var show = function () {   // 실제로 재생이 시작된 뒤에 화면을 넘김 → 첫 프레임 끊김 안 보임
+        if (shown || my !== seq) return; shown = true;
+        swapIn(v);
+        setTimeout(function () { if (my === seq) cardOff(); }, 120);
+        st.dur = (isFinite(v.duration) && v.duration > 0) ? v.duration : (c.duration || j.duration || 60);
+        st.t0 = Date.now() - (v.currentTime || 0) * 1000; tick();
+        clearTimeout(st.timer);
+        st.timer = setTimeout(function () { next(my); }, (st.dur + 5) * 1000);   // 안전장치: 끝 이벤트가 안 오면
+        setTimeout(function () { if (my === seq) preloadNext(); }, 1500);
+      };
+      v.addEventListener('playing', function () { started = true; show(); });
+      var go = function () {
+        if (gone || my !== seq) return; gone = true;
+        afterCard(function () {
+          if (my !== seq) return;
+          try { v.currentTime = 0; } catch (e) {}
+          // 소리 있는 자동 재생 (OBS 는 허용) → 일반 브라우저가 막으면 음소거로라도 재생
+          var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); });
+          setTimeout(show, 3000);   // playing 이벤트가 늦으면 그냥 보여 줌
+        });
+      };
+      // 충분히 버퍼링(canplaythrough)되면 시작, 늦으면 최대 6초 뒤 시작
+      if (v.readyState >= 4) go(); else { v.addEventListener('canplaythrough', go); setTimeout(go, 6000); }
     });
   }
   function apply(d) {
@@ -134,9 +212,9 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
     $('meta').innerHTML = [d.community ? '<b>' + esc(d.community) + '</b>' : '', esc(d.match || '')].filter(Boolean).join(' · ');
     var clips = d.clips || [];
     var has = clips.length > 0;
-    ['stage', 'cap', 'prog'].forEach(function (id) { $(id).classList.toggle('hide', !has); });
+    ['stage', 'tr', 'cap', 'prog'].forEach(function (id) { $(id).classList.toggle('hide', !has); });
     $('empty').classList.toggle('hide', has);
-    if (!has) { clearTimeout(st.timer); cancelAnimationFrame(st.raf); st.clips = []; st.sig = ''; $('stage').innerHTML = ''; $('q').innerHTML = ''; $('cnt').textContent = ''; return; }
+    if (!has) { clearTimeout(st.timer); cancelAnimationFrame(st.raf); dropPre(); cardOff(); seq++; st.idx = -1; st.clips = []; st.sig = ''; $('stage').innerHTML = ''; $('q').innerHTML = ''; $('cnt').textContent = ''; return; }
     var sig = JSON.stringify(clips.map(function (c) { return c.uid; }));
     if (sig === st.sig) { st.clips = clips; return; }
     var cur = st.clips[st.idx] && st.clips[st.idx].uid;
