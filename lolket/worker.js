@@ -1059,6 +1059,9 @@ const _WORKER = {
     if (path === '/overlay-wait-state' && request.method === 'GET') {
       return handleOverlayWaitState(request, env);
     }
+    if (path === '/overlay-next-state' && request.method === 'GET') {
+      return handleOverlayNextState(request, env);
+    }
     if (path === '/overlay-highlight-state' && request.method === 'GET') {
       return handleOverlayHighlightState(request, env);
     }
@@ -5976,9 +5979,13 @@ async function handleDoom(request, env) {
       } else if (op === 'hl-del') {
         const hid = clean(body.hid, 40); if (!idOk(hid)) return bad('없는 클립이에요');
         await put(`${P}/_highlights/${hid}.json${authQ}`, null);
+      } else if (op === 'next') {
+        // 다음 내전 예고 (커뮤니티 공통 · communities_info/{cid}/ovNext)
+        const n = body.next || {}, nx = { title: clean(n.title, 60), at: Number(n.at) > 0 ? Math.round(Number(n.at)) : 0, desc: String(n.desc == null ? '' : n.desc).trim().slice(0, 400) };
+        await put(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`, nx.title || nx.at || nx.desc ? nx : null);
       } else if (op !== 'get') return bad('알 수 없는 요청');
-      const f = await rd(`${P}.json${authQ}`) || {};
-      return json({ ok: true, ov: { cfg: f._ovCfg || {}, swap: !!f._ovSwap, score: f._ovScore || { h: 0, o: 0 }, highlights: f._highlights || {} } });
+      const [f, nxt] = await Promise.all([rd(`${P}.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`)]);
+      return json({ ok: true, ov: { cfg: (f || {})._ovCfg || {}, swap: !!(f || {})._ovSwap, score: (f || {})._ovScore || { h: 0, o: 0 }, highlights: (f || {})._highlights || {}, next: nxt || {} } });
     }
     if (action === 'scrim-delete') {
       if (!isAdmin) return bad('스크림 삭제는 관리자만 할 수 있어요', 403);
@@ -6345,6 +6352,11 @@ async function _overlayScrimData(cid, sc, rd) {
   const P = `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}`;
   const [s, community, doomName] = await Promise.all([rd(P), rd(`communities_info/${cid}/name`), rd(`communities/${cid}/dooms/${sc.doom}/name`)]);
   if (!s || !s.match || !s.roster) return { idle: true };
+  // 팀 로고 (멸망전 팀 로고 · GitHub doom_logos 이미지만) — 개인 연합팀은 없음
+  const okImg = v => /^https:\/\/raw\.githubusercontent\.com\/[^?#\s]+$/.test(String(v || '')) ? String(v) : null;
+  const tidOf = x => /^[A-Za-z0-9_-]{1,80}$/.test(String(x || '')) ? String(x) : '';
+  const hT = tidOf(s.teamId), oT = s.match.type === 'team' ? tidOf(s.match.teamId || s.match.appId) : '';
+  const [hLogo, oLogo] = await Promise.all([hT ? rd(`communities/${cid}/doom_teams/${sc.doom}/${hT}/logo`) : null, oT ? rd(`communities/${cid}/doom_teams/${sc.doom}/${oT}/logo`) : null]);
   const cfg = s._ovCfg || {}, names = cfg.names || {}, score = s._ovScore || {};
   const LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
   const side = (k, name, roster, cap) => ({
@@ -6352,6 +6364,7 @@ async function _overlayScrimData(cid, sc, rd) {
     members: LANES.map(l => { const m = (roster || {})[l]; return m ? { lane: l, name: String(m.name || '?').slice(0, 24), tag: String(m.tag || '').slice(0, 10), tier: _ovTierText(m), cap: !!(cap && cap.did && String(m.did) === String(cap.did)) } : null; }).filter(Boolean),
   });
   const h = side('h', s.teamName, s.roster, s.captain), o = side('o', s.match.name, s.match.roster, s.match.captain);
+  h.logo = okImg(hLogo); o.logo = okImg(oLogo);
   const sw = !!s._ovSwap;
   return {
     top: Math.max(0, Math.min(300, parseInt(cfg.top, 10) || 0)),
@@ -6359,6 +6372,21 @@ async function _overlayScrimData(cid, sc, rd) {
     label: String(cfg.corner || s.name || '스크림').slice(0, 40), aram: false,
     blue: sw ? o : h, red: sw ? h : o, at: Date.now(),
   };
+}
+
+// ── OBS 다음 내전 예고 화면 (overlay-next.html 이 15초마다 읽음 · 10초 캐시) ──
+//   communities_info/{cid}/ovNext = { title, at(시작 시각 ms), desc } · 내전 방송 설정 · 스크림 방송 설정 팝업에서 저장
+async function handleOverlayNextState(request, env) {
+  const cid = new URL(request.url).searchParams.get('cid') || '';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-next-v1-' + cid, async () => {
+    const [name, nx] = await Promise.all([rd(`communities_info/${cid}/name`), rd(`communities_info/${cid}/ovNext`)]);
+    const n = nx || {};
+    return { community: String(name || ''), next: { title: String(n.title || '').slice(0, 60), at: Number(n.at) > 0 ? Number(n.at) : 0, desc: String(n.desc || '').slice(0, 400) } };
+  }, 10);
+  return json({ ok: true, ...(data || { next: {} }) });
 }
 
 // ── OBS 하이라이트 재생 화면 (overlay-highlight.html 이 10초마다 읽음) ──

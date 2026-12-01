@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>다음 내전 예고 · 룽잉닷컴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* OBS 브라우저 소스 1920×1080 · 다음 내전 예고 + 룽잉닷컴 홍보 (겨울 테마) */
+:root{--ice:#BFE6FF;--ice2:#7CC8FF;--ac:#2BD9C5;--gold:#F4D58D;--t1:#F3F7FF;--t2:#B9C6DA;--t3:#7F8DA6;--glass:rgba(16,28,56,.55);--line:rgba(190,225,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#081022}
+body{font-family:Pretendard,system-ui,sans-serif;color:var(--t1);transform-origin:0 0;position:relative}
+.abs{position:absolute}
+/* 배경: 밤하늘 → 포로 겨울 마을 */
+#sky{inset:0;background:radial-gradient(1200px 520px at 30% -10%,rgba(80,140,255,.28),transparent 70%),radial-gradient(900px 420px at 85% 0%,rgba(43,217,197,.16),transparent 70%),linear-gradient(180deg,#060C1C 0%,#0B1736 45%,#121F45 100%)}
+#aurora{left:-200px;right:-200px;top:-80px;height:420px;background:linear-gradient(100deg,transparent 10%,rgba(43,217,197,.16) 30%,rgba(124,200,255,.12) 45%,rgba(160,120,255,.12) 60%,transparent 80%);filter:blur(40px);animation:aur 18s ease-in-out infinite alternate;opacity:.9}
+@keyframes aur{from{transform:translateX(-120px) skewY(-3deg)}to{transform:translateX(120px) skewY(3deg)}}
+#village{left:0;right:0;bottom:0;height:640px;background:url('/poro-header-bg.webp') center bottom/1920px auto no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26%);mask-image:linear-gradient(180deg,transparent 0,#000 26%)}
+#shade{left:0;right:0;bottom:0;height:300px;background:linear-gradient(180deg,transparent,rgba(6,10,24,.12) 60%,rgba(6,10,24,.35))}
+canvas#snow{inset:0;width:1920px;height:1080px;pointer-events:none}
+/* 머리: 룽잉닷컴 + 커뮤니티 */
+.brand{left:64px;top:48px;display:flex;align-items:center;gap:14px}
+.brand .mk{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#3BE8D2,#1FA6C7);box-shadow:0 6px 22px rgba(43,217,197,.4)}
+.brand .mk i{width:16px;height:16px;background:#07121E;transform:rotate(45deg);border-radius:3px}
+.brand b{font:800 22px Pretendard;letter-spacing:.02em}
+.brand small{display:block;font:700 11px Pretendard;letter-spacing:.34em;color:var(--ac);margin-top:2px}
+.comm{margin-left:10px;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);font:700 16px Pretendard;color:var(--ice)}
+.comm:empty{display:none}
+/* 본문: 예고 */
+.main{left:64px;top:150px;width:1140px}
+.kick{display:inline-flex;align-items:center;gap:12px;font:800 18px Pretendard;letter-spacing:.42em;color:var(--ice2);text-shadow:0 0 18px rgba(124,200,255,.6)}
+.kick::before,.kick::after{content:'❄';letter-spacing:0;font-size:16px;color:#fff;opacity:.85}
+.title{margin-top:18px;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:112px;line-height:1.02;letter-spacing:-.5px;color:#fff;
+  text-shadow:0 0 30px rgba(124,200,255,.55),0 6px 0 rgba(20,40,90,.55),0 12px 40px rgba(0,0,0,.45);word-break:keep-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.title.long{font-size:88px}
+.when{margin-top:22px;display:flex;align-items:center;gap:12px;font:700 28px Pretendard;color:var(--t1)}
+.when .dot{width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+.when:empty{display:none}
+.cd{margin-top:26px;display:flex;gap:14px}
+.cd.hide{display:none}
+.cd .u{width:132px;padding:14px 0 12px;border-radius:18px;text-align:center;background:linear-gradient(180deg,rgba(40,70,130,.55),rgba(14,26,56,.6));box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.cd .u::before{content:'';position:absolute;left:10px;right:10px;top:0;height:7px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#fff,#DDEFFF);opacity:.9}
+.cd .u b{display:block;font:800 60px/1 Pretendard;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 20px rgba(124,200,255,.5)}
+.cd .u span{display:block;margin-top:6px;font:800 13px Pretendard;letter-spacing:.3em;color:var(--t2)}
+.cd .u b.tick{animation:tick .45s ease}
+@keyframes tick{0%{transform:translateY(-6px);opacity:.4}100%{transform:none;opacity:1}}
+.soon{margin-top:26px;display:inline-flex;align-items:center;gap:12px;padding:16px 26px;border-radius:16px;font:800 34px Pretendard;color:#07121E;background:linear-gradient(90deg,#9FF3E6,#2BD9C5);box-shadow:0 10px 30px rgba(43,217,197,.35);animation:pulse 1.8s ease-in-out infinite}
+.soon.hide{display:none}
+@keyframes pulse{50%{box-shadow:0 10px 40px rgba(43,217,197,.6)}}
+.desc{margin-top:28px;max-width:1040px;padding:18px 24px;border-radius:16px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:600 22px/1.6 Pretendard;color:var(--t2);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.desc:empty{display:none}
+/* 오른쪽: 룽잉닷컴 홍보 */
+.promo{left:1272px;top:120px;width:584px;padding:28px 30px 26px;border-radius:26px;background:linear-gradient(180deg,rgba(22,38,78,.72),rgba(10,18,40,.72));box-shadow:inset 0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:hidden}
+.promo::before{content:'';position:absolute;left:0;right:0;top:0;height:16px;background:radial-gradient(14px 10px at 20px 0,#fff 98%,transparent),radial-gradient(18px 12px at 60px 0,#F2F8FF 98%,transparent),radial-gradient(12px 9px at 104px 0,#fff 98%,transparent),radial-gradient(20px 12px at 150px 0,#EAF5FF 98%,transparent),radial-gradient(14px 10px at 200px 0,#fff 98%,transparent),radial-gradient(18px 11px at 250px 0,#F2F8FF 98%,transparent),radial-gradient(13px 9px at 300px 0,#fff 98%,transparent),radial-gradient(19px 12px at 350px 0,#EAF5FF 98%,transparent),radial-gradient(14px 10px at 402px 0,#fff 98%,transparent),radial-gradient(18px 12px at 452px 0,#F2F8FF 98%,transparent),radial-gradient(13px 9px at 500px 0,#fff 98%,transparent),radial-gradient(18px 12px at 552px 0,#EAF5FF 98%,transparent);opacity:.95}
+.ph{display:flex;align-items:center;gap:10px;font:800 15px Pretendard;letter-spacing:.24em;color:var(--ac)}
+.ph::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(43,217,197,.5),transparent)}
+.pt{margin-top:10px;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:44px;line-height:1.1;color:#fff}
+.feat{position:relative;height:196px;margin-top:20px}
+.fc{position:absolute;inset:0;display:flex;gap:20px;align-items:flex-start;padding:22px 22px;border-radius:18px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);opacity:0;transform:translateX(30px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.fc.on{opacity:1;transform:none}
+.fc.out{opacity:0;transform:translateX(-30px)}
+.fc .ic{flex:0 0 72px;height:72px;border-radius:18px;display:grid;place-items:center;font-size:38px;background:linear-gradient(135deg,rgba(124,200,255,.25),rgba(43,217,197,.18));box-shadow:inset 0 0 0 1px rgba(190,225,255,.3)}
+.fc h3{font:800 28px/1.2 Pretendard;color:#fff}
+.fc p{margin-top:10px;font:600 18px/1.55 Pretendard;color:var(--t2);word-break:keep-all}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:14px}
+.dots i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.2);transition:width .4s,background-color .4s}
+.dots i.on{width:26px;background:var(--ac)}
+.visit{margin-top:22px;display:flex;align-items:center;gap:20px;padding:18px;border-radius:18px;background:linear-gradient(135deg,rgba(43,217,197,.14),rgba(124,200,255,.08));box-shadow:inset 0 0 0 1px rgba(43,217,197,.35)}
+#qr{flex:0 0 132px;height:132px;border-radius:14px;background:#fff;padding:8px;display:grid;place-items:center}
+#qr img,#qr svg{width:116px;height:116px;display:block}
+#qr:empty{display:none}
+.visit small{display:block;font:700 15px Pretendard;color:var(--t2)}
+.visit b{display:block;margin-top:6px;font:900 40px Pretendard;letter-spacing:-.5px;color:#fff;text-shadow:0 0 20px rgba(43,217,197,.45)}
+.visit em{display:block;margin-top:6px;font:600 15px Pretendard;font-style:normal;color:var(--ice2)}
+/* 아래 흐르는 띠 */
+.ticker{left:0;right:0;bottom:0;height:54px;background:linear-gradient(90deg,rgba(7,14,30,.92),rgba(14,28,60,.88),rgba(7,14,30,.92));box-shadow:0 -1px 0 rgba(190,225,255,.25);overflow:hidden;display:flex;align-items:center}
+.ticker .run{display:flex;gap:56px;white-space:nowrap;padding-left:56px;font:700 20px Pretendard;color:var(--ice);animation:run 40s linear infinite}
+.ticker .run span::before{content:'❄';margin-right:16px;color:#fff;opacity:.8}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.empty .title{font-size:80px}
+</style>
+</head>
+<body>
+<div class="abs" id="sky"></div>
+<div class="abs" id="aurora"></div>
+<div class="abs" id="village"></div>
+<div class="abs" id="shade"></div>
+<canvas class="abs" id="snow" width="1920" height="1080"></canvas>
+
+<div class="abs brand"><span class="mk"><i></i></span><span><b>룽잉닷컴</b><small>ROONGING</small></span><span class="comm" id="comm"></span></div>
+
+<div class="abs main" id="main">
+  <div class="kick">NEXT 내전</div>
+  <div class="title" id="title">다음 내전을 준비하고 있어요</div>
+  <div class="when" id="when"></div>
+  <div class="cd hide" id="cd">
+    <div class="u"><b id="cdD">0</b><span>DAYS</span></div>
+    <div class="u"><b id="cdH">00</b><span>HOURS</span></div>
+    <div class="u"><b id="cdM">00</b><span>MIN</span></div>
+    <div class="u"><b id="cdS">00</b><span>SEC</span></div>
+  </div>
+  <div class="soon hide" id="soon">🔥 곧 시작해요!</div>
+  <div class="desc" id="desc"></div>
+</div>
+
+<div class="abs promo">
+  <div class="ph">ROONGING.COM</div>
+  <div class="pt">내전의 모든 기록,<br>룽잉닷컴에서</div>
+  <div class="feat" id="feat"></div>
+  <div class="dots" id="dots"></div>
+  <div class="visit"><div id="qr"></div><div><small>지금 바로 접속</small><b>roonging.com</b><em id="visitSub">QR로 우리 커뮤니티 전적 보기</em></div></div>
+</div>
+
+<div class="abs ticker"><div class="run" id="run"></div></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.roonging.com/overlay-next-state';
+  var q = new URLSearchParams(location.search);
+  var cid = q.get('cid') || '', demo = q.get('demo') === '1';
+  function $(id) { return document.getElementById(id); }
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
+  window.addEventListener('resize', fit); fit();
+
+  // ── 눈 내리기 ──
+  var cv = $('snow'), cx = cv.getContext('2d'), flakes = [];
+  for (var i = 0; i < 170; i++) flakes.push({ x: Math.random() * 1920, y: Math.random() * 1080, r: Math.random() * 2.6 + 0.8, s: Math.random() * 0.8 + 0.35, w: Math.random() * Math.PI * 2, o: Math.random() * 0.5 + 0.45 });
+  function snow() {
+    cx.clearRect(0, 0, 1920, 1080);
+    flakes.forEach(function (f) {
+      f.y += f.s; f.w += 0.012; f.x += Math.sin(f.w) * 0.45;
+      if (f.y > 1090) { f.y = -10; f.x = Math.random() * 1920; }
+      cx.globalAlpha = f.o; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); cx.fillStyle = '#fff'; cx.fill();
+    });
+    cx.globalAlpha = 1;
+    requestAnimationFrame(snow);
+  }
+  snow();
+
+  // ── 룽잉닷컴 홍보 카드 (6초마다 넘어감) ──
+  var FEATS = [
+    ['📊', '내전 전적 · 레이팅', '판마다 쌓이는 내 내전 전적과 커뮤니티 레이팅을 한눈에 볼 수 있어요.'],
+    ['🤖', 'AI 전적 분석', '라인별 실력 · 주력 챔피언 · 최근 폼까지, AI가 내 내전 플레이를 분석해 줘요.'],
+    ['⚖️', '자동 팀 밸런스', '티어와 내전 기록을 바탕으로 비슷한 실력의 두 팀을 자동으로 짜 줘요.'],
+    ['⚔️', '멸망전 · 스크림', '팀을 꾸리고 스크림으로 맞붙는 멸망전을 디스코드와 함께 운영해요.'],
+    ['🏆', '주간 랭킹', '이번 주 레이팅을 가장 많이 올린 사람은 누구일까요? 주간 랭킹에서 확인!'],
+    ['📺', '방송 오버레이', '이 화면처럼 내전 방송에 쓰는 오버레이를 룽잉닷컴에서 바로 만들어요.']
+  ];
+  var fi = 0;
+  $('feat').innerHTML = FEATS.map(function (f, i) { return '<div class="fc' + (i ? '' : ' on') + '"><div class="ic">' + f[0] + '</div><div><h3>' + f[1] + '</h3><p>' + f[2] + '</p></div></div>'; }).join('');
+  $('dots').innerHTML = FEATS.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('');
+  setInterval(function () {
+    var cs = $('feat').children, ds = $('dots').children, prev = fi;
+    fi = (fi + 1) % FEATS.length;
+    cs[prev].classList.remove('on'); cs[prev].classList.add('out');
+    setTimeout(function () { cs[prev].classList.remove('out'); }, 650);
+    cs[fi].classList.add('on');
+    ds[prev].classList.remove('on'); ds[fi].classList.add('on');
+  }, 6000);
+  var TICK = ['내전 전적 · 레이팅', 'AI 전적 분석', '자동 팀 밸런스', '멸망전 · 스크림', '주간 랭킹', '방송 오버레이', '룽잉닷컴 roonging.com'];
+  $('run').innerHTML = TICK.concat(TICK).map(function (t) { return '<span>' + t + '</span>'; }).join('');
+
+  // ── QR: 우리 커뮤니티 전적 페이지 (없으면 룽잉닷컴) ──
+  function drawQR(url) {
+    try { var qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+    catch (e) { $('qr').innerHTML = ''; }
+  }
+  drawQR(cid ? 'https://roonging.com/stats?cid=' + encodeURIComponent(cid) : 'https://roonging.com');
+  if (!cid) $('visitSub').textContent = 'QR로 룽잉닷컴 바로 가기';
+
+  // ── 예고 · 카운트다운 ──
+  var cur = null, lastSec = {};
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtWhen(ms) {
+    var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WD[d.getDay()] + ') ' + (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m;
+  }
+  function setNum(id, v) { var el = $(id); if (el.textContent !== v) { el.textContent = v; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function tick() {
+    var at = cur && cur.at ? Number(cur.at) : 0;
+    if (!at) { $('cd').classList.add('hide'); $('soon').classList.add('hide'); return; }
+    var left = at - Date.now();
+    if (left <= 0) {
+      $('cd').classList.add('hide'); $('soon').classList.remove('hide');
+      $('soon').textContent = left > -3 * 3600 * 1000 ? '🔥 지금 내전 진행 중!' : '🔥 곧 시작해요!';
+      return;
+    }
+    $('soon').classList.add('hide'); $('cd').classList.remove('hide');
+    var s = Math.floor(left / 1000);
+    setNum('cdD', String(Math.floor(s / 86400))); setNum('cdH', pad(Math.floor(s % 86400 / 3600))); setNum('cdM', pad(Math.floor(s % 3600 / 60))); setNum('cdS', pad(s % 60));
+  }
+  setInterval(tick, 1000);
+  function apply(d) {
+    $('comm').textContent = (d && d.community) || '';
+    var n = (d && d.next) || {};
+    cur = n;
+    var t = String(n.title || '').trim();
+    $('main').classList.toggle('empty', !t);
+    $('title').textContent = t || '다음 내전을 준비하고 있어요';
+    $('title').classList.toggle('long', t.length > 14);
+    $('when').innerHTML = n.at ? '<span class="dot"></span>' + fmtWhen(Number(n.at)) : '';
+    $('desc').textContent = String(n.desc || '').trim();
+    tick();
+  }
+  if (demo) { apply({ community: '롤하냥', next: { title: '12/5 크리스마스 내전', at: Date.now() + 2 * 86400000 + 3 * 3600000 + 754000, desc: '산타 모자 쓰고 오면 보너스 점수!\n밤 9시 디스코드 내전 채널에서 모여요 · 신청은 내전 공지에서' } }); return; }
+  if (!cid) { apply({}); return; }
+  var busy = false;
+  function poll() {
+    if (busy) return; busy = true;
+    fetch(API + '?cid=' + encodeURIComponent(cid), { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok) apply(d); }).catch(function () {}).then(function () { busy = false; });
+  }
+  poll(); setInterval(poll, 15000);
+})();
+</script>
+</body>
+</html>

@@ -33,12 +33,15 @@ body{width:1920px;height:1080px;transform-origin:0 0;position:relative;font-fami
 .r .hh{flex-direction:row-reverse}
 .tn{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:30px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
 .b .tn{color:#9CC0FF}.r .tn{color:#FFA3A3}
+.tlg{width:40px;height:40px;border-radius:9px;object-fit:cover;flex-shrink:0}
+.b .tlg{box-shadow:0 0 0 2px rgba(76,141,255,.7)}.r .tlg{box-shadow:0 0 0 2px rgba(255,90,90,.7)}
 .bar{width:5px;height:26px;border-radius:3px;flex:0 0 5px}.b .bar{background:#4C8DFF}.r .bar{background:#FF5A5A}
 .ban{margin-left:auto;display:flex;align-items:center;gap:6px}
 .r .ban{margin-left:0;margin-right:auto;flex-direction:row-reverse}
 .ban span{font:800 12px Pretendard;color:#FF8F8F;letter-spacing:.04em;margin-right:4px;white-space:nowrap}
 .r .ban span{margin:0 0 0 4px}
 .ban figure{position:relative;animation:pop .45s cubic-bezier(.2,.7,.2,1) both}
+.ban figcaption{position:absolute;left:0;right:0;bottom:-1px;font:900 8.5px Pretendard;text-align:center;background:rgba(0,0,0,.72);color:#FFB3B3;border-radius:0 0 8px 8px;line-height:1.35}
 .ban img{width:34px;height:34px;border-radius:8px;display:block;background:#1A202B;filter:grayscale(.15);box-shadow:inset 0 0 0 1px rgba(255,90,90,.6),0 0 0 2px rgba(255,90,90,.35)}
 @keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
@@ -111,7 +114,7 @@ body{width:1920px;height:1080px;transform-origin:0 0;position:relative;font-fami
   function cname(key) { return DD.name[key] || key; }
 
   // 내전 분석 랩 (전적 페이지 AI 분석 데이터)
-  var lab = null, labAt = 0;
+  var lab = null, labAt = 0, laneShare = null;
   function loadLab() {
     if (lab && Date.now() - labAt < 10 * 60 * 1000) return Promise.resolve(lab);
     var bust = Math.floor(Date.now() / 300000);
@@ -119,35 +122,50 @@ body{width:1920px;height:1080px;transform-origin:0 0;position:relative;font-fami
       var ent = (model.communities || []).filter(function (c) { return c && c.cid === cid && c.file; })[0];
       var v = '?v=' + encodeURIComponent(model.version || bust);
       var all = function () { return fetch(MODEL + (model.players_file || 'players.json') + v).then(function (r) { return r.json(); }); };
+      // 챔피언별 라인 비율 (전체 내전 기록 · 이 챔피언이 그 라인 챔피언인지 판단)
+      fetch(MODEL + (model.champions_file || 'champions.json') + v).then(function (r) { return r.json(); }).then(function (cj) {
+        var tot = {}, by = {};
+        Object.keys((cj && cj.champs) || {}).forEach(function (ln) { (cj.champs[ln] || []).forEach(function (c) { tot[c[0]] = (tot[c[0]] || 0) + (c[1] || 0); (by[ln] = by[ln] || {})[c[0]] = c[1] || 0; }); });
+        var sh = {}; Object.keys(by).forEach(function (ln) { sh[ln] = {}; Object.keys(by[ln]).forEach(function (k) { sh[ln][k] = tot[k] ? by[ln][k] / tot[k] : 0; }); });
+        laneShare = sh;
+      }).catch(function () {});
       return ent ? fetch(MODEL + ent.file + v).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(all) : all();
     }).then(function (pj) { lab = (pj && pj.players) || {}; labAt = Date.now(); return lab; }).catch(function () { return lab; });
   }
   function labOf(m) { return lab ? lab[(String(m.name || '').trim() + '#' + String(m.tag || '').trim()).toLowerCase()] || null : null; }
 
-  // 선수 주력 챔피언: 이 경기 라인의 챔피언만 (다른 라인 챔피언은 넣지 않음) · 판수와 승률을 같이 봐요
-  //   라인이 정해지지 않은 선수만 전체 챔피언에서 골라요
+  // 선수 주력 챔피언: 이 경기 라인의 챔피언만 · 판수와 승률을 같이 봐요
+  //   ① 선수가 이 라인에서 쓴 챔피언 + 그 라인 챔피언이어야 해요: 전체 내전 기록에서 그 챔피언 판수의 20% 이상이 이 라인 (예: 신드라 원딜 9% → 빠짐)
+  //   ② 선수가 다른 라인에서 쓴 챔피언은 확실한 이 라인 챔피언(50% 이상 · 예: 갈리오 미드)일 때만 · 점수 0.6배
+  //   라인 비율 데이터를 못 받으면 선수가 이 라인에서 쓴 챔피언만 · 라인이 정해지지 않은 선수는 전체에서
   //   점수 = 보정 승률((승+1)/(판+2)) × 판수 가중치(log)
+  var LANE_MIN = 0.2, LANE_MIN_OFF = 0.5;
+  function laneOk(key, role, mine) { return !laneShare || !laneShare[role] ? null : (laneShare[role][key] || 0) >= (mine ? LANE_MIN : LANE_MIN_OFF); }
   function mains(m, n) {
     var L = labOf(m); if (!L || !L.champs || !L.champs.length) return [];
     var role = ROLE[m.lane], list = L.champs.map(function (c) { return { key: c[0], g: c[1] || 0, w: c[2] || 0, role: c[6] }; }).filter(function (c) { return c.g > 0; });
-    var pool = role ? list.filter(function (c) { return c.role === role; }) : list;
+    var pool = list;
+    if (role) pool = list.filter(function (c) { var ok = laneOk(c.key, role, c.role === role); return ok === null ? c.role === role : ok; });
     var seen = {};
-    return pool.map(function (c) { return Object.assign({ sc: (c.w + 1) / (c.g + 2) * Math.log(c.g + 1.5) }, c); })
+    return pool.map(function (c) { return Object.assign({ sc: (c.w + 1) / (c.g + 2) * Math.log(c.g + 1.5) * (role && c.role !== role ? 0.6 : 1) }, c); })
       .sort(function (a, b) { return b.sc - a.sc; })
       .filter(function (c) { if (seen[c.key]) return false; seen[c.key] = 1; return true; }).slice(0, n);
   }
-  // 팀 추천 밴 = 상대 선수들 주력 챔피언 (선수마다 1~2개씩, 점수 높은 순 5개)
+  // 팀 추천 밴 = 상대 선수마다 그 선수 라인의 주력 챔피언 (라인별 1순위를 먼저 고르고, 남는 칸은 2순위 중 점수 높은 순 · 5개)
+  //   → 한 선수에게 밴이 몰리지 않고 상대 라인별로 고르게 들어가요
   function bans(enemy) {
-    var cand = [];
-    (enemy.members || []).forEach(function (m) { mains(m, 2).forEach(function (c, i) { cand.push(Object.assign({ who: m.name, sc2: c.sc * (i ? 0.75 : 1) }, c)); }); });
-    var seen = {};
-    return cand.sort(function (a, b) { return b.sc2 - a.sc2; }).filter(function (c) { if (seen[c.key]) return false; seen[c.key] = 1; return true; }).slice(0, 5);
+    var first = [], second = [];
+    (enemy.members || []).forEach(function (m) { mains(m, 2).forEach(function (c, i) { (i ? second : first).push(Object.assign({ who: m.name, lane: m.lane, sc2: c.sc }, c)); }); });
+    var seen = {}, out = [];
+    var take = function (arr) { arr.sort(function (a, b) { return b.sc2 - a.sc2; }).forEach(function (c) { if (out.length < 5 && !seen[c.key]) { seen[c.key] = 1; out.push(c); } }); };
+    take(first); take(second);
+    return out;
   }
   function pct(w, g) { return g ? Math.round(w / g * 100) : 0; }
   function half(t, enemy, side) {
     var bl = bans(enemy);
-    var banH = bl.length ? bl.map(function (c, i) { return '<figure style="animation-delay:' + (i * 0.05) + 's" title="' + esc(cname(c.key) + ' · ' + c.who) + '"><img src="' + img(c.key) + '" onerror="this.style.visibility=\'hidden\'"></figure>'; }).join('') : '<em style="font-size:12px;color:#7D8797;font-style:normal">데이터 없음</em>';
-    return '<div class="hh"><span class="bar"></span><span class="tn">' + esc(t.name) + '</span><div class="ban"><span>🚫 AI 추천 밴</span>' + banH + '</div></div>' +
+    var banH = bl.length ? bl.map(function (c, i) { return '<figure style="animation-delay:' + (i * 0.05) + 's" title="' + esc(cname(c.key) + ' · ' + c.who) + '"><img src="' + img(c.key) + '" onerror="this.style.visibility=\'hidden\'">' + (c.lane ? '<figcaption>' + esc(LANE_KO[c.lane] || '') + '</figcaption>' : '') + '</figure>'; }).join('') : '<em style="font-size:12px;color:#7D8797;font-style:normal">데이터 없음</em>';
+    return '<div class="hh"><span class="bar"></span>' + (t.logo ? '<img class="tlg" src="' + esc(t.logo) + '" alt="" onerror="this.remove()">' : '') + '<span class="tn">' + esc(t.name) + '</span><div class="ban"><span>🚫 AI 추천 밴</span>' + banH + '</div></div>' +
       '<div class="cards">' + (t.members || []).map(function (m, i) {
         var k = (String(m.tier || 'U').match(/^[A-Z]+/) || ['U'])[0], col = TC[k] || '#ccc';
         var pk = mains(m, 3);
@@ -167,7 +185,7 @@ body{width:1920px;height:1080px;transform-origin:0 0;position:relative;font-fami
     ['hb', 'hr', 'vs'].forEach(function (id) { $(id).classList.toggle('hide', !live); });
     if (!live) { sig = ''; return; }
     $('wb').textContent = d.blue.wins || 0; $('wr').textContent = d.red.wins || 0;
-    var s = JSON.stringify([d.blue, d.red, !!lab, DD.v]);
+    var s = JSON.stringify([d.blue, d.red, !!lab, !!laneShare, DD.v]);
     if (s === sig) return;   // 같으면 다시 안 그림 (깜빡임 없음)
     sig = s;
     $('hb').innerHTML = half(d.blue, d.red, 'b');

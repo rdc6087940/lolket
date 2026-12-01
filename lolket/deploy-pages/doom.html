@@ -383,6 +383,7 @@ a{color:inherit}
 .emb{width:46px;height:46px;flex-shrink:0;display:grid;place-items:center;font:800 18px var(--disp);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 90%,#fff),color-mix(in srgb,var(--tc) 70%,#000));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .emb.lg{position:relative;width:52px;height:52px;clip-path:none;border-radius:12px;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 35%,#141a24),#0d1118);box-shadow:0 0 0 1px color-mix(in srgb,var(--tc) 45%,transparent),0 4px 14px rgba(0,0,0,.35)}
+.emb.sm.lg{width:34px;height:34px;border-radius:8px}
 .emb.lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .roster.entry .emb.lg{box-shadow:0 0 0 1.5px rgba(240,198,97,.7),0 4px 16px rgba(240,198,97,.25)}
 .rname{min-width:0;flex:1}
@@ -1850,6 +1851,13 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function maxOf(list) { var mx = 1; list.forEach(function (x) { LANES.forEach(function (l) { var m = x && x.roster && x.roster[l]; if (m && m.score > mx) mx = m.score; }); }); return mx; }
   function hostSide(s) { return { name: s.teamName, color: s.teamColor, captain: s.captain, roster: s.roster, total: s.total, bonus: s.bonus }; }
 
+  // 스크림 카드 팀 엠블럼: 팀 로고가 있으면 로고 (개인 연합팀 · 로고 없는 팀은 첫 글자)
+  function scEmb(tid, name, byName) {
+    var t = tid ? (S.teams || []).find(function (x) { return String(x.id) === String(tid); }) : null;
+    if (!t && byName) t = (S.teams || []).find(function (x) { return x.name === name; });   // 예전 데이터: 팀 ID가 없으면 팀 이름으로
+    var ch = esc(String(name || '?').charAt(0));
+    return t && t.logo ? '<span class="emb sm lg"><b>' + ch + '</b><img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()"></span>' : '<span class="emb sm">' + ch + '</span>';
+  }
   function scrimsHtml() {
     if (S.sid) return scrimDetailHtml();
     // 최신순: 시작 시간이 늦은(최근 · 앞으로 할) 스크림이 앞, 가장 과거인 스크림이 맨 뒤
@@ -1867,8 +1875,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       return '<div class="scard' + (lv ? ' live-scrim' : '') + (st === 'closed' || st === 'ended' || st === 'canceled' ? ' sc-dim' : '') + '" style="animation-delay:' + i * 40 + 'ms" onclick="go(\'#/d/' + d.id + '/scrims/' + s.id + '\')">' + (lv ? flameFx() : '') +
         '<div class="dtop"><span class="st sc-' + st + '">' + SST[st] + '</span>' + (lv ? '<span class="livetag">🔥 현재 스크림 진행중</span>' : '') + '<span class="sp"></span>' + fmtT(s.startAt) + '</div>' +
         '<div class="nm" title="' + esc(s.name) + '">' + esc(s.name) + '</div>' +
-        '<div class="vsrow"><div class="side" style="--tc:' + esc(s.teamColor) + '"><span class="emb sm">' + esc(String(s.teamName).charAt(0)) + '</span><span><b>' + esc(s.teamName) + '</b><em>' + s.total + ' PTS</em></span></div><span class="vsx">VS</span>' +
-        (opp ? '<div class="side r" style="--tc:' + esc(opp.color || '#B07CF0') + '"><span><b>' + esc(opp.name) + '</b><em>' + opp.total + ' PTS</em></span><span class="emb sm">' + esc(String(opp.name).charAt(0)) + '</span></div>' : '<div class="side r q"><span><b>상대 모집 중</b><em>팀 ' + nT + ' · 개인 ' + nS + '</em></span><span class="emb sm qm">?</span></div>') + '</div>' +
+        '<div class="vsrow"><div class="side" style="--tc:' + esc(s.teamColor) + '">' + scEmb(s.teamId, s.teamName) + '<span><b>' + esc(s.teamName) + '</b><em>' + s.total + ' PTS</em></span></div><span class="vsx">VS</span>' +
+        (opp ? '<div class="side r" style="--tc:' + esc(opp.color || '#B07CF0') + '"><span><b>' + esc(opp.name) + '</b><em>' + opp.total + ' PTS</em></span>' + scEmb(opp.type === 'team' ? (opp.teamId || opp.appId || '') : null, opp.name, opp.type === 'team') + '</div>' : '<div class="side r q"><span><b>상대 모집 중</b><em>팀 ' + nT + ' · 개인 ' + nS + '</em></span><span class="emb sm qm">?</span></div>') + '</div>' +
         '<div class="foot"><span>🎯 ' + rangeTxt(s) + '</span><span class="sp"></span><span class="go">' + ICON_ARROW + '</span></div></div>';
     }).join('') + '</div>';
   }
@@ -2835,6 +2843,16 @@ function _scOvHtml(s) {
       '<div style="display:flex;gap:6px;flex-wrap:wrap;"><select class="in" id="sov-hl-game" style="flex:0 0 170px;font-size:12px;height:36px;"></select><input class="in" id="sov-hl-url" placeholder="https://chzzk.naver.com/clips/..." style="flex:1;min-width:160px;font-size:12px;height:36px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();scOvHlAdd();}"><button type="button" class="btn sm gold" id="sov-hl-add" onclick="scOvHlAdd()">추가</button></div>' +
       '<div id="sov-hl-list" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;"></div>' +
       '<div style="font-size:11px;color:var(--dim);line-height:1.6;">넣으면 바로 저장돼요 · 묶는 이름은 아래 <b>우측 상단 텍스트</b>가 기본이에요 (비어 있으면 스크림 이름)</div></div>' +
+    // 다음 내전 예고 (커뮤니티 공통)
+    (function () {
+      var nx = (_sov && _sov.next) || {}, nl = location.origin + '/overlay-next?cid=' + encodeURIComponent(window._scOv.cid());
+      return '<div style="' + box('rgba(124,200,255,.35)', 'rgba(124,200,255,.05)') + '"><div style="font-size:12.5px;font-weight:800;">❄️ 다음 내전 예고 화면 <span style="font-weight:500;color:var(--dim);">· 룽잉닷컴 홍보 · 커뮤니티 공통</span></div>' +
+        '<div style="display:flex;gap:6px;"><input class="in" id="sov-l-next" readonly value="' + _oesc(nl) + '" onclick="this.select()" style="font-size:12px;height:36px;"><button type="button" class="btn sm" onclick="scOvCopy(\'sov-l-next\')">복사</button></div>' +
+        '<input class="in" id="sov-next-title" maxlength="60" placeholder="제목 (예: 12/5 크리스마스 내전)" value="' + _oesc(nx.title || '') + '" style="height:36px;font-size:13px;">' +
+        '<input class="in" type="datetime-local" id="sov-next-at" value="' + _oesc(_scOvLocal(nx.at)) + '" style="height:36px;font-size:13px;max-width:240px;">' +
+        '<textarea class="in" id="sov-next-desc" maxlength="400" rows="3" placeholder="설명 (여러 줄)" style="height:auto;padding:10px 12px;font-size:13px;resize:vertical;">' + _oesc(nx.desc || '') + '</textarea>' +
+        '<div style="display:flex;align-items:center;gap:6px;"><span style="flex:1;font-size:11px;color:var(--dim);">시간을 넣으면 카운트다운 · 15초 안에 반영</span><button type="button" class="btn sm ghost" onclick="scOvNextSave(true)">비우기</button><button type="button" class="btn sm gold" id="sov-next-save" onclick="scOvNextSave()">예고 저장</button></div></div>';
+    })() +
     '<div class="f"><label>우측 상단 텍스트</label><input class="in" id="sov-corner" maxlength="40" placeholder="비워 두면 스크림 이름 (' + _oesc(s.name) + ')" value="' + _oesc(cfg.corner || '') + '" oninput="_scOvHlOpts()"></div>' +
     '<div class="f"><label>상단 여백 (px)</label><input class="in" type="number" id="sov-top" min="0" max="300" placeholder="0" value="' + (cfg.top || '') + '" style="max-width:140px;"><div class="hint">OBS 화면에서 게임 화면이 내려가 있으면 그만큼 (예: 86) · 꽉 채웠으면 0</div></div>' +
     '<div class="f"><label>팀 이름 <span style="font-weight:400;color:var(--dim);">— 스크림 팀 이름이 자동으로 들어가요 · 바꿀 때만 입력</span></label>' +
@@ -2875,6 +2893,17 @@ async function scOvSave() {
   btn.disabled = true;
   try { await _scOvReq('cfg', { cfg: cfg }); closeModal(); _otoast('방송 설정을 저장했어요 (5초 안에 반영)', 'ok'); }
   catch (e) { _otoast('저장 실패: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+function _scOvLocal(ms) { if (!ms) return ''; var d = new Date(Number(ms)), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+async function scOvNextSave(clear) {
+  var btn = document.getElementById('sov-next-save'); if (!btn || btn.disabled) return;
+  if (clear) ['sov-next-title', 'sov-next-at', 'sov-next-desc'].forEach(function (id) { document.getElementById(id).value = ''; });
+  var atV = document.getElementById('sov-next-at').value;
+  var nx = { title: document.getElementById('sov-next-title').value.trim().slice(0, 60), at: atV ? new Date(atV).getTime() : 0, desc: document.getElementById('sov-next-desc').value.trim().slice(0, 400) };
+  btn.disabled = true;
+  try { await _scOvReq('next', { next: nx }); _otoast(nx.title || nx.at || nx.desc ? '❄️ 다음 내전 예고를 저장했어요 (15초 안에 반영)' : '다음 내전 예고를 비웠어요', 'ok'); }
+  catch (e) { _otoast('예고 저장 실패: ' + e.message, 'err'); }
   finally { btn.disabled = false; }
 }
 function scOvCopy(id) {

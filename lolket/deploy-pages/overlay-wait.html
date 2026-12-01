@@ -42,6 +42,8 @@ body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun G
 .vs .tb{color:#9CC0FF;text-shadow:0 0 26px rgba(76,141,255,.45);max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vs .tr{color:#FFA3A3;text-shadow:0 0 26px rgba(255,90,90,.45);max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vs i{font-style:normal;font:900 26px Pretendard;color:var(--t3)}
+.vlg{width:64px;height:64px;border-radius:14px;object-fit:cover;flex-shrink:0;margin-right:-8px;box-shadow:0 0 0 2px rgba(76,141,255,.7),0 0 26px rgba(76,141,255,.35)}
+.vlg.r{margin:0 0 0 -8px;box-shadow:0 0 0 2px rgba(255,90,90,.7),0 0 26px rgba(255,90,90,.35)}
 .sub{font-size:16px;font-weight:600;color:var(--t2)}
 .sub b{color:var(--t1)}
 /* 가운데: 멤버 카드 */
@@ -126,7 +128,7 @@ body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun G
 <div class="bg"></div><div class="snow s"></div><div class="snow l"></div>
 <div class="abs side l" id="sideL"></div>
 <div class="abs side r" id="sideR"></div>
-<div class="abs top"><div class="kick">경기 대기 중</div><div class="vs" id="vs"><span class="tb" id="vsB">—</span><i>VS</i><span class="tr" id="vsR">—</span></div><div class="sub" id="sub"></div></div>
+<div class="abs top"><div class="kick">경기 대기 중</div><div class="vs" id="vs"><img class="vlg" id="vsBl" alt="" style="display:none" onerror="this.style.display='none'"><span class="tb" id="vsB">—</span><i>VS</i><span class="tr" id="vsR">—</span><img class="vlg r" id="vsRl" alt="" style="display:none" onerror="this.style.display='none'"></div><div class="sub" id="sub"></div></div>
 <div class="abs stage" id="stage"></div>
 <div class="abs idle hide" id="idle"><b>잠시 후 경기가 시작됩니다</b><span id="idleSub">진행 중인 대진이 생기면 자동으로 보여드려요</span></div>
 <div class="abs dock" id="dock"><div class="dteam" id="dB"></div><div class="dvs">VS</div><div class="dteam" id="dR"></div></div>
@@ -142,6 +144,7 @@ body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun G
   function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
   window.addEventListener('resize', fit); fit();
   function $(id) { return document.getElementById(id); }
+  function setLogo(el, url) { if (!el) return; if (url) { if (el.getAttribute('src') !== url) el.src = url; el.style.display = ''; } else { el.removeAttribute('src'); el.style.display = 'none'; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   var LANE = {
@@ -299,6 +302,7 @@ body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun G
     var live = d && !d.idle && d.blue && d.red;
     $('idle').classList.toggle('hide', !!live); $('stage').classList.toggle('hide', !live); $('dock').classList.toggle('hide', !live);
     $('vsB').textContent = live ? d.blue.name : '—'; $('vsR').textContent = live ? d.red.name : '—';
+    setLogo($('vsBl'), live && d.blue.logo); setLogo($('vsRl'), live && d.red.logo);
     $('sub').innerHTML = d ? [d.community ? '<b>' + esc(d.community) + '</b>' : '', esc(d.match || ''), esc(d.label || '')].filter(Boolean).join('  ·  ') : '';
     banners(d && d.banners);
     if (!live) { clearTimeout(st.timer); st.list = []; st.sig = ''; $('stage').innerHTML = ''; return; }
