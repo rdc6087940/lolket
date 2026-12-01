@@ -4,6 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><!--rg-nozoom-->
 <script>
+/* 오류 알림: 스크립트 오류가 나면 화면 아래에 정확한 오류 내용을 띄워요 (캡처해서 운영진에게 보내면 원인을 찾을 수 있어요)
+   오래된 브라우저에서도 돌아가게 옛 문법(ES5)만 써요 */
+(function () {
+  var shown = {}, list = [];
+  function env() {
+    var ua = navigator.userAgent || '';
+    var b = /KAKAOTALK/i.test(ua) ? '카카오톡' : /DiscordBot|Discord\//i.test(ua) ? '디스코드' : /NAVER/i.test(ua) ? '네이버앱' : /Instagram/i.test(ua) ? '인스타' : /SamsungBrowser\/([\d.]+)/.test(ua) ? '삼성인터넷 ' + RegExp.$1 : /Whale\/([\d.]+)/.test(ua) ? '웨일 ' + RegExp.$1 : /Edg\/([\d.]+)/.test(ua) ? '엣지 ' + RegExp.$1 : /CriOS\/([\d.]+)/.test(ua) ? '아이폰 크롬 ' + RegExp.$1 : /Chrome\/([\d.]+)/.test(ua) ? '크롬 ' + RegExp.$1 : /Version\/([\d.]+).*Safari/.test(ua) ? '사파리 ' + RegExp.$1 : /Firefox\/([\d.]+)/.test(ua) ? '파이어폭스 ' + RegExp.$1 : '기타';
+    var os = /iPhone OS ([\d_]+)/.test(ua) ? 'iOS ' + RegExp.$1.replace(/_/g, '.') : /iPad|Macintosh.*Mobile/.test(ua) ? 'iPadOS' : /Android ([\d.]+)/.test(ua) ? 'Android ' + RegExp.$1 : /Windows NT ([\d.]+)/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : '';
+    return b + (os ? ' · ' + os : '');
+  }
+  function text() {
+    var lg = false; try { lg = !!localStorage.getItem('doom_discord'); } catch (e) {}
+    return '[룽잉닷컴 멸망전 오류]\n' + list.join('\n---\n') + '\n\n화면: ' + location.pathname + location.search.replace(/[?&](code|state)=[^&]*/g, '') + location.hash +
+      '\n브라우저: ' + env() + '\n로그인: ' + (lg ? '디스코드 로그인됨' : '안 함') + '\n시각: ' + new Date().toLocaleString() + '\nUA: ' + (navigator.userAgent || '');
+  }
+  function box() {
+    var el = document.getElementById('rg-err');
+    if (!el) {
+      if (!document.body) { document.addEventListener('DOMContentLoaded', box); return; }
+      el = document.createElement('div'); el.id = 'rg-err';
+      el.setAttribute('style', 'position:fixed;left:10px;right:10px;bottom:10px;z-index:2147483646;max-width:620px;margin:0 auto;padding:12px 14px;border-radius:14px;background:#2A1216;border:1px solid #FF6B7A;color:#FFE3E6;font:12px/1.5 -apple-system,system-ui,"Malgun Gothic",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)');
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="flex:1;font-size:13px;color:#fff">⚠️ 화면을 그리다 오류가 났어요</b>' +
+      '<button type="button" id="rg-err-cp" style="padding:4px 10px;border-radius:8px;border:1px solid #FF6B7A;background:transparent;color:#FFB3BB;font:700 11px inherit;cursor:pointer">복사</button>' +
+      '<button type="button" id="rg-err-x" style="padding:4px 8px;border-radius:8px;border:0;background:rgba(255,255,255,.08);color:#FFB3BB;font:700 11px inherit;cursor:pointer">닫기</button></div>' +
+      '<div style="margin-bottom:6px;color:#FFB3BB">이 화면을 캡처하거나 [복사]해서 운영진에게 보내 주세요.</div>' +
+      '<pre style="margin:0;max-height:160px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#FFE3E6;background:rgba(0,0,0,.25);padding:8px;border-radius:8px"></pre>';
+    el.querySelector('pre').textContent = text();
+    document.getElementById('rg-err-x').onclick = function () { el.parentNode.removeChild(el); };
+    document.getElementById('rg-err-cp').onclick = function () {
+      var t = text(), b = this;
+      var ok = function () { b.textContent = '복사됨'; };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, function () { fb(); }); return; } } catch (e) {}
+      fb();
+      function fb() { var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) {} document.body.removeChild(ta); }
+    };
+  }
+  function add(msg, src, line, col, stack) {
+    var key = msg + '@' + line + ':' + col; if (shown[key] || list.length >= 5) return; shown[key] = 1;
+    var where = src ? String(src).replace(location.origin, '') + ':' + (line || 0) + ':' + (col || 0) : '';
+    var st = stack ? String(stack).split('\n').slice(0, 4).join('\n') : '';
+    var sl = st ? st.split('\n') : [];
+    if (sl.length && msg.indexOf(sl[0].trim()) >= 0) sl.shift();   // 스택 첫 줄이 오류 문구와 같으면 빼요
+    list.push(msg + (where ? '\n위치: ' + where : '') + (sl.length ? '\n' + sl.join('\n') : ''));
+    box();
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && e.target !== window && (e.target.tagName === 'IMG' || e.target.tagName === 'LINK' || e.target.tagName === 'SCRIPT')) return;   // 이미지 · 폰트 못 불러온 건 제외
+    add((e && e.message) || '알 수 없는 오류', e && e.filename, e && e.lineno, e && e.colno, e && e.error && e.error.stack);
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason; add('처리 안 된 오류: ' + ((r && r.message) || String(r)), '', 0, 0, r && r.stack);
+  });
+  // 목록을 그리다 난 오류도 같은 칸에 보여 주기 (페이지 코드에서 호출)
+  window.rgReportErr = function (e, where) { add((where ? '[' + where + '] ' : '') + ((e && e.message) || String(e)), '', 0, 0, e && e.stack); };
+})();
+</script>
+<script>
 /* 모바일 확대 막기: 두 손가락 확대 · 두 번 톡 확대 · 입력칸 누를 때 자동 확대 */
 (function(){
   document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });   // 아이폰 사파리 두 손가락 확대
@@ -996,7 +1055,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       C.list = j; C.listAt = Date.now();
       if (seq !== _seq) return;
       if (first || changed) { applyList(j); renderChips(); renderList(first); }
-    } catch (e) { if (seq === _seq && first) $('app').innerHTML = '<div class="empty view"><b>불러오지 못했어요</b>' + esc(e.message) + '</div>'; }
+    } catch (e) { if (window.rgReportErr && !/^요청 실패|Failed to fetch|Load failed|NetworkError/.test(e.message || '')) rgReportErr(e, '목록'); if (seq === _seq && first) $('app').innerHTML = '<div class="empty view"><b>불러오지 못했어요</b>' + esc(e.message) + '</div>'; }
   }
   function applyDetail(c) { S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; }
   async function refreshDetail(id, seq, first, force) {
@@ -1015,7 +1074,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         if (!first && S.view === 'detail' && S.tab === 'settings') { renderHero(); return; }
         renderDetail(first);
       }
-    } catch (e) { if (seq === _seq && first) $('app').innerHTML = '<div class="view"><button class="back" onclick="go(\'#/\')">← 멸망전 목록</button><div class="empty"><b>불러오지 못했어요</b>' + esc(e.message) + '</div></div>'; }
+    } catch (e) { if (window.rgReportErr && !/^요청 실패|Failed to fetch|Load failed|NetworkError/.test(e.message || '')) rgReportErr(e, '대회 화면'); if (seq === _seq && first) $('app').innerHTML = '<div class="view"><button class="back" onclick="go(\'#/\')">← 멸망전 목록</button><div class="empty"><b>불러오지 못했어요</b>' + esc(e.message) + '</div></div>'; }
   }
   async function reloadDetail() { await refreshDetail(S.doom.id, _seq, false, true); C.list = null; }
 
