@@ -1634,7 +1634,7 @@ ul.guide-list li b { color: var(--text-white); }
           <div class="step-left"><div class="step-num">4</div><div class="step-line"></div></div>
           <div class="step-body">
             <div class="step-title">⚡ 자동 세팅</div>
-            <div class="step-desc"><b>룽잉닷컴 방송</b> 장면 모음과 대기 · 밴픽 · 인게임 · 대기(하이라이트) 장면, 오버레이 4개(이 내전 링크), 롤 클라이언트 · 인게임 · 디스코드 창, 하이라이트 소리, 1920×1080 해상도까지 한 번에 맞춥니다.</div>
+            <div class="step-desc"><b>룽잉닷컴 방송</b> 장면 모음과 대기 · 밴픽 · 인게임 · 대기(하이라이트) 장면, 오버레이 4개(이 내전 링크), 치지직 채팅 · 대기 브금 소스, 롤 클라이언트 · 인게임 · 디스코드 창, 하이라이트 소리, 1920×1080 해상도, 서서히 사라지기(1초) 장면 전환까지 <b>룽잉닷컴 방송.json 템플릿과 같은 구성</b>으로 한 번에 맞춥니다. 치지직 채팅 주소와 대기 브금 mp3 파일은 OBS에서 직접 넣어 주세요.</div>
             <div class="step-tip">롤 클라이언트와 디스코드를 켜 둔 상태에서 누르면 창까지 자동으로 잡혀요. 인게임 창은 게임이 시작돼야 잡히니, 게임 중에 점검의 <code>고치기</code>를 한 번 눌러 주세요.</div>
           </div>
         </div>
@@ -1644,7 +1644,7 @@ ul.guide-list li b { color: var(--text-white); }
           <div class="step-body">
             <div class="step-title">✅ 송출 전 점검</div>
             <div class="step-desc">장면 모음 · 장면 · 이 내전 링크 · 롤 창 · 디스코드 음성 · 하이라이트 소리 · 해상도 · 스트림 키를 하나씩 확인하고, 문제가 있으면 <code>고치기</code>로 바로 고칩니다.</div>
-            <div class="step-tip">스트림 키는 비밀 정보라 룽잉닷컴이 넣지 않아요. OBS <code>설정 → 방송</code>에서 치지직 스트림 키를 직접 넣어 주세요 (들어 있는지만 확인해요).</div>
+            <div class="step-tip">연결 칸의 <b>🔑 치지직 스트림 키</b>에 치지직 스튜디오 → 방송 관리 → 방송 설정의 스트림 URL · 스트림 키를 넣고 <code>OBS에 저장</code>을 누르면 OBS 방송 설정에 바로 들어가요. 키는 OBS에만 저장되고 룽잉닷컴·브라우저에는 남지 않아요.</div>
           </div>
         </div>
 
@@ -1662,6 +1662,10 @@ ul.guide-list li b { color: var(--text-white); }
         <div class="card">
           <div class="card-header">🔗 새 내전을 열었을 때</div>
           <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">새 내전 4단계에서 <code>📺 방송 오버레이</code> → <code>🔗 이 내전 링크로 바꾸기</code>만 누르면 OBS 오버레이 4개가 새 내전으로 바뀝니다.</div>
+        </div>
+        <div class="card">
+          <div class="card-header">⚔️ 멸망전 스크림 방송</div>
+          <div class="card-body" style="font-size:13px;color:var(--text-muted);line-height:1.8;">관리자로 로그인한 상태에서 멸망전 <b>성사된 스크림</b> 화면의 <code>📺 방송</code>을 누르면 내전과 같은 방송 설정이 열려요. OBS 연결 · 자동 세팅 · 점검 · 도크 · 하이라이트 클립이 똑같이 동작하고, 오버레이에는 <b>스크림의 두 팀 이름이 자동으로</b> 들어가요. 스크림은 결과 입력이 없어서 세트 스코어는 팝업의 <code>+</code> / <code>−</code>로 올리고, <code>⇄ 오버레이 좌우</code>로 블루·레드를 바꿔요. OBS 링크를 스크림 것으로 바꾸려면 <code>🔗 이 스크림 링크로 바꾸기</code>를 누르세요.</div>
         </div>
         <div class="card">
           <div class="card-header">🎬 결과 입력 뒤 하이라이트 자동 전환</div>
@@ -1694,7 +1698,7 @@ ul.guide-list li b { color: var(--text-white); }
           <div class="step-left"><div class="step-num">1</div><div class="step-line"></div></div>
           <div class="step-body">
             <div class="step-title">템플릿 받기</div>
-            <div class="step-desc"><code>📺 방송 오버레이</code> 팝업 맨 위 <code>⬇ OBS 장면 모음 받기</code>를 누르면 <code>룽잉닷컴 방송.json</code> 파일이 받아집니다. 이 내전의 링크 4개가 들어 있어요.</div>
+            <div class="step-desc"><code>📺 방송 오버레이</code> 팝업 맨 위 <code>⬇ OBS 장면 모음 받기</code>를 누르면 <code>룽잉닷컴 방송.json</code> 파일이 받아집니다. 장면 · 소스 · 배치만 들어 있고, 링크 · 파일 경로 · 디스코드 창처럼 PC나 내전마다 달라지는 값은 비어 있어요.</div>
           </div>
         </div>
 
@@ -1710,8 +1714,8 @@ ul.guide-list li b { color: var(--text-white); }
         <div class="step">
           <div class="step-left"><div class="step-num">3</div><div class="step-line"></div></div>
           <div class="step-body">
-            <div class="step-title">롤 창 · 소리 다시 고르기</div>
-            <div class="step-desc">가져온 PC에서 롤 클라이언트 · 롤 인게임 창 캡처와 음성(디스코드) 소스를 더블클릭해 대상 창을 한 번 다시 골라 주세요. <code>대기 브금</code>은 mp3 파일 경로가 PC마다 달라서 다시 골라야 할 수 있어요.</div>
+            <div class="step-title">빈 칸 채우기</div>
+            <div class="step-desc">① 오버레이 링크 4개(<code>대기화면</code> · <code>밴픽 브라우저</code> · <code>하이라이트</code> · <code>UI</code>): OBS를 연결했다면 <code>🔗 이 내전 링크로 바꾸기</code> 한 번이면 끝, 아니면 팝업의 링크를 복사해 각 브라우저 소스에 붙여 넣으세요.<br>② <code>치지직 채팅</code>: 내 채팅 오버레이 주소를 넣어 주세요.<br>③ <code>대기 브금</code>: 틀 mp3 파일을 골라 주세요.<br>④ <code>롤 인게임 음성</code>: 디스코드 창을 골라 주세요. 롤 클라이언트 · 롤 인게임 창 캡처도 그 PC에서 한 번 다시 골라 주세요.</div>
           </div>
         </div>
 

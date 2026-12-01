@@ -382,6 +382,9 @@ a{color:inherit}
 .rhead{position:relative;display:flex;align-items:center;gap:12px;padding:16px 16px 14px 18px}
 .emb{width:46px;height:46px;flex-shrink:0;display:grid;place-items:center;font:800 18px var(--disp);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);
   background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 90%,#fff),color-mix(in srgb,var(--tc) 70%,#000));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.emb.lg{position:relative;width:52px;height:52px;clip-path:none;border-radius:12px;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 35%,#141a24),#0d1118);box-shadow:0 0 0 1px color-mix(in srgb,var(--tc) 45%,transparent),0 4px 14px rgba(0,0,0,.35)}
+.emb.lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.roster.entry .emb.lg{box-shadow:0 0 0 1.5px rgba(240,198,97,.7),0 4px 16px rgba(240,198,97,.25)}
 .rname{min-width:0;flex:1}
 .rname b{display:block;font:700 21px/1.15 var(--disp);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rname small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -775,6 +778,18 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
   .ier .ictl{justify-content:flex-end}
 }
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.dcard,.roster{opacity:1}}
+#obs-dock{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px;background:rgba(10,13,19,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px rgba(0,0,0,.8);animation:obsIn .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes obsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#obs-dock .od-dot{width:8px;height:8px;border-radius:50%;background:#3DDC97;box-shadow:0 0 8px #3DDC97}
+#obs-dock .od-t{font-size:11px;letter-spacing:.12em;color:#A9B2C0;margin-right:4px}
+#obs-dock button{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#C9D1DC;border-radius:9px;padding:6px 10px;font:700 12px inherit;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+#obs-dock button:hover{background:rgba(255,255,255,.09)}
+#obs-dock .od-s.on{background:rgba(43,217,197,.16);border-color:rgba(43,217,197,.6);color:#2BD9C5}
+#obs-dock .od-live{margin-left:6px;border-color:rgba(255,77,77,.5);color:#FF8F8F}
+#obs-dock .od-live.on{background:#E5393B;border-color:#E5393B;color:#fff;animation:obsLive 1.6s ease-in-out infinite}
+@keyframes obsLive{50%{box-shadow:0 0 0 4px rgba(229,57,59,.25)}}
+#obs-dock .od-cfg{padding:6px 8px}
+@media (max-width:768px){#obs-dock{left:8px;right:8px;bottom:8px;overflow-x:auto;scrollbar-width:none}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1153,6 +1168,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   function renderPanel(anim) {
     var p = $('panel'); if (!p) return;
+    setTimeout(function () { if (window._obsAutoReconnect) window._obsAutoReconnect(); }, 0);   // 스크림 방송 OBS 도크 보이기/숨기기
     p.className = anim ? 'fade' : ''; void p.offsetWidth;
     if (S.tab === 'settings' && S.isAdmin) { p.innerHTML = ''; editDoom(S.doom, p); return; }
     if (S.tab === 'info') { p.innerHTML = infoHtml(); return; }
@@ -1216,7 +1232,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       return (ent ? '<div class="entry-wrap">' : '') + '<article class="roster ' + st + (ent ? ' entry' : '') + (live ? ' live-scrim' : '') + '" style="--tc:' + esc(t.color) + ';animation-delay:' + (anim ? i * 45 : 0) + 'ms">' +
         (live ? flameFx() : '') +
         (ent ? '<i class="fx"></i><span class="ribbon entry">🏆 최종 출전 확정</span>' : STT[st] ? '<span class="ribbon ' + st + '">' + STT[st] + '</span>' : '') +
-        '<header class="rhead"><span class="emb">' + esc(String(t.name || '?').charAt(0)) + '</span><div class="rname"><b>' + esc(t.name) + '</b><small>팀장 <b class="' + (isCap ? 'me' : '') + '">' + esc((t.captain && t.captain.name) || '-') + '</b></small></div>' +
+        '<header class="rhead">' + (t.logo ? '<span class="emb lg"><b>' + esc(String(t.name || '?').charAt(0)) + '</b><img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()"></span>' : '<span class="emb">' + esc(String(t.name || '?').charAt(0)) + '</span>') + '<div class="rname"><b>' + esc(t.name) + '</b><small>팀장 <b class="' + (isCap ? 'me' : '') + '">' + esc((t.captain && t.captain.name) || '-') + '</b></small></div>' +
         '<div class="rtot"><b>' + (t.total != null ? t.total : '—') + '</b><span>PTS</span></div></header>' +
         (live ? '<div class="liverow"><span class="livetag" title="' + esc(live.name) + '">🔥 현재 스크림 진행중</span><small>vs ' + esc(liveVs || '상대 팀') + ' · ' + fmtT(live.startAt) + ' 시작</small></div>' : '') +
         (st === 'rejected' && t.rejectReason ? '<div class="rj">거절 사유 · ' + esc(t.rejectReason) + '</div>' : '') +
@@ -1868,7 +1884,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var h = back + '<section class="shead"><div class="dtop"><span class="st sc-' + st + '">' + SST[st] + '</span><span class="sp"></span>' +
       ((host || S.isAdmin) && st === 'open' ? '<button class="btn sm ghost" onclick="scCancel()">모집 취소</button>' : '') +
       ((host || S.isAdmin) && st === 'canceled' ? '<button class="btn sm gold" onclick="scReopen()">다시 모집</button>' : '') +
-      (mng || (S.isAdmin && s.status === 'matched') ? '<button class="btn sm" onclick="scEdit(\'' + s.id + '\')">수정</button>' : '') + (S.isAdmin ? '<button class="btn sm ghost" onclick="scDelete(\'' + s.id + '\')">삭제</button>' : '') + '</div>' +
+      (S.isAdmin && s.status === 'matched' && s.match ? '<button class="btn sm gold" onclick="scBroadcast()">📺 방송</button>' : '') + (mng || (S.isAdmin && s.status === 'matched') ? '<button class="btn sm" onclick="scEdit(\'' + s.id + '\')">수정</button>' : '') + (S.isAdmin ? '<button class="btn sm ghost" onclick="scDelete(\'' + s.id + '\')">삭제</button>' : '') + '</div>' +
       '<h2 class="disp">' + esc(s.name) + '</h2>' +
       '<div class="sinfo"><div><span>시작</span><b>' + fmtT(s.startAt) + '</b></div><div><span>모집 기간</span><b>' + fmtT(s.recruitStart) + ' ~ ' + fmtT(s.recruitEnd) + '</b></div><div><span>상대 점수 조건</span><b>' + rangeTxt(s) + '</b></div><div><span>개설</span><b>' + esc((s.captain && s.captain.name) || '-') + '</b></div></div>' +
       (s.desc ? '<div class="sdesc">' + esc(s.desc) + '</div>' : '') + (s.note ? '<div class="memo warnm"><b>특이사항 · 요구사항</b>' + esc(s.note) + '</div>' : '') + '</section>';
@@ -1954,6 +1970,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     try { var j = await api('scrim-match', { doomId: S.doom.id, scrimId: s.id, type: 'solo', picks: S.pk.picks, name: S.pk.name }); S.pk = null; toast('스크림을 확정했어요 · DM ' + j.sent + '/' + j.total + '명' + (j.threadId ? ' · 비공개 스레드 생성' : '')); await reloadDetail(); }
     catch (e) { toast(e.message, true); }
   };
+  // 스크림 방송(OBS) 모듈이 쓰는 연결 고리 (아래 전역 스크립트)
+  window._scOv = { S: function () { return S; }, cid: function () { return CID; }, cur: curScrim, api: api, toast: toast, openModal: openModal };
   window.scRooms = async function () {
     var s = curScrim(); if (!s) return; var b = $('sc-room'); if (b) { b.disabled = true; b.textContent = '만드는 중…'; }
     try { var j = await api('scrim-rooms', { doomId: S.doom.id, scrimId: s.id }); s.rooms = j.rooms; toast('스크림 방 3개를 만들었어요'); renderPanel(true); }
@@ -2391,6 +2409,535 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.__doomReload = function () { C.detail = {}; C.list = null; renderChips(); route(); };
   (async function () { await oauthReturn(); renderChips(); route(); })();
 })();
+</script>
+<script>
+var OBS = { ws: null, ok: false, seq: 0, wait: {}, scene: '', stream: false, streamT: '', ver: '', statusTimer: null, connecting: false };
+var OBS_COL = '룽잉닷컴 방송';
+var OBS_SCENES = ['대기', '밴픽', '인게임', '대기 (하이라이트)'];
+var OBS_SCENE_LABEL = { '대기': '⏳ 대기', '밴픽': '🎯 밴픽', '인게임': '🎮 인게임', '대기 (하이라이트)': '🎬 하이라이트' };
+// 장면별 소스 (아래 → 위 · 맨 뒤가 맨 위에 보임) · 4번째 = 장면에 새로 넣을 때 위치 · 크기 (룽잉닷컴 방송.json 템플릿과 같은 구성)
+var OBS_LAYOUT = {
+  '대기': [['대기화면', 'browser_source', 'wait'], ['대기 브금', 'ffmpeg_source', 'bgm']],
+  '밴픽': [['대기 브금', 'ffmpeg_source', 'bgm'], ['롤 클라이언트', 'window_capture', 'client', { scaleX: 0.8, scaleY: 0.8 }], ['밴픽 브라우저', 'browser_source', 'pick']],
+  '인게임': [['롤 인게임 음성', 'wasapi_process_output_capture', 'voice'], ['치지직 채팅', 'browser_source', 'chat', { positionX: 0, positionY: 545, scaleX: 0.5325, scaleY: 0.53333336 }], ['롤 인게임', 'window_capture', 'game'], ['UI', 'browser_source', 'ui']],
+  '대기 (하이라이트)': [['치지직 채팅', 'browser_source', 'chat', { positionX: 21, positionY: 657, scaleX: 0.67, scaleY: 0.67 }], ['하이라이트', 'browser_source', 'hl']]
+};
+var OBS_SCENE_MAKE = ['인게임', '대기 (하이라이트)', '밴픽', '대기'];   // 장면 목록 순서 (템플릿과 같게)
+// 소스를 새로 만들 때 볼륨 · 음소거 (템플릿 값 · 이미 있는 소스는 건드리지 않아요)
+var OBS_AUDIO = { '대기 브금': { vol: 0.058513060212135315 }, '롤 클라이언트': { vol: 0.52532964944839478 }, '하이라이트': { vol: 0.41598391532897949 }, '롤 인게임 음성': { mute: true } };
+var OBS_BROWSER = { '대기화면': '/overlay-wait?', '밴픽 브라우저': '/overlay-pick?', 'UI': '/overlay?', '하이라이트': '/overlay-highlight?' };
+function _obsLS(k, v) { try { if (v === undefined) return localStorage.getItem('rg_obs_' + k); if (v === null) localStorage.removeItem('rg_obs_' + k); else localStorage.setItem('rg_obs_' + k, v); } catch (e) { return null; } }
+async function _obsSha(str) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); var s = ''; new Uint8Array(b).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); }
+// 주소 정리: 'ws://' 빠지면 붙이고, OBS '연결 정보 표시'의 내부 IP(192.168.x 등)는
+// https 페이지에서 막히므로(혼합 콘텐츠) 같은 PC 주소 127.0.0.1로 바꿈
+function _obsNormUrl(u) {
+  u = String(u || '').trim().replace(/\/+$/, '');
+  if (!u) return 'ws://127.0.0.1:4455';
+  if (!/^wss?:\/\//i.test(u)) u = 'ws://' + u.replace(/^[a-z]+:\/\//i, '');
+  var m = u.match(/^(wss?):\/\/([^\/:]+)(?::(\d+))?/i);
+  if (!m) return u;
+  var host = m[2], port = m[3] || '4455';
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host) || /^0\.0\.0\.0$/.test(host)) host = '127.0.0.1';
+  return m[1].toLowerCase() + '://' + host + ':' + port;
+}
+function obsConnect(silent) {
+  var urlEl = document.getElementById('obs-url'), pwEl = document.getElementById('obs-pw');
+  var url = _obsNormUrl((urlEl && urlEl.value) || _obsLS('url') || 'ws://127.0.0.1:4455');
+  if (urlEl) urlEl.value = url;
+  var pw = (pwEl && pwEl.value !== undefined && pwEl.value !== '') ? pwEl.value : (_obsLS('pw') || '');
+  if (OBS.connecting) return Promise.resolve(false);
+  if (OBS.ws) try { OBS.ws.close(); } catch (e) {}
+  OBS.connecting = true; _obsDraw('연결 중…');
+  return new Promise(function (resolve) {
+    var done = false, ws;
+    var fin = function (ok, msg) { if (done) return; done = true; OBS.connecting = false; if (!ok) { OBS.ok = false; _obsDraw(msg); if (!silent) _otoast('OBS 연결 실패 — ' + msg, 'err'); } resolve(ok); };
+    try { ws = new WebSocket(url); } catch (e) { fin(false, '주소가 올바르지 않아요'); return; }
+    OBS.ws = ws;
+    var to = setTimeout(function () { try { ws.close(); } catch (e) {} fin(false, 'OBS가 켜져 있는지, WebSocket 서버가 켜져 있는지 확인해 주세요'); }, 5000);
+    ws.onmessage = async function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.op === 0) {   // Hello → Identify
+        var d = { rpcVersion: 1, eventSubscriptions: 1 | 2 | 4 | 64 };
+        if (m.d.authentication) {
+          if (!pw) { clearTimeout(to); try { ws.close(); } catch (e) {} fin(false, 'WebSocket 비밀번호를 넣어 주세요'); return; }
+          d.authentication = await _obsSha((await _obsSha(pw + m.d.authentication.salt)) + m.d.authentication.challenge);
+        }
+        OBS.ver = m.d.obsWebSocketVersion || '';
+        ws.send(JSON.stringify({ op: 1, d: d }));
+      } else if (m.op === 2) {   // Identified
+        clearTimeout(to); OBS.ok = true;
+        _obsLS('url', url); if (pw) _obsLS('pw', pw); _obsLS('auto', '1');
+        fin(true);
+        if (!silent) _otoast('🎥 OBS에 연결했어요', 'ok');
+        _obsRefresh(); _obsStatusLoop();
+      } else if (m.op === 7) {   // RequestResponse
+        var w = OBS.wait[m.d.requestId]; if (!w) return; delete OBS.wait[m.d.requestId];
+        if (m.d.requestStatus && m.d.requestStatus.result) w.res(m.d.responseData || {}); else w.rej(new Error((m.d.requestStatus && (m.d.requestStatus.comment || ('코드 ' + m.d.requestStatus.code))) || '실패'));
+      } else if (m.op === 5) {   // Event
+        var e = m.d.eventType, ed = m.d.eventData || {};
+        if (e === 'CurrentProgramSceneChanged') { OBS.scene = ed.sceneName; _obsDraw(); }
+        else if (e === 'StreamStateChanged') { OBS.stream = !!ed.outputActive; _obsDraw(); }
+        else if (e === 'CurrentSceneCollectionChanged') _obsRefresh();
+        else if (e === 'ExitStarted') { try { ws.close(); } catch (x) {} }
+      }
+    };
+    ws.onclose = function (ev) {
+      clearTimeout(to);
+      var was = OBS.ok; OBS.ok = false; OBS.stream = false;
+      Object.keys(OBS.wait).forEach(function (k) { OBS.wait[k].rej(new Error('연결이 끊겼어요')); }); OBS.wait = {};
+      if (!done) fin(false, ev.code === 4009 ? 'WebSocket 비밀번호가 틀렸어요' : 'OBS가 켜져 있는지, WebSocket 서버가 켜져 있는지 확인해 주세요');
+      else { _obsDraw(was ? 'OBS 연결이 끊겼어요' : ''); if (was) _otoast('OBS 연결이 끊겼어요', 'err'); }
+    };
+    ws.onerror = function () {};
+  });
+}
+function obsDisconnect() { _obsLS('auto', null); if (OBS.ws) try { OBS.ws.close(); } catch (e) {} OBS.ok = false; _obsDraw('연결 안 됨'); }
+function obsReq(type, data) {
+  if (!OBS.ok || !OBS.ws) return Promise.reject(new Error('OBS에 연결되어 있지 않아요'));
+  var id = 'r' + (++OBS.seq);
+  return new Promise(function (res, rej) {
+    OBS.wait[id] = { res: res, rej: rej };
+    setTimeout(function () { if (OBS.wait[id]) { delete OBS.wait[id]; rej(new Error(type + ' 응답 없음')); } }, 15000);
+    OBS.ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data || {} } }));
+  });
+}
+async function _obsRefresh() {
+  if (!OBS.ok) return;
+  try { var sl = await obsReq('GetSceneList'); OBS.scene = sl.currentProgramSceneName || ''; OBS.scenes = (sl.scenes || []).map(function (s) { return s.sceneName; }); } catch (e) {}
+  try { var ss = await obsReq('GetStreamStatus'); OBS.stream = !!ss.outputActive; OBS.streamT = ss.outputTimecode || ''; } catch (e) {}
+  _obsDraw();
+}
+function _obsStatusLoop() {
+  clearInterval(OBS.statusTimer);
+  OBS.statusTimer = setInterval(function () {
+    if (!OBS.ok) { clearInterval(OBS.statusTimer); return; }
+    if (OBS.stream) obsReq('GetStreamStatus').then(function (ss) { OBS.stream = !!ss.outputActive; OBS.streamT = ss.outputTimecode || ''; _obsDrawDock(); }).catch(function () {});
+  }, 2000);
+}
+function _obsWait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function _obsLinks() {
+  var s = _scOvScrim(); if (!s) return null;
+  var base = _scOvBase(s), out = {};
+  Object.keys(OBS_BROWSER).forEach(function (n) { out[n] = base.replace('/overlay?', OBS_BROWSER[n]); });
+  return out;
+}
+// 열린 창 중에서 롤 · 디스코드 창 찾기 (창 캡처 · 소리 캡처 대상)
+async function _obsPickWindow(inputName, want) {
+  try {
+    var r = await obsReq('GetInputPropertiesListPropertyItems', { inputName: inputName, propertyName: 'window' });
+    var it = (r.propertyItems || []).find(function (x) { return x.itemValue && want.test(String(x.itemValue)); });
+    if (it) { await obsReq('SetInputSettings', { inputName: inputName, inputSettings: { window: it.itemValue }, overlay: true }); return true; }
+  } catch (e) {}
+  return false;
+}
+var OBS_WIN = { game: /RiotWindowClass:League of Legends\.exe/i, client: /LeagueClientUx\.exe/i, voice: /Discord\.exe/i };
+// ── 자동 세팅: 장면 모음 → 장면 4개 → 소스 → 순서 · 링크 · 롤 창 · 하이라이트 소리 ──
+async function obsAutoSetup() {
+  var links = _obsLinks(); if (!links) { _otoast('스크림 정보가 없어요', 'err'); return; }
+  var btn = document.getElementById('obs-setup-btn'); if (btn) btn.disabled = true;
+  var log = [];
+  var step = function (t) { log.push(t); _obsDraw('세팅 중… ' + t); };
+  try {
+    if (!OBS.ok && !(await obsConnect(false))) return;
+    var st = await obsReq('GetStreamStatus');
+    if (st.outputActive) { _otoast('방송 중에는 자동 세팅을 할 수 없어요 (방송을 끈 뒤 해 주세요)', 'err'); return; }
+    // 1) 장면 모음
+    step('장면 모음');
+    var cl = await obsReq('GetSceneCollectionList');
+    if (cl.currentSceneCollectionName !== OBS_COL) {
+      if ((cl.sceneCollections || []).indexOf(OBS_COL) >= 0) await obsReq('SetCurrentSceneCollection', { sceneCollectionName: OBS_COL });
+      else { await obsReq('CreateSceneCollection', { sceneCollectionName: OBS_COL }); var madeCol = true; }
+      for (var t = 0; t < 20; t++) { await _obsWait(500); try { var c2 = await obsReq('GetSceneCollectionList'); if (c2.currentSceneCollectionName === OBS_COL) break; } catch (e) {} }
+      await _obsWait(800);
+    }
+    // 2) 장면
+    step('장면');
+    var sl = await obsReq('GetSceneList'), have = (sl.scenes || []).map(function (s) { return s.sceneName; });
+    for (var i = 0; i < OBS_SCENE_MAKE.length; i++) if (have.indexOf(OBS_SCENE_MAKE[i]) < 0) await obsReq('CreateScene', { sceneName: OBS_SCENE_MAKE[i] });
+    // 방금 새로 만든 장면 모음이면 OBS가 기본으로 넣는 빈 장면('장면')은 지워요
+    if (madeCol) for (var h = 0; h < have.length; h++) {
+      if (OBS_SCENE_MAKE.indexOf(have[h]) >= 0) continue;
+      try { var its = (await obsReq('GetSceneItemList', { sceneName: have[h] })).sceneItems || []; if (!its.length) await obsReq('RemoveScene', { sceneName: have[h] }); } catch (e) {}
+    }
+    // 3) 소스 (없으면 만들고, 장면에 없으면 넣기)
+    step('소스');
+    var inputs = ((await obsReq('GetInputList')).inputs || []).map(function (x) { return x.inputName; });
+    var settingsOf = function (key, name) {
+      if (OBS_BROWSER[name]) return Object.assign({ url: links[name], width: 1920, height: 1080 }, key === 'hl' ? { reroute_audio: true } : {});
+      if (key === 'chat') return { url: '' };   // 치지직 채팅 주소는 방송자마다 달라서 비워 둬요
+      if (key === 'bgm') return { looping: true, local_file: '' };   // 브금 파일은 각자 골라요
+      if (key === 'game') return { method: 2, capture_audio: true };
+      if (key === 'client') return { method: 2, capture_audio: true };
+      return {};
+    };
+    var missingKind = [];
+    for (var sc in OBS_LAYOUT) {
+      var items = ((await obsReq('GetSceneItemList', { sceneName: sc })).sceneItems || []);
+      for (var k = 0; k < OBS_LAYOUT[sc].length; k++) {
+        var L = OBS_LAYOUT[sc][k], name = L[0], kind = L[1], key = L[2], tf = L[3], newId = null;
+        if (inputs.indexOf(name) < 0) {
+          try {
+            newId = (await obsReq('CreateInput', { sceneName: sc, inputName: name, inputKind: kind, inputSettings: settingsOf(key, name), sceneItemEnabled: true })).sceneItemId; inputs.push(name);
+            var au = OBS_AUDIO[name];
+            if (au && au.vol != null) try { await obsReq('SetInputVolume', { inputName: name, inputVolumeMul: au.vol }); } catch (e) {}
+            if (au && au.mute) try { await obsReq('SetInputMute', { inputName: name, inputMuted: true }); } catch (e) {}
+          } catch (e) { missingKind.push(name + ' (' + e.message + ')'); }
+        } else if (!items.some(function (x) { return x.sourceName === name; })) {
+          try { newId = (await obsReq('CreateSceneItem', { sceneName: sc, sourceName: name, sceneItemEnabled: true })).sceneItemId; } catch (e) {}
+        }
+        // 장면에 새로 넣은 경우에만 위치 · 크기 맞춤 (직접 옮겨 둔 건 그대로)
+        if (newId != null && tf) try { await obsReq('SetSceneItemTransform', { sceneName: sc, sceneItemId: newId, sceneItemTransform: tf }); } catch (e) {}
+      }
+      // 순서: 레이아웃 순서대로 (오버레이가 롤 캡처 위)
+      items = ((await obsReq('GetSceneItemList', { sceneName: sc })).sceneItems || []);
+      var order = OBS_LAYOUT[sc].map(function (L) { return items.find(function (x) { return x.sourceName === L[0]; }); }).filter(Boolean);
+      var n = items.length;
+      for (var j = 0; j < order.length; j++) { try { await obsReq('SetSceneItemIndex', { sceneName: sc, sceneItemId: order[j].sceneItemId, sceneItemIndex: n - order.length + j }); } catch (e) {} }
+    }
+    // 4) 링크 · 크기 · 하이라이트 소리
+    step('링크');
+    await obsApplyLinks(true);
+    try { await obsReq('SetInputMute', { inputName: '하이라이트', inputMuted: false }); } catch (e) {}
+    // 5) 롤 · 디스코드 창
+    step('롤 창');
+    var gotGame = await _obsPickWindow('롤 인게임', OBS_WIN.game), gotClient = await _obsPickWindow('롤 클라이언트', OBS_WIN.client), gotVoice = await _obsPickWindow('롤 인게임 음성', OBS_WIN.voice);
+    // 6) 해상도
+    step('해상도');
+    try { var vs = await obsReq('GetVideoSettings'); if (vs.baseWidth !== 1920 || vs.baseHeight !== 1080) await obsReq('SetVideoSettings', { baseWidth: 1920, baseHeight: 1080, outputWidth: vs.outputWidth || 1920, outputHeight: vs.outputHeight || 1080 }); } catch (e) {}
+    // 7) 장면 전환 효과: 서서히 사라지기 1초 (템플릿과 같게)
+    try { var tl = await obsReq('GetSceneTransitionList'); var fade = (tl.transitions || []).find(function (x) { return x.transitionKind === 'fade_transition'; }); if (fade) await obsReq('SetCurrentSceneTransition', { transitionName: fade.transitionName }); } catch (e) {}
+    try { await obsReq('SetCurrentSceneTransitionDuration', { transitionDuration: 1000 }); } catch (e) {}
+    try { await obsReq('SetCurrentProgramScene', { sceneName: '대기' }); } catch (e) {}
+    await _obsRefresh();
+    var warn = [];
+    if (!gotGame) warn.push('롤 인게임 창');
+    if (!gotClient) warn.push('롤 클라이언트 창');
+    if (!gotVoice) warn.push('디스코드 창(음성)');
+    _otoast('📝 OBS에서 직접 채워 주세요: 치지직 채팅 주소 · 대기 브금 mp3 파일', 'ok');
+    _otoast('🎥 OBS 자동 세팅 끝' + (warn.length ? ' — ' + warn.join(' · ') + '을 못 찾았어요. 켠 뒤 점검에서 다시 연결해 주세요' : ''), warn.length ? 'err' : 'ok');
+    if (missingKind.length) _otoast('만들지 못한 소스: ' + missingKind.join(', '), 'err');
+    obsCheck();
+  } catch (e) { _otoast('OBS 세팅 실패 (' + (log[log.length - 1] || '') + '): ' + e.message, 'err'); _obsDraw(); }
+  finally { if (btn) btn.disabled = false; }
+}
+// 이 스크림 링크로 브라우저 소스 4개 바꾸기
+async function obsApplyLinks(quiet) {
+  var links = _obsLinks(); if (!links) { _otoast('스크림 정보가 없어요', 'err'); return false; }
+  if (!OBS.ok && !(await obsConnect(false))) return false;
+  var n = 0, miss = [];
+  for (var name in links) {
+    try { await obsReq('SetInputSettings', { inputName: name, inputSettings: Object.assign({ url: links[name], width: 1920, height: 1080 }, name === '하이라이트' ? { reroute_audio: true } : {}), overlay: true }); n++; }
+    catch (e) { miss.push(name); }
+  }
+  if (!quiet) _otoast(miss.length ? 'OBS에 없는 소스: ' + miss.join(', ') + ' — 자동 세팅을 먼저 해 주세요' : '🎥 OBS 오버레이 4개를 이 스크림 링크로 바꿨어요', miss.length ? 'err' : 'ok');
+  if (!quiet) obsCheck();
+  return !miss.length;
+}
+// ── 송출 전 점검 ──
+async function obsCheck() {
+  var box = document.getElementById('obs-check'); if (!box) return;
+  if (!OBS.ok) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="font-size:12px;color:var(--muted);">점검 중…</div>';
+  var rows = [], links = _obsLinks() || {};
+  var add = function (ok, label, detail, fix) { rows.push({ ok: ok, label: label, detail: detail || '', fix: fix || '' }); };
+  try {
+    var cl = await obsReq('GetSceneCollectionList');
+    add(cl.currentSceneCollectionName === OBS_COL, '장면 모음', cl.currentSceneCollectionName === OBS_COL ? OBS_COL : '지금: ' + cl.currentSceneCollectionName, 'obsAutoSetup()');
+    var sl = await obsReq('GetSceneList'), have = (sl.scenes || []).map(function (s) { return s.sceneName; });
+    var missS = OBS_SCENES.filter(function (s) { return have.indexOf(s) < 0; });
+    add(!missS.length, '장면 4개', missS.length ? '없음: ' + missS.join(', ') : '대기 · 밴픽 · 인게임 · 하이라이트', 'obsAutoSetup()');
+    var badLink = [];
+    for (var name in links) { try { var s = await obsReq('GetInputSettings', { inputName: name }); if ((s.inputSettings || {}).url !== links[name]) badLink.push(name); } catch (e) { badLink.push(name); } }
+    add(!badLink.length, '이 스크림 링크', badLink.length ? '다른 링크: ' + badLink.join(', ') : '오버레이 4개 모두 이 스크림', 'obsApplyLinks()');
+    var win = async function (nm) { try { var s = await obsReq('GetInputSettings', { inputName: nm }); return String((s.inputSettings || {}).window || ''); } catch (e) { return null; } };
+    var wg = await win('롤 인게임'), wc = await win('롤 클라이언트'), wv = await win('롤 인게임 음성');
+    add(!!wg && OBS_WIN.game.test(wg) && !!wc && OBS_WIN.client.test(wc), '롤 창 캡처', (!wc || !OBS_WIN.client.test(wc) ? '클라이언트 미연결 ' : '') + (!wg || !OBS_WIN.game.test(wg) ? '인게임 미연결(게임 중에만 잡혀요)' : '') || '클라이언트 · 인게임 연결됨', 'obsRepickWindows()');
+    add(!!wv && OBS_WIN.voice.test(wv), '음성(디스코드)', wv && OBS_WIN.voice.test(wv) ? '연결됨' : '디스코드 창 미연결', 'obsRepickWindows()');
+    var chat = null; try { chat = String(((await obsReq('GetInputSettings', { inputName: '치지직 채팅' })).inputSettings || {}).url || ''); } catch (e) {}
+    add(!!chat, '치지직 채팅', chat === null ? '소스가 없어요' : chat ? '주소 있음' : 'OBS 치지직 채팅 소스에 내 채팅 주소를 넣어 주세요', chat === null ? 'obsAutoSetup()' : '');
+    var bgm = null; try { bgm = String(((await obsReq('GetInputSettings', { inputName: '대기 브금' })).inputSettings || {}).local_file || ''); } catch (e) {}
+    add(!!bgm, '대기 브금', bgm === null ? '소스가 없어요' : bgm ? bgm.split(/[\\/]/).pop() : 'OBS 대기 브금 소스에서 mp3 파일을 골라 주세요', bgm === null ? 'obsAutoSetup()' : '');
+    var mu = true; try { mu = (await obsReq('GetInputMute', { inputName: '하이라이트' })).inputMuted; } catch (e) {}
+    add(!mu, '하이라이트 소리', mu ? '음소거되어 있어요' : '켜짐', 'obsUnmuteHl()');
+    var vs = await obsReq('GetVideoSettings');
+    add(vs.baseWidth === 1920 && vs.baseHeight === 1080, '해상도', vs.baseWidth + '×' + vs.baseHeight + (vs.outputWidth ? ' → 출력 ' + vs.outputWidth + '×' + vs.outputHeight : ''), 'obsFixVideo()');
+    var key = false; try { var sv = await obsReq('GetStreamServiceSettings'); key = !!(sv.streamServiceSettings && sv.streamServiceSettings.key); } catch (e) {}
+    add(key, '스트림 키', key ? '입력됨 (내용은 보지 않아요)' : '위 🔑 칸에 치지직 스트림 키를 넣고 OBS에 저장해 주세요', "document.getElementById('obs-key').focus()");
+    _obsKeyFill(sv);
+  } catch (e) { box.innerHTML = '<div style="font-size:12px;color:#FF8F8F;">점검 실패: ' + _oesc(e.message) + '</div>'; return; }
+  var allOk = rows.every(function (r) { return r.ok; });
+  box.innerHTML = rows.map(function (r) {
+    return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:' + (r.ok ? 'rgba(61,220,151,.06)' : 'rgba(255,170,60,.08)') + ';font-size:12px;">' +
+      '<span style="flex:0 0 18px;">' + (r.ok ? '✅' : '⚠️') + '</span><b style="flex:0 0 96px;color:var(--text,#EEF1F5);">' + r.label + '</b>' +
+      '<span style="flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _oesc(r.detail) + '</span>' +
+      (!r.ok && r.fix ? '<button onclick="' + r.fix + '" style="flex-shrink:0;padding:3px 9px;border-radius:6px;border:1px solid rgba(43,217,197,.4);background:rgba(43,217,197,.08);color:#2BD9C5;font-size:11px;font-weight:700;cursor:pointer;">고치기</button>' : '') + '</div>';
+  }).join('') + '<div style="margin-top:6px;font-size:12px;font-weight:700;color:' + (allOk ? '#5BE3A8' : '#FFB547') + ';">' + (allOk ? '✅ 송출 준비 완료 — 아래 도크의 🔴 방송 시작을 누르면 돼요' : '⚠️ 위 항목을 확인해 주세요 (방송은 시작할 수 있어요)') + '</div>';
+}
+// ── 치지직 스트림 키: OBS 방송 설정에만 저장 (브라우저 저장 X) ──
+var OBS_CHZZK_SRV = 'rtmp://global-rtmp.lip.naver.com:1935/relay';
+function _obsKeyFill(sv) {
+  var st = document.getElementById('obs-key-state'), srv = document.getElementById('obs-srv');
+  if (!sv) return;
+  var ss = sv.streamServiceSettings || {}, has = !!ss.key;
+  if (st) { st.textContent = has ? '✅ OBS에 들어 있음' : '⚠️ 비어 있음'; st.style.color = has ? '#5BE3A8' : '#FFB547'; }
+  if (srv && !srv.value) srv.value = (sv.streamServiceType === 'rtmp_custom' && ss.server) ? ss.server : OBS_CHZZK_SRV;
+}
+async function obsSetStreamKey() {
+  var keyEl = document.getElementById('obs-key'), srvEl = document.getElementById('obs-srv');
+  var key = (keyEl.value || '').trim(), srv = (srvEl.value || '').trim();
+  if (!OBS.ok && !(await obsConnect(false))) return;
+  if (!key) { _otoast('스트림 키를 넣어 주세요', 'err'); keyEl.focus(); return; }
+  if (!/^rtmps?:\/\//i.test(srv)) { _otoast('스트림 URL은 rtmp:// 로 시작해야 해요', 'err'); srvEl.focus(); return; }
+  try {
+    if (OBS.stream) throw new Error('방송 중에는 바꿀 수 없어요');
+    await obsReq('SetStreamServiceSettings', { streamServiceType: 'rtmp_custom', streamServiceSettings: { server: srv, key: key, use_auth: false } });
+    keyEl.value = ''; keyEl.type = 'password';
+    _otoast('🔑 OBS에 치지직 스트림 키를 저장했어요', 'ok');
+  } catch (e) { _otoast('스트림 키 저장 실패: ' + e.message, 'err'); }
+  try { _obsKeyFill(await obsReq('GetStreamServiceSettings')); } catch (e) {}
+  obsCheck();
+}
+async function obsRepickWindows() {
+  var a = await _obsPickWindow('롤 인게임', OBS_WIN.game), b = await _obsPickWindow('롤 클라이언트', OBS_WIN.client), c = await _obsPickWindow('롤 인게임 음성', OBS_WIN.voice);
+  _otoast((a && b && c) ? '롤 · 디스코드 창을 다시 연결했어요' : '찾지 못한 창이 있어요 — 롤 클라이언트(게임 중이면 인게임) · 디스코드를 켠 뒤 다시 눌러 주세요', (a && b && c) ? 'ok' : 'err');
+  obsCheck();
+}
+async function obsUnmuteHl() { try { await obsReq('SetInputMute', { inputName: '하이라이트', inputMuted: false }); await obsReq('SetInputSettings', { inputName: '하이라이트', inputSettings: { reroute_audio: true }, overlay: true }); } catch (e) { _otoast(e.message, 'err'); } obsCheck(); }
+async function obsFixVideo() {
+  try { if (OBS.stream) throw new Error('방송 중에는 해상도를 바꿀 수 없어요'); await obsReq('SetVideoSettings', { baseWidth: 1920, baseHeight: 1080, outputWidth: 1920, outputHeight: 1080 }); _otoast('해상도를 1920×1080으로 맞췄어요', 'ok'); } catch (e) { _otoast(e.message, 'err'); }
+  obsCheck();
+}
+// ── 장면 전환 · 방송 ──
+async function obsScene(name) {
+  if (!OBS.ok && !(await obsConnect(false))) return;
+  try { await obsReq('SetCurrentProgramScene', { sceneName: name }); OBS.scene = name; _obsDraw(); }
+  catch (e) { _otoast('장면 전환 실패: ' + e.message + ' (자동 세팅을 먼저 해 주세요)', 'err'); }
+}
+async function obsToggleStream() {
+  if (!OBS.ok && !(await obsConnect(false))) return;
+  try {
+    var st = await obsReq('GetStreamStatus');
+    if (st.outputActive) {
+      if (!confirm('방송을 종료할까요?')) return;
+      await obsReq('StopStream'); _otoast('⏹ 방송을 종료했어요', 'ok');
+    } else {
+      var key = false; try { var sv = await obsReq('GetStreamServiceSettings'); key = !!(sv.streamServiceSettings && sv.streamServiceSettings.key); } catch (e) {}
+      if (!key) { _otoast('OBS에 스트림 키가 없어요 — 📺 방송 오버레이 → 🔑 치지직 스트림 키에서 넣어 주세요', 'err'); scBroadcast(); return; }
+      if (!confirm('지금 방송을 시작할까요?\n현재 장면: ' + (OBS.scene || '-'))) return;
+      await obsReq('StartStream'); _otoast('🔴 방송을 시작했어요', 'ok');
+    }
+    setTimeout(_obsRefresh, 1500); _obsStatusLoop();
+  } catch (e) { _otoast('방송 ' + (e.message || '실패'), 'err'); }
+}
+// 결과 입력(승자 선택) 뒤 하이라이트 장면으로 (켜 둔 경우만)
+// 세트 스코어를 올리면 하이라이트 장면으로 (켜 둔 경우만)
+function _obsAfterScore() {
+  if (!OBS.ok || _obsLS('autohl_sc') !== '1' || OBS.scene === '대기 (하이라이트)') return;
+  obsScene('대기 (하이라이트)').then(function () { _otoast('🎬 세트 스코어가 올라가서 하이라이트 장면으로 바꿨어요', 'ok'); });
+}
+function obsToggleAutoHl(on) { _obsLS('autohl_sc', on ? '1' : null); _obsDraw(); }
+// ── 화면: 팝업 안 OBS 칸 + 떠 있는 OBS 도크 ──
+function _obsDraw(msg) {
+  var dot = document.getElementById('obs-dot'), txt = document.getElementById('obs-state');
+  if (dot) dot.style.background = OBS.ok ? '#3DDC97' : OBS.connecting ? '#FFB547' : '#5B6474';
+  if (txt) txt.textContent = msg || (OBS.ok ? '연결됨' + (OBS.ver ? ' · WebSocket ' + OBS.ver : '') + (OBS.scene ? ' · 지금 장면: ' + OBS.scene : '') : '연결 안 됨');
+  var on = document.getElementById('obs-on'); if (on) on.style.display = OBS.ok ? 'flex' : 'none';
+  var ah = document.getElementById('obs-autohl'); if (ah) ah.checked = _obsLS('autohl_sc') === '1';
+  _obsDrawDock();
+}
+function _obsDrawDock() {
+  var d = document.getElementById('obs-dock');
+  var show = OBS.ok && _scOvOn();
+  if (!d) {
+    if (!show) return;
+    d = document.createElement('div'); d.id = 'obs-dock'; document.body.appendChild(d);
+  }
+  d.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  d.innerHTML = '<span class="od-dot"></span><b class="od-t">OBS</b>' +
+    OBS_SCENES.map(function (s) { return '<button class="od-s' + (OBS.scene === s ? ' on' : '') + '" onclick="obsScene(\'' + s + '\')">' + OBS_SCENE_LABEL[s] + '</button>'; }).join('') +
+    '<button class="od-live' + (OBS.stream ? ' on' : '') + '" onclick="obsToggleStream()">' + (OBS.stream ? '⏹ 방송 종료' + (OBS.streamT ? ' · ' + String(OBS.streamT).split('.')[0] : '') : '🔴 방송 시작') + '</button>' +
+    '<button class="od-cfg" onclick="scBroadcast()" title="스크림 방송 설정 · 점검">⚙</button>';
+}
+// 4·5단계에 들어오면 저장된 연결로 조용히 다시 연결
+function _obsAutoReconnect() { if (!OBS.ok && !OBS.connecting && _obsLS('auto') === '1' && _scOvOn()) obsConnect(true); else _obsDrawDock(); }
+setInterval(_obsAutoReconnect, 4000);
+
+var _OBS_TPL = {"current_scene":"밴픽","current_program_scene":"밴픽","scene_order":[{"name":"인게임"},{"name":"대기 (하이라이트)"},{"name":"밴픽"},{"name":"대기"}],"name":"룽잉닷컴 방송","groups":[],"quick_transitions":[{"name":"자르기","duration":300,"hotkeys":[],"id":4,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":5,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":6,"fade_to_black":true}],"transitions":[],"saved_projectors":[],"current_transition":"서서히 사라지기","transition_duration":1000,"preview_locked":false,"scaling_enabled":false,"scaling_level":0,"scaling_off_x":0.0,"scaling_off_y":0.0,"virtual-camera":{"type2":3},"modules":{"scripts-tool":[],"output-timer":{"streamTimerHours":0,"streamTimerMinutes":0,"streamTimerSeconds":30,"recordTimerHours":0,"recordTimerMinutes":0,"recordTimerSeconds":30,"autoStartStreamTimer":false,"autoStartRecordTimer":false,"pauseRecordTimer":true},"auto-scene-switcher":{"interval":300,"non_matching_scene":"","switch_if_not_matching":false,"active":false,"switches":[]},"captions":{"source":"","enabled":false,"lang_id":1042,"provider":"mssapi"}},"resolution":{"x":1920,"y":1080},"version":2,"sources":[{"prev_ver":520093696,"name":"대기화면","uuid":"ba535d39-0f2c-4cc7-aa56-68cf8ae06c16","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기","uuid":"3a47b524-28e9-41fc-a3d2-54bfdd2c9c0f","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"대기화면","source_uuid":"ba535d39-0f2c-4cc7-aa56-68cf8ae06c16","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"대기 브금","source_uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 브금","uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","id":"ffmpeg_source","versioned_id":"ffmpeg_source","settings":{"local_file":"","looping":true},"mixers":255,"sync":0,"flags":0,"volume":0.058513060212135315,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"MediaSource.Restart":[],"MediaSource.Play":[],"MediaSource.Pause":[],"MediaSource.Stop":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 (하이라이트)","uuid":"aba28480-4a02-4d5c-af7f-eff188372491","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"치지직 채팅","source_uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":21.0,"y":657.0},"pos_rel":{"x":-1.7388888597488403,"y":0.21666669845581055},"scale":{"x":0.6700000166893005,"y":0.6700000166893005},"scale_rel":{"x":0.6700000166893005,"y":0.6700000166893005},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"하이라이트","source_uuid":"44621377-3184-4c4a-af20-c2368ecb22aa","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임","uuid":"ba0d7a73-fbac-4a82-8d10-16d28d3445eb","id":"window_capture","versioned_id":"window_capture","settings":{"capture_audio":true,"window":"League of Legends (TM) Client:RiotWindowClass:League of Legends.exe","method":2},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임 음성","uuid":"3010031a-5d3d-492d-9b23-68f35e758653","id":"wasapi_process_output_capture","versioned_id":"wasapi_process_output_capture","settings":{"window":""},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":true,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 클라이언트","uuid":"16b05095-d4ce-4970-9a77-827acc5524a2","id":"window_capture","versioned_id":"window_capture","settings":{"window":"League of Legends:RCLIENT:LeagueClientUx.exe","capture_audio":true,"method":2},"mixers":255,"sync":0,"flags":0,"volume":0.5253296494483948,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽","uuid":"1e8c02c7-4b2f-4aaa-8a5f-c44da50a8906","id":"scene","versioned_id":"scene","settings":{"id_counter":4,"custom_size":false,"items":[{"name":"대기 브금","source_uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":3,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 클라이언트","source_uuid":"16b05095-d4ce-4970-9a77-827acc5524a2","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":0.800000011920929,"y":0.800000011920929},"scale_rel":{"x":0.800000011920929,"y":0.800000011920929},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"밴픽 브라우저","source_uuid":"9f9a36f0-e84f-48c1-8d0c-925533f24bc8","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.3":[],"libobs.hide_scene_item.3":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽 브라우저","uuid":"9f9a36f0-e84f-48c1-8d0c-925533f24bc8","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"인게임","uuid":"7e9abdd1-b288-4cfe-982b-1165c906c546","id":"scene","versioned_id":"scene","settings":{"id_counter":5,"custom_size":false,"items":[{"name":"롤 인게임 음성","source_uuid":"3010031a-5d3d-492d-9b23-68f35e758653","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"치지직 채팅","source_uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":5,"group_item_backup":false,"pos":{"x":0.0,"y":545.0},"pos_rel":{"x":-1.7777777910232544,"y":0.009259223937988281},"scale":{"x":0.5325000286102295,"y":0.5333333611488342},"scale_rel":{"x":0.5325000286102295,"y":0.5333333611488342},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 인게임","source_uuid":"ba0d7a73-fbac-4a82-8d10-16d28d3445eb","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"UI","source_uuid":"38141045-a97f-4a8a-b135-6e9e153efcc9","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":3,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[],"libobs.show_scene_item.5":[],"libobs.hide_scene_item.5":[],"libobs.show_scene_item.3":[],"libobs.hide_scene_item.3":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"치지직 채팅","uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","id":"browser_source","versioned_id":"browser_source","settings":{"url":""},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"하이라이트","uuid":"44621377-3184-4c4a-af20-c2368ecb22aa","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080,"reroute_audio":true},"mixers":255,"sync":0,"flags":0,"volume":0.4159839153289795,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"UI","uuid":"38141045-a97f-4a8a-b135-6e9e153efcc9","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}}]};
+// ══════════════ 멸망전 스크림 방송 (관리자 · 내전 5단계 📺 방송 오버레이와 같은 기능) ══════════════
+//   오버레이 링크: /overlay?cid=…&doom=멸망전ID&scrim=스크림ID (내전의 &match= 대신)
+//   팀 이름은 스크림의 두 팀 이름이 자동으로 들어가요 (바꾸고 싶으면 팝업에서)
+//   세트 스코어는 팝업의 +/- · 좌우(블루·레드)는 ⇄ · 하이라이트 클립 · 우측 상단 텍스트 · 상단 여백
+//   설정은 worker 'scrim-ov' 로 doom_scrims/{멸망전}/{스크림}/_ovCfg · _ovSwap · _ovScore · _highlights 에 저장
+function _otoast(m, t) { var b = window._scOv; if (b) b.toast(m, t === 'err'); }
+function _oesc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function _scOvScrim() { var b = window._scOv; return b ? b.cur() : null; }
+function _scOvOn() {
+  var b = window._scOv; if (!b) return false;
+  var S = b.S(), s = b.cur();
+  return !!(S && S.isAdmin && S.view === 'detail' && S.tab === 'scrims' && s && s.status === 'matched' && s.match);
+}
+function _scOvBase(s) {
+  var b = window._scOv;
+  return location.origin + '/overlay?cid=' + encodeURIComponent(b.cid()) + '&doom=' + encodeURIComponent(b.S().doom.id) + '&scrim=' + encodeURIComponent(s.id);
+}
+var _sov = null, _sovBusy = false;
+async function _scOvReq(op, extra) {
+  var b = window._scOv, s = _scOvScrim(); if (!b || !s) throw new Error('스크림 정보가 없어요');
+  var j = await b.api('scrim-ov', Object.assign({ doomId: b.S().doom.id, scrimId: s.id, op: op }, extra || {}));
+  _sov = j.ov; return j.ov;
+}
+async function scBroadcast() {
+  var b = window._scOv, s = _scOvScrim();
+  if (!b || !s || !s.match) { _otoast('성사된 스크림에서만 방송 설정을 할 수 있어요', 'err'); return; }
+  try { await _scOvReq('get'); } catch (e) { _otoast('방송 설정을 불러오지 못했어요: ' + e.message, 'err'); return; }
+  b.openModal(_scOvHtml(s));
+  _scOvDrawScore(); _scOvHlOpts(); _scOvHlDraw();
+  try { var ou = document.getElementById('obs-url'); if (ou && !ou.value) ou.value = _obsNormUrl(_obsLS('url')); } catch (e) {}
+  _obsDraw();
+  if (OBS.ok) obsCheck(); else if (_obsLS('auto') === '1') obsConnect(true).then(function (ok) { if (ok) obsCheck(); });
+}
+function _scOvSide(k) { var s = _scOvScrim(); return k === 'h' ? { name: s.teamName } : { name: s.match.name }; }
+function _scOvHtml(s) {
+  var cfg = (_sov && _sov.cfg) || {}, names = cfg.names || {}, base = _scOvBase(s);
+  var link = function (id, label, path, desc) {
+    return '<div class="f"><label>' + label + '</label><div style="display:flex;gap:6px;"><input class="in" id="' + id + '" readonly value="' + _oesc(base.replace('/overlay?', path)) + '" onclick="this.select()" style="font-size:12px;"><button type="button" class="btn sm" onclick="scOvCopy(\'' + id + '\')">복사</button></div><div class="hint">' + desc + '</div></div>';
+  };
+  var box = function (bd, bg) { return 'padding:12px;border-radius:10px;border:1px solid ' + bd + ';background:' + bg + ';display:flex;flex-direction:column;gap:8px;margin-bottom:14px;'; };
+  return '<h2>📺 스크림 방송</h2><div class="sub">' + _oesc(s.teamName) + ' vs ' + _oesc(s.match.name) + ' · 내전 5단계 방송 오버레이와 같은 화면이 이 스크림 정보로 나와요</div>' +
+    // OBS 연결
+    '<div style="' + box('rgba(76,141,255,.35)', 'rgba(76,141,255,.06)') + '">' +
+      '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:12.5px;font-weight:800;">🔌 OBS 연결 (이 PC의 OBS를 룽잉닷컴에서 제어) <span id="obs-dot" style="width:9px;height:9px;border-radius:50%;background:#5B6474;display:inline-block;"></span><span id="obs-state" style="font-size:11px;font-weight:600;color:var(--muted);">연결 안 됨</span></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;"><input class="in" id="obs-url" placeholder="ws://127.0.0.1:4455" style="flex:0 0 170px;font-size:12px;height:36px;"><input class="in" type="password" id="obs-pw" placeholder="WebSocket 비밀번호" autocomplete="off" style="flex:1;min-width:140px;font-size:12px;height:36px;"><button type="button" class="btn sm gold" onclick="obsConnect(false)">연결</button><button type="button" class="btn sm ghost" onclick="obsDisconnect()">끊기</button></div>' +
+      '<div class="hint" style="font-size:11px;color:var(--dim);line-height:1.6;">OBS 메뉴 <b>도구 → WebSocket 서버 설정</b>에서 서버를 켜고 비밀번호를 넣어 주세요 · 주소는 <b>ws://127.0.0.1:4455</b> 그대로 · 내전에서 연결해 둔 PC면 자동으로 연결돼요</div>' +
+      '<div id="obs-on" style="display:none;flex-direction:column;gap:8px;">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn sm gold" id="obs-setup-btn" onclick="obsAutoSetup()">⚡ 자동 세팅</button><button type="button" class="btn sm" onclick="obsApplyLinks()">🔗 이 스크림 링크로 바꾸기</button><button type="button" class="btn sm" onclick="obsCheck()">✅ 송출 전 점검</button></div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);">' +
+          '<div style="font-size:12px;font-weight:800;">🔑 치지직 스트림 키 <span id="obs-key-state" style="font-size:11px;font-weight:600;color:var(--muted);margin-left:4px;"></span></div>' +
+          '<input class="in" id="obs-srv" placeholder="스트림 URL (rtmp://…)" autocomplete="off" spellcheck="false" style="font-size:12px;height:36px;">' +
+          '<div style="display:flex;gap:6px;"><input class="in" type="password" id="obs-key" placeholder="스트림 키" autocomplete="new-password" spellcheck="false" style="flex:1;min-width:0;font-size:12px;height:36px;"><button type="button" class="btn sm ghost" onclick="var k=document.getElementById(\'obs-key\');k.type=k.type===\'password\'?\'text\':\'password\';" title="보기/숨기기">👁</button><button type="button" class="btn sm gold" onclick="obsSetStreamKey()">OBS에 저장</button></div>' +
+          '<div style="font-size:11px;color:var(--dim);line-height:1.6;">치지직 스튜디오 → <b>방송 관리 → 방송 설정</b>의 스트림 URL · 키 · 키는 OBS에만 저장돼요</div>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="obs-autohl" onchange="obsToggleAutoHl(this.checked)"> 세트 스코어를 올리면 하이라이트 장면으로 자동 전환</label>' +
+        '<div id="obs-check" style="display:flex;flex-direction:column;gap:4px;"></div>' +
+      '</div>' +
+    '</div>' +
+    // 세트 스코어 · 좌우
+    '<div style="' + box('rgba(240,198,97,.35)', 'rgba(240,198,97,.05)') + '"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;">🏆 세트 스코어 · 좌우<span style="flex:1"></span><button type="button" class="btn sm" onclick="scOvSwap()">⇄ 오버레이 좌우</button></div><div id="sov-score"></div><div style="font-size:11px;color:var(--dim);">누르면 바로 오버레이에 반영돼요 (5초 안)</div></div>' +
+    // 템플릿
+    '<div style="' + box('rgba(43,217,197,.3)', 'rgba(43,217,197,.05)') + '"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;">🎥 OBS 장면 모음 템플릿<span style="flex:1"></span><a href="/guide#obs-overview" target="_blank" rel="noopener" style="font-size:11px;color:#2BD9C5;">📖 OBS 설정 가이드 ↗</a></div><button type="button" class="btn sm gold" onclick="downloadObsTemplate()">⬇ OBS 장면 모음 받기 (룽잉닷컴 방송.json)</button><div style="font-size:11px;color:var(--dim);line-height:1.6;">OBS <b>장면 모음 → 가져오기</b> · 링크 · 파일 경로 · 디스코드 창은 비어 있어요 → <b>🔗 이 스크림 링크로 바꾸기</b>나 아래 링크로 채워 주세요</div></div>' +
+    link('sov-l-ui', 'OBS 브라우저 소스 링크 (인게임 · 1920×1080)', '/overlay?', '이 스크림 전용 링크예요') +
+    link('sov-l-wait', '경기 대기 화면 링크', '/overlay-wait?', '10명 레이팅 기록 · 모스트 · AI 분석이 15초마다 넘어가요') +
+    link('sov-l-pick', '밴픽 화면 링크', '/overlay-pick?', '팀별 선수 · AI 추천 밴/픽') +
+    link('sov-l-hl', '하이라이트 화면 링크', '/overlay-highlight?', '마지막으로 클립을 넣은 묶음의 하이라이트를 이어서 재생해요') +
+    // 하이라이트 클립
+    '<div style="' + box('var(--line2)', 'rgba(255,255,255,.02)') + '"><div style="font-size:12.5px;font-weight:800;">🎬 하이라이트 클립 (치지직)</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;"><select class="in" id="sov-hl-game" style="flex:0 0 170px;font-size:12px;height:36px;"></select><input class="in" id="sov-hl-url" placeholder="https://chzzk.naver.com/clips/..." style="flex:1;min-width:160px;font-size:12px;height:36px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();scOvHlAdd();}"><button type="button" class="btn sm gold" id="sov-hl-add" onclick="scOvHlAdd()">추가</button></div>' +
+      '<div id="sov-hl-list" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;"></div>' +
+      '<div style="font-size:11px;color:var(--dim);line-height:1.6;">넣으면 바로 저장돼요 · 묶는 이름은 아래 <b>우측 상단 텍스트</b>가 기본이에요 (비어 있으면 스크림 이름)</div></div>' +
+    '<div class="f"><label>우측 상단 텍스트</label><input class="in" id="sov-corner" maxlength="40" placeholder="비워 두면 스크림 이름 (' + _oesc(s.name) + ')" value="' + _oesc(cfg.corner || '') + '" oninput="_scOvHlOpts()"></div>' +
+    '<div class="f"><label>상단 여백 (px)</label><input class="in" type="number" id="sov-top" min="0" max="300" placeholder="0" value="' + (cfg.top || '') + '" style="max-width:140px;"><div class="hint">OBS 화면에서 게임 화면이 내려가 있으면 그만큼 (예: 86) · 꽉 채웠으면 0</div></div>' +
+    '<div class="f"><label>팀 이름 <span style="font-weight:400;color:var(--dim);">— 스크림 팀 이름이 자동으로 들어가요 · 바꿀 때만 입력</span></label>' +
+      ['h', 'o'].map(function (k) { var def = _scOvSide(k).name; return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="flex:0 0 112px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + _oesc(def) + '">' + _oesc(def) + '</span><input class="in sov-name" data-k="' + k + '" maxlength="24" placeholder="' + _oesc(def) + '" value="' + _oesc(names[k] || '') + '" style="height:36px;font-size:13px;"></div>'; }).join('') + '</div>' +
+    '<div class="mact"><button type="button" class="btn ghost" onclick="closeModal()">닫기</button><button type="button" class="btn gold" id="sov-save" onclick="scOvSave()">저장</button></div>';
+}
+function _scOvDrawScore() {
+  var el = document.getElementById('sov-score'); if (!el || !_sov) return;
+  var sw = !!_sov.swap, sc = _sov.score || {};
+  var sides = sw ? ['o', 'h'] : ['h', 'o'], col = ['#4C8DFF', '#FF5A6A'], lab = ['블루', '레드'];
+  var cfgN = (_sov.cfg && _sov.cfg.names) || {};
+  el.innerHTML = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' + sides.map(function (k, i) {
+    var nm = cfgN[k] || _scOvSide(k).name;
+    return '<div style="flex:1;min-width:150px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid ' + col[i] + ';">' +
+      '<span style="flex:1;min-width:0;"><small style="display:block;font-size:10px;font-weight:800;color:' + col[i] + ';letter-spacing:.08em;">' + lab[i] + '</small><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _oesc(nm) + '</b></span>' +
+      '<button type="button" class="btn sm ghost" onclick="scOvScore(\'' + k + '\',-1)" style="min-width:30px;">−</button><b style="font-size:22px;min-width:22px;text-align:center;">' + (parseInt(sc[k], 10) || 0) + '</b><button type="button" class="btn sm" onclick="scOvScore(\'' + k + '\',1)" style="min-width:30px;">+</button></div>';
+  }).join('') + '</div>';
+}
+async function scOvScore(k, d) {
+  if (_sovBusy || !_sov) return; _sovBusy = true;
+  var sc = { h: parseInt((_sov.score || {}).h, 10) || 0, o: parseInt((_sov.score || {}).o, 10) || 0 };
+  sc[k] = Math.max(0, Math.min(9, sc[k] + d));
+  try { await _scOvReq('score', { score: sc }); _scOvDrawScore(); if (d > 0) _obsAfterScore(); }
+  catch (e) { _otoast('스코어 저장 실패: ' + e.message, 'err'); }
+  finally { _sovBusy = false; }
+}
+async function scOvSwap() {
+  if (_sovBusy) return; _sovBusy = true;
+  try { await _scOvReq('swap'); _scOvDrawScore(); var s = _scOvScrim(); _otoast('오버레이 좌우를 바꿨어요 — 블루 ' + (_sov.swap ? s.match.name : s.teamName) + ' (5초 안에 반영)', 'ok'); }
+  catch (e) { _otoast('좌우 바꾸기 실패: ' + e.message, 'err'); }
+  finally { _sovBusy = false; }
+}
+async function scOvSave() {
+  var btn = document.getElementById('sov-save'); if (!btn || btn.disabled) return;
+  var names = {};
+  document.querySelectorAll('.sov-name').forEach(function (el) { var v = el.value.trim(); if (v) names[el.getAttribute('data-k')] = v.slice(0, 24); });
+  var cfg = { names: names, corner: document.getElementById('sov-corner').value.trim().slice(0, 40), top: Math.max(0, Math.min(300, parseInt(document.getElementById('sov-top').value, 10) || 0)) };
+  btn.disabled = true;
+  try { await _scOvReq('cfg', { cfg: cfg }); closeModal(); _otoast('방송 설정을 저장했어요 (5초 안에 반영)', 'ok'); }
+  catch (e) { _otoast('저장 실패: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+function scOvCopy(id) {
+  var el = document.getElementById(id); if (!el) return;
+  var t = el.value, ok = function () { _otoast('링크를 복사했어요 — OBS 브라우저 소스(1920×1080)에 붙여 넣으세요', 'ok'); };
+  var fb = function () { el.select(); try { document.execCommand('copy'); ok(); } catch (e) { _otoast('복사하지 못했어요', 'err'); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb();
+}
+// 하이라이트 클립
+function _scOvHlUid(url) {
+  var m = String(url || '').trim().match(/chzzk\.naver\.com\/(?:embed\/)?clips?\/([A-Za-z0-9]{4,40})/);
+  return m ? m[1] : (/^[A-Za-z0-9]{6,40}$/.test(String(url || '').trim()) ? String(url).trim() : '');
+}
+function _scOvHl() { return (_sov && _sov.highlights) || {}; }
+function _scOvHlOpts() {
+  var sel = document.getElementById('sov-hl-game'); if (!sel) return;
+  var s = _scOvScrim(), corner = ((document.getElementById('sov-corner') || {}).value || '').trim(), hl = _scOvHl(), list = [], used = {};
+  var add = function (lb) { if (lb && !used[lb]) { used[lb] = 1; list.push(lb); } };
+  add(corner); Object.keys(hl).forEach(function (k) { add(hl[k] && hl[k].label); }); add(s && s.name);
+  var def = corner || (s && s.name) || '';
+  sel.innerHTML = list.map(function (lb) { return '<option value="' + _oesc(lb) + '"' + (lb === def ? ' selected' : '') + '>' + _oesc(lb) + (lb === corner ? ' (우측 상단)' : '') + '</option>'; }).join('');
+}
+function _scOvHlDraw() {
+  var el = document.getElementById('sov-hl-list'); if (!el) return;
+  var hl = _scOvHl();
+  var arr = Object.keys(hl).map(function (k) { return Object.assign({ hid: k }, hl[k]); }).filter(function (c) { return c && c.uid; }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  if (!arr.length) { el.innerHTML = '<div style="font-size:12px;color:var(--dim);padding:4px 2px;">아직 넣은 클립이 없어요</div>'; return; }
+  var by = {}; arr.forEach(function (c) { (by[c.label || ''] = by[c.label || ''] || []).push(c); });
+  el.innerHTML = Object.keys(by).map(function (lb) {
+    return '<div style="font-size:11px;font-weight:800;color:var(--gold);margin-top:4px;">' + _oesc(lb || '묶음 없음') + ' · ' + by[lb].length + '개</div>' + by[lb].map(function (c, i) {
+      return '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.03);font-size:12px;"><span style="color:var(--dim);flex:0 0 16px;">' + (i + 1) + '</span>' +
+        '<a href="https://chzzk.naver.com/clips/' + _oesc(c.uid) + '" target="_blank" rel="noopener" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _oesc(c.uid) + '</a>' +
+        '<button type="button" onclick="scOvHlDel(\'' + _oesc(c.hid) + '\')" style="border:none;background:none;color:#FF8F8F;cursor:pointer;font-size:13px;" title="빼기">✕</button></div>';
+    }).join('');
+  }).join('');
+}
+async function scOvHlAdd() {
+  var inp = document.getElementById('sov-hl-url'), btn = document.getElementById('sov-hl-add');
+  var uid = _scOvHlUid(inp.value);
+  if (!uid) { _otoast('치지직 클립 주소를 넣어 주세요 (https://chzzk.naver.com/clips/...)', 'err'); return; }
+  var hl = _scOvHl();
+  if (Object.keys(hl).some(function (k) { return hl[k] && hl[k].uid === uid; })) { _otoast('이미 넣은 클립이에요', 'err'); return; }
+  var label = document.getElementById('sov-hl-game').value || '';
+  btn.disabled = true;
+  try { await _scOvReq('hl-add', { uid: uid, url: 'https://chzzk.naver.com/clips/' + uid, label: label }); inp.value = ''; _scOvHlOpts(); _scOvHlDraw(); _otoast('🎬 하이라이트 클립을 넣었어요 · ' + label, 'ok'); }
+  catch (e) { _otoast('클립 저장 실패: ' + e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+async function scOvHlDel(hid) {
+  try { await _scOvReq('hl-del', { hid: hid }); _scOvHlDraw(); }
+  catch (e) { _otoast('빼기 실패: ' + e.message, 'err'); }
+}
+function downloadObsTemplate() {
+  var blob = new Blob([JSON.stringify(_OBS_TPL, null, 4)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '룽잉닷컴 방송.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  _otoast('OBS 장면 모음을 받았어요 — OBS 장면 모음 → 가져오기로 불러온 뒤 링크를 채워 주세요 🎥', 'ok');
+}
+
+window.addEventListener('hashchange', function () { setTimeout(_obsAutoReconnect, 60); });
 </script>
 </body>
 </html>

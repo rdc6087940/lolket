@@ -73,6 +73,8 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
   var SRC = 'https://api.roonging.com/chzzk-clip-src';
   var q = new URLSearchParams(location.search);
   var cid = q.get('cid') || '', mid = q.get('match') || '', game = q.get('game') || '';
+  // 멸망전 스크림 방송: &doom=…&scrim=… 를 그대로 넘겨요
+  var scQ = (q.get('doom') && q.get('scrim')) ? '&doom=' + encodeURIComponent(q.get('doom')) + '&scrim=' + encodeURIComponent(q.get('scrim')) : '';
   // 치지직 클립 퍼가기 주소 (바뀌면 &tpl=...{uid}... 로 바꿔 쓸 수 있어요)
   var TPL = q.get('tpl') || 'https://chzzk.naver.com/embed/clip/{uid}?autoPlay=true&autoplay=true';
   function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
@@ -142,8 +144,24 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
   }
   function next(my) { if (my === seq) play(st.idx + 1); }
   var CARD_MIN = 900;   // 전환 화면 최소 표시 시간(ms)
+  // OBS 장면 전환: 이 화면이 방송에 나오는 순간 1번 하이라이트부터 다시 재생
+  //   (OBS 브라우저 소스가 알려 주는 obsSourceActiveChanged 이벤트 · OBS 밖 일반 브라우저에선 그냥 계속 재생)
+  var obsActive = true;
+  function stopAll() {
+    seq++; clearTimeout(st.timer); cancelAnimationFrame(st.raf); $('progI').style.width = '0%';
+    Array.prototype.slice.call($('stage').children).forEach(function (o) { if (st.pre && o === st.pre.v) return; if (o.pause) try { o.pause(); } catch (e) {} if (o.parentNode) o.parentNode.removeChild(o); });
+    cardOff(); st.idx = -1;
+  }
+  window.addEventListener('obsSourceActiveChanged', function (e) {
+    var a = !!(e && e.detail && e.detail.active);
+    if (a === obsActive) return;
+    obsActive = a;
+    if (!a) { stopAll(); preloadNext(); return; }   // 화면에서 빠지면 멈추고, 1번 클립을 미리 받아 둠
+    if (st.clips.length) play(0);
+  });
   function play(i) {
     if (!st.clips.length) return;
+    if (!obsActive) { st.idx = -1; return; }   // 방송에 안 나오는 동안엔 재생 안 함
     st.first = st.idx < 0;
     st.idx = (i + st.clips.length) % st.clips.length;
     var c = st.clips[st.idx], my = ++seq;
@@ -224,11 +242,11 @@ body{transform-origin:0 0;position:relative;font-family:Pretendard,'Apple SD Got
     if (sameGame && keep >= 0) { st.idx = keep; queue(); $('cnt').innerHTML = (st.idx + 1) + ' <small>/ ' + st.clips.length + '</small>'; }   // 클립이 늘어도 지금 재생은 그대로
     else play(0);   // 처음이거나 다른 대진 하이라이트로 바뀌면 처음부터
   }
-  if (!cid || !mid) { $('emptySub').textContent = '내전 4·5단계의 📺 방송 오버레이 설정에서 하이라이트 화면 링크를 복사해 넣어 주세요'; return; }
+  if (!cid || (!mid && !scQ)) { $('emptySub').textContent = '내전 4·5단계의 📺 방송 오버레이 설정에서 하이라이트 화면 링크를 복사해 넣어 주세요'; return; }
   var busy = false;
   function poll() {
     if (busy) return; busy = true;
-    fetch(API + '?cid=' + encodeURIComponent(cid) + '&match=' + encodeURIComponent(mid) + (game ? '&game=' + encodeURIComponent(game) : ''), { cache: 'no-store' })
+    fetch(API + '?cid=' + encodeURIComponent(cid) + (mid ? '&match=' + encodeURIComponent(mid) : '') + scQ + (game ? '&game=' + encodeURIComponent(game) : ''), { cache: 'no-store' })
       .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) apply(d); }).catch(function () {})
       .then(function () { busy = false; });
   }

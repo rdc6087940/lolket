@@ -137,6 +137,8 @@ body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun G
   var SLIDE = 15000, BAN = 10000;
   var q = new URLSearchParams(location.search);
   var cid = q.get('cid') || '', fixed = q.get('match') || '';
+  // 멸망전 스크림 방송: &doom=…&scrim=… 를 그대로 넘겨요
+  var scQ = (q.get('doom') && q.get('scrim')) ? '&doom=' + encodeURIComponent(q.get('doom')) + '&scrim=' + encodeURIComponent(q.get('scrim')) : '';
   function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
   window.addEventListener('resize', fit); fit();
   function $(id) { return document.getElementById(id); }
@@ -340,7 +342,7 @@ body{transform-origin:0 0;font-family:Pretendard,'Apple SD Gothic Neo','Malgun G
   var busy = false;
   function poll() {
     if (busy) return; busy = true;
-    Promise.all([fetch(API + '?cid=' + encodeURIComponent(cid) + (fixed ? '&match=' + encodeURIComponent(fixed) : ''), { cache: 'no-store' }).then(function (r) { return r.json(); }), loadLab(), ddReady])
+    Promise.all([fetch(API + '?cid=' + encodeURIComponent(cid) + (fixed ? '&match=' + encodeURIComponent(fixed) : '') + scQ, { cache: 'no-store' }).then(function (r) { return r.json(); }), loadLab(), ddReady])
       .then(function (a) { if (a[0] && a[0].ok) apply(a[0]); })
       .catch(function () {})
       .then(function () { busy = false; });

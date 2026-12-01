@@ -5949,6 +5949,37 @@ async function handleDoom(request, env) {
       if (tid && !cur.threadId) { cur.threadId = tid; await put(`${SP}/${id}/threadId.json${authQ}`, tid); }
       return json({ ok: true, scrim: cur, posted: !!tid, noChannel: !d.scrimChannelId });
     }
+    // 스크림 방송 (OBS 오버레이 · 관리자): doom_scrims/{멸망전}/{스크림}/_ovCfg · _ovSwap · _ovScore · _highlights
+    //   op: get | cfg(names · corner · top) | swap | score(h · o) | hl-add(uid · url · label) | hl-del(hid)
+    if (action === 'scrim-ov') {
+      if (!isAdmin) return bad('스크림 방송 설정은 관리자만 할 수 있어요', 403);
+      if (!s.match) return bad('성사된 스크림에서만 방송 설정을 할 수 있어요');
+      const op = String(body.op || 'get'), P = `${SP}/${s.id}`;
+      const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+      if (op === 'cfg') {
+        const c = body.cfg || {}, names = {};
+        ['h', 'o'].forEach(k => { const v = clean(c.names && c.names[k], 24); if (v) names[k] = v; });
+        const corner = clean(c.corner, 40), top = Math.max(0, Math.min(300, parseInt(c.top, 10) || 0));
+        const cfg = {}; if (Object.keys(names).length) cfg.names = names; if (corner) cfg.corner = corner; if (top) cfg.top = top;
+        await put(`${P}/_ovCfg.json${authQ}`, Object.keys(cfg).length ? cfg : null);
+      } else if (op === 'swap') {
+        await put(`${P}/_ovSwap.json${authQ}`, s._ovSwap ? null : true);
+      } else if (op === 'score') {
+        const n = v => Math.max(0, Math.min(9, parseInt(v, 10) || 0));
+        const sc = { h: n(body.score && body.score.h), o: n(body.score && body.score.o) };
+        await put(`${P}/_ovScore.json${authQ}`, sc.h || sc.o ? sc : null);
+      } else if (op === 'hl-add') {
+        const uid = clean(body.uid, 40);
+        if (!/^[A-Za-z0-9]{4,40}$/.test(uid)) return bad('치지직 클립 주소가 아니에요');
+        const hid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        await put(`${P}/_highlights/${hid}.json${authQ}`, { uid, url: clean(body.url, 200), label: clean(body.label, 40), at: Date.now() });
+      } else if (op === 'hl-del') {
+        const hid = clean(body.hid, 40); if (!idOk(hid)) return bad('없는 클립이에요');
+        await put(`${P}/_highlights/${hid}.json${authQ}`, null);
+      } else if (op !== 'get') return bad('알 수 없는 요청');
+      const f = await rd(`${P}.json${authQ}`) || {};
+      return json({ ok: true, ov: { cfg: f._ovCfg || {}, swap: !!f._ovSwap, score: f._ovScore || { h: 0, o: 0 }, highlights: f._highlights || {} } });
+    }
     if (action === 'scrim-delete') {
       if (!isAdmin) return bad('스크림 삭제는 관리자만 할 수 있어요', 403);
       await put(`${SP}/${s.id}.json${authQ}`, null);
@@ -6218,18 +6249,26 @@ async function handleDoomsLive(request, env) {
 //   지금 진행 중인 내전 = 최근 내전 중 4단계(대진표)·5단계(결과)에 있고 12시간 안에 바뀐 것 중 가장 최근
 //   블루·레드 = 5단계는 결과 카드 순서(⇄로 바꿈) · 4단계는 대진표 순서 + _ovSwap('A팀id|B팀id': true 면 바꿈)
 //   현재 대진 = 5단계 결과 목록에서 승자가 안 정해진 첫 대진 (없으면 마지막) → 결과가 없으면 대진표의 첫 미완료 대진
+// 멸망전 스크림 방송: ?cid=…&doom=멸망전ID&scrim=스크림ID (match 대신)
+function _ovScrimParam(u) {
+  const dm = u.searchParams.get('doom') || '', sc = u.searchParams.get('scrim') || '';
+  if (!dm || !sc) return null;
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(dm) || !/^[A-Za-z0-9_-]{1,80}$/.test(sc)) return false;
+  return { doom: dm, scrim: sc };
+}
 async function handleOverlayState(request, env) {
   const u = new URL(request.url);
-  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '';
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed))) return json({ ok: false, error: 'cid' }, 400);
-  const data = await _overlayData(cid, fixed, env);
+  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '', sc = _ovScrimParam(u);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed)) || sc === false) return json({ ok: false, error: 'cid' }, 400);
+  const data = await _overlayData(cid, fixed, env, sc);
   return json({ ok: true, ...(data || { idle: true }) });
 }
-async function _overlayData(cid, fixed, env) {
+async function _overlayData(cid, fixed, env, sc) {
   const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const sep = aq ? '&' : '?';
   const rd = async (path, shallow) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}${shallow ? sep + 'shallow=true' : ''}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const data = await cachedFetch('overlay-v1-' + cid + '-' + fixed, async () => {
+  const data = await cachedFetch('overlay-v1-' + cid + '-' + (sc ? 'sc-' + sc.doom + '-' + sc.scrim : fixed), async () => {
+    if (sc) return await _overlayScrimData(cid, sc, rd);
     const base = `communities/${cid}/matches`;
     let mid = fixed;
     if (!mid) {
@@ -6251,16 +6290,7 @@ async function _overlayData(cid, fixed, env) {
     const arr = (o) => Array.isArray(o) ? o : Object.keys(o || {}).sort((a, b) => a - b).map(k => o[k]);
     const LANE = { top: 'top', TOP: 'top', jg: 'jg', JUNGLE: 'jg', JG: 'jg', mid: 'mid', MID: 'mid', MIDDLE: 'mid', bot: 'bot', ADC: 'bot', BOTTOM: 'bot', BOT: 'bot', sup: 'sup', SUPPORT: 'sup', UTILITY: 'sup', SUP: 'sup' };
     const ORD = { top: 0, jg: 1, mid: 2, bot: 3, sup: 4 };
-    const tierText = (m) => {
-      const tf = String(m.tierFull || m.tier || 'UNRANKED').trim().toUpperCase();
-      const HIGH = { GRANDMASTER: 'GM', CHALLENGER: 'C', MASTER: 'M' }, MID = { DIAMOND: 'D', EMERALD: 'E', PLATINUM: 'P', GOLD: 'G', SILVER: 'S', BRONZE: 'B', IRON: 'I' };
-      const lp = tf.match(/^(GRANDMASTER|CHALLENGER|MASTER|GM|C|M)\s*(\d+)(?:LP)?/);
-      if (lp) return (HIGH[lp[1]] || lp[1]) + lp[2];
-      if (!tf || tf === 'UNRANKED') return 'U';
-      const p = tf.split(/\s+/), dv = { I: '1', II: '2', III: '3', IV: '4' };
-      const d = p[1] ? p[1].replace(/^([IVX1-4]+).*/, '$1') : '';
-      return (HIGH[p[0]] || MID[p[0]] || p[0][0]) + (dv[d] || d || '');
-    };
+    const tierText = _ovTierText;
     const teamOut = (t, wins) => {
       if (!t) return null;
       const mem = arr(t.members).filter(Boolean);
@@ -6298,19 +6328,52 @@ async function _overlayData(cid, fixed, env) {
   return data;
 }
 
+// 오버레이 티어 표기 (M62 · GM1305 · D3 · U)
+function _ovTierText(m) {
+  const tf = String(m.tierFull || m.tier || 'UNRANKED').trim().toUpperCase();
+  const HIGH = { GRANDMASTER: 'GM', CHALLENGER: 'C', MASTER: 'M' }, MID = { DIAMOND: 'D', EMERALD: 'E', PLATINUM: 'P', GOLD: 'G', SILVER: 'S', BRONZE: 'B', IRON: 'I' };
+  const lp = tf.match(/^(GRANDMASTER|CHALLENGER|MASTER|GM|C|M)\s*(\d+)(?:LP)?/);
+  if (lp) return (HIGH[lp[1]] || lp[1]) + lp[2];
+  if (!tf || tf === 'UNRANKED') return 'U';
+  const p = tf.split(/\s+/), dv = { I: '1', II: '2', III: '3', IV: '4' };
+  const d = p[1] ? p[1].replace(/^([IVX1-4]+).*/, '$1') : '';
+  return (HIGH[p[0]] || MID[p[0]] || p[0][0]) + (dv[d] || d || '');
+}
+// 스크림 오버레이 데이터: 연 팀(h) vs 상대(o) · 팀 이름은 스크림의 팀 이름 그대로(방송 설정에서 바꿀 수 있음)
+//   세트 스코어 = 방송 설정의 +/- (_ovScore) · ⇄ 좌우 = _ovSwap
+async function _overlayScrimData(cid, sc, rd) {
+  const P = `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}`;
+  const [s, community, doomName] = await Promise.all([rd(P), rd(`communities_info/${cid}/name`), rd(`communities/${cid}/dooms/${sc.doom}/name`)]);
+  if (!s || !s.match || !s.roster) return { idle: true };
+  const cfg = s._ovCfg || {}, names = cfg.names || {}, score = s._ovScore || {};
+  const LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
+  const side = (k, name, roster, cap) => ({
+    id: k, name: String((names[k] && String(names[k]).trim()) || name || (k === 'h' ? '블루' : '레드')).slice(0, 30), wins: Math.max(0, parseInt(score[k], 10) || 0),
+    members: LANES.map(l => { const m = (roster || {})[l]; return m ? { lane: l, name: String(m.name || '?').slice(0, 24), tag: String(m.tag || '').slice(0, 10), tier: _ovTierText(m), cap: !!(cap && cap.did && String(m.did) === String(cap.did)) } : null; }).filter(Boolean),
+  });
+  const h = side('h', s.teamName, s.roster, s.captain), o = side('o', s.match.name, s.match.roster, s.match.captain);
+  const sw = !!s._ovSwap;
+  return {
+    top: Math.max(0, Math.min(300, parseInt(cfg.top, 10) || 0)),
+    community: String(community || ''), match: String(doomName || '멸망전').slice(0, 60), matchId: sc.scrim, scrim: true,
+    label: String(cfg.corner || s.name || '스크림').slice(0, 40), aram: false,
+    blue: sw ? o : h, red: sw ? h : o, at: Date.now(),
+  };
+}
+
 // ── OBS 하이라이트 재생 화면 (overlay-highlight.html 이 10초마다 읽음) ──
 //   운영진이 4·5단계 '방송 오버레이' 설정에 넣은 치지직 클립 (matches/{id}/_highlights · 넣을 때의 대진명이 같이 저장돼요)
 //   ?game=all 이 아니면 마지막으로 클립을 넣은 대진의 클립만 (방금 끝난 경기 하이라이트)
 //   클립 길이 · 제목 · 썸네일은 치지직 클립 정보에서 (못 받으면 길이 60초로)
 async function handleOverlayHighlightState(request, env) {
   const u = new URL(request.url);
-  const cid = u.searchParams.get('cid') || '', mid = u.searchParams.get('match') || '', all = u.searchParams.get('game') === 'all';
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || !/^[A-Za-z0-9_-]{1,80}$/.test(mid)) return json({ ok: false, error: 'cid' }, 400);
+  const cid = u.searchParams.get('cid') || '', mid = u.searchParams.get('match') || '', all = u.searchParams.get('game') === 'all', sc = _ovScrimParam(u);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || sc === false || (!sc && !/^[A-Za-z0-9_-]{1,80}$/.test(mid))) return json({ ok: false, error: 'cid' }, 400);
   const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const data = await cachedFetch('overlay-hl-v1-' + cid + '-' + mid + (all ? '-all' : ''), async () => {
-    const base = `communities/${cid}/matches/${mid}`;
-    const [name, hl, community] = await Promise.all([rd(`${base}/name`), rd(`${base}/_highlights`), rd(`communities_info/${cid}/name`)]);
+  const data = await cachedFetch('overlay-hl-v1-' + cid + '-' + (sc ? 'sc-' + sc.doom + '-' + sc.scrim : mid) + (all ? '-all' : ''), async () => {
+    const base = sc ? `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}` : `communities/${cid}/matches/${mid}`;
+    const [name, hl, community] = await Promise.all([rd(sc ? `communities/${cid}/dooms/${sc.doom}/name` : `${base}/name`), rd(`${base}/_highlights`), rd(`communities_info/${cid}/name`)]);
     let list = (Array.isArray(hl) ? hl : Object.values(hl || {})).filter(c => c && /^[A-Za-z0-9]{4,40}$/.test(String(c.uid || '')));
     list.sort((a, b) => (a.at || 0) - (b.at || 0));
     let label = '';
@@ -6404,12 +6467,12 @@ function _mpdReps(xml, reps, out) {
 //   + 이 커뮤니티에서 진행 중인 멸망전의 후원 배너
 async function handleOverlayWaitState(request, env) {
   const u = new URL(request.url);
-  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '';
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed))) return json({ ok: false, error: 'cid' }, 400);
+  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '', sc = _ovScrimParam(u);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed)) || sc === false) return json({ ok: false, error: 'cid' }, 400);
   const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const sep = aq ? '&' : '?';
   const rd = async (path, q) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}${q ? sep + q : ''}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const base = await _overlayData(cid, fixed, env);
+  const base = await _overlayData(cid, fixed, env, sc);
   const extra = await cachedFetch('overlay-wait-v1-' + cid, async () => {
     const [serverId, ratings, hist, dooms] = await Promise.all([
       rd(`communities_info/${cid}/deeplolServerId`),
