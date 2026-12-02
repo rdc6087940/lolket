@@ -19,7 +19,27 @@
 
   function hidden() { try { return Number(localStorage.getItem(KEY) || 0) > Date.now(); } catch (e) { return false; } }
   function snooze() { try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch (e) {} }
-  function ownBtn() { return document.getElementById('btn-pwa-install'); }
+  // 모바일에서는 페이지 자체 버튼(내 페이지 · 전적의 상단 버튼)이 있어도 첫 화면처럼 떠 있는 버튼을 띄워요
+  function isMobile() { return !!(window.matchMedia && (matchMedia('(max-width: 768px)').matches || matchMedia('(pointer: coarse) and (max-width: 1024px)').matches)); }
+  function ownBtn() { return isMobile() ? null : document.getElementById('btn-pwa-install'); }
+  // 오른쪽 아래에 이미 떠 있는 버튼(캘린더 등)과 겹치면 그 위로 올려요
+  function dodge() {
+    if (!pill) return;
+    pill.style.bottom = '';
+    var b0 = pill.getBoundingClientRect(), H = window.innerHeight;
+    var r = { left: b0.left, right: b0.right, bottom: H - 16, top: H - 16 - b0.height }, lift = 0;   // 올라온 뒤의 자리 기준 (처음엔 아래로 숨어 있어서)
+    var all = document.body.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (e === pill || pill.contains(e) || e.closest('.rgp-ov')) continue;
+      var cs = getComputedStyle(e);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+      var q = e.getBoundingClientRect();
+      if (!q.width || !q.height || q.height > window.innerHeight * .5) continue;
+      if (q.right > r.left && q.left < r.right && q.bottom > r.top - 4 && q.top < r.bottom) lift = Math.max(lift, r.bottom - q.top + 10);
+    }
+    if (lift) pill.style.bottom = 'calc(' + (16 + lift) + 'px + env(safe-area-inset-bottom,0px))';
+  }
 
   var css = '' +
     '.rgp-pill{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 8px;border-radius:999px;' +
@@ -110,6 +130,8 @@
     document.body.appendChild(pill);
     pill.querySelector('.rgp-go').addEventListener('click', install);
     pill.querySelector('.rgp-x').addEventListener('click', function () { snooze(); hidePill(); });
+    dodge(); setTimeout(dodge, 1200); setTimeout(dodge, 3500);
+    window.addEventListener('resize', dodge);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (pill) pill.classList.add('on'); }); });
   }
 

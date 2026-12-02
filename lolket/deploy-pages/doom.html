@@ -557,7 +557,8 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .liverow{margin:0 16px 10px 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .liverow small{font-size:11.5px;color:#FFB27A;font-weight:700}
 .scard .livetag{margin-left:8px}
-.scard.sc-dim{filter:brightness(.86)}   /* 모집 마감 · 종료된 스크림은 아주 살짝 어둡게 */
+.scard.sc-dim{filter:brightness(.5) saturate(.4);transition:filter .25s}   /* 모집취소 · 종료 · 모집마감 스크림은 어둡게 */
+.scard.sc-dim:hover{filter:brightness(.78) saturate(.7)}
 
 .vmiss{display:grid;gap:6px;margin-top:10px}
 .vmiss>div{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(255,61,87,.35);background:rgba(255,61,87,.06);border-radius:6px}
@@ -815,6 +816,8 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .ap-sc .in{width:82px;height:34px;padding:0 10px;font-size:13px}
 .ap-sc i{font-style:normal;color:var(--dim)}
 .ap-sc small{font-weight:500;color:var(--dim);font-size:11px}
+.ap-sort{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.ap-sort select.in{width:auto;height:34px;padding:0 28px 0 10px;font-size:13px}
 .ap-chk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none}
 .ap-chk input{width:16px;height:16px;accent-color:var(--gold)}
 .ap-chk.conf input{accent-color:#F0C661}
@@ -1015,6 +1018,20 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 }
 .ghgrid.lg .ghi img{aspect-ratio:1/1;object-fit:cover;width:100%}
 
+
+/* ── 모바일 가로 넘침 방지: 공백 없는 긴 이름 · 링크가 카드 폭을 밀어내지 않게 ── */
+.grid>*,.rgrid>*,.sgrid>*,.scgrid>*,.ap-grid>*,.bnlist>*,.spl>*{min-width:0}
+.dcard,.scard,.ap-card,.roster{min-width:0;max-width:100%}
+.dcard .desc,.ap-cm,.mdx,.md,.prose,.sc-memo,.note{overflow-wrap:anywhere}
+.nm,.rname,.rname b,.rname small,.pn,.pn b,.ap-nm,.ap-nm b,.ap-nt,.side span,.side b,.side em{min-width:0;overflow-wrap:anywhere}
+.rname small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rname small b{white-space:inherit}
+.ogwrap>*{min-width:0}
+.ogprev{max-width:100%}.ogprev .t,.ogprev .ds,.ogprev .s{overflow-wrap:anywhere}
+@media (max-width:760px){
+  .grid,.rgrid,.sgrid,.scgrid,.ap-grid,.vsb,.vsm,.ig,.ig.one,.row2,.ogc .ogwrap,.spl{grid-template-columns:minmax(0,1fr)}
+  html,body{overflow-x:clip}
+}
 </style>
 </head>
 <body>
@@ -1182,7 +1199,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var seq = ++_seq;
     syncAddr(m ? m[1] : '');
     if (m) {
-      var id = m[1], tab = m[2] || 'teams', sid = tab === 'scrims' ? (m[3] || null) : null;
+      var id = m[1], tab = m[2] || 'info', sid = tab === 'scrims' ? (m[3] || null) : null;
       S.sapply = !!(sid && m[4]);
       if (S.view === 'detail' && S.doom && S.doom.id === id) {
         var sidChg = S.sid !== sid; S.sid = sid;
@@ -2019,8 +2036,9 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   function scrimsHtml() {
     if (S.sid) return scrimDetailHtml();
-    // 최신순: 시작 시간이 늦은(최근 · 앞으로 할) 스크림이 앞, 가장 과거인 스크림이 맨 뒤
-    var d = S.doom, me = S.me, list = (S.scrims || []).slice().sort(function (a, b) { return (b.startAt || 0) - (a.startAt || 0); });
+    // 어두운 카드(모집취소 · 종료 · 모집마감)는 뒤로, 같은 그룹 안에서는 최신순(시작 시간이 늦은 스크림이 앞)
+    var _dimSt = function (x) { var t = scState(x); return t === 'closed' || t === 'ended' || t === 'canceled' ? 1 : 0; };
+    var d = S.doom, me = S.me, list = (S.scrims || []).slice().sort(function (a, b) { return (_dimSt(a) - _dimSt(b)) || ((b.startAt || 0) - (a.startAt || 0)); });
     var canMake = d.status !== 'ended' && (S.isAdmin || (me && me.scrim && me.scrim.ok));
     var msg = canMake ? '우리 팀 스크림을 열고 상대를 찾아보세요.' : !dc() && !S.isAdmin ? '스크림을 열거나 신청하려면 디스코드로 로그인해 주세요.' : '스크림은 디스코드 팀장 역할이 있는 팀장이 열 수 있어요. 개인 · 팀 신청은 각 스크림에서 할 수 있어요.';
     var h = '<div class="bar"><span class="msg"><i></i><span>' + msg + '</span></span><span class="sp"></span>' +
@@ -2151,7 +2169,19 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     sup: '<path d="M12 3l7 3v5c0 5-3 8.2-7 10-4-1.8-7-5-7-10V6z" stroke-width="2.4"/><path d="M12 8.5v7M8.5 12h7" opacity=".6"/>'
   };
   function laneIco(l, sz) { return '<svg width="' + (sz || 18) + '" height="' + (sz || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LANE_SVG[l] + '</svg>'; }
-  S.af = S.af || { q: '', lanes: [], min: '', max: '', free: false, conf: false };
+  S.af = S.af || { q: '', lanes: [], min: '', max: '', free: false, conf: false, sort: '' };
+  // 정렬용 점수: 어드밴티지 빼기 전 점수 · 라인 필터를 골랐으면 그 라인 중 가장 높은 점수, 아니면 희망 라인 중 가장 높은 점수
+  function apSortScore(a) {
+    var ls = a.lanes || [], f = S.af.lanes, chk = f.length ? ls.filter(function (l) { return f.indexOf(l) >= 0; }) : ls, best = null;
+    chk.forEach(function (l) { var v = a.scores && a.scores[l]; if (v != null && (best == null || v > best)) best = v; });
+    return best;
+  }
+  // 정렬용 티어 값: 챌린저 > 그마 > 마스터 (LP 순) > 다이아 I > … > 아이언 IV
+  function apTierVal(a) {
+    var ti = parseTier(a.tier); if (!ti) return null;
+    var r = TIERS.length - TIERS.indexOf(ti.base);
+    return r * 10000 + (HIGH.indexOf(ti.base) >= 0 ? Math.min(9999, ti.lp || 0) : (5 - ti.div) * 100);
+  }
   function r2a(n) { return Math.round((Number(n) || 0) * 100) / 100; }
   function myApp() { var did = myDid(); return did ? (S.apps || []).find(function (a) { return String(a.did) === did; }) : null; }
   // 이 사람이 들어간 팀들 (거절된 팀 빼고 · 확정 팀 먼저)
@@ -2228,6 +2258,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="ap-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="ap-q" placeholder="이름 · 태그 · 디스코드 이름 검색" value="' + esc(f.q) + '" oninput="apF(\'q\',this.value)"></div>' +
       '<div class="ap-fl">' + LANES.map(function (l) { var on = f.lanes.indexOf(l) >= 0; return '<button type="button" class="ap-fln' + (on ? ' on' : '') + '" style="--lc:' + LANE_C[l] + '" onclick="apFLane(\'' + l + '\')" aria-pressed="' + on + '">' + laneIco(l, 15) + KO[l] + '</button>'; }).join('') + '</div>' +
       '<div class="ap-sc"><span>점수</span><input class="in sm" type="number" step="any" inputmode="decimal" placeholder="최소" value="' + esc(f.min) + '" oninput="apF(\'min\',this.value)"><i>~</i><input class="in sm" type="number" step="any" inputmode="decimal" placeholder="최대" value="' + esc(f.max) + '" oninput="apF(\'max\',this.value)"><small>어드밴티지 빼기 전 점수</small></div>' +
+      '<label class="ap-sort"><span>정렬</span><select class="in sm" onchange="apF(\'sort\',this.value)">' + [['', '최신순'], ['desc', '점수 높은 순'], ['asc', '점수 낮은 순'], ['tdesc', '티어 높은 순'], ['tasc', '티어 낮은 순']].map(function (o) { return '<option value="' + o[0] + '"' + (f.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="ap-chk"><input type="checkbox" id="apf-free"' + (f.free ? ' checked' : '') + ' onchange="apChk(\'free\',this.checked)"><span>소속 없는 사람만</span></label>' +
       '<label class="ap-chk conf"><input type="checkbox" id="apf-conf"' + (f.conf ? ' checked' : '') + ' onchange="apChk(\'conf\',this.checked)"><span>✅ 확정팀 소속만</span></label>' +
       '</div><div id="ap-list">' + appsListHtml() + '</div>';
@@ -2236,8 +2267,14 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function appsListHtml() {
     var all = S.apps || [], list = appsFiltered(), ma = myApp();
     if (!all.length) return '<div class="empty"><b>아직 신청서가 없어요</b>디스코드로 로그인하고 소환사 등록이 된 사람은 누구나 신청서를 낼 수 있어요.</div>';
-    // 내 신청서는 맨 앞
-    if (ma) list = [ma].filter(function (x) { return list.indexOf(x) >= 0; }).concat(list.filter(function (x) { return x !== ma; }));
+    if (S.af.sort) {
+      // 점수 · 티어 정렬 (값 없는 사람은 맨 뒤 · 같으면 최신순 유지)
+      var dir = /asc$/.test(S.af.sort) ? 1 : -1, byTier = S.af.sort.charAt(0) === 't';
+      list = list.map(function (a, i) { return { a: a, i: i, v: byTier ? apTierVal(a) : apSortScore(a) }; }).sort(function (x, y) {
+        if (x.v == null || y.v == null) return (x.v == null) - (y.v == null) || x.i - y.i;
+        return (x.v - y.v) * dir || x.i - y.i;
+      }).map(function (x) { return x.a; });
+    } else if (ma) list = [ma].filter(function (x) { return list.indexOf(x) >= 0; }).concat(list.filter(function (x) { return x !== ma; }));   // 최신순이면 내 신청서는 맨 앞
     return '<div class="ap-cnt"><b>' + list.length + '</b>명' + (list.length !== all.length ? ' <span>/ 전체 ' + all.length + '명</span>' : '') + '</div>' +
       (list.length ? '<div class="ap-grid">' + list.map(appCard).join('') + '</div>' : '<div class="empty sm">조건에 맞는 신청자가 없어요</div>');
   }

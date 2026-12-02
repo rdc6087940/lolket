@@ -81,6 +81,9 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><!--rg-nozoom-->
+<!-- 앱(PWA)으로 열 때만 스플래시: 먼저 배경색으로 덮고 /splash.js 가 애니메이션을 그려요 -->
+<style>html.rgs-wait::after{content:'';position:fixed;inset:0;background:#0c1117;z-index:2147483645}</style>
+<script>(function(){var q=/[?&]splash=/.test(location.search),s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;if(!q){if(!s)return;try{if(window.top!==window.self||sessionStorage.getItem('rg_splash_done'))return}catch(e){return}}var h=document.documentElement;h.classList.add('rgs-wait');var off=function(){h.classList.remove('rgs-wait')};setTimeout(off,3000);var x=document.createElement('script');x.src='/splash.js?v=1';x.onerror=off;document.head.appendChild(x)})();</script>
 <script>
 /* 모바일 확대 막기: 두 손가락 확대 · 두 번 톡 확대 · 입력칸 누를 때 자동 확대 */
 (function(){
@@ -4487,7 +4490,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
 </div> <div id="screen-3-auction" class="screen"> <div class="builder-wrap"> <div class="builder-topbar-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:.5rem;padding:.35rem .5rem;background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;">
   <button class="btn-secondary" onclick="goBackToStage2()" style="font-size:11px;padding:6px 12px;font-weight:700;">← 이전</button>
   <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;flex:1;">
-    <button onclick="showCaptainCodes()" title="팀장 코드" style="padding:5px 10px;border-radius:2px;border:1px solid rgba(200,170,110,.4);background:rgba(200,170,110,.06);color:var(--gold);font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;">팀장코드</button> <button id="btn-send-captain-codes" onclick="sendCaptainCodesDM()" disabled title="모든 팀(인원수 ÷ 5)이 만들어지고 팀마다 팀장이 있어야 보낼 수 있어요" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:2px;border:1px solid rgba(88,101,242,.45);background:rgba(88,101,242,.1);color:#9AA6FF;font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:not-allowed;opacity:.45;letter-spacing:.5px;"><svg width="12" height="10" viewBox="0 0 24 18" fill="currentColor"><path d="M20.317 1.492A19.825 19.825 0 0 0 15.432 0a13.9 13.9 0 0 0-.626 1.27 18.43 18.43 0 0 0-5.614 0A13.4 13.4 0 0 0 8.566 0a19.79 19.79 0 0 0-4.888 1.494C.586 6.077-.252 10.548.163 14.956a19.95 19.95 0 0 0 6.002 3.012 14.5 14.5 0 0 0 1.285-2.081 12.9 12.9 0 0 1-2.024-.968c.17-.123.336-.252.496-.384a14.25 14.25 0 0 0 12.156 0c.162.134.328.262.496.384-.646.381-1.324.705-2.026.97.37.731.8 1.426 1.285 2.079a19.9 19.9 0 0 0 6.005-3.012c.487-5.11-.831-9.54-3.521-13.464ZM8.02 12.245c-1.183 0-2.157-1.083-2.157-2.412 0-1.33.955-2.414 2.157-2.414 1.21 0 2.176 1.093 2.157 2.414 0 1.33-.956 2.412-2.157 2.412Zm7.975 0c-1.183 0-2.157-1.083-2.157-2.412 0-1.33.954-2.414 2.157-2.414 1.21 0 2.176 1.093 2.157 2.414 0 1.33-.946 2.412-2.157 2.412Z"/></svg>팀장 코드 전송</button> <button id="btn-attendance" onclick="onAttendanceBtn()" title="경매 참여자 전원에게 디스코드 DM으로 출석 체크를 보냅니다" style="padding:5px 10px;border-radius:2px;border:1px solid rgba(90,174,255,.45);background:rgba(90,174,255,.08);color:#5AAEFF;font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;">출석 부르기</button>
+    <button onclick="showCaptainCodes()" title="팀장 코드" style="padding:5px 10px;border-radius:2px;border:1px solid rgba(200,170,110,.4);background:rgba(200,170,110,.06);color:var(--gold);font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;">팀장코드</button> <button id="btn-send-captain-codes" onclick="sendCaptainCodesDM()" disabled title="모든 팀(인원수 ÷ 5)이 만들어지고 팀마다 팀장이 있어야 보낼 수 있어요" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:2px;border:1px solid rgba(88,101,242,.45);background:rgba(88,101,242,.1);color:#9AA6FF;font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:not-allowed;opacity:.45;letter-spacing:.5px;"><svg width="12" height="10" viewBox="0 0 24 18" fill="currentColor"><path d="M20.317 1.492A19.825 19.825 0 0 0 15.432 0a13.9 13.9 0 0 0-.626 1.27 18.43 18.43 0 0 0-5.614 0A13.4 13.4 0 0 0 8.566 0a19.79 19.79 0 0 0-4.888 1.494C.586 6.077-.252 10.548.163 14.956a19.95 19.95 0 0 0 6.002 3.012 14.5 14.5 0 0 0 1.285-2.081 12.9 12.9 0 0 1-2.024-.968c.17-.123.336-.252.496-.384a14.25 14.25 0 0 0 12.156 0c.162.134.328.262.496.384-.646.381-1.324.705-2.026.97.37.731.8 1.426 1.285 2.079a19.9 19.9 0 0 0 6.005-3.012c.487-5.11-.831-9.54-3.521-13.464ZM8.02 12.245c-1.183 0-2.157-1.083-2.157-2.412 0-1.33.955-2.414 2.157-2.414 1.21 0 2.176 1.093 2.157 2.414 0 1.33-.956 2.412-2.157 2.412Zm7.975 0c-1.183 0-2.157-1.083-2.157-2.412 0-1.33.954-2.414 2.157-2.414 1.21 0 2.176 1.093 2.157 2.414 0 1.33-.946 2.412-2.157 2.412Z"/></svg>팀장 코드 전송</button>
     <button id="btn-s3a-most3" onclick="toggleS3aMost3()" title="경매 대기 목록 · 팀 목록 · 현재 경매 멤버에 주라인 모스트 3 챔피언을 보여줘요 (이 브라우저에만 적용)">주라인 모스트 3<b>OFF</b></button>
     <button onclick="window.openAuctionLogModal()" title="경매 로그" style="padding:5px 10px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;">팀정보</button>
     <button onclick="copyMatchLink()" title="링크 복사" style="padding:5px 10px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;">링크</button>
@@ -8473,7 +8476,6 @@ _pickBtn.title = !_teamOk
 }
 function renderAuctionTeams(){
 try { _updateSendCaptainCodesBtn(); } catch(e) {}
-try { _attWatch(); } catch(e) {}
 const grid=document.getElementById('a-teams-grid');
 if(!grid) return;
 grid.innerHTML='';
@@ -13949,7 +13951,7 @@ function renderCommunityGrid(communities) {
     var _rgActions =
       (canManage ? '<button class="btn-xs kebab" data-cid="' + c.id + '" onclick="toggleKebabMenu(event,\'' + c.id + '\')" aria-label="커뮤니티 관리 메뉴">⋮</button>' : '') +
       (c.deeplolServerId && (isMaster || (isAdmin && c.id === window._currentCommunityId))
-        ? '<button class="btn-xs rg-act" onclick="event.stopPropagation();window.open(\'stats.html?server_id=' + c.deeplolServerId + '&cid=' + c.id + '\',\'_blank\')"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>전적</button>'
+        ? '<button class="btn-xs rg-act" onclick="event.stopPropagation();_rgOpenStats(\'stats.html?server_id=' + c.deeplolServerId + '&cid=' + c.id + '\')"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>전적</button>'
         : '') +
       ((isMaster || (isAdmin && c.id === window._currentCommunityId))
         ? '<button class="btn-xs rg-act" onclick="event.stopPropagation();openDoomScoreEditor(\'' + c.id + '\')"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>내전</button>'
@@ -31744,126 +31746,6 @@ async function sendCaptainCodesDM() {
   }
 }
 </script>
-<!-- 출석 현황 모달 -->
-<div class="modal-overlay" id="attendance-modal" style="display:none;" onclick="if(event.target===this)closeAttendanceModal()">
-  <div class="modal" style="max-width:480px;">
-    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <span>출석 현황</span>
-      <span id="att-summary" style="font-size:13px;font-weight:700;color:#5AAEFF;"></span>
-    </div>
-    <div id="att-bar" style="height:6px;border-radius:999px;background:var(--rg-s3,#1A202B);overflow:hidden;margin-bottom:10px;"><div id="att-bar-fill" style="height:100%;width:0;background:linear-gradient(90deg,#2BD9C5,#5AAEFF);transition:width .4s ease;"></div></div>
-    <div id="att-sub" style="font-size:11px;color:var(--text-muted);margin-bottom:8px;"></div>
-    <div id="att-list" style="display:flex;flex-direction:column;gap:6px;max-height:440px;overflow:auto;"></div>
-    <div class="modal-actions">
-      <button class="btn-secondary" onclick="recallAttendance()">다시 부르기</button>
-      <button class="btn-primary" onclick="closeAttendanceModal()">닫기</button>
-    </div>
-  </div>
-</div>
-<script>
-// ═══ 경매 3단계: 출석 부르기 / 출석 현황 ═══
-var _attState = null, _attUnsub = null, _attWatchKey = null;
-function _attPath() {
-  var cid = window._currentCommunityId || (match && match.communityId);
-  return (cid && match && match.id) ? 'communities/' + cid + '/matches/' + match.id + '/attendanceCall' : null;
-}
-// 이 내전의 출석 데이터를 실시간 구독 → 버튼 문구/팝업 갱신
-function _attWatch() {
-  var path = _attPath();
-  if (path === _attWatchKey) { _attRenderBtn(); return; }
-  if (_attUnsub) { try { _attUnsub(); } catch (e) {} _attUnsub = null; }
-  _attWatchKey = path; _attState = null; _attRenderBtn();
-  if (!path || !window._fb || !window._fb.fbSubscribePath) return;
-  _attUnsub = window._fb.fbSubscribePath(path, function(v) {
-    if (_attWatchKey !== path) return;
-    _attState = v || null;
-    _attRenderBtn();
-    if (document.getElementById('attendance-modal').style.display === 'flex') _attRenderModal();
-  });
-}
-function _attRenderBtn() {
-  var b = document.getElementById('btn-attendance');
-  if (!b) return;
-  if (_attState && _attState.calledAt) {
-    var ms = Object.values(_attState.members || {});
-    var done = ms.filter(function(m){ return m.checkedAt; }).length;
-    b.textContent = '출석 현황 ' + done + '/' + ms.length;
-    b.title = '참여자 출석 현황을 실시간으로 봅니다';
-  } else {
-    b.textContent = '출석 부르기';
-    b.title = '경매 참여자 전원에게 디스코드 DM으로 출석 체크를 보냅니다';
-  }
-}
-function onAttendanceBtn() {
-  if (_attState && _attState.calledAt) { openAttendanceModal(); return; }
-  return callAttendance(false);
-}
-async function callAttendance(isRecall) {
-  if (!match || !match.id) return;
-  var dc = (members || []).filter(function(m){ return m.discordId; }).length;
-  var total = (members || []).length;
-  if (!total) { toast('참여자가 없습니다', 'err'); return; }
-  if (!confirm((isRecall ? '출석을 처음부터 다시 부를까요? (기존 출석 기록은 초기화됩니다)\n\n' : '') +
-    '경매 참여자 ' + total + '명 중 디스코드로 참여한 ' + dc + '명에게 출석 체크 DM을 보냅니다.' +
-    (total - dc ? '\n디스코드 미연결 ' + (total - dc) + '명은 출석 현황에 "디스코드 없음"으로 표시됩니다.' : ''))) return;
-  var b = document.getElementById('btn-attendance');
-  if (b) { b.disabled = true; b.textContent = '보내는 중…'; }
-  try {
-    try { await saveCurrentMatch(); } catch (e) {}
-    var res = await fetch(RIOT_PROXY_URL + '/attendance-call', {
-      method: 'POST', headers: _getHeaders(),
-      body: JSON.stringify({ cid: window._currentCommunityId || match.communityId, matchId: match.id })
-    });
-    var j = await res.json();
-    if (!j.ok) throw new Error(j.error || '전송 실패');
-    toast('출석 체크 DM 전송: ' + j.sent + '명 (참여자 ' + j.total + '명)', 'ok');
-    openAttendanceModal();
-  } catch (e) {
-    toast('출석 부르기 실패: ' + e.message, 'err');
-  } finally {
-    if (b) b.disabled = false;
-    _attRenderBtn();
-  }
-}
-function recallAttendance() { callAttendance(true); }
-function openAttendanceModal() {
-  document.getElementById('attendance-modal').style.display = 'flex';
-  _attRenderModal();
-}
-function closeAttendanceModal() { document.getElementById('attendance-modal').style.display = 'none'; }
-function _attRenderModal() {
-  var st = _attState || {};
-  var ms = Object.values(st.members || {});
-  var done = ms.filter(function(m){ return m.checkedAt; }).length;
-  document.getElementById('att-summary').textContent = ms.length ? done + ' / ' + ms.length + '명 출석' : '';
-  document.getElementById('att-bar-fill').style.width = ms.length ? Math.round(done / ms.length * 100) + '%' : '0';
-  document.getElementById('att-sub').textContent = st.calledAt
-    ? '출석 부른 시각 ' + new Date(st.calledAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' · 실시간으로 갱신됩니다'
-    : '아직 출석을 부르지 않았습니다';
-  var order = { checked: 0, sent: 1, sending: 2, failed: 3, nodiscord: 4 };
-  var rows = ms.map(function(m) {
-    var k = m.checkedAt ? 'checked' : (m.dm || 'nodiscord');
-    return { m: m, k: k };
-  }).sort(function(a, b){ return (order[a.k] - order[b.k]) || String(a.m.name).localeCompare(String(b.m.name)); });
-  var LBL = {
-    checked:   ['출석', '#2BD9C5', 'rgba(43,217,197,.12)'],
-    sent:      ['대기 중', '#E8CB86', 'rgba(232,203,134,.1)'],
-    sending:   ['보내는 중', '#8B95A7', 'rgba(139,149,167,.1)'],
-    failed:    ['DM 실패', '#FF9455', 'rgba(255,148,85,.1)'],
-    nodiscord: ['디스코드 없음', '#7D8797', 'rgba(125,135,151,.1)']
-  };
-  document.getElementById('att-list').innerHTML = rows.length ? rows.map(function(r) {
-    var l = LBL[r.k] || LBL.nodiscord;
-    var when = r.m.checkedAt ? new Date(r.m.checkedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
-    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:var(--bg-dark);border:1px solid var(--border-subtle);">' +
-      '<span style="width:8px;height:8px;border-radius:50%;background:' + l[1] + ';flex-shrink:0;' + (r.k === 'sent' ? 'animation:attPulse 1.4s ease-in-out infinite;' : '') + '"></span>' +
-      '<span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--text-white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + String(r.m.name || '').replace(/[<>&"]/g, '') + '</span>' +
-      (when ? '<span style="font-size:11px;color:var(--text-muted);font-family:\'Space Grotesk\',sans-serif;">' + when + '</span>' : '') +
-      '<span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;color:' + l[1] + ';background:' + l[2] + ';white-space:nowrap;">' + l[0] + '</span></div>';
-  }).join('') : '<div style="padding:1rem;text-align:center;color:var(--text-muted);font-size:12px;">출석 데이터가 없습니다</div>';
-}
-</script>
-<style>@keyframes attPulse{0%,100%{opacity:1}50%{opacity:.35}}</style>
 <script>
 /* Goo Morph 로고: 한 단어가 녹아서 다음 단어로. 원본 morph.js와 같은 타이밍(MELT 1.05s, HOLD 1.6s)·easing·threshold
    홈: 룽잉닷컴 → Roonging / 커뮤니티 안: 룽잉닷컴 → Roonging → [커뮤니티명] */
@@ -33843,6 +33725,14 @@ async function _grOpen(id) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
 })();
+</script>
+<script>
+/* 커뮤니티 카드 '전적': 앱(PWA)으로 열었으면 앱 안에서 이동, 브라우저면 지금처럼 새 탭 */
+function _rgOpenStats(url) {
+  var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (app) { try { sessionStorage.setItem('rg_back_home', location.pathname + location.search + location.hash); } catch (e) {} location.href = url; }
+  else window.open(url, '_blank');
+}
 </script>
 </body>
 </html>

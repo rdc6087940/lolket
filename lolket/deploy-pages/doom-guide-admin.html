@@ -53,7 +53,7 @@ window.GUIDE = {
         { t: '설명을 적어요', d: '참가 조건, 점수 제한, 일정 같은 걸 적어 두면 상세 화면 위에 그대로 보여요.', act: [['type', '#ed-desc', '12월 한 달 동안 진행해요.\n팀 합계 200점 이하 · 매주 토요일 본선']] },
         { t: '만들기', d: '만든 뒤에도 "설정" 탭에서 언제든 바꿀 수 있어요.', act: [['click', '#ed-save']], focus: '#dhero' },
       ] },
-    { id: 'review', title: '팀 신청 심사', desc: '메모 확인 · 티어 보정 · 수락/거절', who: '관리자', role: 'admin', seed: 'teams', start: '/d/d1',
+    { id: 'review', title: '팀 신청 심사', desc: '메모 확인 · 티어 보정 · 수락/거절', who: '관리자', role: 'admin', seed: 'teams', start: '/d/d1/teams',
       intro: '팀장이 신청한 팀을 확인하고, 잘못된 점수는 고친 뒤 수락하거나 거절해요.',
       outro: '수락하면 팀이 확정되고 팀장에게 DM이 가요. 수락된 팀은 관리자만 고칠 수 있어요.',
       steps: [
@@ -90,7 +90,7 @@ window.GUIDE = {
         { t: '등록', d: '관리자가 등록한 신청서에는 "관리자 등록" 표시가 붙어요.', act: [['click', '#ap-save']], focus: '.ap-grid' },
         { t: '수정 · 삭제', d: '관리자는 다른 사람 신청서 카드의 "수정" · "삭제"로 고치거나 지울 수 있어요.', act: [['focus', '.ap-card@1 >> .ap-acts']] },
       ] },
-    { id: 'entry', title: '최종 출전 확정 승인', desc: '참가비 · 내부 심사 통과 팀 확정', who: '관리자', role: 'admin', seed: 'entry', start: '/d/d1',
+    { id: 'entry', title: '최종 출전 확정 승인', desc: '참가비 · 내부 심사 통과 팀 확정', who: '관리자', role: 'admin', seed: 'entry', start: '/d/d1/teams',
       intro: '수락된 팀 중 참가비 납부나 내부 심사 기준을 통과한 팀을 "최종 출전 확정" 상태로 만들어요. 팀 수락과는 별개 단계예요.',
       outro: '최종 출전 확정 팀은 팀 목록 맨 앞에 금색으로 빛나는 카드로 나와요. 확정 팀에 로고를 넣으면 팀 목록 · 스크림 목록 · 스크림 상세 · 방송 오버레이에 로고가 나와요. 승인 · 반려 모두 팀장에게 DM이 가요.',
       steps: [

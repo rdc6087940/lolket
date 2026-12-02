@@ -39,7 +39,7 @@ window.GUIDE = {
   other: { label: '운영자 가이드 →', href: 'doom-guide-admin' },
   doomHref: 'doom',
   chapters: [
-    { id: 'login', title: '로그인 · 소환사 등록', desc: '처음 한 번만 하면 돼요', who: '모든 참가자', role: 'guest', seed: 'teams', start: '/d/d1',
+    { id: 'login', title: '로그인 · 소환사 등록', desc: '처음 한 번만 하면 돼요', who: '모든 참가자', role: 'guest', seed: 'teams', start: '/d/d1/teams',
       intro: '멸망전 페이지는 디스코드 계정으로 로그인해요. 스크림 개인 신청을 하려면 소환사 계정도 등록해 둬야 해요.',
       notes: [{ kind: 'note', head: '# 내전-공지 · 룽봇 포스트', content: '내전 · 스크림 포스트 아래에 있는 **🎮 소환사 계정 등록** 버튼으로 라이엇 ID를 등록할 수 있어요.', buttons: [[{ label: '🎮 소환사 계정 등록', style: 2, id: 'register' }]] }],
       outro: '로그인하면 30일 동안 유지돼요. 다른 기기에서는 다시 로그인해 주세요.',
@@ -74,7 +74,7 @@ window.GUIDE = {
         { t: '찜하기', d: '디스코드로 로그인했으면 ♡ 찜으로 관심 있는 사람을 표시해 둘 수 있어요. 찜은 나만 볼 수 있어요.', act: [['click', '.ap-chk input'], ['click', '.ap-fav@0']], focus: '.ap-card@0' },
         { t: '소속 팀 · 소속 확정', d: '팀에 들어간 사람은 카드 아래에 소속 팀이 나와요 (수락 대기 팀은 따로 표시). 최종 출전이 확정된 팀에 있으면 초록색 "✅ 소속 확정 · 팀 이름"으로 나와요.', act: [['focus', '.ap-aff@1']] },
       ] },
-    { id: 'apply', title: '팀 신청하기', desc: '팀장 — 팀원 고르기 · 메모', who: '팀장', role: 'newcap', seed: 'teams', start: '/d/d1',
+    { id: 'apply', title: '팀 신청하기', desc: '팀장 — 팀원 고르기 · 메모', who: '팀장', role: 'newcap', seed: 'teams', start: '/d/d1/teams',
       intro: '팀장이 팀 이름과 5명의 로스터를 정해서 신청해요. 관리자가 수락하면 팀이 확정돼요.',
       outro: '수락되면 디스코드 DM으로 알려 드려요. 수락된 뒤에는 팀을 고칠 수 없으니, 바꿀 게 있으면 운영진에게 말해 주세요.',
       steps: [
@@ -91,7 +91,7 @@ window.GUIDE = {
         { t: '신청하기', d: '신청한 팀은 "수락 대기" 상태로 모두에게 보여요. 수락 전에는 "수정"으로 고치거나 신청을 취소할 수 있어요.', act: [['click', 'text:신청하기']], focus: '.roster.pending' },
         { t: '관리자가 수락하면 DM이 와요', d: '수락되면 디스코드 DM으로 알려 주고, 팀 카드의 "수락 대기" 표시가 사라져요.', act: [['sim', 'approve-mine'], ['dfocus', 'DC:dm']] },
       ] },
-    { id: 'rejected', title: '거절됐을 때', desc: '사유 확인 · 다시 신청', who: '팀장', role: 'newcap', seed: 'rejected', start: '/d/d1',
+    { id: 'rejected', title: '거절됐을 때', desc: '사유 확인 · 다시 신청', who: '팀장', role: 'newcap', seed: 'rejected', start: '/d/d1/teams',
       intro: '거절되면 사유가 DM으로 오고, 팀 카드에도 표시돼요. 고쳐서 다시 신청하면 돼요.',
       outro: '다시 신청하면 다시 "수락 대기"가 돼요.',
       steps: [
@@ -99,7 +99,7 @@ window.GUIDE = {
         { t: '"고쳐서 다시 신청"', d: '사유를 보고 팀원을 바꿔요. 예: 미드를 다른 사람으로', act: [['click', 'text:고쳐서 다시 신청'], ['click', '.slot@2'], ['type', '#pk-q', '라떼'], ['click', '#pk-list .pi:not([disabled])@0']], focus: '#tm-tot' },
         { t: '다시 신청', d: '', act: [['click', '#tm-save']], focus: '.roster.pending' },
       ] },
-    { id: 'entry', title: '최종 출전 확정 요청', desc: '팀장 — 주의사항 동의 · 요청', who: '팀장', role: 'captain', seed: 'teams', start: '/d/d1',
+    { id: 'entry', title: '최종 출전 확정 요청', desc: '팀장 — 주의사항 동의 · 요청', who: '팀장', role: 'captain', seed: 'teams', start: '/d/d1/teams',
       intro: '팀이 수락된 뒤, 참가비 납부 같은 출전 조건을 갖췄으면 "최종 출전 확정"을 요청해요. 관리자가 승인하면 대회 출전이 확정돼요.',
       outro: '최종 출전 확정 팀은 팀 목록 맨 앞에 금색으로 빛나는 카드로 나와요. 운영진이 팀 로고를 넣으면 팀 목록 · 스크림 카드 · 스크림 상세 · 방송 화면에 로고가 나와요. 반려되면 사유가 DM으로 오고, 조건을 갖춘 뒤 다시 요청할 수 있어요.',
       steps: [

@@ -1206,6 +1206,119 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
 }
 @media(prefers-reduced-motion:reduce){.page-header::before,.page-header::after{animation:none}}
 
+/* ── 유저 상세: 막고라 탭 ── */
+#dm-makgora{overflow-y:auto;max-height:560px;padding:.85rem 1rem 1rem;font-family:'IBM Plex Sans KR',sans-serif}
+.mg-capbtn{border-color:rgba(255,138,76,.45);background:rgba(255,138,76,.08);color:#FF8A4C}
+.mg-capbtn:hover{background:rgba(255,138,76,.16)}
+.mg-search{position:relative;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:0 10px;transition:border-color .15s}
+.mg-search:focus-within{border-color:rgba(255,138,76,.55)}
+.mg-sico{font-size:12px;opacity:.7}
+.mg-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--white);font:500 12px 'IBM Plex Sans KR',sans-serif;padding:9px 0}
+.mg-sres{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:9px;box-shadow:0 12px 30px rgba(0,0,0,.45);overflow:hidden}
+.mg-sres:empty{display:none}
+.mg-sr{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 12px;background:transparent;border:0;border-bottom:1px solid var(--border);color:var(--white);cursor:pointer;text-align:left;font-family:inherit}
+.mg-sr:last-child{border-bottom:0}
+.mg-sr:hover{background:rgba(255,138,76,.08)}
+.mg-sr b{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-sr b small{font-weight:500;color:var(--muted);margin-left:2px}
+.mg-sr span{font-size:10px;color:var(--muted);white-space:nowrap}
+.mg-sr-empty{padding:10px 12px;font-size:11px;color:var(--muted)}
+.mg-intro{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:2.2rem 1rem 2rem;color:var(--muted);font-size:11px;line-height:1.7}
+.mg-intro b{color:var(--white);font-size:13px}
+.mg-vsbig{font:900 34px/1 'IBM Plex Sans KR',sans-serif;letter-spacing:2px;background:linear-gradient(90deg,#2BD9C5,#FF8A4C);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:4px}
+.mg-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:10px;margin-top:.9rem}
+.mg-pl{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:.7rem .5rem .6rem;border-radius:10px;background:linear-gradient(180deg,rgba(var(--rgb),.1),rgba(var(--rgb),0));border:1px solid rgba(var(--rgb),.28);min-width:0}
+.mg-av{width:42px;height:42px;border-radius:50%;border:2px solid var(--c);object-fit:cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--c);background:rgba(0,0,0,.25)}
+.mg-pl>b{font-size:13px;color:var(--white);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-pl>span{font-size:10px;color:var(--muted)}
+.mg-rl{display:flex;gap:2px;margin-top:4px;flex-wrap:wrap;justify-content:center}
+.mg-rl button{padding:3px 7px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);font:700 10px 'IBM Plex Sans KR',sans-serif;cursor:pointer;transition:all .15s}
+.mg-rl button:hover{color:var(--white)}
+.mg-rl button.on{background:var(--c);border-color:var(--c);color:#0A0F13}
+.mg-vs{align-self:center;display:flex;flex-direction:column;align-items:center;font:900 20px/1 'IBM Plex Sans KR',sans-serif;color:var(--white);letter-spacing:1px}
+.mg-vs small{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:5px;white-space:nowrap}
+.mg-change{display:flex;justify-content:center;margin:.4rem 0 0}
+.mg-change button{background:transparent;border:0;color:var(--muted);font:600 10px 'IBM Plex Sans KR',sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.mg-change button:hover{color:var(--white)}
+.mg-verdict{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;margin:.8rem 0 .45rem;text-align:center}
+.mg-verdict em{font-style:normal;font-size:14px;font-weight:800;color:#FFB36B}
+.mg-verdict span{font-size:11px;color:var(--sub)}
+.mg-tug{position:relative;display:flex;height:28px;border-radius:8px;overflow:hidden;background:rgba(255,138,76,.75)}
+.mg-tl{background:linear-gradient(90deg,#1FB5A5,#2BD9C5);display:flex;align-items:center;padding-left:10px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.mg-tr{flex:1;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.mg-tug b{font-size:13px;font-weight:800;color:#0A0F13;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mg-tug i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--panel)}
+.mg-tugsub{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+.mg-rec{display:flex;flex-wrap:wrap;gap:6px;margin-top:.6rem}
+.mg-rec span{font-size:10px;color:var(--sub);background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:20px;padding:3px 10px}
+.mg-rec b{color:var(--white)}
+.mg-ph{display:flex;flex-direction:column;gap:5px}
+.mg-phr{display:grid;grid-template-columns:42px 1fr 92px 1fr 42px;align-items:center;gap:6px;font-size:11px}
+.mg-pn{text-align:center;color:var(--white);font-weight:700;white-space:nowrap;font-size:11px}
+.mg-pb{height:9px;background:rgba(255,255,255,.04);border-radius:5px;overflow:hidden;display:flex}
+.mg-pb.a{justify-content:flex-end}
+.mg-pb i{display:block;height:100%;border-radius:5px;transition:width .5s}
+.mg-pb.a i{background:#2BD9C5}.mg-pb.b i{background:#FF8A4C}
+.mg-pv{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;font-size:10px}
+.mg-pv.a{text-align:right}.mg-pv.win{color:var(--white);font-weight:800}
+.mg-leg{display:flex;justify-content:center;gap:14px;margin-top:6px;font-size:10px;color:var(--sub)}
+.mg-leg span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:0}
+.mg-momw{display:grid;grid-template-columns:30px 1fr;gap:6px}
+.mg-momy{position:relative}
+.mg-momy span{position:absolute;right:0;transform:translateY(-50%);font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mg-momp{position:relative;height:160px;background:rgba(255,255,255,.015);border:1px solid var(--border);border-radius:9px}
+.mg-mom{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mg-momt{position:absolute;left:8px;font-size:9px;font-weight:700;pointer-events:none}
+.mg-momt.a{top:6px;color:#2BD9C5}.mg-momt.b{bottom:6px;color:#FF8A4C}
+.mg-md{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;display:flex;align-items:center;justify-content:center}
+.mg-md i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel);transition:transform .15s}
+.mg-md em{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:10px;font-weight:700;color:var(--white);background:#0A0F13;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:3px 7px;opacity:0;pointer-events:none;transition:opacity .12s;z-index:2}
+.mg-md:hover i{transform:scale(1.4)}.mg-md:hover em{opacity:1}
+.mg-md:first-of-type em{left:0;transform:none}.mg-md:last-of-type em{left:auto;right:0;transform:none}
+.mg-momx{position:relative;height:16px;margin:4px 0 0 36px}
+.mg-momx span{position:absolute;transform:translateX(-50%);font-size:9px;color:var(--muted);white-space:nowrap}
+.mg-momx span:first-child{transform:none}.mg-momx span:last-child{transform:translateX(-100%)}
+.mg-mx{display:grid;gap:3px;font-size:10px}
+.mg-mxh,.mg-mxr{display:flex;align-items:center;gap:5px;min-width:0;color:var(--white)}
+.mg-mxh{flex-direction:column;gap:2px;text-align:center;padding-bottom:3px}
+.mg-mxh small,.mg-mxr small{display:block;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mg-mxh em,.mg-mxr em{display:block;font-style:normal;font-size:9px;color:var(--muted);white-space:nowrap}
+.mg-mxr>span{min-width:0}
+.mg-mxv{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:38px;border-radius:6px;border:1px solid rgba(255,255,255,.04)}
+.mg-mxv b{font-size:12px;font-weight:800;color:var(--white);font-variant-numeric:tabular-nums}
+.mg-mxv em{font-style:normal;font-size:8px;color:rgba(255,255,255,.65)}
+.mg-chi{border-radius:6px;flex-shrink:0;display:block}
+.mg-chx{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,.06);color:var(--muted);font-weight:800;flex-shrink:0}
+.mg-txt{background:rgba(255,255,255,.025);border:1px solid var(--border);border-left:3px solid #FF8A4C;border-radius:8px;padding:.7rem .85rem}
+.mg-txt p{margin:0 0 .5rem;font-size:12px;line-height:1.75;color:var(--sub)}
+.mg-txt p:last-child{margin-bottom:0}
+.mg-txt b{color:var(--white)}
+.mg-best{display:flex;flex-direction:column;gap:5px}
+.mg-bc{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid var(--border)}
+.mg-bc.top{border-color:rgba(244,200,74,.45);background:linear-gradient(90deg,rgba(244,200,74,.1),rgba(244,200,74,.02))}
+.mg-bn{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.07);color:var(--sub);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mg-bc.top .mg-bn{background:#F4C84A;color:#0A0F13}
+.mg-bc.alt{border-style:dashed}
+.mg-bvs{font-size:9px;color:var(--muted);font-weight:700}
+.mg-bt{flex:1;min-width:0}
+.mg-bt b{display:block;font-size:12px;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-bt span{display:block;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-bp{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.mg-ban{margin-top:6px;font-size:11px;color:var(--sub);padding:6px 10px;border-radius:8px;background:rgba(232,64,87,.06);border:1px solid rgba(232,64,87,.22)}
+.mg-ban b{color:var(--white)}.mg-ban span{color:var(--muted);font-size:10px;margin-left:4px}
+.mg-adv{display:flex;flex-direction:column;gap:4px}
+.mg-ad{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:start;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.02);font-size:11px;line-height:1.65;color:var(--sub)}
+.mg-ad b{color:var(--white)}
+.mg-adk{font-weight:700;color:#FFB36B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-ad.plan{background:rgba(43,217,197,.05);border:1px solid rgba(43,217,197,.18)}.mg-ad.plan .mg-adk{color:#2BD9C5}
+.mg-ad.fav .mg-adk{color:var(--muted)}
+@media (max-width:640px){
+  .mg-head{grid-template-columns:1fr auto 1fr;gap:5px}
+  .mg-rl button{padding:3px 5px}
+  .mg-phr{grid-template-columns:34px 1fr 74px 1fr 34px;gap:4px}
+  .mg-mx{grid-template-columns:72px repeat(4,minmax(0,1fr))!important}
+  .mg-ad{grid-template-columns:1fr;gap:2px}
+}
 /* ── 유저 상세: AI 분석 탭 (내전 분석 랩) ── */
 #dm-lab{overflow-y:auto;max-height:560px;padding:.85rem 1rem 1rem;font-family:'IBM Plex Sans KR',sans-serif}
 .lab-empty{padding:2.2rem 1rem;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -1645,6 +1758,8 @@ html.doom-live #mm-doom-live{display:inline-block!important}
       <!-- 1행: 서버명 + 계정 영역 -->
       <div class="header-top-row">
         <div>
+          <button type="button" id="rg-app-back" onclick="_rgAppBack()" style="display:none;align-items:center;gap:4px;margin:0 0 6px;padding:4px 10px 4px 7px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--sub);font:600 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer;">
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>룽잉닷컴</button>
           <div class="server-name" id="server-name">— 전적</div>
           <div class="member-count">전체 <span id="member-count">—</span>명 / 표시 <span id="filtered-count">—</span>명</div>
         </div>
@@ -3397,6 +3512,8 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
         style="padding:4px 10px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:2px solid var(--blue);background:rgba(10,200,185,.08);color:var(--blue);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;">분석</button>
       <button id="dm-tab-lab" onclick="switchDetailTab('lab')"
         style="padding:4px 10px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;">AI 분석</button>
+      <button id="dm-tab-makgora" onclick="switchDetailTab('makgora')"
+        style="padding:4px 10px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;">막고라</button>
       <button id="dm-tab-rating-log" onclick="switchDetailTab('rating-log')"
         style="padding:4px 10px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;display:none;">레이팅 로그</button>
       <button id="dm-tab-weekly" onclick="switchDetailTab('weekly')"
@@ -3416,6 +3533,7 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
       <div class="dm-loading"><div class="spinner"></div> 분석 중...</div>
     </div>
     <div id="dm-lab" style="display:none;"></div>
+    <div id="dm-makgora" style="display:none;"></div>
     <div id="dm-rating-log" style="display:none;overflow-y:auto;max-height:500px;padding:.5rem 0;">
       <div style="padding:2rem;text-align:center;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;">로딩 중...</div>
     </div>
@@ -3687,9 +3805,9 @@ function _loadH2C() {
   });
   return _h2cP;
 }
-async function _labCapture() {
-  var src = document.getElementById('dm-lab'), m = _currentMember;
-  if (!src) throw new Error('AI 분석 내용이 없어요');
+async function _labCapture(srcId, title, icon, dropSel) {
+  var src = document.getElementById(srcId || 'dm-lab'), m = _currentMember;
+  if (!src) throw new Error((title || 'AI 분석') + ' 내용이 없어요');
   var h2c = await _loadH2C();
   var bg = getComputedStyle(document.body).backgroundColor || '#0A0D13';
   if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = '#0A0D13';
@@ -3700,12 +3818,12 @@ async function _labCapture() {
   var comm = String(document.title || '').replace(/\s*전적.*$/, '');   // 페이지 제목 = '커뮤니티 전적'
   var head = document.createElement('div');
   head.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);font-family:'IBM Plex Sans KR',sans-serif";
-  head.innerHTML = '<div style="font-size:16px;font-weight:800;color:#F4C84A">🧪 ' + _labEsc(name || '내전') + ' <span style="font-size:12px;font-weight:600;color:var(--muted)">AI 전적 분석</span></div>' +
+  head.innerHTML = '<div style="font-size:16px;font-weight:800;color:' + (srcId === 'dm-makgora' ? '#FF8A4C' : '#F4C84A') + '">' + (icon || '🧪') + ' ' + _labEsc(name || '내전') + ' <span style="font-size:12px;font-weight:600;color:var(--muted)">' + (title || 'AI 전적 분석') + '</span></div>' +
     '<div style="font-size:11px;font-weight:600;color:var(--muted)">' + _labEsc(String(comm).trim()) + (comm ? ' · ' : '') + '룽잉닷컴</div>';
   var clone = src.cloneNode(true);
   clone.id = 'dm-lab-capture';
   clone.style.cssText = 'display:block;max-height:none;overflow:visible;padding:0';
-  var bar = clone.querySelector('.lab-capbar'); if (bar) bar.remove();
+  clone.querySelectorAll('.lab-capbar' + (dropSel ? ',' + dropSel : '')).forEach(function (x) { x.remove(); });
   clone.querySelectorAll('img[loading]').forEach(function (im) { im.removeAttribute('loading'); });
   box.appendChild(head); box.appendChild(clone);
   document.body.appendChild(box);
@@ -3716,13 +3834,14 @@ async function _labCapture() {
     return await new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('이미지를 만들지 못했어요')); }, 'image/png'); });
   } finally { box.remove(); }
 }
-async function copyLabImage() {
-  var btn = document.getElementById('lab-capbtn'); if (btn && btn.disabled) return;
+async function copyLabImage(mode) {
+  var mg = mode === 'mg';
+  var btn = document.getElementById(mg ? 'mg-capbtn' : 'lab-capbtn'); if (btn && btn.disabled) return;
   var old = btn ? btn.textContent : '';
   var done = function (t) { if (btn) { btn.textContent = t; setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 2000); } };
   if (btn) { btn.disabled = true; btn.textContent = '이미지 만드는 중…'; }
-  var m = _currentMember, fname = 'AI분석_' + ((m && m.riot_name) || '내전') + '.png';
-  var p = _labCapture();
+  var m = _currentMember, fname = (mg ? '막고라_' : 'AI분석_') + ((m && m.riot_name) || '내전') + (mg && _mg.oppKey ? '_vs_' + String(_mg.oppKey).split('#')[0] : '') + '.png';
+  var p = mg ? _labCapture('dm-makgora', '막고라 분석', '⚔️', '.mg-search,.mg-change') : _labCapture();
   try {
     if (navigator.clipboard && window.ClipboardItem) {
       // 사파리는 클릭 직후에 클립보드 쓰기를 시작해야 해서 Promise 를 그대로 넘겨요
@@ -3741,6 +3860,394 @@ async function copyLabImage() {
   }
 }
 window.copyLabImage = copyLabImage;
+
+// ══════════════════════════════════════════
+// 유저 상세 — 막고라 탭 (두 유저가 서로 다른 팀으로 붙으면? · 나머지 8명은 같은 전력이라고 가정)
+//   기본 승률 = 내전 AI 학습 공식 그대로 (두 사람의 라인 점수 차이만 반영)
+//   챔피언 반영 = 기본 승률 + 각자 챔피언 숙련(내전 승률) + 같은 라인이면 커뮤니티 내전 챔피언 상성 (재미용 추정)
+// ══════════════════════════════════════════
+var _mg = { forKey: null, oppKey: null, ra: null, rb: null, q: '' };
+var MG_A = '#2BD9C5', MG_B = '#FF8A4C';
+var MG_PHASE = [
+  { k: 'lane', t: '라인전', ic: '⚔️', keys: ['lane_ai', 'cspm', 'early_death', 'solo_kill', 'gpm'] },
+  { k: 'fight', t: '교전 · 한타', ic: '💥', keys: ['kda', 'kp', 'dpm', 'dmg_share', 'ccpm', 'dtpm'] },
+  { k: 'macro', t: '운영 · 시야', ic: '🗺️', keys: ['obj', 'vision', 'vspm', 'dead_pct', 'gold_share'] },
+  { k: 'base', t: '경험 · 폼', ic: '📈', keys: ['elo', 'role_elo', 'wr', 'role_wr', 'games', 'role_share', 'form', 'ai', 'champ_games', 'champ_wr'] }
+];
+var MG_TIP = {
+  lane_ai: '라인전 AI 점수가 낮아요. 초반 6레벨까지 딜교환 타이밍과 웨이브 관리(당기기·밀기)를 연습해요.',
+  cspm: '분당 CS가 부족해요. 연습 모드에서 10분 CS 80개 이상을 목표로 막타 연습을 해요.',
+  early_death: '초반 데스가 많아요. 3분 · 6분 상대 정글 동선을 체크하고, 우리 정글이 반대편일 땐 무리한 딜교를 줄여요.',
+  solo_kill: '솔로킬 각을 잘 못 봐요. 내 챔피언의 레벨 · 첫 코어 아이템 파워 스파이크 타이밍을 외워 두세요.',
+  gpm: '골드 수급이 느려요. 라인 정리 후 정글 캠프 · 포탑 방패까지 챙기는 동선을 연습해요.',
+  kda: '죽는 횟수에 비해 기여가 적어요. 한타 전 포지션을 한 칸 뒤로 잡고 생존을 우선해요.',
+  kp: '킬 관여가 낮아요. 미니맵을 자주 보고 2:2 · 3:3 교전에 먼저 합류해요.',
+  dpm: '분당 딜량이 낮아요. 한타에서 스킬을 아끼지 말고 안전한 거리에서 꾸준히 딜을 넣어요.',
+  dmg_share: '팀 내 딜 비중이 낮아요. 성장한 만큼 딜로 바꾸는 연습(사거리 유지 · 콤보)을 해요.',
+  ccpm: 'CC 기여가 적어요. 이니시 · 군중제어 스킬을 팀 딜러와 맞춰 쓰는 연습을 해요.',
+  dtpm: '앞에서 받아주는 양이 적어요. 탱커 · 브루저라면 먼저 들어가 시선을 끄는 역할을 연습해요.',
+  obj: '오브젝트 관여가 적어요. 용 · 전령 · 바론 1분 전에 라인을 밀고 미리 자리 잡는 습관을 들여요.',
+  vision: '와드 활용이 적어요. 귀환할 때마다 제어 와드를 사고, 오브젝트 주변 시야를 먼저 잡아요.',
+  vspm: '시야 점수가 낮아요. 장신구 쿨마다 와드를 박고, 상대 와드를 지우는 것도 습관으로 만들어요.',
+  dead_pct: '죽어 있는 시간이 길어요. 후반엔 데스 한 번이 경기를 끝내요. 사이드 운영 시 시야 없는 곳은 피하세요.',
+  gold_share: '팀 골드를 잘 못 챙겨요. 사이드 라인 · 정글 캠프로 성장 몫을 확실히 챙겨요.',
+  elo: '내전 Elo가 아직 낮아요. 판수를 쌓으며 승리 경험을 늘리는 게 먼저예요.',
+  role_elo: '이 라인 Elo가 낮아요. 이 라인으로 내전을 더 많이 뛰어 보세요.',
+  wr: '최근까지의 내전 승률이 아쉬워요. 이긴 경기 리플레이에서 잘된 점을 다시 확인해요.',
+  role_wr: '이 라인 승률이 낮아요. 이 라인 주력 챔피언 2~3개로 폭을 좁혀서 연습해요.',
+  games: '내전 경험이 적어요. 판수가 쌓일수록 점수가 정확해지고 실력도 올라요.',
+  role_share: '이 라인을 자주 안 서요. 막고라 전에 이 라인으로 몇 판 몸을 풀어 두세요.',
+  form: '최근 폼이 떨어져 있어요. 컨디션 좋은 날 짧게 집중해서 뛰어요.',
+  ai: '종합 AI 점수가 낮아요. 라인전 · 교전 · 시야 중 가장 약한 부분부터 하나씩 채워요.',
+  champ_games: '주력 챔피언 판수가 적어요. 한 챔피언을 깊게 파서 장인이 되어 보세요.',
+  champ_wr: '주력 챔피언 승률이 낮아요. 승률 좋은 챔피언으로 폭을 좁혀요.'
+};
+// 한국어 조사: 받침 있으면 앞, 없으면 뒤 (한글이 아니면 '이(가)' 식으로)
+function _mgJ(w, two) {
+  var pr = two.split('/'), c = String(w || '').trim().slice(-1), code = c.charCodeAt(0);
+  if (code >= 0xAC00 && code <= 0xD7A3) {
+    var jong = (code - 0xAC00) % 28;
+    if (pr[0] === '으로') return w + (jong === 0 || jong === 8 ? '로' : '으로');
+    return w + (jong ? pr[0] : pr[1]);
+  }
+  if (/[0-9]/.test(c)) return w + ('013678'.indexOf(c) >= 0 ? pr[0] : pr[1]).replace('으로', '으로');
+  return w + (pr[0] === '으로' ? '(으)로' : pr[0] + '(' + pr[1] + ')');
+}
+function _mgSig(x) { return 1 / (1 + Math.exp(-x)); }
+function _mgLogit(p) { p = Math.min(.97, Math.max(.03, p)); return Math.log(p / (1 - p)); }
+function _mgPct(p) { return Math.round(p * 1000) / 10; }
+function _mgCJ(D) {
+  if (D._mgCJ) return D._mgCJ;
+  var f = (D.model && D.model.champions_file) || 'champions.json';
+  D._mgCJ = fetch(RGLab.BASE + f + '?v=' + encodeURIComponent((D.model && D.model.version) || '')).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  return D._mgCJ;
+}
+// 그 라인 주력 챔피언 (판수 많은 순) · 승률은 라인 승률 쪽으로 살짝 당겨서(판수 적으면 덜 믿음)
+function _mgChamps(p, role, k) {
+  var rw = (p.roles && p.roles[role] && p.roles[role].role_wr != null) ? p.roles[role].role_wr : .5;
+  var arr = (p.champs || []).filter(function (c) { return c[6] === role && c[1] >= 2; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, k || 4)
+    .map(function (c) { return { id: c[0], g: c[1], w: c[2], wr: c[1] ? c[2] / c[1] : 0, ws: (c[2] + 8 * rw) / (c[1] + 8), kda: c[4] > 0 ? (c[3] + c[5]) / c[4] : c[3] + c[5] }; });
+  if (!arr.length) arr = [{ id: null, g: 0, w: 0, wr: rw, ws: rw, kda: 0 }];
+  var tot = arr.reduce(function (s, c) { return s + (c.g || 1); }, 0);
+  arr.forEach(function (c) { c.share = (c.g || 1) / tot; });
+  return arr;
+}
+function _mgVs(CJ, lane, a, b) {
+  if (!CJ || !CJ.vs || !CJ.vs[lane] || !a || !b) return null;
+  var idx = CJ._vsIdx = CJ._vsIdx || {};
+  var m = idx[lane];
+  if (!m) { m = idx[lane] = {}; CJ.vs[lane].forEach(function (r) { m[String(r[0]).toLowerCase() + '|' + String(r[1]).toLowerCase()] = r; }); }
+  var r = m[String(a).toLowerCase() + '|' + String(b).toLowerCase()];
+  return r ? { g: r[2], w: r[3] } : null;
+}
+function _mgGlobal(CJ, lane, id) {
+  if (!CJ || !CJ.champs || !CJ.champs[lane] || !id) return null;
+  var idx = CJ._chIdx = CJ._chIdx || {};
+  var m = idx[lane];
+  if (!m) { m = idx[lane] = {}; CJ.champs[lane].forEach(function (r) { m[String(r[0]).toLowerCase()] = r; }); }
+  var r = m[String(id).toLowerCase()];
+  return r ? { g: r[1], w: r[2] } : null;
+}
+// 한 판 (A 챔피언 vs B 챔피언) A 승률
+function _mgPair(ctx, ca, cb) {
+  var L = ctx.baseL, info = { vs: null };
+  L += 0.3 * (_mgLogit(ca.ws) - _mgLogit(cb.ws));
+  if (ctx.same) {
+    var v = _mgVs(ctx.CJ, ctx.ra, ca.id, cb.id);
+    if (v && v.g >= 3) { info.vs = v; L += 0.8 * _mgLogit((v.w + 5) / (v.g + 10)); }
+  } else {
+    var ga = _mgGlobal(ctx.CJ, ctx.ra, ca.id), gb = _mgGlobal(ctx.CJ, ctx.rb, cb.id);
+    if (ga && gb) L += 0.4 * (_mgLogit((ga.w + 10) / (ga.g + 20)) - _mgLogit((gb.w + 10) / (gb.g + 20)));
+  }
+  info.p = _mgSig(L);
+  return info;
+}
+function _mgPhase(D, p, role) {
+  var pr = RGLab.parts(D, p, role, 99), by = {};
+  pr.all.forEach(function (x) { if (!x.adj) by[x.k] = x.v; });
+  var out = {};
+  MG_PHASE.forEach(function (ph) { out[ph.k] = ph.keys.reduce(function (s, k) { return s + (by[k] || 0); }, 0); });
+  out._by = by; out._parts = pr;
+  return out;
+}
+function _mgCalc(D, CJ, a, ra, b, rb) {
+  var n = (D.model && D.model.players_per_team) || 5;
+  var sA = RGLab.score(a, ra), sB = RGLab.score(b, rb);
+  var ctx = { CJ: CJ, ra: ra, rb: rb, same: ra === rb, baseL: (sA - sB) / n };
+  var A = _mgChamps(a, ra, 4), B = _mgChamps(b, rb, 4);
+  var mat = A.map(function (ca) { return B.map(function (cb) { return _mgPair(ctx, ca, cb); }); });
+  var tot = 0;
+  A.forEach(function (ca, i) { B.forEach(function (cb, j) { tot += ca.share * cb.share * mat[i][j].p; }); });
+  var phA = _mgPhase(D, a, ra), phB = _mgPhase(D, b, rb);
+  // 기세 그래프: 시간대마다 그 시간에 중요한 영역의 차이를 더 크게 반영 (재미용)
+  var T = [0, 5, 10, 15, 20, 25, 30, 35, 40];
+  var W = { lane: [1, 1, .9, .6, .35, .2, .1, .05, 0], fight: [0, .15, .4, .75, 1, 1, .9, .85, .8], macro: [0, 0, .1, .3, .55, .75, .95, 1, 1.1] };
+  var dL = phA.lane - phB.lane, dF = phA.fight - phB.fight, dM = phA.macro - phB.macro;
+  var totL = _mgLogit(tot);
+  var mom = T.map(function (t, i) { return { t: t, p: _mgSig(totL + 2.2 * (W.lane[i] * dL + W.fight[i] * dF + W.macro[i] * dM - (dL * .45 + dF * .62 + dM * .52)) / n) }; });
+  return { n: n, sA: sA, sB: sB, base: _mgSig(ctx.baseL), tot: tot, ctx: ctx, A: A, B: B, mat: mat, phA: phA, phB: phB, mom: mom };
+}
+// 승률이 낮은 쪽이 이길 수 있는 최선의 경우의 수 (낮은 쪽 라인 · 챔피언, 높은 쪽 챔피언)
+function _mgBest(D, CJ, a, ra, b, rb, underA) {
+  var U = underA ? a : b, F = underA ? b : a, ru = underA ? ra : rb, rf = underA ? rb : ra;
+  var roles = RGLab.ROLES.filter(function (r) { return r === ru || (U.roles && U.roles[r] && (U.roles[r].role_share || 0) >= 0.08); });
+  var list = [];
+  roles.forEach(function (r) {
+    var c = underA ? _mgCalc(D, CJ, U, r, F, rf) : _mgCalc(D, CJ, F, rf, U, r);
+    var Uc = underA ? c.A : c.B, Fc = underA ? c.B : c.A;
+    Uc.forEach(function (cu, i) {
+      Fc.forEach(function (cf, j) {
+        var x = underA ? c.mat[i][j] : c.mat[j][i];
+        var pu = underA ? x.p : 1 - x.p;
+        list.push({ role: r, cu: cu, cf: cf, p: pu, vs: x.vs, roleChange: r !== ru });
+      });
+    });
+  });
+  list.sort(function (x, y) { return y.p - x.p; });
+  var seen = {}, top = [];
+  // 1차: 서로 다른 내 챔피언 · 2차: 챔피언이 적으면 상대 챔피언 조합으로 채움
+  list.forEach(function (x) { var k = 'c|' + x.cu.id; if (!x.roleChange && !seen[k] && top.length < 3) { seen[k] = 1; seen['p|' + x.cu.id + '|' + x.cf.id] = 1; top.push(x); } });
+  list.forEach(function (x) { var k = 'p|' + x.cu.id + '|' + x.cf.id; if (!x.roleChange && !seen[k] && top.length < 3) { seen[k] = 1; top.push(x); } });
+  top.sort(function (x, y) { return y.p - x.p; });
+  var alt = list.filter(function (x) { return x.roleChange; })[0];
+  if (alt && (!top.length || alt.p > top[0].p + .005)) top.push(alt);   // 라인을 바꾸면 더 나은 경우가 있으면 하나 더
+  return top;
+}
+function _mgChImg(CI, id, sz) {
+  if (!id) return '<span class="mg-chx" style="width:' + sz + 'px;height:' + sz + 'px">?</span>';
+  var cid = CI.lower[String(id).toLowerCase()] || id;
+  return '<img class="mg-chi" style="width:' + sz + 'px;height:' + sz + 'px" src="https://ddragon.leagueoflegends.com/cdn/' + CI.ver + '/img/champion/' + encodeURIComponent(cid) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">';
+}
+function _mgChName(CI, id) { if (!id) return '기타 챔피언'; var cid = CI.lower[String(id).toLowerCase()] || id; return CI.ko[cid] || id; }
+function _mgName(p) { return String((p && p.name) || '').split('#')[0]; }
+function _mgIcon(p) {
+  try {
+    var k = RGLab.norm(String(p.name).split('#')[0], String(p.name).split('#')[1]);
+    var m = (typeof allData !== 'undefined' ? allData : []).find(function (x) { return RGLab.norm(x.riot_name, x.riot_tag) === k || (p.puuid && x.puu_id === p.puuid); });
+    if (m && m.profile_icon) return 'https://ddragon.leagueoflegends.com/cdn/' + DD_VER + '/img/profileicon/' + m.profile_icon + '.png';
+  } catch (e) {}
+  return '';
+}
+function _mgSearchHtml(D, me) {
+  var q = String(_mg.q || '').trim().toLowerCase(), res = [];
+  if (q) {
+    Object.keys(D.players).forEach(function (k) {
+      if (me && k === me.key) return;
+      var p = D.players[k];
+      if (k.indexOf(q) >= 0 || String(p.name || '').toLowerCase().indexOf(q) >= 0) res.push(p);
+    });
+    res.sort(function (x, y) { return (y.custom_games || 0) - (x.custom_games || 0); });
+    res = res.slice(0, 8);
+  }
+  var KO = RGLab.ROLE_KO;
+  _mg.res = res;
+  return !q ? '' : res.length ? res.map(function (p, i) {
+    return '<button type="button" class="mg-sr" onclick="_mgPick(' + i + ')"><b>' + _labEsc(_mgName(p)) + '<small>#' + _labEsc(String(p.name).split('#')[1] || '') + '</small></b>' +
+      '<span>' + (KO[p.main_role] || '-') + ' · 내전 ' + (p.custom_games || 0) + '판 · Elo ' + Math.round(p.custom_elo || 0) + '</span></button>';
+  }).join('') : '<div class="mg-sr-empty">내전 AI 학습 명단에서 찾지 못했어요.</div>';
+}
+function _mgQ(v) {
+  _mg.q = v;
+  var box = document.getElementById('mg-sres');
+  if (!box || !window.RGLab) return;
+  RGLab.load().then(function (D) {
+    if (!D || _mg.q !== v) return;
+    var me = RGLab.find(D, { name: _currentMember.riot_name, tag: _currentMember.riot_tag, puuid: _currentMember.puu_id });
+    box.innerHTML = _mgSearchHtml(D, me);
+  });
+}
+function _mgPick(i) { var p = (_mg.res || [])[i]; if (!p) return; _mg.oppKey = p.key; _mg.rb = null; _mg.q = ''; renderMakgoraTab(_currentMember); }
+function _mgRole(side, r) { if (side === 'a') _mg.ra = r; else _mg.rb = r; renderMakgoraTab(_currentMember); }
+function _mgSwapOpp() { _mg.oppKey = null; _mg.rb = null; renderMakgoraTab(_currentMember); setTimeout(function () { var i = document.getElementById('mg-q'); if (i) i.focus(); }, 30); }
+window._mgQ = _mgQ; window._mgPick = _mgPick; window._mgRole = _mgRole; window._mgSwapOpp = _mgSwapOpp;
+
+function _mgMomSvg(mom, nmA, nmB) {
+  var Wd = 1000, Ht = 300;
+  var lo = Math.min(.3, Math.min.apply(null, mom.map(function (m) { return m.p; })) - .03), hi = Math.max(.7, Math.max.apply(null, mom.map(function (m) { return m.p; })) + .03);
+  var xp = function (i) { return i / (mom.length - 1) * 100; };
+  var yp = function (p) { return (hi - p) / (hi - lo) * 100; };
+  var X = function (i) { return xp(i) * Wd / 100; }, Y = function (p) { return yp(p) * Ht / 100; };
+  var y50 = Y(.5);
+  var pts = mom.map(function (m, i) { return X(i).toFixed(1) + ',' + Y(m.p).toFixed(1); });
+  var area = 'M0,' + y50 + ' L' + pts.join(' L') + ' L' + Wd + ',' + y50 + ' Z';
+  var h = '<div class="mg-momw"><div class="mg-momy">' + [hi, .5, lo].map(function (v) { return '<span style="top:' + yp(v).toFixed(1) + '%">' + Math.round(v * 100) + '%</span>'; }).join('') + '</div><div class="mg-momp">';
+  h += '<svg class="mg-mom" viewBox="0 0 ' + Wd + ' ' + Ht + '" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><clipPath id="mg-up"><rect x="0" y="0" width="' + Wd + '" height="' + y50 + '"/></clipPath><clipPath id="mg-dn"><rect x="0" y="' + y50 + '" width="' + Wd + '" height="' + (Ht - y50) + '"/></clipPath></defs>' +
+    [lo, hi].map(function (v) { return '<line x1="0" x2="' + Wd + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="rgba(255,255,255,.06)" vector-effect="non-scaling-stroke"/>'; }).join('') +
+    '<line x1="0" x2="' + Wd + '" y1="' + y50 + '" y2="' + y50 + '" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>' +
+    '<path d="' + area + '" fill="' + MG_A + '" fill-opacity=".16" clip-path="url(#mg-up)"/><path d="' + area + '" fill="' + MG_B + '" fill-opacity=".16" clip-path="url(#mg-dn)"/>' +
+    '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#F0E6D3" stroke-opacity=".75" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  h += '<span class="mg-momt a">▲ ' + _labEsc(nmA) + ' 우세</span><span class="mg-momt b">▼ ' + _labEsc(nmB) + ' 우세</span>';
+  h += mom.map(function (m, i) {
+    var aw = m.p >= .5, pp = aw ? m.p : 1 - m.p;
+    return '<span class="mg-md" style="left:' + xp(i).toFixed(2) + '%;top:' + yp(m.p).toFixed(2) + '%;--c:' + (aw ? MG_A : MG_B) + '"><i></i><em>' + m.t + '분 · ' + _labEsc(aw ? nmA : nmB) + ' ' + Math.round(pp * 100) + '%</em></span>';
+  }).join('');
+  h += '</div></div><div class="mg-momx">' + mom.map(function (m, i) { return i % 2 === 0 ? '<span style="left:' + xp(i).toFixed(2) + '%">' + m.t + '분</span>' : ''; }).join('') + '</div>';
+  return h;
+}
+async function renderMakgoraTab(member) {
+  var el = document.getElementById('dm-makgora');
+  if (!el || !member) return;
+  var _for = (member.riot_name || '') + '#' + (member.riot_tag || '');
+  if (!el.innerHTML || el.dataset.for !== _for) { el.dataset.for = _for; el.innerHTML = '<div class="lab-empty"><div class="spinner"></div> 내전 AI 학습 데이터 불러오는 중...</div>'; }
+  var D = window.RGLab ? await RGLab.load() : null;
+  if (_currentMember !== member) return;
+  if (!D) { el.innerHTML = '<div class="lab-empty">내전 AI 학습 데이터를 불러오지 못했어요. 잠시 후 다시 열어주세요.</div>'; return; }
+  var a = RGLab.find(D, { name: member.riot_name, tag: member.riot_tag, puuid: member.puu_id });
+  if (!a) { el.innerHTML = '<div class="lab-empty">내전 AI 학습 명단에 없는 유저라 막고라 분석을 할 수 없어요.<br><span style="font-size:10px;">내전 기록이 학습된 유저만 분석할 수 있어요.</span></div>'; return; }
+  if (_mg.forKey !== a.key) { _mg.forKey = a.key; _mg.oppKey = null; _mg.ra = null; _mg.rb = null; _mg.q = ''; }
+  var b = _mg.oppKey ? D.players[_mg.oppKey] : null;
+  var KO = RGLab.ROLE_KO;
+  var nmA = _mgName(a), nmB = b ? _mgName(b) : '';
+  var h = '<div class="mg-search"><span class="mg-sico">🔍</span><input id="mg-q" type="search" autocomplete="off" placeholder="막고라 상대 검색 (닉네임)" value="' + _labEsc(_mg.q) + '" oninput="_mgQ(this.value)"><div id="mg-sres" class="mg-sres">' + _mgSearchHtml(D, a) + '</div></div>';
+  if (!b) {
+    el.innerHTML = h + '<div class="mg-intro"><div class="mg-vsbig">VS</div><b>' + _labEsc(_mgJ(nmA, '와/과')) + ' 맞붙을 상대를 검색하세요</b>' +
+      '<span>두 사람만 서로 다른 팀에 서고, 나머지 8명은 양쪽 전력이 똑같다고 가정해요.<br>내전 AI 학습 점수 · 주력 챔피언 상성으로 승률과 양상을 재미로 분석해요.</span></div>';
+    return;
+  }
+  var CJ = await _mgCJ(D), CI = await RGLab.champInfo(typeof DD_VER !== 'undefined' ? DD_VER : null);
+  if (_currentMember !== member) return;
+  var ra = _mg.ra && a.roles[_mg.ra] ? _mg.ra : a.main_role, rb = _mg.rb && b.roles[_mg.rb] ? _mg.rb : b.main_role;
+  _mg.ra = ra; _mg.rb = rb;
+  var C = _mgCalc(D, CJ, a, ra, b, rb);
+  var pA = C.tot, pB = 1 - pA, aFav = pA >= .5;
+  var fav = aFav ? nmA : nmB, und = aFav ? nmB : nmA, gap = Math.abs(pA - .5);
+  var verdict = gap < .03 ? ['숨 막히는 박빙', '누가 이겨도 이상하지 않은 승부예요.'] : gap < .08 ? ['근소한 우세', fav + ' 쪽으로 살짝 기울었지만 한 번의 실수로 뒤집혀요.'] : gap < .15 ? ['확실한 우세', _mgJ(fav, '이/가') + ' 유리한 승부예요. ' + _mgJ(und, '은/는') + ' 변수를 만들어야 해요.'] : ['일방적인 학살 주의', fav + '의 압도적인 우세예요. ' + und + '에게는 기적이 필요해요.'];
+  // 맞대결 · 같은 팀 기록
+  var h2h = null, duo = null;
+  (a.vs || []).forEach(function (x) { if (x[0] === b.key) h2h = { g: x[1], w: x[2] }; });
+  if (!h2h) (b.vs || []).forEach(function (x) { if (x[0] === a.key) h2h = { g: x[1], w: x[1] - x[2] }; });
+  (a.duo || []).forEach(function (x) { if (x[0] === b.key) duo = { g: x[1], w: x[2] }; });
+  if (!duo) (b.duo || []).forEach(function (x) { if (x[0] === a.key) duo = { g: x[1], w: x[2] }; });
+
+  // ── 헤더: 두 선수 + 라인 선택
+  function side(p, nm, r, s, key, col) {
+    var ic = _mgIcon(p);
+    return '<div class="mg-pl" style="--c:' + col + ';--rgb:' + (col === MG_A ? '43,217,197' : '255,138,76') + '">' + (ic ? '<img class="mg-av" src="' + ic + '" alt="">' : '<span class="mg-av">' + _labEsc(nm.charAt(0)) + '</span>') +
+      '<b>' + _labEsc(nm) + '</b><span>Elo ' + Math.round(p.custom_elo || 0) + ' · 내전 ' + (p.custom_games || 0) + '판</span>' +
+      '<div class="mg-rl">' + RGLab.ROLES.map(function (x) { var rr = p.roles[x] || {}; return '<button type="button" class="' + (x === r ? 'on' : '') + '" onclick="_mgRole(\'' + key + '\',\'' + x + '\')" title="' + KO[x] + ' 비중 ' + Math.round((rr.role_share || 0) * 100) + '%">' + KO[x] + '</button>'; }).join('') + '</div></div>';
+  }
+  h = '<div class="lab-capbar"><button type="button" class="lab-capbtn mg-capbtn" id="mg-capbtn" onclick="copyLabImage(\'mg\')">📋 이미지 복사</button></div>' + h;
+  h += '<div class="mg-head">' + side(a, nmA, ra, C.sA, 'a', MG_A) + '<div class="mg-vs">VS' + (C.ctx.same ? '<small>같은 라인 정면승부</small>' : '<small>' + KO[ra] + ' vs ' + KO[rb] + '</small>') + '</div>' + side(b, nmB, rb, C.sB, 'b', MG_B) + '</div>';
+  h += '<div class="mg-change"><button type="button" onclick="_mgSwapOpp()">상대 바꾸기</button></div>';
+  // ── 승률 줄다리기
+  h += '<div class="mg-verdict"><em>' + verdict[0] + '</em><span>' + _labEsc(verdict[1]) + '</span></div>';
+  h += '<div class="mg-tug"><div class="mg-tl" style="width:' + (pA * 100).toFixed(1) + '%"><b>' + _mgPct(pA) + '%</b></div><div class="mg-tr"><b>' + _mgPct(pB) + '%</b></div><i style="left:' + (pA * 100).toFixed(1) + '%"></i></div>';
+  h += '<div class="mg-tugsub"><span>AI 기본 예측 ' + _mgPct(C.base) + '% : ' + _mgPct(1 - C.base) + '%</span><span>챔피언 숙련 · 상성 반영 ' + _mgPct(pA) + '% : ' + _mgPct(pB) + '%</span></div>';
+  if (h2h || duo) h += '<div class="mg-rec">' + (h2h ? '<span>⚔️ 맞라인 상대 전적 <b>' + _labEsc(nmA) + ' ' + h2h.w + '승 ' + (h2h.g - h2h.w) + '패</b></span>' : '') + (duo ? '<span>🤝 같은 팀일 때 <b>' + duo.w + '승 ' + (duo.g - duo.w) + '패</b></span>' : '') + '</div>';
+
+  // ── 영역별 비교
+  h += _labH('영역별 전력 비교', '내전 AI 점수 구성을 영역별로 묶었어요 · 길수록 강해요');
+  var mx = 0.25;
+  MG_PHASE.forEach(function (ph) { mx = Math.max(mx, Math.abs(C.phA[ph.k]), Math.abs(C.phB[ph.k])); });
+  h += '<div class="mg-ph">';
+  MG_PHASE.forEach(function (ph) {
+    var va = C.phA[ph.k], vb = C.phB[ph.k], d = va - vb;
+    var wa = Math.max(2, (va + mx) / (2 * mx) * 100), wb = Math.max(2, (vb + mx) / (2 * mx) * 100);
+    h += '<div class="mg-phr"><span class="mg-pv a' + (d > .05 ? ' win' : '') + '">' + (va >= 0 ? '+' : '') + va.toFixed(2) + '</span>' +
+      '<span class="mg-pb a"><i style="width:' + wa.toFixed(1) + '%"></i></span>' +
+      '<span class="mg-pn">' + ph.ic + ' ' + ph.t + '</span>' +
+      '<span class="mg-pb b"><i style="width:' + wb.toFixed(1) + '%"></i></span>' +
+      '<span class="mg-pv b' + (d < -.05 ? ' win' : '') + '">' + (vb >= 0 ? '+' : '') + vb.toFixed(2) + '</span></div>';
+  });
+  h += '</div><div class="mg-leg"><span style="--c:' + MG_A + '">' + _labEsc(nmA) + ' · ' + KO[ra] + '</span><span style="--c:' + MG_B + '">' + _labEsc(nmB) + ' · ' + KO[rb] + '</span></div>';
+
+  // ── 기세 그래프
+  h += _labH('막고라 기세 그래프', '시간대별로 누가 흐름을 쥐는지 (재미용 시뮬레이션)');
+  h += _mgMomSvg(C.mom, nmA, nmB);
+
+  // ── 챔피언 상성표
+  h += _labH('주력 챔피언 상성표', C.ctx.same ? '칸 = ' + nmA + ' 승률 · 커뮤니티 내전 ' + KO[ra] + ' 상성 + 각자 숙련도' : '칸 = ' + nmA + ' 승률 · 다른 라인이라 각 챔피언 내전 승률 + 숙련도');
+  h += '<div class="mg-mx" style="grid-template-columns:96px repeat(' + C.B.length + ',minmax(0,' + (C.B.length < 3 ? '160px' : '1fr') + '))"><span class="mg-mxc"></span>';
+  C.B.forEach(function (cb) { h += '<span class="mg-mxh">' + _mgChImg(CI, cb.id, 26) + '<small>' + _labEsc(_mgChName(CI, cb.id)) + '</small><em>' + cb.g + '판 ' + Math.round(cb.wr * 100) + '%</em></span>'; });
+  C.A.forEach(function (ca, i) {
+    h += '<span class="mg-mxr">' + _mgChImg(CI, ca.id, 26) + '<span><small>' + _labEsc(_mgChName(CI, ca.id)) + '</small><em>' + ca.g + '판 ' + Math.round(ca.wr * 100) + '%</em></span></span>';
+    C.B.forEach(function (cb, j) {
+      var x = C.mat[i][j], p = x.p, al = Math.min(.55, Math.abs(p - .5) * 2.2 + .06), col = p >= .5 ? '43,217,197' : '255,138,76';
+      h += '<span class="mg-mxv" style="background:rgba(' + col + ',' + al.toFixed(2) + ')" title="' + _labEsc(_mgChName(CI, ca.id) + ' vs ' + _mgChName(CI, cb.id)) + (x.vs ? ' · 커뮤니티 상성 ' + x.vs.g + '판 ' + Math.round(x.vs.w / x.vs.g * 100) + '%' : '') + '"><b>' + Math.round(p * 100) + '%</b>' + (x.vs ? '<em>상성 ' + x.vs.g + '판</em>' : '') + '</span>';
+    });
+  });
+  h += '</div>';
+
+  // ── 분석글
+  var mi = 0, mj = 0;
+  C.A.forEach(function (ca, i) { C.B.forEach(function (cb, j) { if (ca.share * cb.share > C.A[mi].share * C.B[mj].share) { mi = i; mj = j; } }); });
+  var likely = C.mat[mi][mj];
+  var lead = function (k) { var d = C.phA[k] - C.phB[k]; return Math.abs(d) < .05 ? null : d > 0 ? nmA : nmB; };
+  var ln = lead('lane'), fg = lead('fight'), mc = lead('macro'), bs = lead('base');
+  var cross = [];
+  for (var i = 1; i < C.mom.length; i++) if ((C.mom[i - 1].p - .5) * (C.mom[i].p - .5) < 0) cross.push(C.mom[i]);
+  var peakA = C.mom.reduce(function (m, x) { return x.p > m.p ? x : m; }, C.mom[0]), peakB = C.mom.reduce(function (m, x) { return x.p < m.p ? x : m; }, C.mom[0]);
+  var txt = [];
+  txt.push('<b>' + _labEsc(nmA) + '(' + KO[ra] + ')</b>' + _mgJ(KO[ra], '과/와').slice(KO[ra].length) + ' <b>' + _labEsc(nmB) + '(' + KO[rb] + ')</b>의 막고라! ' +
+    (C.ctx.same ? '같은 ' + KO[ra] + ' 라인에서 정면으로 부딪히는 진짜 1:1 승부예요. ' : '서로 다른 라인이라 직접 맞라인은 아니지만, 누가 더 자기 라인을 터뜨려 팀을 캐리하느냐의 대리전이에요. ') +
+    'AI 학습 점수만 보면 ' + _mgPct(C.base) + '% : ' + _mgPct(1 - C.base) + '%, 주력 챔피언까지 넣으면 <b>' + _mgPct(pA) + '% : ' + _mgPct(pB) + '%</b>로 ' + (gap < .03 ? '말 그대로 동전 던지기예요.' : '<b>' + _labEsc(fav) + '</b> 쪽이 유리해요.'));
+  var flow = [];
+  flow.push(ln ? '라인전은 <b>' + _labEsc(_mgJ(ln, '이/가')) + '</b> 앞서고' : '라인전은 팽팽하고');
+  flow.push(fg ? '교전 · 한타는 <b>' + _labEsc(fg) + '</b>' : '교전은 비슷하며');
+  flow.push(mc ? '운영 · 시야는 <b>' + _labEsc(mc) + '</b>' + '의 몫이에요.' : '운영 싸움은 백중세예요.');
+  txt.push(flow.join(', ') + ' ' + (ln && mc && ln !== mc ? '초반에 ' + _labEsc(_mgJ(ln, '이/가')) + ' 스노우볼을 굴리느냐, ' + _labEsc(_mgJ(mc, '이/가')) + ' 버티고 후반을 보느냐의 싸움이 될 거예요.' : ln && ln === mc ? _labEsc(_mgJ(ln, '이/가')) + ' 처음부터 끝까지 흐름을 쥘 가능성이 높아요.' : '') +
+    (cross.length ? ' 기세 그래프를 보면 <b>' + cross[0].t + '분 무렵</b> 흐름이 뒤집혀요.' : '') +
+    (peakA.p > .5 ? ' ' + _labEsc(nmA) + '의 최고 타이밍은 ' + peakA.t + '분(' + Math.round(peakA.p * 100) + '%).' : '') + (peakB.p < .5 ? ' ' + _labEsc(_mgJ(nmB, '은/는')) + ' ' + peakB.t + '분(' + Math.round((1 - peakB.p) * 100) + '%)이 가장 강해요.' : ''));
+  var champLine = '가장 자주 나올 그림은 <b>' + _labEsc(_mgChName(CI, C.A[mi].id)) + '</b> vs <b>' + _labEsc(_mgChName(CI, C.B[mj].id)) + '</b>, 이때 ' + _labEsc(nmA) + ' 승률 ' + Math.round(likely.p * 100) + '%예요.';
+  if (likely.vs) champLine += ' 커뮤니티 내전에서 이 매치업은 ' + likely.vs.g + '판 중 ' + Math.round(likely.vs.w / likely.vs.g * 100) + '%로 ' + (Math.abs(likely.vs.w / likely.vs.g - .5) < .04 ? '거의 반반이에요.' : _labEsc(_mgJ(likely.vs.w / likely.vs.g > .5 ? _mgChName(CI, C.A[mi].id) : _mgChName(CI, C.B[mj].id), '이/가')) + ' 웃었어요.');
+  txt.push(champLine);
+  if (h2h) txt.push('실제 맞라인 전적은 ' + _labEsc(nmA) + ' 기준 ' + h2h.w + '승 ' + (h2h.g - h2h.w) + '패. ' + (h2h.w * 2 === h2h.g ? '전적도 완벽한 동률이라 이번 막고라가 진짜 결판이에요.' : _mgJ(h2h.w * 2 > h2h.g ? nmA : nmB, '이/가') + ' 상대 전적에서 앞서 있어 기세는 이쪽이에요.'));
+  if (duo) txt.push('참고로 둘이 같은 팀이었을 땐 ' + duo.w + '승 ' + (duo.g - duo.w) + '패. ' + (duo.w / duo.g >= .55 ? '사이좋게 이기던 듀오가 적으로 만나는 셈이에요.' : '같은 팀일 때보다 적으로 만날 때가 더 재밌을지도요.'));
+  h += _labH('막고라 분석', '재미로 보는 AI 해설');
+  h += '<div class="mg-txt">' + txt.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>';
+
+  // ── 낮은 쪽의 최선의 경우의 수
+  var underA = !aFav, U = underA ? a : b, F = underA ? b : a, ru = underA ? ra : rb;
+  var best = _mgBest(D, CJ, a, ra, b, rb, underA);
+  var curU = underA ? pA : pB;
+  h += _labH('🔥 ' + _labEsc(und) + '의 역전 시나리오', '이길 확률이 가장 높은 경우의 수 (현재 ' + _mgPct(curU) + '%)');
+  h += '<div class="mg-best">';
+  best.forEach(function (x, i) {
+    h += '<div class="mg-bc' + (i === 0 ? ' top' : '') + (x.roleChange ? ' alt' : '') + '"><span class="mg-bn">' + (x.roleChange ? '↻' : i + 1) + '</span>' + _mgChImg(CI, x.cu.id, 32) + '<span class="mg-bvs">vs</span>' + _mgChImg(CI, x.cf.id, 26) +
+      '<div class="mg-bt"><b>' + _labEsc(und) + ' ' + KO[x.role] + ' ' + _labEsc(_mgChName(CI, x.cu.id)) + '</b><span>상대가 ' + _labEsc(_mgJ(_mgChName(CI, x.cf.id), '을/를')) + ' 잡았을 때' + (x.roleChange ? ' · ' + _mgJ(KO[x.role], '으로/로') + ' 라인을 바꾸면' : '') + (x.vs ? ' · 커뮤니티 상성 ' + x.vs.g + '판' : '') + '</span></div>' +
+      '<b class="mg-bp" style="color:' + (x.p >= .5 ? 'var(--blue)' : 'var(--gold)') + '">' + _mgPct(x.p) + '%</b></div>';
+  });
+  h += '</div>';
+  // 밴 추천: 높은 쪽 챔피언 중 낮은 쪽에게 가장 위협적인 것
+  var Fc = underA ? C.B : C.A, threat = null;
+  Fc.forEach(function (cf, j) {
+    if (!cf.id) return;
+    var avg = 0; (underA ? C.A : C.B).forEach(function (cu, i) { var x = underA ? C.mat[i][j] : C.mat[j][i]; avg += cu.share * (underA ? 1 - x.p : x.p); });
+    if (!threat || avg > threat.p) threat = { id: cf.id, p: avg };
+  });
+  if (threat) h += '<div class="mg-ban">🚫 밴 추천 · <b>' + _labEsc(_mgChName(CI, threat.id)) + '</b> <span>' + _labEsc(_mgJ(fav, '이/가')) + ' 이 챔피언을 잡으면 ' + _labEsc(fav) + ' 승률 ' + Math.round(threat.p * 100) + '%</span></div>';
+
+  // ── 이기고 싶다면: 연습할 것 · 조언
+  var phU = underA ? C.phA : C.phB, phF = underA ? C.phB : C.phA;
+  var gaps = [];
+  Object.keys(MG_TIP).forEach(function (k) { var d = (phF._by[k] || 0) - (phU._by[k] || 0); if (d > .02 && (phU._by[k] || 0) < .05) gaps.push({ k: k, d: d }); });
+  (phU._parts.minus || []).forEach(function (x) { if (!gaps.some(function (g) { return g.k === x.k; })) gaps.push({ k: x.k, d: -x.v * .9 }); });
+  gaps.sort(function (x, y) { return y.d - x.d; });
+  gaps = gaps.filter(function (g) { return MG_TIP[g.k]; }).slice(0, 4);
+  h += _labH('💪 ' + _labEsc(_mgJ(und, '이/가')) + ' 이기려면', '연습할 것 · 조언');
+  h += '<div class="mg-adv">';
+  gaps.forEach(function (g) {
+    h += '<div class="mg-ad"><span class="mg-adk">' + _labEsc(RGLab.LABEL[g.k] || g.k) + '</span><span>' + _labEsc(MG_TIP[g.k]) + '</span></div>';
+  });
+  var phLead = MG_PHASE.slice(0, 3).filter(function (ph) { return phU[ph.k] - phF[ph.k] > .05; });
+  var phLose = MG_PHASE.slice(0, 3).filter(function (ph) { return phF[ph.k] - phU[ph.k] > .05; });
+  var plan = phLead.length ? ph2txt(phLead) + '에서 앞서니 그 구간에 승부를 걸어요.' + (phLead[0].k === 'lane' ? ' 초반에 라인을 강하게 밀고 상대 정글과 합류해 일찍 끝내는 게 좋아요.' : phLead[0].k === 'fight' ? ' 작은 교전을 자주 열어 한타 구도로 끌고 가세요.' : ' 무리하지 말고 시야 · 오브젝트로 천천히 조여서 후반을 노려요.') : '모든 영역에서 밀리니 상대 주력 챔피언을 밴하고, 가장 자신 있는 챔피언 하나로 승부해요.';
+  if (phLose.length) plan += ' ' + ph2txt(phLose) + '에서는 정면 대결을 피하는 게 상책이에요.';
+  function ph2txt(arr) { return arr.map(function (p) { return p.t; }).join(' · '); }
+  var bp = best.filter(function (x) { return !x.roleChange; })[0] || best[0], balt = best.filter(function (x) { return x.roleChange; })[0];
+  if (bp) plan += ' 픽은 <b>' + _labEsc(_mgChName(CI, bp.cu.id)) + '</b>' + _mgJ(_mgChName(CI, bp.cu.id), '이/가').slice(_mgChName(CI, bp.cu.id).length) + ' 가장 좋아요' + (bp.cu.g < 10 ? '(아직 ' + bp.cu.g + '판이라 연습이 더 필요해요)' : '') + '.' + (balt ? ' 아예 ' + _mgJ(KO[balt.role], '으로/로') + ' 가서 ' + _mgChName(CI, balt.cu.id) + ' 잡으면 ' + _mgPct(balt.p) + '%까지 올라가요.' : '');
+  h += '<div class="mg-ad plan"><span class="mg-adk">작전</span><span>' + plan + '</span></div>';
+  var favTip = '<b>' + _labEsc(fav) + '</b>에게: ' + (gap >= .08 ? '방심은 금물! ' : '') + (MG_PHASE.slice(0, 3).filter(function (ph) { return phF[ph.k] - phU[ph.k] > .05; }).length ? '강한 영역(' + ph2txt(MG_PHASE.slice(0, 3).filter(function (ph) { return phF[ph.k] - phU[ph.k] > .05; })) + ')으로 상대를 끌고 오면 쉽게 이겨요.' : '실력은 비슷해서 챔피언 숙련도 차이가 승부를 가를 거예요.');
+  h += '<div class="mg-ad fav"><span class="mg-adk">반대편</span><span>' + favTip + '</span></div>';
+  h += '</div>';
+  var M = D.model || {};
+  h += '<div class="lab-foot">재미로 보는 분석이에요 · 두 사람을 뺀 8명은 같은 전력이라고 가정 · 내전 ' + (M.games || 0).toLocaleString() + '판 AI 학습 기준</div>';
+  var st = el.scrollTop;
+  el.innerHTML = h;
+  el.scrollTop = st;
+}
+window.renderMakgoraTab = renderMakgoraTab;
 </script>
 <script>
 // ══════════════════════════════════════════
@@ -6182,8 +6689,10 @@ function switchDetailTab(tab) {
   if (!analysisTab) return;
 
   var heatmapTab = document.getElementById('dm-tab-heatmap');
+  var mgTab = document.getElementById('dm-tab-makgora'), mgEl = document.getElementById('dm-makgora');
   if (labEl) labEl.style.display = 'none';
-  [analysisTab, labTab, logTab, weeklyTab, commTab, memoTab, nicknameTab, heatmapTab, achTab].forEach(function(t) {
+  if (mgEl) mgEl.style.display = 'none';
+  [analysisTab, labTab, mgTab, logTab, weeklyTab, commTab, memoTab, nicknameTab, heatmapTab, achTab].forEach(function(t) {
     if (t) { t.style.borderBottom='none'; t.style.background='transparent'; t.style.color='var(--muted)'; }
   });
   if (contentEl)   contentEl.style.display  = 'none';
@@ -6207,6 +6716,13 @@ function switchDetailTab(tab) {
       labTab.style.color        = '#F4C84A';
     }
     if (labEl) { labEl.style.display = ''; renderLabTab(_currentMember); }
+  } else if (tab === 'makgora') {
+    if (mgTab) {
+      mgTab.style.borderBottom = '2px solid #FF8A4C';
+      mgTab.style.background   = 'rgba(255,138,76,.08)';
+      mgTab.style.color        = '#FF8A4C';
+    }
+    if (mgEl) { mgEl.style.display = ''; renderMakgoraTab(_currentMember); }
   } else if (tab === 'rating-log') {
     if (!document.body.classList.contains('admin-unlocked')) {
       // 비관리자 접근 차단 — 분석 탭 유지
@@ -14648,6 +15164,19 @@ function _syncMobileMenu() {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chk); else chk();
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) chk(); });
+})();
+</script>
+<script>
+/* 앱(PWA)에서 커뮤니티 카드 '전적'으로 들어왔으면 룽잉닷컴으로 돌아가는 버튼 (아이폰 앱에는 뒤로 가기 버튼이 없어서) */
+(function () {
+  var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true, back = null;
+  try { back = sessionStorage.getItem('rg_back_home'); } catch (e) {}
+  var b = document.getElementById('rg-app-back');
+  if (app && back && b) b.style.display = 'inline-flex';
+  window._rgAppBack = function () {
+    if (history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) history.back();
+    else location.href = back || '/';
+  };
 })();
 </script>
 </body>
