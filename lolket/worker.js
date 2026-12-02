@@ -278,70 +278,6 @@ const _WORKER = {
       return json(r, r.ok ? 200 : (r.status || 500));
     }
 
-    // ── 경매 3단계: 출석 부르기 (참여자 전원에게 출석 체크 버튼 DM) ──
-    if (path === '/attendance-call' && request.method === 'POST') {
-      let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
-      const { cid, matchId } = body || {};
-      if (!cid || !matchId) return json({ok:false,error:'필수 파라미터 없음'},400);
-      const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-      const authQ = secret ? '?auth='+secret : '';
-      const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
-      const BOT = env.DISCORD_BOT_TOKEN;
-      if (!BOT) return json({ ok:false, error:'BOT_TOKEN 없음' }, 500);
-      const [mRes, nRes, aRes, tRes] = await Promise.all([
-        fetch(`${base}/_members.json${authQ}`), fetch(`${base}/name.json${authQ}`),
-        fetch(`${base}/admin.json${authQ}`), fetch(`${base}/time.json${authQ}`),
-      ]);
-      const membersD = _toList(mRes.ok ? await mRes.json() : null);
-      if (!membersD.length) return json({ ok:false, error:'참여자가 없습니다' }, 400);
-      const matchName = (nRes.ok ? await nRes.json() : '') || '내전';
-      const admin = (aRes.ok ? await aRes.json() : '') || '';
-      const mt = tRes.ok ? await tRes.json() : null;
-      let timeStr = '';
-      if (mt === 'mobasi') timeStr = '모바시'; else if (mt) { const d = new Date(mt); if (!isNaN(d)) timeStr = d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }); }
-      const calledAt = Date.now();
-      // 1) 출석 명단을 먼저 저장 (DM 받자마자 버튼을 눌러도 처리되도록)
-      const acMembers = {};
-      const keyOf = (m) => String(m.id).replace(/[.#$\[\]\/]/g, '_');
-      membersD.forEach(m => {
-        acMembers[keyOf(m)] = { name: (m.name || '?') + (m.tag ? '#' + m.tag : ''), discordId: m.discordId ? String(m.discordId) : null, dm: m.discordId ? 'sending' : 'nodiscord', checkedAt: null };
-      });
-      await fetch(`${base}/attendanceCall.json${authQ}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ calledAt, members: acMembers }),
-      });
-      // 2) 디스코드 참여자에게 출석 체크 버튼 DM
-      let sent = 0;
-      for (const m of membersD) {
-        if (!m.discordId) continue;
-        const key = keyOf(m), entry = acMembers[key];
-        let dm = 'failed';
-        try {
-          const ch = await fetch('https://discord.com/api/v10/users/@me/channels', {
-            method: 'POST', headers: { 'Authorization': 'Bot ' + BOT, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ recipient_id: String(m.discordId) }),
-          });
-          if (ch.ok) {
-            const chj = await ch.json();
-            const mr = await fetch(`https://discord.com/api/v10/channels/${chj.id}/messages`, {
-              method: 'POST', headers: { 'Authorization': 'Bot ' + BOT, 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                content: `📢 **출석 체크** — ${entry.name} 님\n\n📋 내전: **${matchName}**${timeStr ? '  ·  🕒 ' + timeStr : ''}\n` +
-                  (admin ? `👤 진행자: **${admin}**\n` : '') +
-                  `\n경매가 곧 시작됩니다. 아래 **출석 체크** 버튼을 눌러주세요!`,
-                components: [{ type: 1, components: [{ type: 2, style: 3, label: '✅ 출석 체크', custom_id: `attend__${cid}__${matchId}` }] }],
-              }),
-            });
-            if (mr.ok) { dm = 'sent'; sent++; }
-          }
-        } catch (e) {}
-        await fetch(`${base}/attendanceCall/members/${key}/dm.json${authQ}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dm),
-        }).catch(() => {});
-      }
-      return json({ ok: true, sent, total: membersD.length });
-    }
-
     // ── 경매 3단계: 각 팀 팀장에게 팀장 코드 DM ──
     // 저장된 _teams(팀장 ID·코드)와 _members(디스코드 ID)를 서버에서 읽어 보냄
     if (path === '/send-captain-codes' && request.method === 'POST') {
@@ -2861,7 +2797,9 @@ async function handleDbWrite(request, env, ctx) {
     });
     const resText = await res.text();
     if (!res.ok) return json({ ok: false, error: 'DB 쓰기 실패: ' + res.status + ' ' + resText.slice(0,200) }, 500);
-    if (resText === 'null') return json({ ok: false, error: 'Firebase Rules에 의해 거부됨' }, 403);
+    // 값을 지우는 쓰기(null)는 Firebase가 정상적으로 'null'을 돌려줘요 → 그때는 거부가 아니에요
+    //   (예: 방송 오버레이 설정을 다 비우고 저장 · 다음 내전 예고 비우기)
+    if (resText === 'null' && writeData !== null && writeData !== undefined) return json({ ok: false, error: 'Firebase Rules에 의해 거부됨' }, 403);
     if (isMatchRoot) {
       // 내전 종료 · 쫑 → 음성방 정리 · 토너먼트 코드 반납 (방이 없으면 아무 일도 안 해요)
       if (writeData && (writeData.status === '내전 종료' || writeData.status === '내전 쫑')) {
@@ -5410,6 +5348,82 @@ async function handleDoom(request, env) {
     const [pool, tbl] = await Promise.all([loadPool(), table()]);
     return json({ ok: true, pool, table: tbl });
   }
+  // ── 멸망전 참가 신청서 (팀원 구하기) ──
+  //   communities/{cid}/doom_apps/{doomId}/{did} = { did, name, tag, dlPuuid, dcName, avatar, tier(최고 티어), lanes[], comment, adv(어드밴티지), at, upAt }
+  //   찜: communities/{cid}/doom_app_favs/{doomId}/{내 did}/{상대 did} = true (본인만 봐요)
+  //   목록은 누구나 볼 수 있고, 라인별 점수(어드밴티지 빼기 전)는 서버 점수표로 계산해서 같이 줘요
+  if (action === 'apps-list') {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const [apps, tbl, favs] = await Promise.all([rd(`${C}/doom_apps/${d.id}.json${authQ}`), table(), dUser ? rd(`${C}/doom_app_favs/${d.id}/${dUser.did}.json${authQ}`) : null]);
+    const list = Object.values(apps || {}).filter(a => a && a.did).map(a => {
+      const ti = _dmParseTier(a.tier), scores = {};
+      _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
+      return Object.assign({}, a, { tier: ti ? _dmTierLabel(ti) : String(a.tier || ''), scores });
+    }).sort((x, y) => (y.upAt || y.at || 0) - (x.upAt || x.at || 0));
+    return json({ ok: true, apps: list, favs: Object.keys(favs || {}) });
+  }
+  if (action === 'app-save' || action === 'app-delete' || action === 'app-fav') {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const P = `${C}/doom_apps/${d.id}`;
+    // 신청서 키: 디스코드 ID 또는 디스코드 연동 없는 소환사(dl:딥롤puuid · 관리자 등록)
+    const keyOk = (v) => /^[0-9]{5,25}$/.test(v) || /^dl:[A-Za-z0-9_-]{3,100}$/.test(v);
+    const keyOf = (v) => String(v).replace(/[.#$\[\]\/]/g, '_');
+    // 관리자는 다른 사람 신청서도 지울 수 있어요
+    if (action === 'app-delete' && isAdmin && body.did && String(body.did) !== String(dUser && dUser.did)) {
+      if (!keyOk(String(body.did))) return json({ ok: false, error: '잘못된 신청서예요' }, 400);
+      await put(`${P}/${keyOf(body.did)}.json${authQ}`, null);
+      return json({ ok: true });
+    }
+    // 관리자가 다른 소환사를 신청자로 등록 · 수정 (참가 조건 동의 확인은 생략)
+    const proxy = action === 'app-save' && isAdmin && body.forDid && String(body.forDid) !== String(dUser && dUser.did);
+    if (!dUser && !proxy) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
+    if (action === 'app-fav') {
+      const t = String(body.did || '');
+      if (!keyOk(t) || t === String(dUser.did)) return json({ ok: false, error: '찜할 수 없는 사람이에요' }, 400);
+      await put(`${C}/doom_app_favs/${d.id}/${dUser.did}/${keyOf(t)}.json${authQ}`, body.on ? true : null);
+      return json({ ok: true });
+    }
+    if (action === 'app-delete') { await put(`${P}/${dUser.did}.json${authQ}`, null); return json({ ok: true }); }
+    if (d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
+    // 신청자: 본인(디스코드 프로필) 또는 관리자가 고른 소환사(커뮤니티 소환사 목록)
+    let who;
+    if (proxy) {
+      const fd = String(body.forDid);
+      if (!keyOk(fd)) return json({ ok: false, error: '잘못된 소환사예요' }, 400);
+      const p = (await loadPool()).find(x => String(x.did) === fd);
+      if (!p) return json({ ok: false, error: '커뮤니티에 등록된 소환사가 아니에요' }, 400);
+      who = { did: fd, name: p.name, tag: p.tag || '', dlPuuid: p.dlPuuid || null, dcName: p.discordName || '', avatar: null };
+    } else {
+      const prof = await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`);
+      if (!prof || !prof.riotName) return json({ ok: false, error: '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)' }, 400);
+      who = { did: String(dUser.did), name: prof.riotName, tag: prof.riotTag || '', dlPuuid: prof.dlPuuid || null, dcName: String(prof.discordName || dUser.name || ''), avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null };
+    }
+    // 참가 조건 동의: 조항마다 모두 확인해야 신청돼요 (관리자 대신 등록은 생략)
+    const terms = (Array.isArray(d.appTerms) ? d.appTerms : []).filter(Boolean);
+    if (!proxy && terms.length) {
+      const ag = Array.isArray(body.agreed) ? body.agreed : [];
+      if (ag.length !== terms.length || !ag.every(v => v === true)) return json({ ok: false, error: '참가 조건을 모두 확인해 주세요' }, 400);
+    }
+    const ti = _dmParseTier(body.tier);
+    if (!ti) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+    const lanes = _DM_LANES.filter(l => Array.isArray(body.lanes) && body.lanes.indexOf(l) >= 0);
+    if (!lanes.length) return json({ ok: false, error: '희망 라인을 하나 이상 골라 주세요' }, 400);
+    let adv = Number(body.adv); if (!isFinite(adv) || adv < 0) adv = 0;
+    adv = Math.min(50, Math.round(adv * 100) / 100);
+    const prev = await rd(`${P}/${keyOf(who.did)}.json${authQ}`);
+    const a = {
+      did: who.did, name: String(who.name).slice(0, 40), tag: String(who.tag || '').slice(0, 10), dlPuuid: who.dlPuuid,
+      dcName: String(who.dcName || '').slice(0, 40), avatar: who.avatar || (prev && prev.avatar) || null,
+      tier: _dmTierLabel(ti), lanes, comment: String(body.comment || '').trim().slice(0, 300), adv,
+      agreedTerms: proxy ? ((prev && prev.agreedTerms) || null) : (terms.length ? terms : null), agreedAt: proxy ? ((prev && prev.agreedAt) || null) : (terms.length ? Date.now() : null),
+      byAdmin: proxy ? true : ((prev && prev.byAdmin && !dUser) || null),
+      at: (prev && prev.at) || Date.now(), upAt: Date.now(),
+    };
+    await put(`${P}/${keyOf(who.did)}.json${authQ}`, a);
+    return json({ ok: true, app: a });
+  }
   // 현재 솔랭 티어 불러오기 (임시 · 최고티어가 없는 사람용, 한 번에 5명까지)
   if (action === 'refresh-cur') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
@@ -5496,6 +5510,7 @@ async function handleDoom(request, env) {
       scrimVoiceCategoryId: /^\d{5,25}$/.test(String(x.scrimVoiceCategoryId || '')) ? String(x.scrimVoiceCategoryId) : '',   // 스크림 방(음성 3개)을 만들 카테고리
       scrimVoiceCategoryName: String(x.scrimVoiceCategoryName || '').slice(0, 60),
       entryTerms: String(x.entryTerms || '').slice(0, 4000),   // 최종 출전 확정 주의사항 · 조건
+      appTerms: (Array.isArray(x.appTerms) ? x.appTerms : []).map(v => String(v || '').trim().slice(0, 300)).filter(Boolean).slice(0, 20),   // 참가 신청서 동의 조항 (조항마다 "참가 조건에 해당합니다" 확인)
       lineupSlots: Math.max(0, Math.min(64, parseInt(x.lineupSlots, 10) || 0)),   // 최종 라인업 전체 팀 수 (빈 자리는 ? 로 보여요)
       createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
     });
@@ -8437,33 +8452,9 @@ async function handleDiscordInteraction(request, env, ctx) {
 
     // ── 라인 고정 모집: 라인 참여 버튼 (join_lane__{cid}__{matchId}__{lane}) ──
     // ── 경매 출석 체크 버튼 (DM): attend__{cid}__{matchId} ──
+    // 예전 '출석 부르기' DM 버튼 (기능 종료) — 눌러도 오류 대신 안내만
     if (customId.startsWith('attend__')) {
-      const parts = customId.slice('attend__'.length).split('__');
-      const cid = parts.shift();
-      const matchId = parts.join('__');
-      const discordUserId = interaction.user?.id || interaction.member?.user?.id;
-      const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-      const authQ = secret ? '?auth='+secret : '';
-      const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
-      const upd = (content) => new Response(JSON.stringify({
-        type: 7, // 원래 DM 메시지를 수정해서 버튼 비활성화
-        data: { content, components: [{ type: 1, components: [{ type: 2, style: 3, label: '✅ 출석 완료', custom_id: 'attend_done', disabled: true }] }] }
-      }), { headers: { 'Content-Type': 'application/json' } });
-      try {
-        const acRes = await fetch(`${base}/attendanceCall/members.json${authQ}`);
-        const acMembers = acRes.ok ? (await acRes.json() || {}) : {};
-        const entry = Object.entries(acMembers).find(([k, v]) => v && String(v.discordId) === String(discordUserId));
-        if (!entry) return discordReply('❌ 이 내전의 출석 대상이 아니거나 출석 부르기가 종료되었습니다.');
-        const [memberKey, info] = entry;
-        if (info.checkedAt) return upd(`✅ 이미 출석 체크되었습니다. (${new Date(info.checkedAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' })})`);
-        const now = Date.now();
-        await fetch(`${base}/attendanceCall/members/${memberKey}/checkedAt.json${authQ}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now),
-        });
-        return upd(`✅ **${info.name || ''}** 님 출석 체크 완료! 경매 시작까지 조금만 기다려주세요.`);
-      } catch (e) {
-        return discordReply('❌ 출석 처리 중 오류가 발생했습니다. 다시 눌러주세요.');
-      }
+      return discordReply('ℹ️ 디스코드 출석 체크 기능은 종료되었어요. 진행자 안내에 따라 주세요.');
     }
 
     // ── 멸망전 스크림 버튼: sc_solo__{cid}__{doomId}__{scrimId}__{lane} · sc_leave__… · sc_team__… ──

@@ -57,7 +57,7 @@
   var CHANNELS = [{ id: 'c1', name: '스크림-모집' }, { id: 'c2', name: '내전-공지' }], TEXTS = [{ id: 't1', name: '스크림-매칭' }, { id: 't2', name: '일반' }];
   function baseDoom(status) {
     return { id: 'd1', name: '겨울 멸망전', desc: '12월 한 달 동안 진행하는 멸망전이에요.\n팀 합계 점수 200점 이하 · 매주 토요일 본선', startDate: '2026-12-01', endDate: '2026-12-31',
-      status: status, entryTerms: '1. 참가비 1만 원을 본선 전날까지 입금해 주세요.\n2. 최종 출전이 확정되면 팀원을 바꿀 수 없어요.\n3. 본선 당일 10분 이상 지각하면 몰수패예요.\n4. 비매너 · 대리 적발 시 실격 처리돼요.', scrimRoleIds: ['r1'], scrimRoleNames: ['팀장'], scrimChannelId: 'c1', scrimChannelName: '스크림-모집', matchChannelId: 't1', matchChannelName: '스크림-매칭', voiceCategoryId: 'k1', voiceCategoryName: '멸망전 팀 음성', scrimVoiceCategoryId: 'k2', scrimVoiceCategoryName: '음성 채널', createdAt: now - 7 * D };
+      status: status, appTerms: ['매주 토요일 저녁 9시 본선에 참여할 수 있어요', '디스코드 음성 채널에 들어올 수 있어요', '팀이 정해지면 끝까지 함께해요 (중도 이탈 금지)'], entryTerms: '1. 참가비 1만 원을 본선 전날까지 입금해 주세요.\n2. 최종 출전이 확정되면 팀원을 바꿀 수 없어요.\n3. 본선 당일 10분 이상 지각하면 몰수패예요.\n4. 비매너 · 대리 적발 시 실격 처리돼요.', scrimRoleIds: ['r1'], scrimRoleNames: ['팀장'], scrimChannelId: 'c1', scrimChannelName: '스크림-모집', matchChannelId: 't1', matchChannelName: '스크림-매칭', voiceCategoryId: 'k1', voiceCategoryName: '멸망전 팀 음성', scrimVoiceCategoryId: 'k2', scrimVoiceCategoryName: '음성 채널', createdAt: now - 7 * D };
   }
   var T = {};
   function seedTeams(withPending) {
@@ -159,6 +159,34 @@
     get: function (b) { var d = st.dooms[b.doomId]; if (!d) err('없는 멸망전이에요'); var u = me(); return { doom: clone(d), teams: clone(teamsOf(d.id).filter(function (t) { return stOf(t) !== 'rejected' || isAdmin || (u && t.captain.did === u.did); })), isAdmin: isAdmin }; },
     me: function (b) { var u = me(); if (!u) return { user: null }; var d = st.dooms[b.doomId]; var cap = d ? capOf(d) : null; return { user: { did: u.did, name: u.name }, profile: { name: u.name, tag: u.tag || '' }, canCreate: true, reason: '', isAdmin: isAdmin, scrim: cap ? { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason } : null }; },
     pool: function () { return { pool: clone(POOL), table: clone(TABLE) }; },
+    // 참가 신청서 (팀원 구하기)
+    'apps-list': function (b) {
+      if (!st.apps) {
+        st.apps = {}; st.favs = {};
+        [['폭풍전야', ['top', 'jg'], 0, '탑 정글 둘 다 자신 있어요! 저녁 9시 이후 가능'], ['미드장인', ['mid'], 2, '미드만 해요. 주말 풀참'], ['원딜왕', ['bot', 'mid'], 0, ''],
+         ['서폿요정', ['sup'], 1.5, '이니시 서폿 장인 · 콜 잘 들어요'], ['검은고양이', ['jg'], 0, '정글 갱 좋아합니다'], ['하늘바람', ['top'], 0, '이미 팀장이지만 신청서도 써 봐요']].forEach(function (x, i) {
+          var u = P(x[0]); if (!u || !u.dc) return;
+          st.apps[u.did] = { did: u.did, name: u.name, tag: u.tag, dlPuuid: u.dlPuuid, dcName: u.discordName, avatar: null, tier: u.tier, lanes: x[1], adv: x[2], comment: x[3], at: Date.now() - (i + 1) * 3600e3, upAt: Date.now() - (i + 1) * 3600e3 };
+        });
+      }
+      var u = me();
+      var list = Object.values(st.apps).map(function (a) { var sc = {}; LANES.forEach(function (l) { sc[l] = scoreOf(a.tier, l); }); return Object.assign(clone(a), { scores: sc }); })
+        .sort(function (x, y) { return (y.upAt || 0) - (x.upAt || 0); });
+      return { apps: list, favs: u ? Object.keys((st.favs || {})[u.did] || {}) : [] };
+    },
+    'app-save': function (b) {
+      var u = me();
+      if (b.forDid && isAdmin) { var pp = POOL.find(function (x) { return x.did === b.forDid; }); if (!pp) throw new Error('커뮤니티에 등록된 소환사가 아니에요'); u = pp; }
+      else { if (!u) throw new Error('디스코드 로그인이 필요해요'); var tm = (st.dooms[b.doomId] || {}).appTerms || []; if (tm.length && !((b.agreed || []).length === tm.length && b.agreed.every(Boolean))) throw new Error('참가 조건을 모두 확인해 주세요'); }
+      if (!parseTier(b.tier)) throw new Error('최고 티어를 골라 주세요');
+      var lanes = LANES.filter(function (l) { return (b.lanes || []).indexOf(l) >= 0; }); if (!lanes.length) throw new Error('희망 라인을 하나 이상 골라 주세요');
+      var prev = (st.apps || {})[u.did];
+      st.apps = st.apps || {};
+      st.apps[u.did] = { did: u.did, byAdmin: !!(b.forDid && isAdmin) || null, name: u.name, tag: u.tag || '', dlPuuid: u.dlPuuid || null, dcName: u.discordName || u.name, avatar: null, tier: b.tier, lanes: lanes, adv: Math.max(0, Number(b.adv) || 0), comment: String(b.comment || '').slice(0, 300), at: prev ? prev.at : Date.now(), upAt: Date.now() };
+      return { app: clone(st.apps[u.did]) };
+    },
+    'app-delete': function (b) { var u = me(); var k = isAdmin && b.did ? b.did : (u && u.did); if (st.apps) delete st.apps[k]; return {}; },
+    'app-fav': function (b) { var u = me(); if (!u) throw new Error('디스코드 로그인이 필요해요'); st.favs = st.favs || {}; var f = st.favs[u.did] = st.favs[u.did] || {}; if (b.on) f[b.did] = true; else delete f[b.did]; return {}; },
     'refresh-cur': function () { return {}; },
     'admin-meta': function () { return { roles: ROLES, channels: CHANNELS, texts: TEXTS, cats: [{ id: 'k1', name: '멸망전 팀 음성' }, { id: 'k2', name: '음성 채널' }] }; },
     'team-voice': function (b) {

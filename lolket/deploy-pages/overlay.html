@@ -72,6 +72,59 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
 /* 왼쪽 아래: 룽잉닷컴 × 스크림 (관전 설정 창 가림) */
 .brand{left:0;top:960px;width:300px;height:120px}
 .brand img{display:block;width:300px;height:120px}
+/* ── 인게임 장면 전환 인트로 ──
+   OBS가 롤 인게임 창을 잡는 동안(검은 화면) 3D 문이 화면을 덮고 있다가 → 양쪽으로 열리며 게임 화면 · 오버레이 등장 */
+.intro{position:absolute;inset:0;z-index:50;perspective:1800px;perspective-origin:50% 50%;pointer-events:none;display:none}
+.intro.on{display:block}
+.door{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;backface-visibility:hidden;will-change:transform}
+.door.l{left:0;transform-origin:0 50%;background:radial-gradient(900px 700px at 100% 50%,rgba(76,141,255,.35),transparent 60%),linear-gradient(115deg,#060B18 0%,#0C1D45 55%,#1A3E9A 100%)}
+.door.r{right:0;transform-origin:100% 50%;background:radial-gradient(900px 700px at 0% 50%,rgba(255,80,90,.32),transparent 60%),linear-gradient(245deg,#12060A 0%,#3A0E18 55%,#9A1F2E 100%)}
+.door::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 64px),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 64px);-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent)}
+.door.l::after,.door.r::after{content:'';position:absolute;top:0;bottom:0;width:3px}
+.door.l::after{right:0;background:linear-gradient(180deg,transparent,#7FB0FF,transparent);box-shadow:0 0 24px #4C8DFF}
+.door.r::after{left:0;background:linear-gradient(180deg,transparent,#FF8F9A,transparent);box-shadow:0 0 24px #FF5A6A}
+.dt{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;max-width:700px}
+.door.l .dt{right:150px;align-items:flex-end;text-align:right}
+.door.r .dt{left:150px;align-items:flex-start}
+.dt small{font:800 18px Pretendard;letter-spacing:.42em}
+.door.l .dt small{color:#8FB8FF}.door.r .dt small{color:#FF9EA8}
+.dt b{font-family:'Do Hyeon',Pretendard,sans-serif;font-weight:400;font-size:84px;line-height:1;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:700px;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+.dt img{width:120px;height:120px;border-radius:24px;object-fit:cover;box-shadow:0 0 0 3px rgba(255,255,255,.6),0 14px 40px rgba(0,0,0,.5)}
+.dt .ws{display:flex;gap:8px}.dt .ws i{width:10px;height:34px;border-radius:3px;background:rgba(255,255,255,.18)}.dt .ws i.on{background:#fff;box-shadow:0 0 12px rgba(255,255,255,.8)}
+.emb3{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;z-index:2}
+.emb3 .gem{position:absolute;inset:30px;transform:rotate(45deg);border-radius:26px;background:linear-gradient(135deg,#3BE8D2,#1B6FD8 60%,#7A2BD8);box-shadow:0 0 0 4px rgba(255,255,255,.85),0 0 60px rgba(43,217,197,.6),inset 0 0 30px rgba(255,255,255,.35)}
+.emb3 .vs{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font:900 64px Pretendard;letter-spacing:-2px;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.45)}
+.ilab{position:absolute;left:50%;top:calc(50% + 140px);transform:translateX(-50%);z-index:2;font:800 24px Pretendard;letter-spacing:.18em;color:#fff;white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.ikick{position:absolute;left:50%;top:calc(50% - 170px);transform:translateX(-50%);z-index:2;font:800 16px Pretendard;letter-spacing:.6em;color:#2BD9C5;white-space:nowrap}
+.ibar{position:absolute;left:50%;bottom:120px;width:420px;height:4px;margin-left:-210px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;z-index:2}
+.ibar i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#4C8DFF,#2BD9C5,#FF5A6A)}
+.iflash{position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 40px 18px rgba(200,235,255,.8);opacity:0;z-index:3}
+/* 대기(덮음) 중: 3D 문장 천천히 숨쉬기 · 로딩 바 */
+.intro.hold .gem{animation:gemSpin 2.4s cubic-bezier(.45,.05,.3,1) infinite}
+@keyframes gemSpin{0%{transform:perspective(700px) rotateY(0) rotate(45deg) scale(1)}50%{transform:perspective(700px) rotateY(180deg) rotate(45deg) scale(1.06)}100%{transform:perspective(700px) rotateY(360deg) rotate(45deg) scale(1)}}
+.intro.hold .vs{animation:vsPulse 1.2s ease-in-out infinite}
+@keyframes vsPulse{50%{transform:scale(1.08);text-shadow:0 0 26px rgba(255,255,255,.8)}}
+.intro.hold .ibar i{animation:barLoad var(--hold,1.8s) cubic-bezier(.3,.1,.3,1) forwards}
+@keyframes barLoad{to{transform:scaleX(1)}}
+.intro.hold .dt{animation:dtIn .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes dtIn{from{opacity:0;transform:translateY(-50%) translateX(var(--dx,0))}to{opacity:1;transform:translateY(-50%)}}
+.door.l .dt{--dx:-60px}.door.r .dt{--dx:60px}
+/* 열림: 빛 갈라짐 → 문이 3D로 양쪽으로 열림 */
+.intro.open .iflash{animation:flash .55s ease-out forwards}
+@keyframes flash{0%{opacity:0;transform:scaleX(.4)}25%{opacity:1;transform:scaleX(1.6)}100%{opacity:0;transform:scaleX(30)}}
+.intro.open .door.l{animation:openL 1s cubic-bezier(.6,0,.25,1) .12s forwards}
+.intro.open .door.r{animation:openR 1s cubic-bezier(.6,0,.25,1) .12s forwards}
+@keyframes openL{0%{transform:rotateY(0)}100%{transform:rotateY(-98deg);opacity:.2}}
+@keyframes openR{0%{transform:rotateY(0)}100%{transform:rotateY(98deg);opacity:.2}}
+.intro.open .emb3{animation:embOut .7s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes embOut{0%{transform:scale(1) rotateY(0)}40%{transform:scale(1.15) rotateY(90deg)}100%{transform:scale(2.6) rotateY(180deg) translateZ(300px);opacity:0}}
+.intro.open .ilab,.intro.open .ikick,.intro.open .ibar{transition:opacity .25s;opacity:0}
+/* 오버레이 칸들: 인트로 동안 숨었다가 문이 열리면 차례로 들어옴 */
+body.intro-cover .ov:not(.intro){opacity:0!important;transition:none!important}
+body.intro-rev #pb,body.intro-rev #pr{transition-delay:.55s}
+body.intro-rev #cl,body.intro-rev #cr,body.intro-rev #band{transition-delay:.7s}
+body.intro-rev #tb,body.intro-rev #tr{transition-delay:.8s}
+body.intro-rev #brand{transition-delay:.95s}
 /* 설치 안내 (cid 없을 때만) */
 .help{left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,10,14,.85);padding:28px 34px;border-radius:16px;font-size:22px;line-height:1.6;text-align:center}
 .help b{color:#2BD9C5}
@@ -86,6 +139,7 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
 <div class="ov plate b hide" id="pb"><span class="sets"></span><img class="plg" alt="" style="display:none" onerror="this.style.display='none'"><span class="pn"></span></div>
 <div class="ov plate r hide" id="pr"><span class="sets"></span><img class="plg" alt="" style="display:none" onerror="this.style.display='none'"><span class="pn"></span></div>
 <div class="ov brand" id="brand"><img src="overlay-brand.png" alt="룽잉닷컴 × 스크림"></div>
+<div class="intro" id="intro"><div class="door l"><div class="dt"><img id="iLogoB" alt="" style="display:none" onerror="this.style.display='none'"><small>BLUE</small><b id="iNameB">BLUE</b><span class="ws" id="iWsB"></span></div></div><div class="door r"><div class="dt"><img id="iLogoR" alt="" style="display:none" onerror="this.style.display='none'"><small>RED</small><b id="iNameR">RED</b><span class="ws" id="iWsR"></span></div></div><div class="ikick">GAME START</div><div class="emb3"><div class="gem"></div><div class="vs">VS</div></div><div class="ilab" id="iLab"></div><div class="ibar"><i></i></div><div class="iflash"></div></div>
 <div class="ov help hide" id="help">룽잉닷컴 방송 오버레이<br>내전 <b>4단계</b>의 <b>📺 방송 오버레이</b>에서 그 내전 링크를 복사해서<br>OBS 브라우저 소스(1920×1080)에 넣어 주세요</div>
 <script>
 (function () {
@@ -149,7 +203,57 @@ body{width:1920px;height:1080px;transform-origin:0 0;font-family:Pretendard,'App
     last[el.id] = { id: t.id, w: w };
     show(el, true);
   }
+  // ── 인게임 장면 전환 인트로 (OBS 에서만) ──
+  //   OBS가 이 화면(브라우저 소스)을 방송에 내보내는 순간(obsSourceActiveChanged) → 문이 덮은 채로 hold ms 기다렸다가 3D로 열림
+  //   장면에서 빠질 때 미리 문을 닫아 둬서, 다시 들어올 때 검은 화면 · 오버레이만 덜렁 보이는 순간이 없어요
+  //   &intro=0 끄기 · &intro=2500 (덮고 기다리는 시간 ms, 기본 1800) · &intro=test 일반 브라우저에서 8초마다 미리보기
+  var introQ = q.get('intro'), inObs = !!window.obsstudio, introTest = introQ === 'test';
+  var HOLD = introQ && /^\d+$/.test(introQ) ? Math.max(300, Math.min(8000, parseInt(introQ, 10))) : 1800;
+  var introOn = introQ !== '0' && (inObs || introTest), introT = [], sawActive = false;
+  function iClr() { introT.forEach(clearTimeout); introT = []; }
+  function introData(d) {
+    var live = d && !d.idle && d.blue && d.red;
+    var put = function (s, t) {
+      text($('iName' + s), t ? t.name || '' : (s === 'B' ? 'BLUE' : 'RED'));
+      setLogo($('iLogo' + s), t && t.logo);
+      var w = t ? t.wins || 0 : 0, n = Math.max(2, w), h = '';
+      for (var i = 0; i < n; i++) h += '<i' + (i < w ? ' class="on"' : '') + '></i>';
+      if ($('iWs' + s).innerHTML !== h) $('iWs' + s).innerHTML = h;
+    };
+    put('B', live ? d.blue : null); put('R', live ? d.red : null);
+    text($('iLab'), live ? (d.label || d.match || '') : ((d && d.community) || ''));
+  }
+  function introCover() {   // 문 닫힌 채로 (애니메이션 없이 바로)
+    if (!introOn) return;
+    iClr();
+    var el = $('intro'); el.className = 'intro on';
+    document.body.classList.add('intro-cover'); document.body.classList.remove('intro-rev');
+  }
+  function introPlay() {    // 덮고 기다림 → 열림
+    if (!introOn) return;
+    introCover();
+    var el = $('intro');
+    el.style.setProperty('--hold', (HOLD / 1000) + 's');
+    void el.offsetWidth; el.className = 'intro on hold';
+    introT.push(setTimeout(function () {
+      el.className = 'intro on open';
+      introT.push(setTimeout(function () { document.body.classList.add('intro-rev'); document.body.classList.remove('intro-cover'); }, 420));
+      introT.push(setTimeout(function () { el.className = 'intro'; }, 1250));
+      introT.push(setTimeout(function () { document.body.classList.remove('intro-rev'); }, 2400));
+    }, HOLD));
+  }
+  if (introOn) {
+    window.addEventListener('obsSourceActiveChanged', function (e) {
+      sawActive = true;
+      if (e && e.detail && e.detail.active) introPlay(); else introCover();
+    });
+    introCover();
+    // 이미 방송에 나오는 중에 새로고침된 경우(이벤트가 안 옴) → 잠깐 뒤 그냥 열어요
+    setTimeout(function () { if (!sawActive) introPlay(); }, 1200);
+    if (introTest) setInterval(introPlay, 8000);
+  }
   function render(d) {
+    introData(d);
     if (urlTop == null && d && typeof d.top === 'number') setTop(d.top);
     var live = d && !d.idle && (d.blue || d.red);
     text($('cl-t'), (d && d.community) || '');

@@ -537,7 +537,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .ad-line{display:block;width:28px;height:2px;background:var(--gold);opacity:.6}
 .ad-sub{font-size:11px;line-height:1.5;color:var(--muted)}
 .ad-wm{position:absolute!important;bottom:-14px;left:50%;transform:translateX(-50%);font:800 76px/1 var(--num);letter-spacing:2px;color:transparent;-webkit-text-stroke:1px rgba(240,198,97,.12);z-index:0!important;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.ad-empty::after{animation:none}}
+
 .mtag{font-style:normal;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;background:rgba(176,124,240,.18);color:#CBA6F7;margin-left:6px;letter-spacing:0}
 .bnc{margin-top:14px}
 .shr{position:absolute!important;top:22px;right:22px;z-index:2}
@@ -558,7 +558,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .liverow small{font-size:11.5px;color:#FFB27A;font-weight:700}
 .scard .livetag{margin-left:8px}
 .scard.sc-dim{filter:brightness(.86)}   /* 모집 마감 · 종료된 스크림은 아주 살짝 어둡게 */
-@media (prefers-reduced-motion:reduce){.flame i,.ember,.livetag{animation:none}}
+
 .vmiss{display:grid;gap:6px;margin-top:10px}
 .vmiss>div{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid rgba(255,61,87,.35);background:rgba(255,61,87,.06);border-radius:6px}
 .vmiss b{font-size:13.5px}
@@ -605,7 +605,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .terms{max-height:46vh;overflow:auto;padding:14px 16px;border:1px solid var(--line2);border-radius:6px;background:#0A0E14;font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
 .agree{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:12px 14px;border:1px solid var(--gold-l);border-radius:6px;background:var(--gold-s);cursor:pointer;font-weight:800;font-size:14px}
 .agree input{width:18px;height:18px;accent-color:var(--gold)}
-@media (prefers-reduced-motion:reduce){.entry-wrap,.roster.entry .fx{animation:none}}
+
 
 /* 스켈레톤 · 토스트 */
 .sk{background:linear-gradient(90deg,var(--panel) 0%,#18202B 40%,var(--panel) 80%);background-size:200% 100%;animation:shim 1.2s linear infinite;border:1px solid var(--line)}
@@ -778,7 +778,147 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
   .ier.sch .in:nth-child(3),.ier.prz .in:nth-child(4),.ier.spr .in:nth-child(2){grid-column:1/-1}
   .ier .ictl{justify-content:flex-end}
 }
-@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.dcard,.roster{opacity:1}}
+/* ── 참가 신청서 탭 ── */
+.apt-ed{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.apt-row{display:flex;align-items:flex-start;gap:8px}
+.apt-row .apt-n{flex:0 0 24px;height:24px;margin-top:8px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgba(232,203,134,.14);color:var(--gold)}
+.apt-row textarea.in{min-height:56px;flex:1}
+.apt-row .apt-b{display:flex;flex-direction:column;gap:3px}
+.apt-row .apt-b .btn{min-width:30px;padding:0 6px;height:24px}
+.ap-agr{display:flex;flex-direction:column;gap:8px}
+.ap-ag{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line2);background:rgba(255,255,255,.02);color:var(--text);text-align:left;font-family:inherit;cursor:pointer;transition:border-color .18s,background-color .18s,transform .18s var(--ease)}
+.ap-ag:hover{border-color:rgba(61,220,151,.55);transform:translateY(-1px)}
+.ap-ag .ap-agb{flex:0 0 24px;height:24px;border-radius:7px;display:grid;place-items:center;border:2px solid var(--line2);color:transparent;font-size:14px;font-weight:900;transition:background-color .18s,border-color .18s,color .18s,transform .25s var(--ease)}
+.ap-ag .ap-agt{flex:1;min-width:0;font-size:13.5px;line-height:1.55;white-space:pre-line;word-break:break-word}
+.ap-ag .ap-ago{display:block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--dim)}
+.ap-ag.on{border-color:rgba(61,220,151,.75);background:rgba(61,220,151,.08)}
+.ap-ag.on .ap-agb{background:#3DDC97;border-color:#3DDC97;color:#0B0F15;transform:scale(1.08)}
+.ap-ag.on .ap-ago{color:#5BE3A8}
+.ap-agc{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}.ap-agc b{color:#5BE3A8}
+.ap-pick{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;margin-top:8px}
+.ap-pk{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--text);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
+.ap-pk:hover{border-color:var(--gold);background:rgba(232,203,134,.06)}
+.ap-pk b{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ap-pk b small{color:var(--dim);font-weight:500}
+.ap-pk em{font-style:normal;font-size:12px;font-weight:800;color:var(--gold)}
+.ap-pk i{font-style:normal;font-size:11px;color:var(--dim)}
+.ap-adm{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(76,141,255,.15);color:#8FB8FF}
+.ap-flt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px;padding:12px 14px;border:1px solid var(--line);background:var(--panel)}
+.ap-q{position:relative;flex:1 1 240px;min-width:200px}
+.ap-q svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim);pointer-events:none}
+.ap-q .in{padding-left:36px;height:38px}
+.ap-fl{display:flex;flex-wrap:wrap;gap:6px}
+.ap-fln{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--muted);font:700 12.5px inherit;font-family:inherit;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.ap-fln:hover{border-color:var(--gold2,#C89B3C);color:var(--text)}
+.ap-fln.on{background:rgba(240,198,97,.14);border-color:var(--gold);color:#fff}
+.ap-fln.on svg{color:var(--gold)}
+.ap-sc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700}
+.ap-sc .in{width:82px;height:34px;padding:0 10px;font-size:13px}
+.ap-sc i{font-style:normal;color:var(--dim)}
+.ap-sc small{font-weight:500;color:var(--dim);font-size:11px}
+.ap-chk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none}
+.ap-chk input{width:16px;height:16px;accent-color:var(--gold)}
+.ap-chk.conf input{accent-color:#F0C661}
+.ap-cnt{font-size:12.5px;color:var(--muted);margin:2px 2px 10px}
+.ap-cnt b{color:var(--text);font-size:15px}.ap-cnt span{color:var(--dim)}
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.ap-card{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);background:linear-gradient(165deg,var(--panel2),var(--panel) 65%);border-radius:10px;transition:border-color .2s,transform .2s,box-shadow .2s}
+.fade .ap-card,.view .ap-card{opacity:0;animation:cin .4s var(--ease) forwards}
+.ap-card:hover{border-color:var(--line2);transform:translateY(-2px);box-shadow:0 10px 26px -14px rgba(0,0,0,.6)}
+.ap-card.mine{border-color:rgba(232,203,134,.55);box-shadow:inset 0 0 0 1px rgba(232,203,134,.25)}
+.ap-card.conf{background:linear-gradient(165deg,rgba(240,198,97,.12),var(--panel) 55%);border-color:rgba(240,198,97,.75);
+  box-shadow:0 0 0 1px rgba(240,198,97,.35),0 0 22px -2px rgba(240,198,97,.35),inset 0 0 24px -8px rgba(240,198,97,.25);animation:cin .4s var(--ease) forwards,apGlow 2.6s ease-in-out .4s infinite;overflow:hidden}
+.ap-card.conf::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,236,180,.16) 50%,transparent 65%);background-size:250% 100%;animation:apShine 3.2s ease-in-out infinite}
+.ap-card.conf::after{content:'🏆 확정';position:absolute;top:0;right:0;padding:3px 10px 4px 12px;border-radius:0 9px 0 10px;background:linear-gradient(90deg,#E8C26A,#F5D98C);color:#2A1E05;font-size:10.5px;font-weight:900;letter-spacing:.04em}
+.ap-card.conf:hover{border-color:#F0C661}
+@keyframes apGlow{0%,100%{box-shadow:0 0 0 1px rgba(240,198,97,.35),0 0 18px -4px rgba(240,198,97,.3),inset 0 0 24px -8px rgba(240,198,97,.2)}50%{box-shadow:0 0 0 1px rgba(240,198,97,.6),0 0 30px 0 rgba(240,198,97,.45),inset 0 0 28px -6px rgba(240,198,97,.3)}}
+@keyframes apShine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
+.ap-card header{display:flex;align-items:center;gap:12px;min-width:0}
+.ap-av{position:relative;flex:0 0 44px;width:44px;height:44px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(140deg,#2A3346,#141A24);box-shadow:inset 0 0 0 1px var(--line2)}
+.ap-av b{font-size:18px;color:var(--muted)}
+.ap-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap-av.lg{flex-basis:56px;width:56px;height:56px;border-radius:14px}
+.ap-nm{flex:1;min-width:0}
+.ap-nm>b{display:flex;align-items:center;gap:6px;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-nm>b small{font-weight:500;color:var(--dim);font-size:12px}
+.ap-nm>span{display:block;margin-top:3px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-tier{font-style:normal;font-weight:800;color:var(--gold)}
+.ap-adv{font-style:normal;font-weight:700;color:#FF9E7A}
+.ap-me{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(232,203,134,.15);color:var(--gold)}
+.ap-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ap-fav{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);font:800 13px inherit;font-family:inherit;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+.ap-fav span{font-size:11.5px}
+.ap-fav:hover{border-color:#FF6B8A;color:#FF8FA6}
+.ap-fav.on{background:rgba(255,92,128,.14);border-color:rgba(255,92,128,.6);color:#FF6B8A}
+.ap-fav:active{transform:scale(.94)}
+.ap-lns{display:flex;flex-wrap:wrap;gap:6px}
+.ap-ln{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:8px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line2);font-size:12.5px;color:var(--muted)}
+.ap-ln svg{color:var(--dim)}
+.ap-ln b{color:var(--text)}
+.ap-ln b{font-weight:800}
+.ap-ln em{font-style:normal;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.ap-ln s{font-size:11px;color:var(--dim)}
+.ap-cm{margin:0;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid var(--line2);font-size:13px;line-height:1.6;color:var(--text);white-space:pre-line;word-break:break-word}
+.ap-aff{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.ap-ft{display:flex;align-items:flex-end;gap:8px;margin-top:auto;padding-top:2px}
+.ap-nm>b .ap-nt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.ap-tierc{--tc:#8A94A6;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 8px;border-radius:6px;background:color-mix(in srgb,var(--tc) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 45%,transparent);color:var(--tc);font-size:11.5px;font-weight:800;letter-spacing:.02em}
+.ap-tierc::before{content:'';width:7px;height:7px;transform:rotate(45deg);border-radius:1.5px;background:var(--tc)}
+/* 티어별 색 (롤 티어 색에 맞춤) */
+.ap-tierc.t-iron{--tc:#9A948E}.ap-tierc.t-bronze{--tc:#C08A64}.ap-tierc.t-silver{--tc:#B4C3D2}.ap-tierc.t-gold{--tc:#E8BE5E}
+.ap-tierc.t-platinum{--tc:#4FCDBE}.ap-tierc.t-emerald{--tc:#38D18A}.ap-tierc.t-diamond{--tc:#7FB0FF}.ap-tierc.t-master{--tc:#C07CFF}
+.ap-tierc.t-grandmaster{--tc:#FF6B6B}.ap-tierc.t-challenger{--tc:#FFD86B}
+.ap-advc{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border-radius:6px;background:rgba(255,158,122,.1);box-shadow:inset 0 0 0 1px rgba(255,158,122,.4);color:#FFB89C;font-size:11.5px;font-weight:700}
+.ap-advc b{color:#fff;font-weight:800}
+.ap-conf{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 11px;border-radius:999px;background:rgba(240,198,97,.16);box-shadow:inset 0 0 0 1px rgba(240,198,97,.6);color:var(--gold);font-size:12px;font-weight:700}
+.ap-conf b{color:#fff}
+.ap-team{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;font-weight:700;color:var(--text)}
+.ap-team i{width:8px;height:8px;border-radius:50%;background:var(--tc)}
+.ap-team small{font-weight:600;color:var(--dim);font-size:10.5px}
+.ap-free{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--dim);border:1px dashed var(--line2)}
+/* 신청서 쓰기 */
+.ap-acc{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(88,101,242,.14),rgba(88,101,242,.03));box-shadow:inset 0 0 0 1px rgba(88,101,242,.35);margin-bottom:4px}
+.ap-acc small{display:block;font-size:11px;font-weight:700;color:#9DA6FF;letter-spacing:.04em}
+.ap-acc b{display:block;margin-top:2px;font-size:17px}.ap-acc b em{font-style:normal;font-weight:500;color:var(--dim);font-size:13px}
+.ap-acc span{display:block;margin-top:2px;font-size:12px;color:var(--muted)}.ap-acc span i{font-style:normal;font-weight:800;color:var(--gold)}
+.ap-tsel{display:flex;align-items:center;gap:8px}
+.ap-tsel select:first-child{flex:1}
+.ap-tsel .lp{width:110px;flex:0 0 110px}
+.ap-lpu{font-size:12px;font-weight:700;color:var(--muted)}
+.ap-lbs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ap-lb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:128px;padding:14px 6px 12px;border-radius:14px;border:1.5px solid var(--line2);background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.005));color:var(--muted);font-family:inherit;cursor:pointer;
+  transition:transform .18s var(--ease),border-color .18s,background-color .18s,box-shadow .18s,color .18s}
+.ap-lb:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--lc) 65%,transparent);color:var(--text)}
+.ap-lb .ap-li{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.04);color:var(--dim);transition:background-color .18s,color .18s,transform .25s var(--ease)}
+.ap-lb b{font-size:15px;font-weight:800}
+.ap-lb small{font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--dim)}
+.ap-lb .ap-lsc{font-size:12px;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums;min-height:16px}
+.ap-lb .ap-lsc s{margin-left:4px;font-weight:500;font-size:10.5px}
+.ap-lb .ap-lsc span{font-size:10.5px;font-weight:600;margin-left:1px}
+.ap-lb .ap-ck{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;color:#0B0F15;background:var(--lc);transform:scale(0);transition:transform .22s var(--ease)}
+.ap-lb.on{border-color:var(--lc);color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--lc) 24%,transparent),color-mix(in srgb,var(--lc) 6%,transparent));box-shadow:0 10px 28px -12px color-mix(in srgb,var(--lc) 70%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--lc) 40%,transparent)}
+.ap-lb.on .ap-li{background:var(--lc);color:#0B0F15;transform:rotate(-6deg) scale(1.05)}
+.ap-lb.on small,.ap-lb.on .ap-lsc{color:color-mix(in srgb,var(--lc) 80%,#fff)}
+.ap-lb.on .ap-ck{transform:scale(1)}
+.ap-lb.pop .ap-li{animation:apPop .35s var(--ease)}
+@keyframes apPop{0%{transform:scale(.8)}60%{transform:rotate(-6deg) scale(1.18)}100%{transform:rotate(-6deg) scale(1.05)}}
+.ap-prev{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12.5px;color:var(--dim)}
+.ap-prev span{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--lc) 12%,transparent);color:var(--text)}
+.ap-prev span b{color:var(--lc)}.ap-prev small{color:var(--dim)}
+.ap-advr{display:flex;align-items:center;gap:10px}
+.ap-advr .in{width:110px;flex:0 0 110px}
+.ap-advr span{font-size:12px;color:var(--muted);line-height:1.5}.ap-advr b{color:var(--gold)}
+@media (max-width:640px){
+  .ap-grid{grid-template-columns:1fr}
+  .ap-lbs{grid-template-columns:repeat(3,1fr)}
+  .ap-lb{min-height:112px}
+  .ap-sc{flex-wrap:wrap}
+  .ap-advr{flex-direction:column;align-items:flex-start}
+}
+/* 움직임 줄이기(윈도우 '애니메이션 효과' 끔 · 모바일 동작 줄이기) 사용자:
+   예전엔 animation:none 으로 꺼서, opacity:0 에서 시작해 애니메이션으로 나타나는 팀 카드 · 스크림 카드 등이 영영 투명하게 남아
+   목록이 빈 것처럼 보였어요 → 애니메이션을 끄지 않고 '즉시 끝나게' 해서 마지막 모습(보이는 상태)으로 바로 그려요 */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:1ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
 #obs-dock{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px;background:rgba(10,13,19,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px rgba(0,0,0,.8);animation:obsIn .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes obsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #obs-dock .od-dot{width:8px;height:8px;border-radius:50%;background:#3DDC97;box-shadow:0 0 8px #3DDC97}
@@ -874,7 +1014,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
   .lu-tile.next .qq{color:#5A4A22}.lu-tile.next .lab{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11.5px;font-weight:800;color:var(--gold)}
 }
 .ghgrid.lg .ghi img{aspect-ratio:1/1;object-fit:cover;width:100%}
-@media (prefers-reduced-motion:reduce){.lu-row,.lu-tile{animation:none}}
+
 </style>
 </head>
 <body>
@@ -1037,7 +1177,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   async function route() {
     if (!location.hash && q.get('d')) history.replaceState(history.state, '', location.pathname + location.search + '#/d/' + q.get('d'));
     var h = location.hash || '#/';
-    var m = h.match(/^#\/d\/([A-Za-z0-9_-]+)(?:\/(info|teams|lineup|scrims|settings)(?:\/([A-Za-z0-9_-]+)(?:\/(apply))?)?)?/);
+    var m = h.match(/^#\/d\/([A-Za-z0-9_-]+)(?:\/(info|teams|apps|lineup|scrims|settings)(?:\/([A-Za-z0-9_-]+)(?:\/(apply))?)?)?/);
     if (!CID) { $('app').innerHTML = '<div class="empty view"><b>커뮤니티 정보가 없어요</b>룽잉닷컴 stats 화면의 "멸망전" 버튼으로 들어와 주세요.</div>'; return; }
     var seq = ++_seq;
     syncAddr(m ? m[1] : '');
@@ -1073,15 +1213,15 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (first || changed) { applyList(j); renderChips(); renderList(first); }
     } catch (e) { if (window.rgReportErr && !/^요청 실패|Failed to fetch|Load failed|NetworkError/.test(e.message || '')) rgReportErr(e, '목록'); if (seq === _seq && first) $('app').innerHTML = '<div class="empty view"><b>불러오지 못했어요</b>' + esc(e.message) + '</div>'; }
   }
-  function applyDetail(c) { S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; }
+  function applyDetail(c) { S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); }
   async function refreshDetail(id, seq, first, force) {
     var c = C.detail[id];
     if (!force && !first && c && Date.now() - c.at < FRESH) return;
     try {
-      var r = await Promise.all([api('get', { doomId: id }), dc() ? api('me', { doomId: id }).catch(function () { return null; }) : Promise.resolve(null), api('scrim-list', { doomId: id }).catch(function () { return { scrims: [] }; })]);
+      var r = await Promise.all([api('get', { doomId: id }), dc() ? api('me', { doomId: id }).catch(function () { return null; }) : Promise.resolve(null), api('scrim-list', { doomId: id }).catch(function () { return { scrims: [] }; }), api('apps-list', { doomId: id }).catch(function () { return { apps: [], favs: [] }; })]);
       if (r[1] && r[1].user === null && dc()) { ls('doom_discord', null); }
-      var nc = { doom: r[0].doom, teams: r[0].teams, isAdmin: r[0].isAdmin, isMaster: r[0].isMaster, me: r[1], scrims: r[2].scrims || [], at: Date.now() };
-      var changed = !c || JSON.stringify([c.doom, c.teams, c.isAdmin, c.me, c.scrims]) !== JSON.stringify([nc.doom, nc.teams, nc.isAdmin, nc.me, nc.scrims]);
+      var nc = { doom: r[0].doom, teams: r[0].teams, isAdmin: r[0].isAdmin, isMaster: r[0].isMaster, me: r[1], scrims: r[2].scrims || [], apps: (r[3] && r[3].apps) || [], favs: (r[3] && r[3].favs) || [], at: Date.now() };
+      var changed = !c || JSON.stringify([c.doom, c.teams, c.isAdmin, c.me, c.scrims, c.apps, c.favs]) !== JSON.stringify([nc.doom, nc.teams, nc.isAdmin, nc.me, nc.scrims, nc.apps, nc.favs]);
       C.detail[id] = nc;
       if (seq !== _seq) return;
       if (first || changed) {
@@ -1127,7 +1267,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
 
   // ── 상세 ──
-  function tabsList() { var t = (showInfoTab() ? [['info', '대회 안내', '']] : []).concat([['teams', '팀', nApproved()]]).concat(showLineupTab() ? [['lineup', '최종 라인업', luTeams().length + '/' + luSlots()]] : []).concat([['scrims', '스크림', (S.scrims || []).filter(function (x) { return scState(x) === 'open'; }).length || '']]); if (S.isAdmin) t.push(['settings', '설정', '']); return t; }
+  function tabsList() { var t = (showInfoTab() ? [['info', '대회 안내', '']] : []).concat([['apps', '참가 신청서', (S.apps || []).length || ''], ['teams', '팀', nApproved()]]).concat(showLineupTab() ? [['lineup', '최종 라인업', luTeams().length + '/' + luSlots()]] : []).concat([['scrims', '스크림', (S.scrims || []).filter(function (x) { return scState(x) === 'open'; }).length || '']]); if (S.isAdmin) t.push(['settings', '설정', '']); return t; }
   function heroHtml() {
     var d = S.doom;
     return (DEMO ? '' : '<button type="button" class="btn sm shr" onclick="copyDoomLink()" title="이 멸망전 링크 복사 (미리보기 이미지 포함)">🔗 링크 복사</button>') + '<span class="st ' + d.status + '">' + ST[d.status] + '</span><h1 class="disp">' + esc(d.name) + '</h1>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
@@ -1175,6 +1315,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (S.tab === 'info') { p.innerHTML = infoHtml(); return; }
     if (S.tab === 'scrims') { p.innerHTML = scrimsHtml(); maybeApply(); return; }
     if (S.tab === 'lineup') { p.innerHTML = lineupHtml(); return; }
+    if (S.tab === 'apps') { p.innerHTML = appsHtml(); return; }
     p.innerHTML = teamsHtml(anim);
   }
   // 디스코드 연동 표시 (예전 팀 데이터는 dc 칸이 없어서 숫자 ID면 연동으로 봐요)
@@ -1723,6 +1864,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     _ed = JSON.parse(JSON.stringify(d || { name: '', desc: '', startDate: '', endDate: '', status: 'open', scrimRoleIds: [], scrimRoleNames: [], scrimChannelId: '', scrimChannelName: '' }));
     if (!Array.isArray(_ed.scrimRoleIds)) _ed.scrimRoleIds = [];   // 빈 배열은 DB에 저장되지 않아서 없어질 수 있어요
     if (!Array.isArray(_ed.scrimRoleNames)) _ed.scrimRoleNames = [];
+    if (!Array.isArray(_ed.appTerms)) _ed.appTerms = [];
     var inline = !!host;
     var basic = '<div class="form">' +
       '<div class="f"><label>멸망전 이름</label><input class="in" id="ed-name" maxlength="40" value="' + esc(_ed.name) + '" placeholder="예: 겨울 멸망전"></div>' +
@@ -1730,6 +1872,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="f"><label>상태</label><div class="seg" id="ed-st">' + Object.keys(ST).map(function (k) { return '<button type="button" data-v="' + k + '" class="' + (_ed.status === k ? 'on' : '') + '" onclick="edSt(\'' + k + '\')">' + ST[k] + '</button>'; }).join('') + '</div><div class="hint">종료되면 팀 신청 · 수정이 막혀요.</div></div>' +
       '<div class="f"><label>설명</label><textarea class="in" id="ed-desc" maxlength="500" placeholder="참가 조건, 일정 안내 등">' + esc(_ed.desc) + '</textarea></div>' +
       '<div class="f"><label>최종 라인업 전체 팀 수</label><input class="in" type="number" inputmode="numeric" id="ed-slots" min="0" max="64" placeholder="예: 8" value="' + (+_ed.lineupSlots || '') + '"><div class="hint">"최종 라인업" 탭에 이 수만큼 자리가 생기고, 최종 출전이 확정된 팀이 요청한 순서대로 채워져요. 아직 안 채워진 자리는 ? 로 보여요.</div></div>' +
+      '<div class="f"><label>참가 신청서 동의 조항</label><div id="ed-apt" class="apt-ed"></div><button type="button" class="btn sm" onclick="edAptAdd()">' + ICON_PLUS + '조항 추가</button><div class="hint">참가 신청서를 낼 때 조항마다 "참가 조건에 해당합니다"를 눌러야 제출할 수 있어요 · 비워 두면 조항 없이 바로 신청해요</div></div>' +
       '<div class="f"><label>최종 출전 확정 주의사항 · 조건</label><textarea class="in" id="ed-terms" maxlength="4000" style="min-height:140px" placeholder="예)\n1. 참가비 1만 원을 ○○일까지 입금해야 해요.\n2. 출전 확정 후에는 팀원을 바꿀 수 없어요.\n3. 본선 당일 지각 시 몰수패예요.">' + esc(_ed.entryTerms || '') + '</textarea><div class="hint">팀장이 "최종 출전 확정"을 누르면 이 글이 팝업으로 나오고, "네 동의합니다"에 체크해야 요청할 수 있어요.</div></div></div>';
     var discord = '<div class="form">' +
       '<div class="f"><label>스크림 개설 가능 역할 (팀장)</label><div class="roles" id="ed-roles"><span class="note">디스코드 역할 불러오는 중…</span></div><div class="hint">이 디스코드 서버 역할이 있는 팀장만 스크림을 열 수 있어요. 아무것도 고르지 않으면 수락된 팀의 팀장 누구나 열 수 있어요. 개인 신청은 누구나 할 수 있고, 팀 단위 신청도 이 역할이 있는 팀장만 할 수 있어요.</div></div>' +
@@ -1740,11 +1883,13 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var acts = '<div class="' + (inline ? 'factions' : 'mact') + '">' + (_ed.id ? '<button class="btn danger" onclick="delDoom()">멸망전 삭제</button><span class="sp"></span>' : '') + (inline ? '' : '<button class="btn ghost" onclick="closeModal()">취소</button>') + '<button class="btn gold" id="ed-save" onclick="saveDoom()">' + (_ed.id ? '설정 저장' : '만들기') + '</button></div>';
     if (inline) {
       host.innerHTML = '<div class="sgrid"><section class="card"><h3>기본 정보</h3>' + basic + '</section><section class="card"><h3>디스코드</h3>' + discord + '</section></div>' + acts;
+      drawApt();
       host.insertAdjacentHTML('beforeend', infoCard()); drawInfAll();
       _og = S.doom.ogImage || ''; host.insertAdjacentHTML('beforeend', ogCard()); drawOg();
       if (S.isMaster) { _bn = JSON.parse(JSON.stringify(_ed.banners || [])); host.insertAdjacentHTML('beforeend', bannerCard()); drawBanners(); }
     }
     else openModal('<h2>' + (_ed.id ? '멸망전 설정' : '멸망전 만들기') + '</h2><div class="sub">만든 뒤에도 설정 탭에서 바꿀 수 있어요.</div>' + basic + '<div style="height:16px"></div>' + discord + acts);
+    drawApt();
     try {
       if (!S.meta) S.meta = await api('admin-meta');
       drawRoles();
@@ -1773,10 +1918,23 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       return '<button type="button" class="role' + (on ? ' on' : '') + '" onclick="edRole(\'' + r.id + '\')"><i style="background:' + col + '"></i>@' + esc(r.name) + '</button>';
     }).join('');
   }
+  // 참가 신청서 동의 조항 편집 (여러 개)
+  function drawApt() {
+    var el = $('ed-apt'); if (!el) return;
+    el.innerHTML = _ed.appTerms.length ? _ed.appTerms.map(function (t, i) {
+      return '<div class="apt-row"><span class="apt-n">' + (i + 1) + '</span><textarea class="in" rows="2" maxlength="300" placeholder="예: 매주 토요일 저녁 9시 본선에 참여할 수 있어요" oninput="edAptSet(' + i + ',this.value)">' + esc(t) + '</textarea>' +
+        '<span class="apt-b"><button type="button" class="btn sm ghost" onclick="edAptMove(' + i + ',-1)"' + (i ? '' : ' disabled') + ' title="위로">↑</button><button type="button" class="btn sm ghost" onclick="edAptMove(' + i + ',1)"' + (i < _ed.appTerms.length - 1 ? '' : ' disabled') + ' title="아래로">↓</button><button type="button" class="btn sm ghost del" onclick="edAptDel(' + i + ')" title="삭제">✕</button></span></div>';
+    }).join('') : '<div class="note" style="margin-bottom:8px">아직 조항이 없어요</div>';
+  }
+  window.edAptAdd = function () { if (_ed.appTerms.length >= 20) return toast('조항은 20개까지예요', true); _ed.appTerms.push(''); drawApt(); var ts = document.querySelectorAll('#ed-apt textarea'); if (ts.length) ts[ts.length - 1].focus(); };
+  window.edAptDel = function (i) { _ed.appTerms.splice(i, 1); drawApt(); };
+  window.edAptSet = function (i, v) { _ed.appTerms[i] = v; };
+  window.edAptMove = function (i, d) { var j = i + d; if (j < 0 || j >= _ed.appTerms.length) return; var t = _ed.appTerms[i]; _ed.appTerms[i] = _ed.appTerms[j]; _ed.appTerms[j] = t; drawApt(); };
   window.edSt = function (k) { _ed.status = k; document.querySelectorAll('#ed-st button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === k); }); };
   window.edRole = function (id) { var i = _ed.scrimRoleIds.indexOf(id); if (i >= 0) _ed.scrimRoleIds.splice(i, 1); else _ed.scrimRoleIds.push(id); drawRoles(); };
   window.saveDoom = async function () {
     _ed.lineupSlots = $('ed-slots') ? Math.max(0, Math.min(64, parseInt($('ed-slots').value, 10) || 0)) : (+_ed.lineupSlots || 0);
+    _ed.appTerms = (_ed.appTerms || []).map(function (t) { return String(t || '').trim(); }).filter(Boolean);
     _ed.name = $('ed-name').value; _ed.startDate = $('ed-s').value; _ed.endDate = $('ed-e').value; _ed.desc = $('ed-desc').value; _ed.entryTerms = $('ed-terms') ? $('ed-terms').value : (_ed.entryTerms || '');
     var sel = $('ed-ch'); if (sel && S.meta) { _ed.scrimChannelId = sel.value; var c = S.meta.channels.find(function (x) { return x.id === sel.value; }); _ed.scrimChannelName = c ? c.name : ''; }
     var msel = $('ed-mch'); if (msel && S.meta) { _ed.matchChannelId = msel.value; var mc = (S.meta.texts || []).find(function (x) { return x.id === msel.value; }); _ed.matchChannelName = mc ? mc.name : ''; }
@@ -1836,7 +1994,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     opts = opts || {};
     var max = opts.max || 1, ro = x.roster || {};
     return '<article class="roster sc ' + (opts.cls || '') + '" style="--tc:' + esc(x.color || '#4FA8FF') + '">' + (opts.ribbon ? '<span class="ribbon ' + (opts.ribbonCls || 'pending') + '">' + opts.ribbon + '</span>' : '') +
-      '<header class="rhead"><span class="emb">' + esc(String(x.name || '?').charAt(0)) + '</span><div class="rname"><b>' + esc(x.name) + '</b><small>' + (opts.sub || (x.captain && x.captain.name ? '팀장 <b>' + esc(x.captain.name) + '</b>' : '')) + '</small></div>' +
+      '<header class="rhead">' + scEmb(x.type === 'solo' ? null : (x.teamId || x.appId || ''), x.name, x.type !== 'solo', '') + '<div class="rname"><b>' + esc(x.name) + '</b><small>' + (opts.sub || (x.captain && x.captain.name ? '팀장 <b>' + esc(x.captain.name) + '</b>' : '')) + '</small></div>' +
       '<div class="rtot"><b>' + (x.total != null ? x.total : '—') + '</b><span>PTS</span></div></header>' +
       '<div class="rbody">' + LANES.map(function (l) {
         var m = ro[l];
@@ -1849,14 +2007,15 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       (opts.foot ? '<div class="rfoot">' + opts.foot + '</div>' : '') + '</article>';
   }
   function maxOf(list) { var mx = 1; list.forEach(function (x) { LANES.forEach(function (l) { var m = x && x.roster && x.roster[l]; if (m && m.score > mx) mx = m.score; }); }); return mx; }
-  function hostSide(s) { return { name: s.teamName, color: s.teamColor, captain: s.captain, roster: s.roster, total: s.total, bonus: s.bonus }; }
+  function hostSide(s) { return { teamId: s.teamId, type: 'team', name: s.teamName, color: s.teamColor, captain: s.captain, roster: s.roster, total: s.total, bonus: s.bonus }; }
 
   // 스크림 카드 팀 엠블럼: 팀 로고가 있으면 로고 (개인 연합팀 · 로고 없는 팀은 첫 글자)
-  function scEmb(tid, name, byName) {
+  function scEmb(tid, name, byName, cls) {
     var t = tid ? (S.teams || []).find(function (x) { return String(x.id) === String(tid); }) : null;
     if (!t && byName) t = (S.teams || []).find(function (x) { return x.name === name; });   // 예전 데이터: 팀 ID가 없으면 팀 이름으로
     var ch = esc(String(name || '?').charAt(0));
-    return t && t.logo ? '<span class="emb sm lg"><b>' + ch + '</b><img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()"></span>' : '<span class="emb sm">' + ch + '</span>';
+    var c = cls == null ? ' sm' : cls;
+    return t && t.logo ? '<span class="emb' + c + ' lg"><b>' + ch + '</b><img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()"></span>' : '<span class="emb' + c + '">' + ch + '</span>';
   }
   function scrimsHtml() {
     if (S.sid) return scrimDetailHtml();
@@ -1935,7 +2094,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       foot += '<span class="sp"></span>';
       if (mine) foot += '<button class="btn sm" onclick="scTeamApply(\'' + esc(a.teamId || a.id) + '\')">신청 수정</button>';
       if (mng) foot += '<button class="btn sm gold" onclick="scMatchTeam(\'' + a.id + '\')">이 팀과 성사</button>';
-      return rosterCard({ name: a.teamName, color: a.teamColor, captain: a.captain, roster: a.roster, total: a.total, bonus: a.bonus }, { max: max, foot: foot, cls: re ? 'warnr' : '' });
+      return rosterCard({ teamId: a.teamId || a.id, type: 'team', name: a.teamName, color: a.teamColor, captain: a.captain, roster: a.roster, total: a.total, bonus: a.bonus }, { max: max, foot: foot, cls: re ? 'warnr' : '' });
     }).join('') + '</div>' : '<div class="empty sm">아직 팀 신청이 없어요</div>';
     // 개인 신청 (라인별)
     var nSolo = LANES.reduce(function (a, l) { return a + Object.keys(solo[l] || {}).length; }, 0);
@@ -1978,6 +2137,266 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     try { var j = await api('scrim-match', { doomId: S.doom.id, scrimId: s.id, type: 'solo', picks: S.pk.picks, name: S.pk.name }); S.pk = null; toast('스크림을 확정했어요 · DM ' + j.sent + '/' + j.total + '명' + (j.threadId ? ' · 비공개 스레드 생성' : '')); await reloadDetail(); }
     catch (e) { toast(e.message, true); }
   };
+  // ══════════════ 참가 신청서 탭 (멸망전 참가 희망자 · 팀장들의 팀원 찾기) ══════════════
+  //   신청: 디스코드 로그인 + 소환사 등록 → 최고 티어 · 희망 라인(여러 개) · 참여 멘트 · 어드밴티지
+  //   점수 = 라인 점수(최고 티어 기준) − 어드밴티지 (예: 미드 42점 · 어드밴티지 2 → 40점)
+  //   찜(로그인한 사람만 · 본인만 봄) · 소속 팀 표시(최종 출전 확정 팀이면 "소속 확정")
+  //   검색 · 희망 라인 · 점수(어드밴티지 빼기 전) 최소/최대 · 소속 없는 사람 필터
+  var LANE_C = { top: '#FF8A5B', jg: '#3DDC97', mid: '#4FA8FF', bot: '#FF5A6A', sup: '#C08CFF' };
+  var LANE_SVG = {
+    top: '<path d="M4 20V4h16" stroke-width="3"/><rect x="12" y="12" width="8" height="8" rx="1.5" fill="currentColor" stroke="none" opacity=".4"/>',
+    jg: '<path d="M12 3c-4.2 4-6.4 8.4-3.4 13.2L12 21l3.4-4.8C18.4 11.4 16.2 7 12 3z" stroke-width="2.4"/><path d="M12 9v8" opacity=".5"/>',
+    mid: '<path d="M5 19L19 5" stroke-width="3"/><rect x="14" y="14" width="6" height="6" rx="1.2" fill="currentColor" stroke="none" opacity=".4"/><rect x="4" y="4" width="6" height="6" rx="1.2" fill="currentColor" stroke="none" opacity=".4"/>',
+    bot: '<path d="M4 20h16V4" stroke-width="3"/><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor" stroke="none" opacity=".4"/>',
+    sup: '<path d="M12 3l7 3v5c0 5-3 8.2-7 10-4-1.8-7-5-7-10V6z" stroke-width="2.4"/><path d="M12 8.5v7M8.5 12h7" opacity=".6"/>'
+  };
+  function laneIco(l, sz) { return '<svg width="' + (sz || 18) + '" height="' + (sz || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LANE_SVG[l] + '</svg>'; }
+  S.af = S.af || { q: '', lanes: [], min: '', max: '', free: false, conf: false };
+  function r2a(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  function myApp() { var did = myDid(); return did ? (S.apps || []).find(function (a) { return String(a.did) === did; }) : null; }
+  // 이 사람이 들어간 팀들 (거절된 팀 빼고 · 확정 팀 먼저)
+  function affOf(a) {
+    var key = (String(a.name || '').trim() + '#' + String(a.tag || '').trim()).toLowerCase();
+    return (S.teams || []).filter(function (t) {
+      if (stOf(t) === 'rejected') return false;
+      return Object.values(t.members || {}).some(function (m) {
+        if (!m) return false;
+        if (m.did && String(m.did) === String(a.did)) return true;
+        if (m.dlPuuid && a.dlPuuid && m.dlPuuid === a.dlPuuid) return true;
+        return m.name && (String(m.name).trim() + '#' + String(m.tag || '').trim()).toLowerCase() === key;
+      });
+    }).sort(function (x, y) { return ((y.entry === 'confirmed') - (x.entry === 'confirmed')) || ((stOf(x) === 'approved' ? 0 : 1) - (stOf(y) === 'approved' ? 0 : 1)); });
+  }
+  function appsFiltered() {
+    var f = S.af, q = String(f.q || '').trim().toLowerCase();
+    var mn = f.min === '' ? null : Number(f.min), mx = f.max === '' ? null : Number(f.max);
+    return (S.apps || []).filter(function (a) {
+      if (q && (a.name + '#' + a.tag + ' ' + (a.dcName || '')).toLowerCase().indexOf(q) < 0) return false;
+      var ls = a.lanes || [];
+      if (f.lanes.length && !ls.some(function (l) { return f.lanes.indexOf(l) >= 0; })) return false;
+      if (mn != null || mx != null) {
+        // 점수 조건은 어드밴티지를 빼기 전 점수로 · 라인 필터를 골랐으면 그 라인 점수로
+        var chk = f.lanes.length ? ls.filter(function (l) { return f.lanes.indexOf(l) >= 0; }) : ls;
+        if (!chk.some(function (l) { var v = a.scores && a.scores[l]; return v != null && (mn == null || v >= mn) && (mx == null || v <= mx); })) return false;
+      }
+      if (f.free && affOf(a).length) return false;
+      if (f.conf && !affOf(a).some(function (t) { return t.entry === 'confirmed' && stOf(t) === 'approved'; })) return false;
+      return true;
+    });
+  }
+  function appCard(a, i) {
+    var did = myDid(), mine = did && String(a.did) === did, fav = (S.favs || []).indexOf(String(a.did)) >= 0;
+    var aff = affOf(a), conf = aff.find(function (t) { return t.entry === 'confirmed' && stOf(t) === 'approved'; });
+    var adv = Number(a.adv) || 0;
+    // 라인별 점수는 원래 점수 그대로 (어드밴티지는 따로 표시)
+    var lanes = (a.lanes || []).map(function (l) {
+      var b = a.scores && a.scores[l];
+      return '<span class="ap-ln">' + laneIco(l, 14) + '<b>' + KO[l] + '</b><em>' + (b == null ? '—' : b) + '</em></span>';
+    }).join('');
+    var affH = aff.length ? '<div class="ap-aff">' + (conf ? '<span class="ap-conf">✅ 소속 확정 · <b>' + esc(conf.name) + '</b></span>' : '') +
+      aff.filter(function (t) { return t !== conf; }).map(function (t) { return '<span class="ap-team" style="--tc:' + esc(t.color || '#8B95A7') + '"><i></i>' + esc(t.name) + (stOf(t) === 'pending' ? ' <small>수락 대기</small>' : t.entry === 'confirmed' ? ' <small>확정</small>' : '') + '</span>'; }).join('') + '</div>'
+      : '<div class="ap-aff"><span class="ap-free">소속 팀 없음</span></div>';
+    var acts = '';
+    if (dc() && !mine) acts += '<button type="button" class="ap-fav' + (fav ? ' on' : '') + '" onclick="apFav(\'' + esc(a.did) + '\')" title="' + (fav ? '찜 취소' : '찜하기') + '" aria-pressed="' + fav + '">' + (fav ? '♥' : '♡') + '<span>찜</span></button>';
+    if (mine) acts += '<button type="button" class="btn sm" onclick="apEdit()">수정</button>';
+    else if (S.isAdmin) acts += '<button type="button" class="btn sm" onclick="apEditFor(\'' + esc(a.did) + '\')" title="관리자 수정">수정</button><button type="button" class="btn sm ghost" onclick="apDel(\'' + esc(a.did) + '\')" title="신청서 삭제">삭제</button>';
+    // 머리: 이름 · 디스코드 / 티어 · 어드밴티지 칩 (버튼은 아래 줄로 빼서 가리지 않게)
+    return '<article class="ap-card' + (mine ? ' mine' : '') + (conf ? ' conf' : '') + (fav ? ' faved' : '') + '" style="animation-delay:' + Math.min(i, 12) * 35 + 'ms">' +
+      '<header><span class="ap-av">' + (a.avatar ? '<img src="' + esc(a.avatar) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(a.name || '?').charAt(0)) + '</b></span>' +
+      '<div class="ap-nm"><b><span class="ap-nt">' + esc(a.name) + ' <small>#' + esc(a.tag) + '</small></span>' + (mine ? '<i class="ap-me">내 신청서</i>' : '') + (a.byAdmin ? '<i class="ap-adm">관리자 등록</i>' : '') + '</b>' +
+        (a.dcName ? '<span>@' + esc(a.dcName) + '</span>' : '') + '</div></header>' +
+      '<div class="ap-meta"><span class="ap-tierc t-' + String(a.tier || 'none').split(/\s+/)[0].toLowerCase() + '">' + esc(a.tier || '티어 없음') + '</span>' + (adv ? '<span class="ap-advc">어드밴티지 <b>' + adv + '</b>점</span>' : '') + '</div>' +
+      '<div class="ap-lns">' + lanes + '</div>' +
+      (a.comment ? '<p class="ap-cm">' + esc(a.comment) + '</p>' : '') +
+      '<footer class="ap-ft">' + affH + (acts ? '<div class="ap-acts">' + acts + '</div>' : '') + '</footer></article>';
+  }
+  function appsHtml() {
+    var d = S.doom, me = S.me, ma = myApp();
+    var msg, cls = '';
+    if (d.status === 'ended') msg = '끝난 멸망전이에요.';
+    else if (!dc()) msg = '참가 신청서를 쓰거나 찜하려면 디스코드로 로그인해 주세요. 목록은 누구나 볼 수 있어요.';
+    else if (me && !me.profile) { cls = 'bad'; msg = '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)'; }
+    else if (ma) { cls = 'ok'; msg = '신청서를 냈어요 · 팀장들이 보고 연락할 수 있어요'; }
+    else msg = '멸망전에 참가하고 싶다면 신청서를 내 주세요. 팀장들이 보고 팀원을 찾아요.';
+    var h = '<div class="bar"><span class="msg ' + cls + '"><i></i><span>' + msg + '</span></span><span class="sp"></span>';
+    if (!dc() && d.status !== 'ended') h += '<button class="btn sm" onclick="dcLogin()">디스코드 로그인</button>';
+    else if (d.status !== 'ended' && me && me.profile) h += '<button class="btn gold cut" onclick="apEdit()">' + (ma ? '✏️ 내 신청서 수정' : ICON_PLUS + '신청서 쓰기') + '</button>';
+    if (S.isAdmin && d.status !== 'ended') h += '<button class="btn sm" onclick="apAdminNew()" title="관리자가 다른 소환사를 신청자로 등록해요">👤 소환사 등록 (관리자)</button>';
+    h += '</div>';
+    var f = S.af;
+    h += '<div class="ap-flt">' +
+      '<div class="ap-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="in" id="ap-q" placeholder="이름 · 태그 · 디스코드 이름 검색" value="' + esc(f.q) + '" oninput="apF(\'q\',this.value)"></div>' +
+      '<div class="ap-fl">' + LANES.map(function (l) { var on = f.lanes.indexOf(l) >= 0; return '<button type="button" class="ap-fln' + (on ? ' on' : '') + '" style="--lc:' + LANE_C[l] + '" onclick="apFLane(\'' + l + '\')" aria-pressed="' + on + '">' + laneIco(l, 15) + KO[l] + '</button>'; }).join('') + '</div>' +
+      '<div class="ap-sc"><span>점수</span><input class="in sm" type="number" step="any" inputmode="decimal" placeholder="최소" value="' + esc(f.min) + '" oninput="apF(\'min\',this.value)"><i>~</i><input class="in sm" type="number" step="any" inputmode="decimal" placeholder="최대" value="' + esc(f.max) + '" oninput="apF(\'max\',this.value)"><small>어드밴티지 빼기 전 점수</small></div>' +
+      '<label class="ap-chk"><input type="checkbox" id="apf-free"' + (f.free ? ' checked' : '') + ' onchange="apChk(\'free\',this.checked)"><span>소속 없는 사람만</span></label>' +
+      '<label class="ap-chk conf"><input type="checkbox" id="apf-conf"' + (f.conf ? ' checked' : '') + ' onchange="apChk(\'conf\',this.checked)"><span>✅ 확정팀 소속만</span></label>' +
+      '</div><div id="ap-list">' + appsListHtml() + '</div>';
+    return h;
+  }
+  function appsListHtml() {
+    var all = S.apps || [], list = appsFiltered(), ma = myApp();
+    if (!all.length) return '<div class="empty"><b>아직 신청서가 없어요</b>디스코드로 로그인하고 소환사 등록이 된 사람은 누구나 신청서를 낼 수 있어요.</div>';
+    // 내 신청서는 맨 앞
+    if (ma) list = [ma].filter(function (x) { return list.indexOf(x) >= 0; }).concat(list.filter(function (x) { return x !== ma; }));
+    return '<div class="ap-cnt"><b>' + list.length + '</b>명' + (list.length !== all.length ? ' <span>/ 전체 ' + all.length + '명</span>' : '') + '</div>' +
+      (list.length ? '<div class="ap-grid">' + list.map(appCard).join('') + '</div>' : '<div class="empty sm">조건에 맞는 신청자가 없어요</div>');
+  }
+  function apRelist() { var el = $('ap-list'); if (el) el.innerHTML = appsListHtml(); }
+  window.apF = function (k, v) { S.af[k] = v; apRelist(); };
+  // 소속 없는 사람만 ↔ 확정팀 소속만 은 함께 켤 수 없어요 (하나 켜면 다른 하나는 꺼짐)
+  window.apChk = function (k, v) {
+    S.af[k] = v;
+    if (v) { var o = k === 'free' ? 'conf' : 'free'; S.af[o] = false; var e = $('apf-' + o); if (e) e.checked = false; }
+    apRelist();
+  };
+  window.apFLane = function (l) {
+    var a = S.af.lanes, i = a.indexOf(l); if (i >= 0) a.splice(i, 1); else a.push(l);
+    document.querySelectorAll('.ap-fln').forEach(function (b) { var on = a.indexOf(b.getAttribute('onclick').match(/'(\w+)'/)[1]) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    apRelist();
+  };
+  window.apFav = async function (did) {
+    var f = S.favs = S.favs || [], on = f.indexOf(did) < 0;
+    if (on) f.push(did); else f.splice(f.indexOf(did), 1);
+    apRelist();
+    try { await api('app-fav', { doomId: S.doom.id, did: did, on: on }); if (C.detail[S.doom.id]) C.detail[S.doom.id].favs = f.slice(); }
+    catch (e) { if (on) f.splice(f.indexOf(did), 1); else f.push(did); apRelist(); toast(e.message, true); }
+  };
+  window.apDel = async function (did) {
+    if (!confirm('이 신청서를 지울까요?')) return;
+    try { await api('app-delete', { doomId: S.doom.id, did: did }); toast('신청서를 지웠어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
+  };
+  // ── 신청서 쓰기 ──
+  var _ap = null;
+  function appTerms() { return (S.doom && Array.isArray(S.doom.appTerms) ? S.doom.appTerms : []).filter(function (t) { return String(t || '').trim(); }); }
+  // 신청서 열기 · target 있으면 관리자가 다른 소환사 대신 (target = 풀 항목 {did,name,tag,tier,…})
+  async function apOpen(ma, target) {
+    var terms = appTerms(), same = ma && Array.isArray(ma.agreedTerms) && JSON.stringify(ma.agreedTerms) === JSON.stringify(terms);
+    _ap = { tier: ma ? ma.tier : '', lanes: ma ? (ma.lanes || []).slice() : [], comment: ma ? ma.comment || '' : '', adv: ma ? (Number(ma.adv) || '') : '', edit: !!ma, hint: '',
+      target: target || null, agree: terms.map(function () { return !!same; }) };
+    openModal('<div class="mini-spin"></div>');
+    try { await ensurePool(); } catch (e) {}
+    var p = poolBy(target ? target.did : myDid());
+    if (p && p.tier) { _ap.hint = p.tier + (p.src === 'temp' ? ' (임시)' : p.src === 'cur' ? ' (현재)' : ''); if (!_ap.tier) _ap.tier = p.tier; }
+    drawApForm();
+  }
+  window.apEdit = async function () {
+    if (!dc()) return dcLogin();
+    if (!S.me || !S.me.profile) { toast('디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)', true); return; }
+    return apOpen(myApp(), null);
+  };
+  // 관리자: 신청서 수정 · 다른 소환사 등록
+  window.apEditFor = function (did) {
+    var a = (S.apps || []).find(function (x) { return String(x.did) === String(did); }); if (!a) return;
+    return apOpen(a, { did: a.did, name: a.name, tag: a.tag, dcName: a.dcName });
+  };
+  var _apq = '';
+  window.apAdminNew = async function () {
+    openModal('<div class="mini-spin"></div>');
+    try { await ensurePool(); } catch (e) { openModal('<h2>소환사 등록</h2><div class="note warn">' + esc(e.message) + '</div>'); return; }
+    _apq = ''; drawApPick();
+  };
+  function drawApPick() {
+    openModal('<h2>소환사 등록 (관리자)</h2><div class="sub">커뮤니티에 등록된 소환사를 골라 대신 참가 신청서를 만들어요</div>' +
+      '<div class="form"><input class="in" id="ap-pq" placeholder="이름 · 태그 · 디스코드 이름 검색" oninput="apPickQ(this.value)" value="' + esc(_apq) + '"><div class="ap-pick" id="ap-pick"></div></div>' +
+      '<div class="mact"><button class="btn ghost" onclick="closeModal()">닫기</button></div>');
+    apPickList(); var q = $('ap-pq'); if (q) q.focus();
+  }
+  window.apPickQ = function (v) { _apq = v; apPickList(); };
+  function apPickList() {
+    var el = $('ap-pick'); if (!el) return;
+    var qv = String(_apq || '').trim().toLowerCase(), have = {};
+    (S.apps || []).forEach(function (a) { have[String(a.did)] = 1; });
+    var list = (S.pool || []).filter(function (p) { return !qv || (p.name + '#' + p.tag + ' ' + (p.discordName || '')).toLowerCase().indexOf(qv) >= 0; }).slice(0, 60);
+    el.innerHTML = list.length ? list.map(function (p) {
+      return '<button type="button" class="ap-pk" onclick="apPickGo(\'' + esc(p.did) + '\')"><b>' + esc(p.name) + ' <small>#' + esc(p.tag) + '</small></b>' + (p.discordName ? '<i>@' + esc(p.discordName) + '</i>' : '<i>디스코드 없음</i>') + '<em>' + esc(p.tier || '티어 없음') + '</em>' + (have[String(p.did)] ? '<i>· 신청서 있음</i>' : '') + '</button>';
+    }).join('') : '<div class="note">찾는 소환사가 없어요</div>';
+  }
+  window.apPickGo = function (did) {
+    var p = poolBy(did); if (!p) return;
+    var a = (S.apps || []).find(function (x) { return String(x.did) === String(did); });
+    return apOpen(a || null, { did: p.did, name: p.name, tag: p.tag, dcName: p.discordName });
+  };
+  function apScores() {
+    var ti = parseTier(_ap.tier), adv = Number(_ap.adv) || 0;
+    return LANES.map(function (l) { var b = ti ? scoreOf(ti, l) : null; return { l: l, b: b, v: b == null ? null : r2a(b - adv) }; });
+  }
+  function apTierHtml() {
+    var v = parseTier(_ap.tier), base = v ? v.base : '', hi = HIGH.indexOf(base) >= 0;
+    return '<div class="ap-tsel"><select class="in" onchange="_apTier(\'base\',this.value)"><option value="">최고 티어 선택</option>' + TIERS.map(function (t) { return '<option' + (t === base ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>' +
+      (base ? (hi ? '<input class="in lp" type="number" min="0" max="3000" inputmode="numeric" value="' + v.lp + '" oninput="_apTier(\'lp\',this.value)"><span class="ap-lpu">LP</span>'
+        : '<select class="in lp" onchange="_apTier(\'div\',this.value)">' + [1, 2, 3, 4].map(function (d) { return '<option value="' + d + '"' + (d === v.div ? ' selected' : '') + '>' + ['', 'I', 'II', 'III', 'IV'][d] + '</option>'; }).join('') + '</select>') : '') + '</div>';
+  }
+  window._apTier = function (k, val) {
+    var v = parseTier(_ap.tier) || { base: '', div: 4, lp: 0 };
+    if (k === 'base') { if (!val) { _ap.tier = ''; return drawApForm(); } v.base = val; }
+    if (k === 'div') v.div = parseInt(val, 10) || 4;
+    if (k === 'lp') v.lp = Math.max(0, parseInt(val, 10) || 0);
+    _ap.tier = HIGH.indexOf(v.base) >= 0 ? v.base + ' ' + v.lp + 'LP' : v.base + ' ' + ['', 'I', 'II', 'III', 'IV'][v.div];
+    if (k === 'base') drawApForm(); else apPrev();
+  };
+  window._apLane = function (l) {
+    var i = _ap.lanes.indexOf(l); if (i >= 0) _ap.lanes.splice(i, 1); else _ap.lanes.push(l);
+    var b = document.querySelector('.ap-lb[data-l="' + l + '"]'); if (b) { b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); if (i < 0) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+    apPrev();
+  };
+  window._apSet = function (k, v) { _ap[k] = v; if (k === 'adv') apPrev(); if (k === 'comment') { var c = $('ap-cmn'); if (c) c.textContent = String(v).length + ' / 300'; } };
+  function apPrev() {
+    var el = $('ap-prev'); if (!el) return;
+    var sc = apScores(), adv = Number(_ap.adv) || 0;
+    LANES.forEach(function (l) { var s = sc.find(function (x) { return x.l === l; }), e = document.querySelector('.ap-lb[data-l="' + l + '"] .ap-lsc'); if (e) e.innerHTML = s.v == null ? '—' : s.v + (adv ? '<s>' + s.b + '</s>' : '') + '<span>점</span>'; });
+    var sel = sc.filter(function (x) { return _ap.lanes.indexOf(x.l) >= 0; });
+    el.innerHTML = !parseTier(_ap.tier) ? '최고 티어를 고르면 라인별 점수가 나와요' : !sel.length ? '희망 라인을 골라 주세요 (여러 개 가능)'
+      : sel.map(function (x) { return '<span style="--lc:' + LANE_C[x.l] + '"><b>' + KO[x.l] + '</b> ' + (x.v == null ? '—' : x.v + '점') + (adv && x.b != null ? ' <small>(' + x.b + ' − ' + adv + ')</small>' : '') + '</span>'; }).join('');
+  }
+  function apAgreeOk() { return !_ap.agree.length || !!_ap.target || _ap.agree.every(Boolean); }
+  function apSubmitState() {
+    var b = $('ap-save'); if (b) { b.disabled = !apAgreeOk(); b.title = apAgreeOk() ? '' : '참가 조건을 모두 확인해 주세요'; }
+    var c = $('ap-agc'); if (c) { var n = _ap.agree.filter(Boolean).length; c.innerHTML = '<b>' + n + '</b> / ' + _ap.agree.length + ' 확인' + (apAgreeOk() ? ' · 신청할 수 있어요' : ' · 모두 눌러야 신청할 수 있어요'); }
+  }
+  window._apAgree = function (i) {
+    _ap.agree[i] = !_ap.agree[i];
+    var b = document.querySelector('.ap-ag[data-i="' + i + '"]'); if (b) { b.classList.toggle('on', _ap.agree[i]); b.setAttribute('aria-pressed', _ap.agree[i]); var o = b.querySelector('.ap-ago'); if (o) o.textContent = _ap.agree[i] ? '✓ 참가 조건에 해당합니다' : '눌러서 "참가 조건에 해당합니다" 확인'; }
+    apSubmitState();
+  };
+  function drawApForm() {
+    var me = S.me, u = (dc() || {}).user || {}, tg = _ap.target, terms = appTerms();
+    openModal('<h2>' + (_ap.edit ? '신청서 수정' : '멸망전 참가 신청서') + '</h2><div class="sub">' + esc(S.doom.name) + ' · 팀장들이 이 신청서를 보고 팀원을 찾아요</div>' +
+      '<div class="form">' +
+      (tg ? '<div class="ap-acc"><span class="ap-av lg"><b>' + esc(String(tg.name || '?').charAt(0)) + '</b></span>' +
+        '<div><small>관리자가 대신 등록하는 소환사</small><b>' + esc(tg.name) + ' <em>#' + esc(tg.tag) + '</em></b><span>' + (tg.dcName ? '디스코드 @' + esc(tg.dcName) : '디스코드 연동 없음') + (_ap.hint ? ' · 등록된 티어 <i>' + esc(_ap.hint) + '</i>' : '') + '</span></div></div>'
+      : '<div class="ap-acc"><span class="ap-av lg">' + (me && me.user && me.user.avatar ? '<img src="' + esc(me.user.avatar) + '" alt="">' : '') + '<b>' + esc(String(me.profile.name || '?').charAt(0)) + '</b></span>' +
+        '<div><small>연결된 소환사 계정</small><b>' + esc(me.profile.name) + ' <em>#' + esc(me.profile.tag) + '</em></b><span>디스코드 ' + esc((me.user && me.user.name) || u.displayName || '') + (_ap.hint ? ' · 등록된 티어 <i>' + esc(_ap.hint) + '</i>' : '') + '</span></div></div>') +
+      '<div class="f"><label>최고 티어</label>' + apTierHtml() + '<div class="hint">점수는 최고 티어로 계산해요' + (_ap.hint ? ' · 처음엔 등록된 티어로 채워 뒀어요' : '') + '</div></div>' +
+      '<div class="f"><label>희망 라인 <span style="font-weight:500;color:var(--dim)">· 여러 개 고를 수 있어요</span></label><div class="ap-lbs">' + LANES.map(function (l) {
+        var on = _ap.lanes.indexOf(l) >= 0;
+        return '<button type="button" class="ap-lb' + (on ? ' on' : '') + '" data-l="' + l + '" style="--lc:' + LANE_C[l] + '" onclick="_apLane(\'' + l + '\')" aria-pressed="' + on + '"><i class="ap-ck">✓</i><span class="ap-li">' + laneIco(l, 34) + '</span><b>' + KO[l] + '</b><small>' + EN[l] + '</small><span class="ap-lsc"></span></button>';
+      }).join('') + '</div><div class="ap-prev" id="ap-prev"></div></div>' +
+      '<div class="f"><label>어드밴티지 점수</label><div class="ap-advr"><input class="in" type="number" min="0" max="50" step="0.5" inputmode="decimal" placeholder="0" value="' + esc(_ap.adv) + '" oninput="_apSet(\'adv\',this.value)"><span>점을 라인 점수에서 빼요 · 예: 미드 42점에 어드밴티지 2 → <b>40점</b></span></div></div>' +
+      '<div class="f"><label>참여 멘트</label><textarea class="in" maxlength="300" rows="3" placeholder="가능한 시간 · 각오 · 하고 싶은 말을 자유롭게 적어 주세요" oninput="_apSet(\'comment\',this.value)">' + esc(_ap.comment) + '</textarea><div class="hint" id="ap-cmn" style="text-align:right">' + String(_ap.comment).length + ' / 300</div></div>' +
+      (terms.length ? (tg ? '<div class="f"><label>참가 조건 동의</label><div class="note">관리자가 대신 등록하는 신청서라 동의 확인 없이 등록돼요 (조항 ' + terms.length + '개)</div></div>'
+        : '<div class="f"><label>참가 조건 동의 <span style="font-weight:500;color:var(--dim)">· 조항을 하나씩 눌러 확인해 주세요</span></label><div class="ap-agr">' + terms.map(function (t, i) {
+          var on = !!_ap.agree[i];
+          return '<button type="button" class="ap-ag' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="_apAgree(' + i + ')" aria-pressed="' + on + '"><span class="ap-agb">✓</span><span class="ap-agt">' + esc(t) + '<span class="ap-ago">' + (on ? '✓ 참가 조건에 해당합니다' : '눌러서 "참가 조건에 해당합니다" 확인') + '</span></span></button>';
+        }).join('') + '</div><div class="ap-agc" id="ap-agc"></div></div>') : '') +
+      '</div><div class="mact">' + (_ap.edit ? '<button class="btn danger" onclick="apMyDel()">신청서 삭제</button><span class="sp"></span>' : '') + '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="ap-save" onclick="apSave()">' + (_ap.edit ? '저장' : (tg ? '신청자로 등록' : '신청서 제출')) + '</button></div>');
+    apPrev(); apSubmitState();
+  }
+  window.apSave = async function () {
+    var b = $('ap-save'); if (b && b.disabled) return;
+    if (!apAgreeOk()) { toast('참가 조건을 모두 확인해 주세요', true); return; }
+    if (!parseTier(_ap.tier)) { toast('최고 티어를 골라 주세요', true); return; }
+    if (!_ap.lanes.length) { toast('희망 라인을 하나 이상 골라 주세요', true); return; }
+    if (b) b.disabled = true;
+    try {
+      await api('app-save', { doomId: S.doom.id, forDid: _ap.target ? _ap.target.did : undefined, agreed: _ap.agree, tier: _ap.tier, lanes: LANES.filter(function (l) { return _ap.lanes.indexOf(l) >= 0; }), adv: Number(_ap.adv) || 0, comment: String(_ap.comment || '').trim() });
+      closeModal(); toast(_ap.edit ? '신청서를 고쳤어요' : '신청서를 냈어요 · 팀장들이 볼 수 있어요'); await reloadDetail();
+    } catch (e) { toast(e.message, true); if (b) b.disabled = false; }
+  };
+  window.apMyDel = async function () {
+    if (!confirm(_ap && _ap.target ? '이 신청서를 지울까요?' : '내 신청서를 지울까요?')) return;
+    try { await api('app-delete', { doomId: S.doom.id, did: _ap && _ap.target ? _ap.target.did : undefined }); closeModal(); toast('신청서를 지웠어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
+  };
+
   // 스크림 방송(OBS) 모듈이 쓰는 연결 고리 (아래 전역 스크립트)
   window._scOv = { S: function () { return S; }, cid: function () { return CID; }, cur: curScrim, api: api, toast: toast, openModal: openModal };
   window.scRooms = async function () {
@@ -2209,10 +2628,10 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var cs = _se.cands || [];
     openModal('<h2>팀 스크림 신청</h2><div class="sub">' + esc(s.name) + ' · ' + fmtT(s.startAt) + ' · 시간이 안 되는 멤버는 교체 인원으로 바꿔서 신청하세요</div>' +
       (cs.length > 1 ? '<div class="form" style="margin-bottom:10px"><div class="f"><label>신청할 팀 (내가 팀장인 팀)</label><select class="in" onchange="seApplyTeam(this.value)">' + cs.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === _se.team.id ? ' selected' : '') + '>' + esc(t.name) + (s.apps && s.apps.teams && s.apps.teams[t.id] ? ' · 신청함' : '') + '</option>'; }).join('') + '</select></div></div>' : '') +
-      '<div class="vsm"><div class="vsm-side"><div class="vsm-h" style="--tc:' + esc(hs.color) + '"><span class="emb sm">' + esc(String(hs.name).charAt(0)) + '</span><b>' + esc(hs.name) + '</b><em>' + hs.total + '</em></div>' +
+      '<div class="vsm"><div class="vsm-side"><div class="vsm-h" style="--tc:' + esc(hs.color) + '">' + scEmb(hs.teamId, hs.name, true) + '<b>' + esc(hs.name) + '</b><em>' + hs.total + '</em></div>' +
       LANES.map(function (l) { var m = hs.roster[l]; return '<div class="vsm-r"><span class="lt">' + EN[l] + '</span><span>' + esc(m.name) + (m.sub ? ' <i class="src sub">교체</i>' : '') + '</span><em>' + (m.score != null ? m.score : '—') + '</em></div>'; }).join('') + '</div>' +
       '<div class="vsm-x">VS</div>' +
-      '<div class="vsm-side mine"><div class="vsm-h" style="--tc:' + esc(_se.team.color) + '"><span class="emb sm">' + esc(String(_se.team.name).charAt(0)) + '</span><b>' + esc(_se.team.name) + '</b><em>' + T.total + '</em></div>' + seRosterHtml() + '</div></div>' +
+      '<div class="vsm-side mine"><div class="vsm-h" style="--tc:' + esc(_se.team.color) + '">' + scEmb(_se.team.id, _se.team.name, true) + '<b>' + esc(_se.team.name) + '</b><em>' + T.total + '</em></div>' + seRosterHtml() + '</div></div>' +
       '<div class="totbar"><span>우리 팀 TOTAL</span><b>' + T.total + '</b>' + (T.bonus ? '<em>' + T.base + (T.bonus > 0 ? ' + ' : ' − ') + Math.abs(T.bonus) + ' 가산</em>' : '') + '<span class="sp"></span>' +
       (hasRange(s) ? '<span class="rtag ' + (re ? 'bad' : 'ok') + '">' + (re || '점수 조건 ' + rangeTxt(s) + ' 충족') + '</span>' : '<span>점수 조건 없음</span>') + '</div>' +
       '<div class="mact">' + (_se.again ? '<button class="btn danger" onclick="scTeamCancel()">신청 취소</button><span class="sp"></span>' : '') + '<button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn gold" id="ap-go" onclick="scTeamGo()"' + (re ? ' disabled' : '') + '>' + (_se.again ? '신청 수정하기' : '스크림 신청하기') + '</button></div>');
@@ -2312,12 +2731,14 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="f"><label>로스터 (커뮤니티 멤버 누구나 · <i class="dcm">' + DC_SVG + '</i> = 디스코드 연동)</label><div class="slots">' + slots + '</div></div>' + bonusF +
       '<div class="totbar" id="tm-tot">' + totHtml(sm) + '</div>' + (apply ? memoF : '') + '</div>' +
       '<div class="mact">' + (_tm.id ? '<button class="btn danger" onclick="delTeam()">' + (apply ? '신청 취소' : '팀 해체') + '</button>' + (_tm.roleOk ? '<button class="btn" id="tm-role" onclick="regrantRole()" title="수락된 팀의 팀장에게 스크림 개설 가능 역할을 룽봇이 다시 붙여요">🛡️ 팀장 역할 다시 부여</button>' : '') +
-        (_tm.voiceOk ? '<button class="btn" id="tm-voice" onclick="teamVoice(_tm.id, true)" title="설정한 카테고리 안에 이 팀원만 들어갈 수 있는 음성 채팅방을 만들어요. 이미 있으면 지금 팀원 기준으로 권한을 다시 맞춰요">🔊 ' + (_tm.voice ? '음성 채팅방 권한 맞추기' : '음성 채팅방 만들기') + '</button>' : '') + '<span class="sp"></span>' : '') + '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="tm-save" onclick="saveTeam()"' + (sm.n === 5 ? '' : ' disabled') + '>' + (apply ? (_tm.id ? '다시 신청' : '신청하기') : (_tm.id ? '저장' : '팀 만들기')) + '</button></div>');
+        (_tm.voiceOk ? '<button class="btn" id="tm-voice" onclick="_tmVoice()" title="설정한 카테고리 안에 이 팀원만 들어갈 수 있는 음성 채팅방을 만들어요. 이미 있으면 지금 팀원 기준으로 권한을 다시 맞춰요">🔊 ' + (_tm.voice ? '음성 채팅방 권한 맞추기' : '음성 채팅방 만들기') + '</button>' : '') + '<span class="sp"></span>' : '') + '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="tm-save" onclick="saveTeam()"' + (sm.n === 5 ? '' : ' disabled') + '>' + (apply ? (_tm.id ? '다시 신청' : '신청하기') : (_tm.id ? '저장' : '팀 만들기')) + '</button></div>');
   }
   function totHtml(sm) {
     var b = Number(_tm.bonus) || 0;
     return '<span>TOTAL</span><b>' + sm.total + '</b>' + (b ? '<em>' + sm.base + (b > 0 ? ' + ' : ' − ') + Math.abs(b) + '</em>' : '') + '<span class="sp"></span><span>' + sm.n + ' / 5</span>';
   }
+  // 팀 수정 창의 음성 채팅방 버튼 (onclick 문자열에선 _tm 을 못 읽어서 전역 함수로)
+  window._tmVoice = function () { if (_tm && _tm.id) teamVoice(_tm.id, true); };
   window._tmSet = function (k, v) { _tm[k] = v; };
   window._tmBonus = function (v) { _tm.bonus = v === '' ? 0 : Number(v); var e = $('tm-tot'); if (e) e.innerHTML = totHtml(sums()); };
   window._tmName = function (v) { _tm.name = v; };
@@ -2421,19 +2842,21 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
 <script>
 var OBS = { ws: null, ok: false, seq: 0, wait: {}, scene: '', stream: false, streamT: '', ver: '', statusTimer: null, connecting: false };
 var OBS_COL = '룽잉닷컴 방송';
-var OBS_SCENES = ['대기', '밴픽', '인게임', '대기 (하이라이트)'];
-var OBS_SCENE_LABEL = { '대기': '⏳ 대기', '밴픽': '🎯 밴픽', '인게임': '🎮 인게임', '대기 (하이라이트)': '🎬 하이라이트' };
+var OBS_SCENES = ['대기', '밴픽', '인게임', '대기 (하이라이트)', '다음 내전 예고'];
+var OBS_SCENE_LABEL = { '대기': '⏳ 대기', '밴픽': '🎯 밴픽', '인게임': '🎮 인게임', '대기 (하이라이트)': '🎬 하이라이트', '다음 내전 예고': '❄️ 예고' };
 // 장면별 소스 (아래 → 위 · 맨 뒤가 맨 위에 보임) · 4번째 = 장면에 새로 넣을 때 위치 · 크기 (룽잉닷컴 방송.json 템플릿과 같은 구성)
 var OBS_LAYOUT = {
   '대기': [['대기화면', 'browser_source', 'wait'], ['대기 브금', 'ffmpeg_source', 'bgm']],
   '밴픽': [['대기 브금', 'ffmpeg_source', 'bgm'], ['롤 클라이언트', 'window_capture', 'client', { scaleX: 0.8, scaleY: 0.8 }], ['밴픽 브라우저', 'browser_source', 'pick']],
   '인게임': [['롤 인게임 음성', 'wasapi_process_output_capture', 'voice'], ['치지직 채팅', 'browser_source', 'chat', { positionX: 0, positionY: 545, scaleX: 0.5325, scaleY: 0.53333336 }], ['롤 인게임', 'window_capture', 'game'], ['UI', 'browser_source', 'ui']],
+  '다음 내전 예고': [['예고 브라우저', 'browser_source', 'next', { scaleX: 0.97959184646606445, scaleY: 0.97962963581085205 }]],
   '대기 (하이라이트)': [['치지직 채팅', 'browser_source', 'chat', { positionX: 21, positionY: 657, scaleX: 0.67, scaleY: 0.67 }], ['하이라이트', 'browser_source', 'hl']]
 };
-var OBS_SCENE_MAKE = ['인게임', '대기 (하이라이트)', '밴픽', '대기'];   // 장면 목록 순서 (템플릿과 같게)
+var OBS_SCENE_MAKE = ['밴픽', '인게임', '대기 (하이라이트)', '대기', '다음 내전 예고'];   // 장면 목록 순서 (템플릿과 같게)
 // 소스를 새로 만들 때 볼륨 · 음소거 (템플릿 값 · 이미 있는 소스는 건드리지 않아요)
 var OBS_AUDIO = { '대기 브금': { vol: 0.058513060212135315 }, '롤 클라이언트': { vol: 0.52532964944839478 }, '하이라이트': { vol: 0.41598391532897949 }, '롤 인게임 음성': { mute: true } };
-var OBS_BROWSER = { '대기화면': '/overlay-wait?', '밴픽 브라우저': '/overlay-pick?', 'UI': '/overlay?', '하이라이트': '/overlay-highlight?' };
+var OBS_BW = { '예고 브라우저': 1960 };   // 브라우저 소스 너비 (템플릿과 같게 · 나머지 1920)
+var OBS_BROWSER = { '예고 브라우저': '/overlay-next?', '대기화면': '/overlay-wait?', '밴픽 브라우저': '/overlay-pick?', 'UI': '/overlay?', '하이라이트': '/overlay-highlight?' };
 function _obsLS(k, v) { try { if (v === undefined) return localStorage.getItem('rg_obs_' + k); if (v === null) localStorage.removeItem('rg_obs_' + k); else localStorage.setItem('rg_obs_' + k, v); } catch (e) { return null; } }
 async function _obsSha(str) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); var s = ''; new Uint8Array(b).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s); }
 // 주소 정리: 'ws://' 빠지면 붙이고, OBS '연결 정보 표시'의 내부 IP(192.168.x 등)는
@@ -2527,6 +2950,7 @@ function _obsLinks() {
   var s = _scOvScrim(); if (!s) return null;
   var base = _scOvBase(s), out = {};
   Object.keys(OBS_BROWSER).forEach(function (n) { out[n] = base.replace('/overlay?', OBS_BROWSER[n]); });
+  out['예고 브라우저'] = base.replace(/\/overlay\?cid=([^&]*).*$/, '/overlay-next?cid=$1');   // 다음 내전 예고는 커뮤니티 공통 (cid만)
   return out;
 }
 // 열린 창 중에서 롤 · 디스코드 창 찾기 (창 캡처 · 소리 캡처 대상)
@@ -2539,7 +2963,7 @@ async function _obsPickWindow(inputName, want) {
   return false;
 }
 var OBS_WIN = { game: /RiotWindowClass:League of Legends\.exe/i, client: /LeagueClientUx\.exe/i, voice: /Discord\.exe/i };
-// ── 자동 세팅: 장면 모음 → 장면 4개 → 소스 → 순서 · 링크 · 롤 창 · 하이라이트 소리 ──
+// ── 자동 세팅: 장면 모음 → 장면 5개 → 소스 → 순서 · 링크 · 롤 창 · 하이라이트 소리 ──
 async function obsAutoSetup() {
   var links = _obsLinks(); if (!links) { _otoast('스크림 정보가 없어요', 'err'); return; }
   var btn = document.getElementById('obs-setup-btn'); if (btn) btn.disabled = true;
@@ -2571,7 +2995,7 @@ async function obsAutoSetup() {
     step('소스');
     var inputs = ((await obsReq('GetInputList')).inputs || []).map(function (x) { return x.inputName; });
     var settingsOf = function (key, name) {
-      if (OBS_BROWSER[name]) return Object.assign({ url: links[name], width: 1920, height: 1080 }, key === 'hl' ? { reroute_audio: true } : {});
+      if (OBS_BROWSER[name]) return Object.assign({ url: links[name], width: OBS_BW[name] || 1920, height: 1080 }, key === 'hl' ? { reroute_audio: true } : {});
       if (key === 'chat') return { url: '' };   // 치지직 채팅 주소는 방송자마다 달라서 비워 둬요
       if (key === 'bgm') return { looping: true, local_file: '' };   // 브금 파일은 각자 골라요
       if (key === 'game') return { method: 2, capture_audio: true };
@@ -2612,9 +3036,9 @@ async function obsAutoSetup() {
     // 6) 해상도
     step('해상도');
     try { var vs = await obsReq('GetVideoSettings'); if (vs.baseWidth !== 1920 || vs.baseHeight !== 1080) await obsReq('SetVideoSettings', { baseWidth: 1920, baseHeight: 1080, outputWidth: vs.outputWidth || 1920, outputHeight: vs.outputHeight || 1080 }); } catch (e) {}
-    // 7) 장면 전환 효과: 서서히 사라지기 1초 (템플릿과 같게)
+    // 7) 장면 전환 효과: 서서히 사라지기 0.55초 (템플릿과 같게)
     try { var tl = await obsReq('GetSceneTransitionList'); var fade = (tl.transitions || []).find(function (x) { return x.transitionKind === 'fade_transition'; }); if (fade) await obsReq('SetCurrentSceneTransition', { transitionName: fade.transitionName }); } catch (e) {}
-    try { await obsReq('SetCurrentSceneTransitionDuration', { transitionDuration: 1000 }); } catch (e) {}
+    try { await obsReq('SetCurrentSceneTransitionDuration', { transitionDuration: 550 }); } catch (e) {}
     try { await obsReq('SetCurrentProgramScene', { sceneName: '대기' }); } catch (e) {}
     await _obsRefresh();
     var warn = [];
@@ -2634,10 +3058,10 @@ async function obsApplyLinks(quiet) {
   if (!OBS.ok && !(await obsConnect(false))) return false;
   var n = 0, miss = [];
   for (var name in links) {
-    try { await obsReq('SetInputSettings', { inputName: name, inputSettings: Object.assign({ url: links[name], width: 1920, height: 1080 }, name === '하이라이트' ? { reroute_audio: true } : {}), overlay: true }); n++; }
+    try { await obsReq('SetInputSettings', { inputName: name, inputSettings: Object.assign({ url: links[name], width: OBS_BW[name] || 1920, height: 1080 }, name === '하이라이트' ? { reroute_audio: true } : {}), overlay: true }); n++; }
     catch (e) { miss.push(name); }
   }
-  if (!quiet) _otoast(miss.length ? 'OBS에 없는 소스: ' + miss.join(', ') + ' — 자동 세팅을 먼저 해 주세요' : '🎥 OBS 오버레이 4개를 이 스크림 링크로 바꿨어요', miss.length ? 'err' : 'ok');
+  if (!quiet) _otoast(miss.length ? 'OBS에 없는 소스: ' + miss.join(', ') + ' — 자동 세팅을 먼저 해 주세요' : '🎥 OBS 오버레이 5개를 이 스크림 링크로 바꿨어요', miss.length ? 'err' : 'ok');
   if (!quiet) obsCheck();
   return !miss.length;
 }
@@ -2653,10 +3077,10 @@ async function obsCheck() {
     add(cl.currentSceneCollectionName === OBS_COL, '장면 모음', cl.currentSceneCollectionName === OBS_COL ? OBS_COL : '지금: ' + cl.currentSceneCollectionName, 'obsAutoSetup()');
     var sl = await obsReq('GetSceneList'), have = (sl.scenes || []).map(function (s) { return s.sceneName; });
     var missS = OBS_SCENES.filter(function (s) { return have.indexOf(s) < 0; });
-    add(!missS.length, '장면 4개', missS.length ? '없음: ' + missS.join(', ') : '대기 · 밴픽 · 인게임 · 하이라이트', 'obsAutoSetup()');
+    add(!missS.length, '장면 5개', missS.length ? '없음: ' + missS.join(', ') : '대기 · 밴픽 · 인게임 · 하이라이트 · 예고', 'obsAutoSetup()');
     var badLink = [];
     for (var name in links) { try { var s = await obsReq('GetInputSettings', { inputName: name }); if ((s.inputSettings || {}).url !== links[name]) badLink.push(name); } catch (e) { badLink.push(name); } }
-    add(!badLink.length, '이 스크림 링크', badLink.length ? '다른 링크: ' + badLink.join(', ') : '오버레이 4개 모두 이 스크림', 'obsApplyLinks()');
+    add(!badLink.length, '이 스크림 링크', badLink.length ? '다른 링크: ' + badLink.join(', ') : '오버레이 5개 모두 이 스크림', 'obsApplyLinks()');
     var win = async function (nm) { try { var s = await obsReq('GetInputSettings', { inputName: nm }); return String((s.inputSettings || {}).window || ''); } catch (e) { return null; } };
     var wg = await win('롤 인게임'), wc = await win('롤 클라이언트'), wv = await win('롤 인게임 음성');
     add(!!wg && OBS_WIN.game.test(wg) && !!wc && OBS_WIN.client.test(wc), '롤 창 캡처', (!wc || !OBS_WIN.client.test(wc) ? '클라이언트 미연결 ' : '') + (!wg || !OBS_WIN.game.test(wg) ? '인게임 미연결(게임 중에만 잡혀요)' : '') || '클라이언트 · 인게임 연결됨', 'obsRepickWindows()');
@@ -2771,7 +3195,7 @@ function _obsDrawDock() {
 function _obsAutoReconnect() { if (!OBS.ok && !OBS.connecting && _obsLS('auto') === '1' && _scOvOn()) obsConnect(true); else _obsDrawDock(); }
 setInterval(_obsAutoReconnect, 4000);
 
-var _OBS_TPL = {"current_scene":"밴픽","current_program_scene":"밴픽","scene_order":[{"name":"인게임"},{"name":"대기 (하이라이트)"},{"name":"밴픽"},{"name":"대기"}],"name":"룽잉닷컴 방송","groups":[],"quick_transitions":[{"name":"자르기","duration":300,"hotkeys":[],"id":4,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":5,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":6,"fade_to_black":true}],"transitions":[],"saved_projectors":[],"current_transition":"서서히 사라지기","transition_duration":1000,"preview_locked":false,"scaling_enabled":false,"scaling_level":0,"scaling_off_x":0.0,"scaling_off_y":0.0,"virtual-camera":{"type2":3},"modules":{"scripts-tool":[],"output-timer":{"streamTimerHours":0,"streamTimerMinutes":0,"streamTimerSeconds":30,"recordTimerHours":0,"recordTimerMinutes":0,"recordTimerSeconds":30,"autoStartStreamTimer":false,"autoStartRecordTimer":false,"pauseRecordTimer":true},"auto-scene-switcher":{"interval":300,"non_matching_scene":"","switch_if_not_matching":false,"active":false,"switches":[]},"captions":{"source":"","enabled":false,"lang_id":1042,"provider":"mssapi"}},"resolution":{"x":1920,"y":1080},"version":2,"sources":[{"prev_ver":520093696,"name":"대기화면","uuid":"ba535d39-0f2c-4cc7-aa56-68cf8ae06c16","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기","uuid":"3a47b524-28e9-41fc-a3d2-54bfdd2c9c0f","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"대기화면","source_uuid":"ba535d39-0f2c-4cc7-aa56-68cf8ae06c16","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"대기 브금","source_uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 브금","uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","id":"ffmpeg_source","versioned_id":"ffmpeg_source","settings":{"local_file":"","looping":true},"mixers":255,"sync":0,"flags":0,"volume":0.058513060212135315,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"MediaSource.Restart":[],"MediaSource.Play":[],"MediaSource.Pause":[],"MediaSource.Stop":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 (하이라이트)","uuid":"aba28480-4a02-4d5c-af7f-eff188372491","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"치지직 채팅","source_uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":21.0,"y":657.0},"pos_rel":{"x":-1.7388888597488403,"y":0.21666669845581055},"scale":{"x":0.6700000166893005,"y":0.6700000166893005},"scale_rel":{"x":0.6700000166893005,"y":0.6700000166893005},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"하이라이트","source_uuid":"44621377-3184-4c4a-af20-c2368ecb22aa","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임","uuid":"ba0d7a73-fbac-4a82-8d10-16d28d3445eb","id":"window_capture","versioned_id":"window_capture","settings":{"capture_audio":true,"window":"League of Legends (TM) Client:RiotWindowClass:League of Legends.exe","method":2},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임 음성","uuid":"3010031a-5d3d-492d-9b23-68f35e758653","id":"wasapi_process_output_capture","versioned_id":"wasapi_process_output_capture","settings":{"window":""},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":true,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 클라이언트","uuid":"16b05095-d4ce-4970-9a77-827acc5524a2","id":"window_capture","versioned_id":"window_capture","settings":{"window":"League of Legends:RCLIENT:LeagueClientUx.exe","capture_audio":true,"method":2},"mixers":255,"sync":0,"flags":0,"volume":0.5253296494483948,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽","uuid":"1e8c02c7-4b2f-4aaa-8a5f-c44da50a8906","id":"scene","versioned_id":"scene","settings":{"id_counter":4,"custom_size":false,"items":[{"name":"대기 브금","source_uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":3,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 클라이언트","source_uuid":"16b05095-d4ce-4970-9a77-827acc5524a2","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":0.800000011920929,"y":0.800000011920929},"scale_rel":{"x":0.800000011920929,"y":0.800000011920929},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"밴픽 브라우저","source_uuid":"9f9a36f0-e84f-48c1-8d0c-925533f24bc8","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.3":[],"libobs.hide_scene_item.3":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽 브라우저","uuid":"9f9a36f0-e84f-48c1-8d0c-925533f24bc8","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"인게임","uuid":"7e9abdd1-b288-4cfe-982b-1165c906c546","id":"scene","versioned_id":"scene","settings":{"id_counter":5,"custom_size":false,"items":[{"name":"롤 인게임 음성","source_uuid":"3010031a-5d3d-492d-9b23-68f35e758653","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"치지직 채팅","source_uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":5,"group_item_backup":false,"pos":{"x":0.0,"y":545.0},"pos_rel":{"x":-1.7777777910232544,"y":0.009259223937988281},"scale":{"x":0.5325000286102295,"y":0.5333333611488342},"scale_rel":{"x":0.5325000286102295,"y":0.5333333611488342},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 인게임","source_uuid":"ba0d7a73-fbac-4a82-8d10-16d28d3445eb","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"UI","source_uuid":"38141045-a97f-4a8a-b135-6e9e153efcc9","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":3,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[],"libobs.show_scene_item.5":[],"libobs.hide_scene_item.5":[],"libobs.show_scene_item.3":[],"libobs.hide_scene_item.3":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"치지직 채팅","uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","id":"browser_source","versioned_id":"browser_source","settings":{"url":""},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"하이라이트","uuid":"44621377-3184-4c4a-af20-c2368ecb22aa","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080,"reroute_audio":true},"mixers":255,"sync":0,"flags":0,"volume":0.4159839153289795,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"UI","uuid":"38141045-a97f-4a8a-b135-6e9e153efcc9","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}}]};
+var _OBS_TPL = {"current_scene":"다음 내전 예고","current_program_scene":"다음 내전 예고","scene_order":[{"name":"밴픽"},{"name":"인게임"},{"name":"대기 (하이라이트)"},{"name":"대기"},{"name":"다음 내전 예고"}],"name":"룽잉닷컴 방송","groups":[],"quick_transitions":[{"name":"자르기","duration":300,"hotkeys":[],"id":4,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":5,"fade_to_black":false},{"name":"서서히 사라지기","duration":300,"hotkeys":[],"id":6,"fade_to_black":true}],"transitions":[],"saved_projectors":[],"current_transition":"서서히 사라지기","transition_duration":550,"preview_locked":false,"scaling_enabled":false,"scaling_level":0,"scaling_off_x":0.0,"scaling_off_y":0.0,"virtual-camera":{"type2":3},"modules":{"scripts-tool":[],"output-timer":{"streamTimerHours":0,"streamTimerMinutes":0,"streamTimerSeconds":30,"recordTimerHours":0,"recordTimerMinutes":0,"recordTimerSeconds":30,"autoStartStreamTimer":false,"autoStartRecordTimer":false,"pauseRecordTimer":true},"auto-scene-switcher":{"interval":300,"non_matching_scene":"","switch_if_not_matching":false,"active":false,"switches":[]},"captions":{"source":"","enabled":false,"lang_id":1042,"provider":"mssapi"}},"resolution":{"x":1920,"y":1080},"version":2,"sources":[{"prev_ver":520093696,"name":"다음 내전 예고","uuid":"b0db621c-fe25-407f-99b2-ead0f6246792","id":"scene","versioned_id":"scene","settings":{"id_counter":1,"custom_size":false,"items":[{"name":"예고 브라우저","source_uuid":"cbf65ddb-94c9-42b9-a705-058ba1116080","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":0.9795918464660645,"y":0.979629635810852},"scale_rel":{"x":0.9795918464660645,"y":0.979629635810852},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기화면","uuid":"ba535d39-0f2c-4cc7-aa56-68cf8ae06c16","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기","uuid":"3a47b524-28e9-41fc-a3d2-54bfdd2c9c0f","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"대기화면","source_uuid":"ba535d39-0f2c-4cc7-aa56-68cf8ae06c16","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"대기 브금","source_uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 브금","uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","id":"ffmpeg_source","versioned_id":"ffmpeg_source","settings":{"local_file":"","looping":true},"mixers":255,"sync":0,"flags":0,"volume":0.058513060212135315,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"MediaSource.Restart":[],"MediaSource.Play":[],"MediaSource.Pause":[],"MediaSource.Stop":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"대기 (하이라이트)","uuid":"aba28480-4a02-4d5c-af7f-eff188372491","id":"scene","versioned_id":"scene","settings":{"id_counter":2,"custom_size":false,"items":[{"name":"치지직 채팅","source_uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":21.0,"y":657.0},"pos_rel":{"x":-1.7388888597488403,"y":0.21666669845581055},"scale":{"x":0.6700000166893005,"y":0.6700000166893005},"scale_rel":{"x":0.6700000166893005,"y":0.6700000166893005},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"하이라이트","source_uuid":"44621377-3184-4c4a-af20-c2368ecb22aa","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임","uuid":"ba0d7a73-fbac-4a82-8d10-16d28d3445eb","id":"window_capture","versioned_id":"window_capture","settings":{"capture_audio":true,"window":"League of Legends (TM) Client:RiotWindowClass:League of Legends.exe","method":2},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 인게임 음성","uuid":"3010031a-5d3d-492d-9b23-68f35e758653","id":"wasapi_process_output_capture","versioned_id":"wasapi_process_output_capture","settings":{"window":""},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":true,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"롤 클라이언트","uuid":"16b05095-d4ce-4970-9a77-827acc5524a2","id":"window_capture","versioned_id":"window_capture","settings":{"window":"League of Legends:RCLIENT:LeagueClientUx.exe","capture_audio":true,"method":2},"mixers":255,"sync":0,"flags":0,"volume":0.5253296494483948,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽","uuid":"1e8c02c7-4b2f-4aaa-8a5f-c44da50a8906","id":"scene","versioned_id":"scene","settings":{"id_counter":4,"custom_size":false,"items":[{"name":"대기 브금","source_uuid":"82fce989-1ea5-435a-b6b6-72a86685f0b4","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":3,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 클라이언트","source_uuid":"16b05095-d4ce-4970-9a77-827acc5524a2","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":0.800000011920929,"y":0.800000011920929},"scale_rel":{"x":0.800000011920929,"y":0.800000011920929},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"밴픽 브라우저","source_uuid":"9f9a36f0-e84f-48c1-8d0c-925533f24bc8","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.3":[],"libobs.hide_scene_item.3":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"밴픽 브라우저","uuid":"9f9a36f0-e84f-48c1-8d0c-925533f24bc8","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"예고 브라우저","uuid":"cbf65ddb-94c9-42b9-a705-058ba1116080","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1960,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"인게임","uuid":"7e9abdd1-b288-4cfe-982b-1165c906c546","id":"scene","versioned_id":"scene","settings":{"id_counter":5,"custom_size":false,"items":[{"name":"롤 인게임 음성","source_uuid":"3010031a-5d3d-492d-9b23-68f35e758653","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":1,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"치지직 채팅","source_uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":5,"group_item_backup":false,"pos":{"x":0.0,"y":545.0},"pos_rel":{"x":-1.7777777910232544,"y":0.009259223937988281},"scale":{"x":0.5325000286102295,"y":0.5333333611488342},"scale_rel":{"x":0.5325000286102295,"y":0.5333333611488342},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"롤 인게임","source_uuid":"ba0d7a73-fbac-4a82-8d10-16d28d3445eb","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":2,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}},{"name":"UI","source_uuid":"38141045-a97f-4a8a-b135-6e9e153efcc9","visible":true,"locked":false,"rot":0.0,"scale_ref":{"x":1920.0,"y":1080.0},"align":5,"bounds_type":0,"bounds_align":0,"bounds_crop":false,"crop_left":0,"crop_top":0,"crop_right":0,"crop_bottom":0,"id":3,"group_item_backup":false,"pos":{"x":0.0,"y":0.0},"pos_rel":{"x":-1.7777777910232544,"y":-1.0},"scale":{"x":1.0,"y":1.0},"scale_rel":{"x":1.0,"y":1.0},"bounds":{"x":0.0,"y":0.0},"bounds_rel":{"x":0.0,"y":0.0},"scale_filter":"disable","blend_method":"default","blend_type":"normal","show_transition":{"duration":0},"hide_transition":{"duration":0},"private_settings":{}}]},"mixers":0,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"OBSBasic.SelectScene":[],"libobs.show_scene_item.1":[],"libobs.hide_scene_item.1":[],"libobs.show_scene_item.2":[],"libobs.hide_scene_item.2":[],"libobs.show_scene_item.5":[],"libobs.hide_scene_item.5":[],"libobs.show_scene_item.3":[],"libobs.hide_scene_item.3":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"치지직 채팅","uuid":"aa33a98a-b43c-4e68-a75b-073e0cf8dc0b","id":"browser_source","versioned_id":"browser_source","settings":{"url":""},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"하이라이트","uuid":"44621377-3184-4c4a-af20-c2368ecb22aa","id":"browser_source","versioned_id":"browser_source","settings":{"width":1920,"height":1080,"reroute_audio":true,"url":""},"mixers":255,"sync":0,"flags":0,"volume":0.4159839153289795,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}},{"prev_ver":520093696,"name":"UI","uuid":"38141045-a97f-4a8a-b135-6e9e153efcc9","id":"browser_source","versioned_id":"browser_source","settings":{"url":"","width":1920,"height":1080},"mixers":255,"sync":0,"flags":0,"volume":1.0,"balance":0.5,"enabled":true,"muted":false,"push-to-mute":false,"push-to-mute-delay":0,"push-to-talk":false,"push-to-talk-delay":0,"hotkeys":{"libobs.mute":[],"libobs.unmute":[],"libobs.push-to-mute":[],"libobs.push-to-talk":[],"ObsBrowser.Refresh":[]},"deinterlace_mode":0,"deinterlace_field_order":0,"monitoring_type":0,"private_settings":{}}]};
 // ══════════════ 멸망전 스크림 방송 (관리자 · 내전 5단계 📺 방송 오버레이와 같은 기능) ══════════════
 //   오버레이 링크: /overlay?cid=…&doom=멸망전ID&scrim=스크림ID (내전의 &match= 대신)
 //   팀 이름은 스크림의 두 팀 이름이 자동으로 들어가요 (바꾸고 싶으면 팝업에서)
