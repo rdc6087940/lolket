@@ -1222,6 +1222,35 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
 .ma-mn em{font-style:normal;color:#F4C84A}
 .ma-x{flex-shrink:0;width:26px;height:26px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--text-muted);cursor:pointer;font-size:11px}
 .ma-x:hover{color:#F59AA8;border-color:rgba(232,64,87,.4);background:rgba(232,64,87,.08)}
+.ma-slot{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 6px 4px 8px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--bg-panel);position:relative}
+.ma-slot.on{border-color:var(--bd)}
+.ma-slot.act{border-color:var(--blue-bright);box-shadow:0 0 0 1px var(--blue-bright) inset;z-index:5}
+.ma-ln{display:flex;align-items:center;gap:5px;width:52px;flex-shrink:0}
+.ma-ln i{font-style:normal;font:700 10px 'IBM Plex Sans KR',sans-serif;color:var(--text-muted);letter-spacing:.5px}
+.ma-slot .ma-mn{flex:1;min-width:0;background:transparent;border:0;padding:2px 0;text-align:left;cursor:pointer;color:inherit}
+.ma-slot .ma-mn:hover b{color:var(--blue-bright)}
+.ma-ops{display:flex;gap:2px;flex-shrink:0}
+.ma-ops button{width:24px;height:24px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--text-muted);cursor:pointer;font-size:9px}
+.ma-ops button:hover{color:var(--text-white);border-color:var(--border-subtle)}
+.ma-ops .ma-x{font-size:11px}
+.ma-add{flex:1;min-width:0;height:34px;border:1px dashed var(--border-subtle);border-radius:4px;background:transparent;color:var(--text-muted);font:700 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer;text-align:left;padding:0 10px}
+.ma-add:hover{border-color:var(--blue-bright);color:var(--blue-bright);background:rgba(10,200,185,.05)}
+.ma-pop{flex:1;min-width:0;position:relative}
+.ma-pop .ma-hits{max-height:330px;overflow-y:auto}
+.ma-hsec{padding:6px 10px 4px;font:700 10px 'IBM Plex Sans KR',sans-serif;color:var(--blue-bright);letter-spacing:.5px;background:rgba(10,200,185,.04);border-bottom:1px solid var(--border-subtle)}
+.ma-hsec span{color:var(--text-muted);font-weight:500;margin-left:4px}
+.ma-hit.fit b{color:var(--text-white)}
+.ma-hit-empty.bad{color:#E8A0A0}
+.ma-run{display:block;width:100%;margin-top:12px;padding:11px;border-radius:3px;background:rgba(10,200,185,.12);border:1px solid rgba(10,200,185,.45);color:var(--blue-bright);font:700 13px 'IBM Plex Sans KR',sans-serif;letter-spacing:2px;cursor:pointer}
+.ma-run:hover:not(:disabled){background:rgba(10,200,185,.22)}
+.ma-run:disabled{opacity:.55;cursor:default;letter-spacing:.5px;font-size:12px}
+.ma-murl{margin:0 0 12px;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:6px;background:rgba(10,200,185,.03)}
+.ma-murl-t{display:block;font:700 11px 'IBM Plex Sans KR',sans-serif;color:var(--blue-bright);margin-bottom:6px}
+.ma-murl-r{display:flex;gap:6px}.ma-murl-r .ma-in{flex:1;min-width:0}
+.ma-murl-r button{flex-shrink:0;padding:0 14px;height:34px;border-radius:4px;border:1px solid rgba(10,200,185,.45);background:rgba(10,200,185,.12);color:var(--blue-bright);font:700 12px 'IBM Plex Sans KR',sans-serif;cursor:pointer}
+.ma-murl-r button:disabled{opacity:.5;cursor:default}
+.ma-murl-h{margin-top:5px;font:500 10px 'IBM Plex Sans KR',sans-serif;color:var(--text-muted)}
+.ma-murl-m{margin-top:5px;font:600 11px 'IBM Plex Sans KR',sans-serif;color:#E8A0A0}
 .ma-sbox{position:relative}
 .ma-in{width:100%;box-sizing:border-box;height:34px;padding:0 10px;border-radius:4px;border:1px solid var(--border-subtle);background:var(--bg-dark);color:var(--text-white);font:500 12px 'IBM Plex Sans KR',sans-serif;outline:none;transition:border-color .15s}
 .ma-in:focus{border-color:var(--blue-bright)}
@@ -1971,7 +2000,7 @@ html.doom-live #mm-doom-live{display:inline-block!important}
       <div id="uva-step-team" style="margin-bottom:1.5rem;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:.9rem;">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(10,200,185,.15);border:1px solid rgba(10,200,185,.4);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;color:var(--blue-bright);">1</span>
-          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);text-transform:uppercase;">팀 구성</span><span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);font-weight:600;">멤버 검색으로 5명씩 추가</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);text-transform:uppercase;">팀 구성</span><span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);font-weight:600;">라인 칸을 눌러 멤버 검색 · 넣은 칸이 그 사람 라인이에요</span>
         </div>
         <div id="uva-team-btns"></div>
         <div id="uva-team-err" style="margin-top:.5rem;font-size:11px;color:#E05050;display:none;font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:.5px;"></div>
@@ -2010,6 +2039,7 @@ html.doom-live #mm-doom-live{display:inline-block!important}
 
       <!-- 결과 -->
       <div id="uva-result" style="display:none;">
+        <div class="lab-capbar" style="display:flex;justify-content:flex-end;margin:0 0 .75rem;"><button type="button" class="lab-capbtn" id="ma-capbtn" onclick="copyLabImage('ma')">📋 이미지 복사</button></div>
         <div id="uva-review"></div>
         <div id="uva-lab"></div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:.9rem;">
@@ -2024,7 +2054,7 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);font-weight:600;">상대팀 기준 · 최대 10개</span>
         </div>
         <div id="uva-banpick" style="display:flex;flex-direction:column;gap:6px;"></div>
-        <button onclick="uvaReset()" style="margin-top:1.5rem;width:100%;padding:9px;border-radius:3px;background:transparent;border:1px solid var(--border-subtle);color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)';this.style.color='var(--text-muted)'">↺ 다시 분석</button>
+        <button class="ma-reset" onclick="uvaReset()" style="margin-top:1.5rem;width:100%;padding:9px;border-radius:3px;background:transparent;border:1px solid var(--border-subtle);color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)';this.style.color='var(--text-muted)'">↺ 다시 분석</button>
       </div>
     </div>
     </div>
@@ -3894,7 +3924,7 @@ function _loadH2C() {
   });
   return _h2cP;
 }
-async function _labCapture(srcId, title, icon, dropSel) {
+async function _labCapture(srcId, title, icon, dropSel, headName, color) {
   var src = document.getElementById(srcId || 'dm-lab'), m = _currentMember;
   if (!src) throw new Error((title || 'AI 분석') + ' 내용이 없어요');
   var h2c = await _loadH2C();
@@ -3903,11 +3933,11 @@ async function _labCapture(srcId, title, icon, dropSel) {
   // 화면 밖에 펼친 복사본 (최대 높이 · 스크롤 없이 전체)
   var box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + Math.max(420, src.clientWidth) + 'px;background:' + bg + ';padding:18px 18px 14px;border-radius:0;z-index:-1';
-  var name = m ? (m.riot_name || '') + (m.riot_tag ? '#' + m.riot_tag : '') : '';
+  var name = headName != null ? headName : m ? (m.riot_name || '') + (m.riot_tag ? '#' + m.riot_tag : '') : '';
   var comm = String(document.title || '').replace(/\s*전적.*$/, '');   // 페이지 제목 = '커뮤니티 전적'
   var head = document.createElement('div');
   head.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08);font-family:'IBM Plex Sans KR',sans-serif";
-  head.innerHTML = '<div style="font-size:16px;font-weight:800;color:' + (srcId === 'dm-makgora' ? '#FF8A4C' : '#F4C84A') + '">' + (icon || '🧪') + ' ' + _labEsc(name || '내전') + ' <span style="font-size:12px;font-weight:600;color:var(--muted)">' + (title || 'AI 전적 분석') + '</span></div>' +
+  head.innerHTML = '<div style="font-size:16px;font-weight:800;color:' + (color || (srcId === 'dm-makgora' ? '#FF8A4C' : '#F4C84A')) + '">' + (icon || '🧪') + ' ' + _labEsc(name || '내전') + ' <span style="font-size:12px;font-weight:600;color:var(--muted)">' + (title || 'AI 전적 분석') + '</span></div>' +
     '<div style="font-size:11px;font-weight:600;color:var(--muted)">' + _labEsc(String(comm).trim()) + (comm ? ' · ' : '') + '룽잉닷컴</div>';
   var clone = src.cloneNode(true);
   clone.id = 'dm-lab-capture';
@@ -3924,13 +3954,16 @@ async function _labCapture(srcId, title, icon, dropSel) {
   } finally { box.remove(); }
 }
 async function copyLabImage(mode) {
-  var mg = mode === 'mg';
-  var btn = document.getElementById(mg ? 'mg-capbtn' : 'lab-capbtn'); if (btn && btn.disabled) return;
+  var mg = mode === 'mg', ma = mode === 'ma';
+  var btn = document.getElementById(ma ? 'ma-capbtn' : mg ? 'mg-capbtn' : 'lab-capbtn'); if (btn && btn.disabled) return;
   var old = btn ? btn.textContent : '';
   var done = function (t) { if (btn) { btn.textContent = t; setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 2000); } };
   if (btn) { btn.disabled = true; btn.textContent = '이미지 만드는 중…'; }
   var m = _currentMember, fname = (mg ? '막고라_' : 'AI분석_') + ((m && m.riot_name) || '내전') + (mg && _mg.oppKey ? '_vs_' + String(_mg.oppKey).split('#')[0] : '') + '.png';
-  var p = mg ? _labCapture('dm-makgora', '막고라 분석', '⚔️', '.mg-search,.mg-change') : _labCapture();
+  var _maT = ma && window._uvSnapshot && window._uvSnapshot._teams || [];
+  if (ma) fname = '대진분석_' + ((_maT[0] && _maT[0].name) || '우리팀') + '_vs_' + ((_maT[1] && _maT[1].name) || '상대팀') + '.png';
+  var p = ma ? _labCapture('uv-panel-analysis', '대진 분석', '⚔️', '.ma-acts,.ma-run,.ma-ops,.ma-hits,.ma-murl,#uva-loading,#uva-step-lanes,.ma-reset', ((_maT[0] && _maT[0].name) || '우리팀') + ' vs ' + ((_maT[1] && _maT[1].name) || '상대팀'), '#2BD9C5')
+    : mg ? _labCapture('dm-makgora', '막고라 분석', '⚔️', '.mg-search,.mg-change') : _labCapture();
   try {
     if (navigator.clipboard && window.ClipboardItem) {
       // 사파리는 클릭 직후에 클립보드 쓰기를 시작해야 해서 Promise 를 그대로 넘겨요
@@ -15802,37 +15835,25 @@ var _balTierScore = window._balTierScore;
     return _esc(top.name || team.name || '팀') + ' 팀';
   }
 
-  // ══ 전적 페이지 대진 분석: 멤버 검색으로 두 팀(5명씩)을 직접 구성 ══════════════════
-  //   · 멤버 검색 = 이 전적 페이지 멤버(딥롤 커넥트) 중에서
-  //   · 수동 추가 = 전적 페이지에 없는 사람 → 내전 AI 학습 명단 검색 · 딥롤에서 닉네임#태그 찾기
+  // ══ 전적 페이지 대진 분석: 라인 칸(탑 · 정글 · 미드 · 원딜 · 서폿)마다 멤버를 검색해서 넣어요 ══════════
+  //   · 칸을 누르면 그 라인이 주라인인 멤버가 먼저 추천돼요 (검색어를 치면 전체에서 찾기)
+  //   · 전적 페이지 멤버에 없으면 같은 목록 아래 '수동 추가'에서 내전 AI 학습 명단 · 딥롤(닉네임#태그)로 찾아요
+  //   · 라인 칸에 넣은 그대로 라인이 정해져서 따로 라인 배정할 필요가 없어요
+  var _maSlots = [{}, {}];                    // [팀][라인] = 멤버
   var _maTeams = [{ id: 'ma0', name: '우리팀', members: [] }, { id: 'ma1', name: '상대팀', members: [] }];
   window._uvSnapshot = { _teams: _maTeams };
-  var _maQ = ['', ''], _maManOpen = [false, false], _maManQ = ['', ''], _maManMsg = ['', ''], _maHits = [[], []];
+  var _maAct = null;                          // 검색 중인 칸 { t, l }
+  var _maQs = '', _maHitList = [], _maMsg = '', _maBusy = false, _maLanesTouched = false;
   var _MA_POS = { TOP: 'top', JUNGLE: 'jg', JUG: 'jg', MIDDLE: 'mid', MID: 'mid', BOTTOM: 'bot', BOT: 'bot', ADC: 'bot', SUPPORT: 'sup', SUPPORTER: 'sup', SUP: 'sup', UTILITY: 'sup' };
   function _maLaneOf(p) { return _MA_POS[String(p || '').toUpperCase()] || ''; }
   function _maKey(name, tag) { return (String(name || '') + '#' + String(tag || '')).toLowerCase().replace(/\s+/g, ''); }
-  function _maAll() { return _maTeams[0].members.concat(_maTeams[1].members); }
+  function _maAll() { var a = []; [0, 1].forEach(function (t) { LANE_KEYS.forEach(function (l) { if (_maSlots[t][l]) a.push(_maSlots[t][l]); }); }); return a; }
   function _maHas(k) { return _maAll().some(function (m) { return m._k === k; }); }
   function _maStatsList() { try { return (typeof allData !== 'undefined' && Array.isArray(allData)) ? allData : []; } catch (e) { return []; } }
   function _maFromStats(x) {
     var pos = typeof normalizePos === 'function' ? normalizePos(x.most_position) : x.most_position;
     return { id: x.puu_id || _maKey(x.riot_name, x.riot_tag), _k: _maKey(x.riot_name, x.riot_tag), name: x.riot_name || '', tag: x.riot_tag || '',
-      tier: x.tier || '', puu_id: x.puu_id || '', mainLane: _maLaneOf(pos), subLane: [], _src: 'stats' };
-  }
-  // 내전 AI 학습 데이터로 주 · 부라인 보충 (라인 자동 배정에 씀)
-  function _maEnrich(m) {
-    if (!window.RGLab) return Promise.resolve();
-    return RGLab.load().then(function (D) {
-      if (!D) return;
-      var p = RGLab.find(D, m);
-      if (!p) return;
-      var main = _UVA_ROLE_LANE[p.main_role];
-      if (!m.mainLane && main) m.mainLane = main;
-      var subs = [];
-      Object.keys(p.roles || {}).forEach(function (R) { var l = _UVA_ROLE_LANE[R]; if (l && l !== m.mainLane && (p.roles[R].role_share || 0) >= 0.2) subs.push(l); });
-      m.subLane = subs;
-      if (!m.tier && typeof p.tier_label === 'string') m.tier = p.tier_label;
-    }).catch(function () {});
+      tier: x.tier || '', puu_id: x.puu_id || '', mainLane: _maLaneOf(pos), subLane: [], _src: 'stats', _games: x.cnt || 0 };
   }
   function _maLaneKo(l) { return LANE_KO_A[l] || ''; }
   function _maTierShort(t) {
@@ -15841,179 +15862,280 @@ var _balTierScore = window._balTierScore;
     var tk = s.split(/\s+/), dv = { I: 1, II: 2, III: 3, IV: 4 }[tk[1]] || tk[1] || '';
     return (M[tk[0]] || tk[0]) + (dv && !/^(M|GM|C)$/.test(M[tk[0]] || '') ? dv : '');
   }
-  function _maChanged() {
-    // 팀 이름: 첫 화면처럼 '가장 높은 티어 멤버 이름 + 팀'
-    _maTeams.forEach(function (tm, t) {
-      var top = tm.members.slice().sort(function (a, b) { return _getTierScore(b) - _getTierScore(a); })[0];
-      tm.name = top ? (top.name + ' 팀') : (t ? '상대팀' : '우리팀');
+  // 칸 → 분석에 쓰는 팀 멤버 · 라인 배정
+  function _maSync() {
+    [0, 1].forEach(function (t) {
+      var ms = LANE_KEYS.map(function (l) { return _maSlots[t][l]; }).filter(Boolean);
+      _maTeams[t].members = ms;
+      var top = ms.slice().sort(function (a, b) { return _getTierScore(b) - _getTierScore(a); })[0];
+      _maTeams[t].name = top ? (top.name + ' 팀') : (t ? '상대팀' : '우리팀');
     });
-    // 팀 구성이 바뀌면 이전 라인 배정 · 결과는 지움
-    _uvaMyLanes = {}; _uvaEnemyLanes = {}; _uvaChampData = {};
+    _uvaMyLanes = {}; _uvaEnemyLanes = {};
+    LANE_KEYS.forEach(function (l) {
+      if (_maSlots[0][l]) _uvaMyLanes[l] = _uvaMemberId(_maSlots[0][l]);
+      if (_maSlots[1][l]) _uvaEnemyLanes[l] = _uvaMemberId(_maSlots[1][l]);
+    });
+    _uvaMyTeam = 0; _uvaEnemyTeam = 1;
+  }
+  function _maFull() { return _maAll().length === 10; }
+  function _maChanged() {
+    _uvaChampData = {};
     var res = document.getElementById('uva-result'); if (res) res.style.display = 'none';
     var ld = document.getElementById('uva-loading'); if (ld) ld.style.display = 'none';
+    var st = document.getElementById('uva-step-lanes'); if (st) st.style.display = 'none';   // 라인은 칸으로 정해져서 따로 배정 안 해요
+    _maSync();
     _uvaRenderTeamPicker();
-    if (_maTeams[0].members.length === 5 && _maTeams[1].members.length === 5) {
-      _uvaMyTeam = 0; _uvaEnemyTeam = 1;
-      _uvaMaybeShowLanes();
-    } else {
-      _uvaMyTeam = null; _uvaEnemyTeam = null;
-      var st = document.getElementById('uva-step-lanes'); if (st) st.style.display = 'none';
-    }
   }
-  function _maAdd(t, m) {
+  function _maPut(t, l, m) {
     if (!m || !m._k) return;
-    var team = _maTeams[t];
-    if (_maHas(m._k)) { if (typeof toast === 'function') toast('이미 추가된 멤버예요', 'err'); return; }
-    if (team.members.length >= 5) { if (typeof toast === 'function') toast((t ? '상대팀' : '우리팀') + '은 5명이 가득 찼어요', 'err'); return; }
-    team.members.push(m);
-    _maQ[t] = ''; _maManQ[t] = ''; _maManMsg[t] = ''; _maHits[t] = [];
+    if (_maHas(m._k)) { if (typeof toast === 'function') toast('이미 들어간 멤버예요', 'err'); return; }
+    _maSlots[t][l] = m;
+    // 다음 빈 칸으로 이동 (같은 팀 → 상대팀)
+    var next = null;
+    [t, 1 - t].some(function (tt) { return LANE_KEYS.some(function (ll) { if (!_maSlots[tt][ll]) { next = { t: tt, l: ll }; return true; } return false; }); });
+    _maAct = next; _maQs = ''; _maMsg = '';
     _maChanged();
-    _maEnrich(m).then(function () {
-      if (_maTeams[t].members.indexOf(m) < 0) return;
-      // 라인 정보가 늦게 들어오면 라인 배정을 다시 그림 (아직 직접 바꾸지 않았을 때만)
-      _uvaRenderTeamPicker();
-      if (_maTeams[0].members.length === 5 && _maTeams[1].members.length === 5 && !_maLanesTouched) _uvaMaybeShowLanes();
-    });
-    setTimeout(function () { var i = document.getElementById('ma-q-' + t); if (i && team.members.length < 5) i.focus(); }, 20);
+    if (next) _maFocus();
+    _maEnrich(m);
   }
-  var _maLanesTouched = false;
-  document.addEventListener('change', function (e) { if (e.target && e.target.matches && e.target.matches('#uva-step-lanes select')) _maLanesTouched = true; }, true);
-  window.maRemove = function (t, i) { _maTeams[t].members.splice(i, 1); _maLanesTouched = false; _maChanged(); };
-  window.maSwapSides = function () { var a = _maTeams[0].members; _maTeams[0].members = _maTeams[1].members; _maTeams[1].members = a; _maLanesTouched = false; _maChanged(); };
-  window.maClearAll = function () { _maTeams[0].members = []; _maTeams[1].members = []; _maLanesTouched = false; _maChanged(); };
-  window.maPick = function (t, i) { var m = _maHits[t][i]; if (m) _maAdd(t, m); };
-  window.maToggleMan = function (t) { _maManOpen[t] = !_maManOpen[t]; _uvaRenderTeamPicker(); setTimeout(function () { var i = document.getElementById('ma-mq-' + t); if (i) i.focus(); }, 20); };
+  // 내전 AI 학습 데이터로 티어 등 보충 (이름 옆 표시용)
+  function _maEnrich(m) {
+    if (!window.RGLab) return;
+    RGLab.load().then(function (D) {
+      var p = D && RGLab.find(D, m);
+      if (p && !m.mainLane) m.mainLane = _UVA_ROLE_LANE[p.main_role] || '';
+    }).catch(function () {});
+  }
+  function _maFocus() {
+    setTimeout(function () { var i = document.getElementById('ma-in'); if (i) { i.focus(); } _maSearch(); }, 20);
+  }
+  window.maOpen = function (t, l) { _maAct = { t: t, l: l }; _maQs = ''; _maMsg = ''; _uvaRenderTeamPicker(); _maFocus(); };
+  window.maRemove = function (t, l) { _maSlots[t][l] = null; _maAct = { t: t, l: l }; _maQs = ''; _maChanged(); _maFocus(); };
+  window.maSwapSides = function () { var a = _maSlots[0]; _maSlots[0] = _maSlots[1]; _maSlots[1] = a; _maAct = null; _maChanged(); };
+  window.maClearAll = function () { _maSlots = [{}, {}]; _maAct = { t: 0, l: 'top' }; _maChanged(); _maFocus(); };
+  // 같은 팀 안에서 두 라인 자리 바꾸기 (▲▼)
+  window.maMove = function (t, l, dir) {
+    var i = LANE_KEYS.indexOf(l), j = i + dir; if (j < 0 || j >= LANE_KEYS.length) return;
+    var a = _maSlots[t][l], b = _maSlots[t][LANE_KEYS[j]];
+    _maSlots[t][l] = b || null; _maSlots[t][LANE_KEYS[j]] = a || null;
+    _maChanged();
+  };
+  window.maClose = function () { _maAct = null; _uvaRenderTeamPicker(); };
 
-  // ── 멤버 검색 (전적 페이지 멤버) ──
-  function _maSearchStats(q) {
-    q = String(q || '').trim().toLowerCase().replace(/\s+/g, '');
-    if (!q) return [];
-    var out = [];
+  // ── 검색: 전적 페이지 멤버 + 수동 추가(내전 학습 명단 · 딥롤) ──
+  function _maSearch() {
+    var box = document.getElementById('ma-hits');
+    if (!box || !_maAct) return;
+    var lane = _maAct.l, q = String(_maQs || '').trim().toLowerCase().replace(/\s+/g, '');
+    var qn = q.split('#')[0];
+    var stats = [];
     _maStatsList().forEach(function (x) {
       if (!x || !x.riot_name) return;
       var k = _maKey(x.riot_name, x.riot_tag);
-      if (_maHas(k)) return;
-      if (k.indexOf(q) >= 0) out.push(x);
+      if (_maHas(k) || (q && k.indexOf(qn) < 0 && k.indexOf(q) < 0)) return;
+      stats.push(_maFromStats(x));
     });
-    out.sort(function (a, b) { return (b.cnt || 0) - (a.cnt || 0); });
-    return out.slice(0, 8).map(_maFromStats);
+    // 이 라인이 주라인인 사람 먼저 → 판수 많은 순
+    stats.sort(function (a, b) { return ((b.mainLane === lane) - (a.mainLane === lane)) || (b._games - a._games); });
+    if (!q) stats = stats.filter(function (m) { return m.mainLane === lane; });
+    stats = stats.slice(0, q ? 8 : 6);
+    var go = function (D) {
+      if (!_maAct || document.getElementById('ma-hits') !== box) return;
+      var lab = [];
+      if (q && D && D.players) {
+        var inStats = {};
+        _maStatsList().forEach(function (x) { if (x && x.riot_name) inStats[_maKey(x.riot_name, x.riot_tag)] = 1; });
+        Object.keys(D.players).forEach(function (k) {
+          var p = D.players[k], sp = String(p.name || k).split('#'), kk = _maKey(sp[0], sp[1]);
+          if (inStats[kk] || _maHas(kk) || (kk.indexOf(qn) < 0 && kk.indexOf(q) < 0)) return;
+          lab.push({ id: p.puuid || kk, _k: kk, name: sp[0] || '', tag: sp[1] || '', tier: '', puu_id: p.puuid || '', mainLane: _UVA_ROLE_LANE[p.main_role] || '', subLane: [], _src: 'lab', _games: p.custom_games || 0 });
+        });
+        lab.sort(function (a, b) { return ((b.mainLane === lane) - (a.mainLane === lane)) || (b._games - a._games); });
+        lab = lab.slice(0, 5);
+      }
+      _maHitList = stats.concat(lab);
+      var row = function (m, i) {
+        var sub = [m.mainLane ? _maLaneKo(m.mainLane) + (m.mainLane === lane ? ' ✓' : '') : '', m.tier ? _esc(_maTierShort(m.tier)) : '', m._src === 'lab' ? '내전 ' + m._games + '판' : ''].filter(Boolean).join(' · ');
+        return '<button type="button" class="ma-hit' + (m.mainLane === lane ? ' fit' : '') + '" onmousedown="event.preventDefault()" onclick="maPick(' + i + ')"><b>' + _esc(m.name) + '<small>#' + _esc(m.tag) + '</small></b><span>' + sub + '</span></button>';
+      };
+      var h = '';
+      if (stats.length) h += '<div class="ma-hsec">' + (q ? '전적 페이지 멤버' : _maLaneKo(lane) + ' 주라인 멤버 추천') + '</div>' + stats.map(row).join('');
+      else if (!q) h += '<div class="ma-hit-empty">' + _maLaneKo(lane) + ' 주라인 멤버가 없어요 · 닉네임으로 검색해 보세요</div>';
+      if (q) {
+        h += '<div class="ma-hsec">수동 추가 <span>전적 페이지에 없는 멤버</span></div>';
+        h += lab.map(function (m, i) { return row(m, stats.length + i); }).join('');
+        var sp = String(_maQs || '').trim().split('#');
+        if (sp.length > 1 && sp[0].trim() && sp[1].trim())
+          h += '<button type="button" class="ma-hit ma-dl" onmousedown="event.preventDefault()" onclick="maDeeplol()"><b>🔍 딥롤에서 “' + _esc(String(_maQs).trim()) + '” 찾기</b><span>솔랭 티어 · 챔피언 기록을 가져와요</span></button>';
+        else if (!lab.length) h += '<div class="ma-hit-empty">딥롤에서 찾으려면 <b>닉네임#태그</b>로 입력하세요</div>';
+        else h += '<div class="ma-hit-empty">목록에 없으면 <b>닉네임#태그</b>로 입력해 딥롤에서 찾을 수 있어요</div>';
+      }
+      if (_maBusy) h += '<div class="ma-hit-empty">딥롤에서 찾는 중…</div>';
+      if (_maMsg) h += '<div class="ma-hit-empty bad">' + _esc(_maMsg) + '</div>';
+      box.innerHTML = h;
+    };
+    if (q && window.RGLab) RGLab.load().then(go).catch(function () { go(null); }); else go(null);
   }
-  // ── 수동 추가 검색 (내전 AI 학습 명단 중 전적 페이지에 없는 사람) ──
-  function _maSearchLab(q, D) {
-    q = String(q || '').trim().toLowerCase().replace(/\s+/g, '');
-    if (!q || !D || !D.players) return [];
-    var inStats = {};
-    _maStatsList().forEach(function (x) { if (x && x.riot_name) inStats[_maKey(x.riot_name, x.riot_tag)] = 1; });
-    var out = [];
-    Object.keys(D.players).forEach(function (k) {
-      var p = D.players[k], nm = String(p.name || k), sp = nm.split('#');
-      var kk = _maKey(sp[0], sp[1]);
-      if (inStats[kk] || _maHas(kk) || kk.indexOf(q) < 0) return;
-      out.push(p);
-    });
-    out.sort(function (a, b) { return (b.custom_games || 0) - (a.custom_games || 0); });
-    return out.slice(0, 6).map(function (p) {
-      var sp = String(p.name || '').split('#');
-      return { id: p.puuid || _maKey(sp[0], sp[1]), _k: _maKey(sp[0], sp[1]), name: sp[0] || '', tag: sp[1] || '', tier: '', puu_id: p.puuid || '',
-        mainLane: _UVA_ROLE_LANE[p.main_role] || '', subLane: [], _src: 'lab', _games: p.custom_games || 0 };
-    });
-  }
-  function _maHitRow(t, m, i) {
-    var sub = m._src === 'lab' ? '내전 기록 ' + (m._games || 0) + '판' : m._src === 'deeplol' ? '딥롤 검색' : '';
-    return '<button type="button" class="ma-hit" onmousedown="event.preventDefault()" onclick="maPick(' + t + ',' + i + ')">' +
-      '<b>' + _esc(m.name) + '<small>#' + _esc(m.tag) + '</small></b>' +
-      '<span>' + [m.mainLane ? _maLaneKo(m.mainLane) : '', m.tier ? _esc(_maTierShort(m.tier)) : '', sub].filter(Boolean).join(' · ') + '</span></button>';
-  }
-  function _maDrawHits(t) {
-    var box = document.getElementById('ma-hits-' + t);
-    if (!box) return;
-    box.innerHTML = _maHits[t].map(function (m, i) { return _maHitRow(t, m, i); }).join('') ||
-      (_maQ[t] ? '<div class="ma-hit-empty">전적 페이지 멤버 중에 없어요. 아래 <b>수동 추가</b>에서 찾아보세요.</div>' : '');
-  }
-  window.maQ = function (t, v) { _maQ[t] = v; _maHits[t] = _maSearchStats(v); _maDrawHits(t); };
-  window.maQKey = function (t, e) { if (e.key === 'Enter' && _maHits[t][0]) { e.preventDefault(); _maAdd(t, _maHits[t][0]); } else if (e.key === 'Escape') { _maQ[t] = ''; _maHits[t] = []; _maDrawHits(t); } };
-  window.maQBlur = function (t) { setTimeout(function () { var b = document.getElementById('ma-hits-' + t); if (b && document.activeElement && document.activeElement.id !== 'ma-q-' + t) b.innerHTML = ''; }, 150); };
-  function _maDrawMan(t) {
-    var box = document.getElementById('ma-mhits-' + t);
-    if (!box) return;
-    var q = _maManQ[t];
-    var h = (_maManHits[t] || []).map(function (m, i) { return _maHitRow(t, m, i); }).join('');
-    if (/#/.test(q) && q.split('#')[0].trim() && q.split('#')[1].trim())
-      h += '<button type="button" class="ma-hit ma-dl" onclick="maDeeplol(' + t + ')"><b>🔍 딥롤에서 “' + _esc(q.trim()) + '” 찾기</b><span>솔랭 티어 · 챔피언 기록을 가져와요</span></button>';
-    else if (q.trim()) h += '<div class="ma-hit-empty">딥롤에서 찾으려면 <b>닉네임#태그</b>로 입력하세요.</div>';
-    if (_maManMsg[t]) h += '<div class="ma-hit-empty" style="color:#E8A0A0;">' + _esc(_maManMsg[t]) + '</div>';
-    box.innerHTML = h;
-  }
-  var _maManHits = [[], []];
-  window.maManQ = function (t, v) {
-    _maManQ[t] = v; _maManMsg[t] = '';
-    var go = function (D) { if (_maManQ[t] !== v) return; _maManHits[t] = _maSearchLab(v, D); _maHits[t] = _maManHits[t]; _maDrawMan(t); };
-    if (window.RGLab) RGLab.load().then(go).catch(function () { go(null); }); else go(null);
+  window.maPick = function (i) { var m = _maHitList[i]; if (m && _maAct) _maPut(_maAct.t, _maAct.l, m); };
+  window.maQ = function (v) { _maQs = v; _maMsg = ''; _maSearch(); };
+  window.maKey = function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (/#./.test(_maQs) && !_maHitList.some(function (m) { return m._k === _maKey.apply(null, String(_maQs).split('#')); })) maDeeplol();
+      else if (_maHitList[0]) maPick(0);
+    } else if (e.key === 'Escape') maClose();
   };
-  window.maManKey = function (t, e) { if (e.key === 'Enter') { e.preventDefault(); if (/#/.test(_maManQ[t])) maDeeplol(t); else if (_maManHits[t][0]) _maAdd(t, _maManHits[t][0]); } };
-  // 딥롤: 닉네임#태그 → puu_id → 솔랭 티어
-  window.maDeeplol = async function (t) {
-    var q = String(_maManQ[t] || '').trim(), sp = q.split('#'), nm = (sp[0] || '').trim(), tg = (sp[1] || '').trim();
+  window.maDeeplol = async function () {
+    if (!_maAct || _maBusy) return;
+    var slot = _maAct, q = String(_maQs || '').trim(), sp = q.split('#'), nm = (sp[0] || '').trim(), tg = (sp.slice(1).join('#') || '').trim();
     if (!nm || !tg) return;
-    var k = _maKey(nm, tg);
-    if (_maHas(k)) { _maManMsg[t] = '이미 추가된 멤버예요'; _maDrawMan(t); return; }
-    var box = document.getElementById('ma-mhits-' + t);
-    if (box) box.innerHTML = '<div class="ma-hit-empty">딥롤에서 찾는 중…</div>';
+    if (_maHas(_maKey(nm, tg))) { _maMsg = '이미 들어간 멤버예요'; _maSearch(); return; }
+    _maBusy = true; _maMsg = ''; _maSearch();
     try {
       var r = await fetch('https://b2c-api-cdn.deeplol.gg/summoner/summoner?riot_id_name=' + encodeURIComponent(nm) + '&riot_id_tag_line=' + encodeURIComponent(tg) + '&platform_id=KR');
-      var j = r.ok ? await r.json() : null;
-      var info = j && j.summoner_basic_info_dict;
-      var pid = info && info.puu_id;
-      if (!pid) { _maManMsg[t] = '딥롤에서 “' + q + '”을(를) 찾지 못했어요. 닉네임과 태그를 확인해 주세요.'; _maDrawMan(t); return; }
+      var j = r.ok ? await r.json() : null, info = j && j.summoner_basic_info_dict, pid = info && info.puu_id;
+      if (!pid) { _maBusy = false; _maMsg = '딥롤에서 “' + q + '”을(를) 찾지 못했어요. 닉네임과 태그를 확인해 주세요.'; _maSearch(); return; }
       var tier = '', lp = null;
       try {
         var r2 = await fetch('https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=KR&summoner_id=&puu_id=' + encodeURIComponent(pid));
-        var j2 = r2.ok ? await r2.json() : null;
-        var solo = j2 && j2.season_tier_info_dict && j2.season_tier_info_dict.ranked_solo_5x5;
+        var j2 = r2.ok ? await r2.json() : null, solo = j2 && j2.season_tier_info_dict && j2.season_tier_info_dict.ranked_solo_5x5;
         if (solo && solo.tier && String(solo.tier).toUpperCase() !== 'UNRANKED') {
           var hi = /^(MASTER|GRANDMASTER|CHALLENGER)$/i.test(solo.tier);
           tier = String(solo.tier).toUpperCase() + (!hi && solo.division ? ' ' + ({ 1: 'I', 2: 'II', 3: 'III', 4: 'IV' }[solo.division] || solo.division) : '');
           lp = solo.league_points != null ? solo.league_points : null;
         }
       } catch (e) {}
-      var nm2 = (info.riot_id_name || info.riot_id || nm), tg2 = (info.riot_id_tag_line || tg);
+      var nm2 = info.riot_id_name || nm, tg2 = info.riot_id_tag_line || tg;
       var m = { id: pid, _k: _maKey(nm2, tg2), name: nm2, tag: tg2, tier: tier, puu_id: pid, mainLane: '', subLane: [], _src: 'deeplol' };
       if (lp != null) m.soloLP = lp;
-      _maAdd(t, m);
-    } catch (e) { _maManMsg[t] = '딥롤 검색 중 오류가 났어요. 잠시 후 다시 시도해 주세요.'; _maDrawMan(t); }
+      _maBusy = false;
+      _maAct = slot; _maPut(slot.t, slot.l, m);
+    } catch (e) { _maBusy = false; _maMsg = '딥롤 검색 중 오류가 났어요. 잠시 후 다시 시도해 주세요.'; _maSearch(); }
   };
+  // ── 딥롤 매치 링크(또는 매치 ID)로 양 팀 10칸 자동 채우기 ──
+  //   링크 주소에 있는 소환사(…/summoner/kr/닉네임-태그/matches/KR_123)가 있는 팀을 우리팀으로, 없으면 블루팀을 우리팀으로
+  var _maMatchMsg = '', _maMatchBusy = false, _maMatchUrl = '';
+  function _maParseMatch(v) {
+    v = String(v || '').trim();
+    var m = v.match(/matches\/([A-Za-z]{2,4}\d?_\d{6,})/) || v.match(/\b([A-Za-z]{2,4}\d?_\d{6,})\b/);
+    var id = m ? m[1].toUpperCase() : (/^\d{6,}$/.test(v) ? 'KR_' + v : '');
+    var who = '';
+    var sm = v.match(/summoner\/[a-z]{2,4}\/([^\/?#]+)/i);
+    if (sm) { try { who = decodeURIComponent(sm[1]); } catch (e) { who = sm[1]; } }
+    return { id: id, who: who };
+  }
+  async function _maFetchMatch(id) {
+    try {
+      var r = await fetch('https://b2c-api-cdn.deeplol.gg/match/match-cached?match_id=' + encodeURIComponent(id) + '&platform_id=KR');
+      if (r.ok) { var j = await r.json(); if (j && j.participants_list && j.participants_list.length) return j; }
+    } catch (e) {}
+    // 브라우저에서 바로 안 되면 서버를 거쳐서
+    var r2 = await fetch(WORKER_URL + '/deeplol-match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ matchId: id }) });
+    var j2 = await r2.json().catch(function () { return null; });
+    return j2 && j2.ok ? j2.data : null;
+  }
+  window.maMatchUrl = function (v) { _maMatchUrl = v; };
+  window.maFromMatch = async function () {
+    if (_maMatchBusy) return;
+    var inp = document.getElementById('ma-murl'); if (inp) _maMatchUrl = inp.value;
+    var pr = _maParseMatch(_maMatchUrl);
+    var say = function (t) { _maMatchMsg = t; var e = document.getElementById('ma-mmsg'); if (e) { e.textContent = t; e.style.display = t ? '' : 'none'; } };
+    if (!pr.id) { say('딥롤 매치 링크(…/matches/KR_숫자) 또는 매치 ID를 넣어 주세요'); return; }
+    _maMatchBusy = true; say('매치 정보를 불러오는 중…');
+    var btn = document.getElementById('ma-mbtn'); if (btn) btn.disabled = true;
+    try {
+      var md = await _maFetchMatch(pr.id);
+      var parts = md && md.participants_list || [];
+      if (parts.length < 10) { say('매치 정보를 찾지 못했어요 (' + pr.id + '). 링크를 확인해 주세요.'); return; }
+      var tagOf = function (p) { return p.riot_id_tag_line || p.riot_id_tag || p.riot_tag || p.tag_line || p.tagline || ''; };
+      var nameOf = function (p) { return p.riot_id_name || p.riot_id || p.summoner_name || ''; };
+      // 진영 두 개로 나누기 (BLUE/100 이 먼저)
+      var sides = [];
+      parts.forEach(function (p) { var sd = String(p.side != null ? p.side : p.team_id); if (sides.indexOf(sd) < 0) sides.push(sd); });
+      sides.sort(function (a, b) { var r = function (x) { return /^(blue|b|100)$/i.test(x) ? 0 : 1; }; return r(a) - r(b); });
+      if (sides.length !== 2) { say('두 팀으로 나눌 수 없는 매치예요.'); return; }
+      var norm = function (x) { return String(x || '').toLowerCase().replace(/[\s\-#]/g, ''); };
+      var whoN = norm(pr.who), ours = 0;
+      if (whoN) parts.forEach(function (p) { if (norm(nameOf(p) + tagOf(p)) === whoN || (norm(nameOf(p)) && whoN.indexOf(norm(nameOf(p))) === 0)) ours = sides.indexOf(String(p.side != null ? p.side : p.team_id)); });
+      var order = ours === 1 ? [sides[1], sides[0]] : sides;
+      var byPuu = {}, byName = {};
+      _maStatsList().forEach(function (x) { if (!x || !x.riot_name) return; if (x.puu_id) byPuu[x.puu_id] = x; byName[_maKey(x.riot_name, x.riot_tag)] = x; });
+      var slots = [{}, {}], miss = [];
+      order.forEach(function (sd, t) {
+        var team = parts.filter(function (p) { return String(p.side != null ? p.side : p.team_id) === sd; });
+        var rest = [];
+        team.forEach(function (p) {
+          var nm = nameOf(p), tg = tagOf(p), k = _maKey(nm, tg);
+          var sx = byPuu[p.puu_id] || byName[k];
+          var m = sx ? _maFromStats(sx) : { id: p.puu_id || k, _k: k, name: nm, tag: tg, tier: '', puu_id: p.puu_id || '', mainLane: '', subLane: [], _src: 'match' };
+          if (!sx) miss.push(m);
+          var l = _maLaneOf(p.position);
+          if (l && !slots[t][l]) slots[t][l] = m; else rest.push(m);
+        });
+        rest.forEach(function (m) { var l = LANE_KEYS.find(function (x) { return !slots[t][x]; }); if (l) slots[t][l] = m; });
+      });
+      _maSlots = slots; _maAct = null;
+      _maChanged();
+      say('');
+      if (typeof toast === 'function') toast('매치 ' + pr.id + ' 의 10명을 넣었어요' + (miss.length ? ' · 전적 페이지에 없는 사람 ' + miss.length + '명 포함' : ''));
+      // 전적 페이지에 없는 사람은 딥롤에서 솔랭 티어를 채워요
+      miss.forEach(function (m) {
+        if (!m.puu_id) return;
+        fetch('https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=KR&summoner_id=&puu_id=' + encodeURIComponent(m.puu_id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          var solo = j && j.season_tier_info_dict && j.season_tier_info_dict.ranked_solo_5x5;
+          if (!solo || !solo.tier || String(solo.tier).toUpperCase() === 'UNRANKED') return;
+          var hi = /^(MASTER|GRANDMASTER|CHALLENGER)$/i.test(solo.tier);
+          m.tier = String(solo.tier).toUpperCase() + (!hi && solo.division ? ' ' + ({ 1: 'I', 2: 'II', 3: 'III', 4: 'IV' }[solo.division] || solo.division) : '');
+          if (solo.league_points != null) m.soloLP = solo.league_points;
+          _uvaRenderTeamPicker();
+        }).catch(function () {});
+      });
+    } catch (e) { say('매치 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    finally { _maMatchBusy = false; var b2 = document.getElementById('ma-mbtn'); if (b2) b2.disabled = false; }
+  };
+  window.maRun = function () {
+    if (!_maFull()) { if (typeof toast === 'function') toast('양 팀 라인 칸을 모두 채워 주세요', 'err'); return; }
+    _maSync(); _maAct = null; _uvaRenderTeamPicker();
+    uvaRunAnalysis();
+  };
+  document.addEventListener('mousedown', function (e) {
+    if (!_maAct) return;
+    var w = document.getElementById('ma-pop');
+    if (w && !w.contains(e.target) && !(e.target.closest && e.target.closest('.ma-slot'))) { _maAct = null; _uvaRenderTeamPicker(); }
+  });
 
   function _uvaRenderTeamPicker() {
     var container = document.getElementById('uva-team-btns');
     if (!container) return;
     function col(t) {
-      var team = _maTeams[t], c = t ? '#E05050' : 'var(--blue-bright)', bd = t ? 'rgba(192,48,48,.5)' : 'rgba(10,200,185,.5)', bg = t ? 'rgba(192,48,48,.07)' : 'rgba(10,200,185,.07)';
-      var h = '<div class="ma-col">';
-      h += '<div class="ma-colh" style="color:' + c + ';background:' + bg + ';border-left:2px solid ' + bd + ';">' + (t ? '상대팀' : '우리팀') + '<span>' + team.members.length + ' / 5</span></div>';
-      h += '<div class="ma-list">';
-      for (var i = 0; i < 5; i++) {
-        var m = team.members[i];
-        if (m) {
-          h += '<div class="ma-mem" style="border-color:' + bd + ';">' +
-            '<div class="ma-mn"><b>' + _esc(m.name) + '<small>#' + _esc(m.tag) + '</small></b>' +
-            '<span>' + [m.mainLane ? _maLaneKo(m.mainLane) : '라인 정보 없음', m.tier ? _esc(_maTierShort(m.tier)) : '', m._src === 'stats' ? '' : '<em>수동</em>'].filter(Boolean).join(' · ') + '</span></div>' +
-            '<button type="button" class="ma-x" onclick="maRemove(' + t + ',' + i + ')" aria-label="빼기">✕</button></div>';
-        } else h += '<div class="ma-mem ma-empty">빈 자리</div>';
-      }
-      h += '</div>';
-      if (team.members.length < 5) {
-        h += '<div class="ma-sbox"><input id="ma-q-' + t + '" class="ma-in" type="search" autocomplete="off" placeholder="멤버 검색 (닉네임)" value="' + _esc(_maQ[t]) + '"' +
-          ' oninput="maQ(' + t + ',this.value)" onkeydown="maQKey(' + t + ',event)" onblur="maQBlur(' + t + ')"><div id="ma-hits-' + t + '" class="ma-hits"></div></div>';
-        h += '<button type="button" class="ma-man-t" onclick="maToggleMan(' + t + ')">' + (_maManOpen[t] ? '▾' : '▸') + ' 수동 추가 <span>전적 페이지에 없는 멤버</span></button>';
-        if (_maManOpen[t]) h += '<div class="ma-man"><input id="ma-mq-' + t + '" class="ma-in" type="search" autocomplete="off" placeholder="닉네임 또는 닉네임#태그" value="' + _esc(_maManQ[t]) + '"' +
-          ' oninput="maManQ(' + t + ',this.value)" onkeydown="maManKey(' + t + ',event)"><div id="ma-mhits-' + t + '" class="ma-mhits"></div></div>';
-      }
-      return h + '</div>';
+      var c = t ? '#E05050' : 'var(--blue-bright)', bd = t ? 'rgba(192,48,48,.5)' : 'rgba(10,200,185,.5)', bg = t ? 'rgba(192,48,48,.07)' : 'rgba(10,200,185,.07)';
+      var n = LANE_KEYS.filter(function (l) { return _maSlots[t][l]; }).length;
+      var h = '<div class="ma-col"><div class="ma-colh" style="color:' + c + ';background:' + bg + ';border-left:2px solid ' + bd + ';">' + (t ? '상대팀' : '우리팀') + '<span>' + n + ' / 5</span></div><div class="ma-list">';
+      LANE_KEYS.forEach(function (l, li) {
+        var m = _maSlots[t][l], act = _maAct && _maAct.t === t && _maAct.l === l;
+        h += '<div class="ma-slot' + (m ? ' on' : '') + (act ? ' act' : '') + '" style="--bd:' + bd + '">' +
+          '<span class="ma-ln">' + _laneIconImg(l) + '<i>' + _maLaneKo(l) + '</i></span>';
+        if (act) {
+          h += '<div class="ma-pop" id="ma-pop"><input id="ma-in" class="ma-in" type="search" autocomplete="off" placeholder="' + _maLaneKo(l) + ' 멤버 검색 (닉네임 · 닉네임#태그)" value="' + _esc(_maQs) + '" oninput="maQ(this.value)" onkeydown="maKey(event)"><div id="ma-hits" class="ma-hits"></div></div>';
+        } else if (m) {
+          h += '<button type="button" class="ma-mn" onclick="maOpen(' + t + ',\'' + l + '\')" title="다른 멤버로 바꾸기"><b>' + _esc(m.name) + '<small>#' + _esc(m.tag) + '</small></b>' +
+            '<span>' + [m.tier ? _esc(_maTierShort(m.tier)) : '티어 정보 없음', m.mainLane && m.mainLane !== l ? '주라인 ' + _maLaneKo(m.mainLane) : '', m._src === 'stats' ? '' : m._src === 'match' ? '<em>전적 페이지 밖</em>' : '<em>수동</em>'].filter(Boolean).join(' · ') + '</span></button>' +
+            '<span class="ma-ops">' + (li > 0 ? '<button type="button" onclick="maMove(' + t + ',\'' + l + '\',-1)" title="위 라인과 바꾸기">▲</button>' : '') + (li < 4 ? '<button type="button" onclick="maMove(' + t + ',\'' + l + '\',1)" title="아래 라인과 바꾸기">▼</button>' : '') +
+            '<button type="button" class="ma-x" onclick="maRemove(' + t + ',\'' + l + '\')" aria-label="빼기">✕</button></span>';
+        } else {
+          h += '<button type="button" class="ma-add" onclick="maOpen(' + t + ',\'' + l + '\')">＋ ' + _maLaneKo(l) + ' 멤버 넣기</button>';
+        }
+        h += '</div>';
+      });
+      return h + '</div></div>';
     }
-    container.innerHTML = '<div class="ma-grid">' + col(0) + col(1) + '</div>' +
+    var full = _maFull();
+    container.innerHTML = '<div class="ma-murl"><span class="ma-murl-t">🔗 딥롤 매치 링크로 채우기</span><div class="ma-murl-r"><input id="ma-murl" class="ma-in" type="text" autocomplete="off" placeholder="https://www.deeplol.gg/summoner/kr/…/matches/KR_1234567890" value="' + _esc(_maMatchUrl) + '" oninput="maMatchUrl(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();maFromMatch();}"><button type="button" id="ma-mbtn" onclick="maFromMatch()">불러오기</button></div>' +
+      '<div class="ma-murl-h">경기의 10명을 라인 칸에 자동으로 넣어요 · 링크 속 소환사가 있는 팀이 우리팀</div><div id="ma-mmsg" class="ma-murl-m"' + (_maMatchMsg ? '' : ' style="display:none"') + '>' + _esc(_maMatchMsg) + '</div></div>' +
+      '<div class="ma-grid">' + col(0) + col(1) + '</div>' +
       '<div class="ma-acts"><button type="button" onclick="maSwapSides()">⇄ 우리팀 · 상대팀 바꾸기</button><button type="button" onclick="maClearAll()">모두 비우기</button></div>' +
-      (_maTeams[0].members.length === 5 && _maTeams[1].members.length === 5 ? '' : '<div class="ma-hint">양 팀에 5명씩 넣으면 아래에 라인 배정이 나와요.</div>');
-    [0, 1].forEach(function (t) { if (_maQ[t]) _maDrawHits(t); if (_maManOpen[t]) _maDrawMan(t); });
+      '<button type="button" class="ma-run" onclick="maRun()"' + (full ? '' : ' disabled') + '>' + (full ? '분석 시작' : '라인 칸을 모두 채우면 분석할 수 있어요 (' + _maAll().length + ' / 10)') + '</button>';
+    if (_maAct) _maSearch();
   }
 
   window.uvaSelectMyTeam = function(idx) {
