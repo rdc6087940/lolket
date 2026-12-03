@@ -796,6 +796,10 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .ap-ag.on .ap-agb{background:#3DDC97;border-color:#3DDC97;color:#0B0F15;transform:scale(1.08)}
 .ap-ag.on .ap-ago{color:#5BE3A8}
 .ap-agc{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}.ap-agc b{color:#5BE3A8}
+.ap-man{margin-top:12px;padding:10px 12px;border:1px dashed var(--line2);border-radius:10px}
+.ap-manh b{display:block;font-size:13px}.ap-manh span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+.ap-manr{display:flex;gap:6px;margin-top:8px}.ap-manr .in{flex:1;min-width:0}.ap-manr .btn{flex-shrink:0}
+.ap-mmsg{font-size:12px;color:var(--dim);margin-top:6px}.ap-mmsg:empty{display:none}.ap-mmsg.bad{color:#F59AA8}
 .ap-pick{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;margin-top:8px}
 .ap-pk{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--text);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
 .ap-pk:hover{border-color:var(--gold);background:rgba(232,203,134,.06)}
@@ -873,6 +877,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .ap-tierc.t-grandmaster{--tc:#FF6B6B}.ap-tierc.t-challenger{--tc:#FFD86B}
 .ap-advc{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border-radius:6px;background:rgba(255,158,122,.1);box-shadow:inset 0 0 0 1px rgba(255,158,122,.4);color:#FFB89C;font-size:11.5px;font-weight:700}
 .ap-advc b{color:#fff;font-weight:800}
+.ap-advc.neg{background:rgba(232,64,87,.1);box-shadow:inset 0 0 0 1px rgba(232,64,87,.45);color:#F59AA8}
 .ap-conf{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 11px;border-radius:999px;background:rgba(240,198,97,.16);box-shadow:inset 0 0 0 1px rgba(240,198,97,.6);color:var(--gold);font-size:12px;font-weight:700}
 .ap-conf b{color:#fff}
 .ap-team{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;font-weight:700;color:var(--text)}
@@ -2235,7 +2240,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<header><span class="ap-av">' + (a.avatar ? '<img src="' + esc(a.avatar) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(a.name || '?').charAt(0)) + '</b></span>' +
       '<div class="ap-nm"><b><span class="ap-nt">' + esc(a.name) + ' <small>#' + esc(a.tag) + '</small></span>' + (mine ? '<i class="ap-me">내 신청서</i>' : '') + (a.byAdmin ? '<i class="ap-adm">관리자 등록</i>' : '') + '</b>' +
         (a.dcName ? '<span>@' + esc(a.dcName) + '</span>' : '') + '</div></header>' +
-      '<div class="ap-meta"><span class="ap-tierc t-' + String(a.tier || 'none').split(/\s+/)[0].toLowerCase() + '">' + esc(a.tier || '티어 없음') + '</span>' + (adv ? '<span class="ap-advc">어드밴티지 <b>' + adv + '</b>점</span>' : '') + '</div>' +
+      '<div class="ap-meta"><span class="ap-tierc t-' + String(a.tier || 'none').split(/\s+/)[0].toLowerCase() + '">' + esc(a.tier || '티어 없음') + '</span>' + (adv ? '<span class="ap-advc' + (adv < 0 ? ' neg' : '') + '">어드밴티지 <b>' + adv + '</b>점' + (adv < 0 ? ' · 패널티' : '') + '</span>' : '') + '</div>' +
       '<div class="ap-lns">' + lanes + '</div>' +
       (a.comment ? '<p class="ap-cm">' + esc(a.comment) + '</p>' : '') +
       '<footer class="ap-ft">' + affH + (acts ? '<div class="ap-acts">' + acts + '</div>' : '') + '</footer></article>';
@@ -2334,7 +2339,10 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
   function drawApPick() {
     openModal('<h2>소환사 등록 (관리자)</h2><div class="sub">커뮤니티에 등록된 소환사를 골라 대신 참가 신청서를 만들어요</div>' +
-      '<div class="form"><input class="in" id="ap-pq" placeholder="이름 · 태그 · 디스코드 이름 검색" oninput="apPickQ(this.value)" value="' + esc(_apq) + '"><div class="ap-pick" id="ap-pick"></div></div>' +
+      '<div class="form"><input class="in" id="ap-pq" placeholder="이름 · 태그 · 디스코드 이름 검색" oninput="apPickQ(this.value)" value="' + esc(_apq) + '"><div class="ap-pick" id="ap-pick"></div>' +
+      '<div class="ap-man"><div class="ap-manh"><b>목록에 없는 소환사 직접 추가</b><span>디스코드 연동이 없어도 닉네임#태그로 딥롤에서 찾아 추가해요</span></div>' +
+      '<div class="ap-manr"><input class="in" id="ap-mq" placeholder="닉네임#태그" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();apManAdd();}"><button type="button" class="btn sm gold" id="ap-mbtn" onclick="apManAdd()">찾아서 추가</button></div>' +
+      '<div class="ap-mmsg" id="ap-mmsg"></div></div></div>' +
       '<div class="mact"><button class="btn ghost" onclick="closeModal()">닫기</button></div>');
     apPickList(); var q = $('ap-pq'); if (q) q.focus();
   }
@@ -2345,9 +2353,41 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     (S.apps || []).forEach(function (a) { have[String(a.did)] = 1; });
     var list = (S.pool || []).filter(function (p) { return !qv || (p.name + '#' + p.tag + ' ' + (p.discordName || '')).toLowerCase().indexOf(qv) >= 0; }).slice(0, 60);
     el.innerHTML = list.length ? list.map(function (p) {
-      return '<button type="button" class="ap-pk" onclick="apPickGo(\'' + esc(p.did) + '\')"><b>' + esc(p.name) + ' <small>#' + esc(p.tag) + '</small></b>' + (p.discordName ? '<i>@' + esc(p.discordName) + '</i>' : '<i>디스코드 없음</i>') + '<em>' + esc(p.tier || '티어 없음') + '</em>' + (have[String(p.did)] ? '<i>· 신청서 있음</i>' : '') + '</button>';
-    }).join('') : '<div class="note">찾는 소환사가 없어요</div>';
+      return '<button type="button" class="ap-pk" onclick="apPickGo(\'' + esc(p.did) + '\')"><b>' + esc(p.name) + ' <small>#' + esc(p.tag) + '</small></b>' + (p.discordName ? '<i>@' + esc(p.discordName) + '</i>' : '<i>디스코드 없음' + (p.manual ? ' · 직접 추가' : '') + '</i>') + '<em>' + esc(p.tier || '티어 없음') + '</em>' + (have[String(p.did)] ? '<i>· 신청서 있음</i>' : '') + '</button>';
+    }).join('') : '<div class="note">찾는 소환사가 없어요 · 아래 <b>직접 추가</b>에서 닉네임#태그로 추가할 수 있어요</div>';
   }
+  // 목록에 없는 소환사: 딥롤에서 닉네임#태그 → puuid 를 찾아 멸망전 소환사 목록에 추가하고 바로 신청서 쓰기
+  window.apManAdd = async function () {
+    var inp = $('ap-mq'), msg = $('ap-mmsg'), btn = $('ap-mbtn');
+    var v = String(inp && inp.value || '').trim(), ix = v.lastIndexOf('#');
+    var nm = ix > 0 ? v.slice(0, ix).trim() : '', tg = ix > 0 ? v.slice(ix + 1).trim() : '';
+    var say = function (t, bad) { if (msg) { msg.textContent = t; msg.className = 'ap-mmsg' + (bad ? ' bad' : ''); } };
+    if (!nm || !tg) { say('닉네임#태그 형식으로 입력해 주세요 (예: 룽잉이#KR1)', true); return; }
+    var same = (S.pool || []).find(function (p) { return String(p.name).toLowerCase() === nm.toLowerCase() && String(p.tag || '').toLowerCase() === tg.toLowerCase(); });
+    if (same) return apPickGo(same.did);
+    if (btn) { btn.disabled = true; btn.textContent = '찾는 중…'; }
+    say('딥롤에서 찾는 중…');
+    try {
+      var pid = null, rn = nm, rt = tg;
+      if (DEMO) pid = 'demo_' + nm.replace(/[^A-Za-z0-9가-힣]/g, '').length + '_' + Date.now().toString(36);
+      else {
+        var r = await fetch('https://b2c-api-cdn.deeplol.gg/summoner/summoner?riot_id_name=' + encodeURIComponent(nm) + '&riot_id_tag_line=' + encodeURIComponent(tg) + '&platform_id=KR');
+        var j = r.ok ? await r.json() : null, info = j && j.summoner_basic_info_dict;
+        pid = info && info.puu_id;
+        if (info && info.riot_id_name) rn = info.riot_id_name;
+        if (info && info.riot_id_tag_line) rt = info.riot_id_tag_line;
+      }
+      if (!pid) { say('딥롤에서 “' + v + '”을(를) 찾지 못했어요. 닉네임과 태그를 확인해 주세요.', true); return; }
+      var res = await api('pool-add', { name: rn, tag: rt, dlPuuid: pid });
+      S.pool = null; await ensurePool();
+      var m = res.member && poolBy(res.member.did) || res.member;
+      if (!m) { say('추가하지 못했어요. 잠시 후 다시 시도해 주세요.', true); return; }
+      if (!poolBy(m.did)) S.pool.push(m);
+      toast(res.existed ? '이미 목록에 있는 소환사예요' : rn + '#' + rt + ' 소환사를 추가했어요');
+      apPickGo(m.did);
+    } catch (e) { say(e.message || '추가하지 못했어요', true); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = '찾아서 추가'; } }
+  };
   window.apPickGo = function (did) {
     var p = poolBy(did); if (!p) return;
     var a = (S.apps || []).find(function (x) { return String(x.did) === String(did); });
@@ -2383,7 +2423,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     LANES.forEach(function (l) { var s = sc.find(function (x) { return x.l === l; }), e = document.querySelector('.ap-lb[data-l="' + l + '"] .ap-lsc'); if (e) e.innerHTML = s.v == null ? '—' : s.v + (adv ? '<s>' + s.b + '</s>' : '') + '<span>점</span>'; });
     var sel = sc.filter(function (x) { return _ap.lanes.indexOf(x.l) >= 0; });
     el.innerHTML = !parseTier(_ap.tier) ? '최고 티어를 고르면 라인별 점수가 나와요' : !sel.length ? '희망 라인을 골라 주세요 (여러 개 가능)'
-      : sel.map(function (x) { return '<span style="--lc:' + LANE_C[x.l] + '"><b>' + KO[x.l] + '</b> ' + (x.v == null ? '—' : x.v + '점') + (adv && x.b != null ? ' <small>(' + x.b + ' − ' + adv + ')</small>' : '') + '</span>'; }).join('');
+      : sel.map(function (x) { return '<span style="--lc:' + LANE_C[x.l] + '"><b>' + KO[x.l] + '</b> ' + (x.v == null ? '—' : x.v + '점') + (adv && x.b != null ? ' <small>(' + x.b + (adv > 0 ? ' − ' + adv : ' + ' + (-adv) + ' 패널티') + ')</small>' : '') + '</span>'; }).join('');
   }
   function apAgreeOk() { return !_ap.agree.length || !!_ap.target || _ap.agree.every(Boolean); }
   function apSubmitState() {
@@ -2408,7 +2448,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         var on = _ap.lanes.indexOf(l) >= 0;
         return '<button type="button" class="ap-lb' + (on ? ' on' : '') + '" data-l="' + l + '" style="--lc:' + LANE_C[l] + '" onclick="_apLane(\'' + l + '\')" aria-pressed="' + on + '"><i class="ap-ck">✓</i><span class="ap-li">' + laneIco(l, 34) + '</span><b>' + KO[l] + '</b><small>' + EN[l] + '</small><span class="ap-lsc"></span></button>';
       }).join('') + '</div><div class="ap-prev" id="ap-prev"></div></div>' +
-      '<div class="f"><label>어드밴티지 점수</label><div class="ap-advr"><input class="in" type="number" min="0" max="50" step="0.5" inputmode="decimal" placeholder="0" value="' + esc(_ap.adv) + '" oninput="_apSet(\'adv\',this.value)"><span>점을 라인 점수에서 빼요 · 예: 미드 42점에 어드밴티지 2 → <b>40점</b></span></div></div>' +
+      '<div class="f"><label>어드밴티지 점수</label><div class="ap-advr"><input class="in" type="number" min="-50" max="50" step="0.5" inputmode="decimal" placeholder="0" value="' + esc(_ap.adv) + '" oninput="_apSet(\'adv\',this.value)"><span>점을 라인 점수에서 빼요 · 예: 미드 42점에 어드밴티지 2 → <b>40점</b><br>마이너스는 패널티예요 · 어드밴티지 -2 → <b>44점</b></span></div></div>' +
       '<div class="f"><label>참여 멘트</label><textarea class="in" maxlength="300" rows="3" placeholder="가능한 시간 · 각오 · 하고 싶은 말을 자유롭게 적어 주세요" oninput="_apSet(\'comment\',this.value)">' + esc(_ap.comment) + '</textarea><div class="hint" id="ap-cmn" style="text-align:right">' + String(_ap.comment).length + ' / 300</div></div>' +
       (terms.length ? (tg ? '<div class="f"><label>참가 조건 동의</label><div class="note">관리자가 대신 등록하는 신청서라 동의 확인 없이 등록돼요 (조항 ' + terms.length + '개)</div></div>'
         : '<div class="f"><label>참가 조건 동의 <span style="font-weight:500;color:var(--dim)">· 조항을 하나씩 눌러 확인해 주세요</span></label><div class="ap-agr">' + terms.map(function (t, i) {

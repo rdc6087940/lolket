@@ -4137,7 +4137,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
     <button class="cm-day-btn active" data-day="5" onclick="toggleCmDay(5)" style="width:34px;height:34px;border-radius:6px;border:1px solid rgba(16,185,129,.5);background:rgba(16,185,129,.15);color:#10B981;font-size:11px;font-family:'IBM Plex Sans KR',sans-serif;cursor:pointer;font-weight:600;transition:all .15s;">토</button>
     <button class="cm-day-btn active" data-day="6" onclick="toggleCmDay(6)" style="width:34px;height:34px;border-radius:6px;border:1px solid rgba(16,185,129,.5);background:rgba(16,185,129,.15);color:#10B981;font-size:11px;font-family:'IBM Plex Sans KR',sans-serif;cursor:pointer;font-weight:600;transition:all .15s;">일</button>
   </div>
-</div></div></details></div> <div class="modal-actions" style="padding:.75rem 1.5rem 1.25rem;margin-top:0;border-top:1px solid var(--border-subtle);flex-shrink:0;"> <button class="btn-secondary" onclick="closeCommunityModal()">취소</button> <button class="btn-primary" onclick="saveCommunity()">저장</button> </div> </div>
+</div><div class="cm-toggle-row"><div><div class="cm-toggle-title">대진 분석 탭 보이기</div><div class="cm-hint">ON 시 전적 페이지에 '대진 분석' 탭이 생겨요. 멤버를 검색해 두 팀을 짜고 라인별 전력 · 모스트 챔피언 · 밴 추천을 볼 수 있어요. (기본 OFF)</div></div><button id="cm-stats-matchup-btn" type="button" onclick="setCmStatsMatchup(document.getElementById('cm-stats-matchup').value !== 'true')" style="width:48px;height:26px;border-radius:13px;border:none;cursor:pointer;transition:all .2s;background:#2D3748;position:relative;flex-shrink:0;"><span id="cm-stats-matchup-dot" style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#718096;transition:all .2s;"></span></button><input type="hidden" id="cm-stats-matchup" value="false"></div></div></details></div> <div class="modal-actions" style="padding:.75rem 1.5rem 1.25rem;margin-top:0;border-top:1px solid var(--border-subtle);flex-shrink:0;"> <button class="btn-secondary" onclick="closeCommunityModal()">취소</button> <button class="btn-primary" onclick="saveCommunity()">저장</button> </div> </div>
 </div> <div class="modal-overlay" id="invite-manage-modal" style="display:none;"> <div class="modal" style="max-width:520px;"> <div class="modal-title">초대 링크 관리</div> <div style="font-size:12px;color:var(--text-muted);margin-bottom:1rem;line-height:1.6;">
  커뮤니티를 선택하고 초대 링크를 생성하세요.<br>
  링크는 1회용이며 계정 생성 후 자동 폐기됩니다.
@@ -13057,6 +13057,7 @@ if (officialRow2) officialRow2.style.display = isMaster ? '' : 'none';
 const _oc = document.getElementById('cm-official');
 if (_oc) { _oc.checked = false; _updateOfficialPreview(false); }
 setCmStatsPublic(false);
+setCmStatsMatchup(false);
 setCmStatsDays(null);
 document.getElementById('community-modal').style.display = 'flex';
 try { _cmSecOnOpen(); } catch (e) {}
@@ -13080,6 +13081,7 @@ if (document.getElementById('cm-deeplol-id')) document.getElementById('cm-deeplo
       const statsPublic = c.statsPublic === true || c.statsPublic === 'true';
       setCmStatsPublic(statsPublic);
       setCmStatsDays(Array.isArray(c.statsPublicDays) ? c.statsPublicDays : null);
+      setCmStatsMatchup(c.statsMatchup === true || c.statsMatchup === 'true');
 const dcInput = document.getElementById('cm-discord-channel');
 if (dcInput) dcInput.value = c.discordChannelId || '';
 const dsInput = document.getElementById('cm-discord-server-id');
@@ -13201,6 +13203,7 @@ try {
     subLaneThreshold: _parseSubLaneThreshold(document.getElementById('cm-sub-lane-threshold')?.value),
     statsPublic: !!(document.getElementById('cm-stats-public')?.value === 'true'),
     statsPublicDays: getCmStatsDays(),
+    statsMatchup: document.getElementById('cm-stats-matchup')?.value === 'true',
     bannerImage: finalBanner || null,
   };
 
@@ -27837,6 +27840,15 @@ function setCmStatsPublic(val) {
   dot.style.left = val ? '25px' : '3px';
   var daysRow = document.getElementById('cm-stats-days-row');
   if (daysRow) daysRow.style.display = val ? '' : 'none';
+}
+// 전적 페이지 '대진 분석' 탭 보이기 (기본 OFF)
+function setCmStatsMatchup(val) {
+  var btn = document.getElementById('cm-stats-matchup-btn'), dot = document.getElementById('cm-stats-matchup-dot'), inp = document.getElementById('cm-stats-matchup');
+  if (!btn || !inp) return;
+  inp.value = val ? 'true' : 'false';
+  btn.style.background = val ? '#10B981' : '#2D3748';
+  dot.style.background = val ? '#fff' : '#718096';
+  dot.style.left = val ? '25px' : '3px';
 }
 function toggleCmDay(dayIndex) {
   var btns = document.querySelectorAll('.cm-day-btn');

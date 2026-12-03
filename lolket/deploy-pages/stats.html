@@ -1206,6 +1206,50 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
 }
 @media(prefers-reduced-motion:reduce){.page-header::before,.page-header::after{animation:none}}
 
+/* ── 대진 분석 탭 (전적 페이지) ── */
+#matchup-view .ma-wrap{max-width:980px;margin:0 auto;padding:1rem 1.25rem 2rem}
+.ma-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ma-col{min-width:0;display:flex;flex-direction:column;gap:6px}
+.ma-colh{display:flex;justify-content:space-between;align-items:center;font:700 10px 'IBM Plex Sans KR',sans-serif;letter-spacing:1.5px;padding:3px 8px}
+.ma-colh span{font-weight:600;color:var(--text-muted);letter-spacing:.5px}
+.ma-list{display:flex;flex-direction:column;gap:4px}
+.ma-mem{display:flex;align-items:center;gap:8px;min-height:40px;padding:5px 6px 5px 10px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--bg-panel)}
+.ma-mem.ma-empty{justify-content:center;color:var(--text-muted);font:600 10px 'IBM Plex Sans KR',sans-serif;border-style:dashed;opacity:.6}
+.ma-mn{flex:1;min-width:0}
+.ma-mn b{display:block;font:700 12px 'IBM Plex Sans KR',sans-serif;color:var(--text-white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ma-mn b small,.ma-hit b small{font-weight:500;color:var(--text-muted);margin-left:2px}
+.ma-mn span{display:block;font:600 10px 'IBM Plex Sans KR',sans-serif;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ma-mn em{font-style:normal;color:#F4C84A}
+.ma-x{flex-shrink:0;width:26px;height:26px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--text-muted);cursor:pointer;font-size:11px}
+.ma-x:hover{color:#F59AA8;border-color:rgba(232,64,87,.4);background:rgba(232,64,87,.08)}
+.ma-sbox{position:relative}
+.ma-in{width:100%;box-sizing:border-box;height:34px;padding:0 10px;border-radius:4px;border:1px solid var(--border-subtle);background:var(--bg-dark);color:var(--text-white);font:500 12px 'IBM Plex Sans KR',sans-serif;outline:none;transition:border-color .15s}
+.ma-in:focus{border-color:var(--blue-bright)}
+.ma-hits{position:absolute;left:0;right:0;top:calc(100% + 3px);z-index:20;display:flex;flex-direction:column;background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);overflow:hidden}
+.ma-hits:empty,.ma-mhits:empty{display:none}
+.ma-mhits{display:flex;flex-direction:column;margin-top:4px;border:1px solid var(--border-subtle);border-radius:6px;overflow:hidden}
+.ma-hit{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 10px;background:transparent;border:0;border-bottom:1px solid var(--border-subtle);color:var(--text-white);text-align:left;cursor:pointer;font-family:'IBM Plex Sans KR',sans-serif}
+.ma-hit:last-child{border-bottom:0}
+.ma-hit:hover{background:rgba(10,200,185,.08)}
+.ma-hit b{font-size:12px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ma-hit span{font-size:10px;color:var(--text-muted);white-space:nowrap;flex-shrink:0}
+.ma-hit.ma-dl{flex-direction:column;align-items:flex-start;gap:2px;background:rgba(10,200,185,.04)}
+.ma-hit.ma-dl b{color:var(--blue-bright)}
+.ma-hit-empty{padding:8px 10px;font:500 11px 'IBM Plex Sans KR',sans-serif;color:var(--text-muted);background:var(--bg-panel)}
+.ma-hit-empty b{color:var(--text-white)}
+.ma-man-t{align-self:flex-start;background:transparent;border:0;padding:2px 0;color:var(--text-muted);font:700 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer}
+.ma-man-t span{font-weight:500;font-size:10px;margin-left:4px;opacity:.8}
+.ma-man-t:hover{color:var(--text-white)}
+.ma-man{padding:8px;border:1px dashed var(--border-subtle);border-radius:6px}
+.ma-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.ma-acts button{padding:5px 12px;border-radius:4px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);font:700 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer}
+.ma-acts button:hover{color:var(--text-white);border-color:var(--blue-bright)}
+.ma-hint{margin-top:8px;font:500 11px 'IBM Plex Sans KR',sans-serif;color:var(--text-muted);text-align:center}
+@media (max-width:640px){
+  #matchup-view .ma-wrap{padding:.75rem .75rem 1.5rem}
+  .ma-grid{grid-template-columns:minmax(0,1fr)}
+  #matchup-view #uva-step-lanes > div[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:minmax(0,1fr)!important}
+}
 /* ── 유저 상세: 막고라 탭 ── */
 #dm-makgora{overflow-y:auto;max-height:560px;padding:.85rem 1rem 1rem;font-family:'IBM Plex Sans KR',sans-serif}
 .mg-capbtn{border-color:rgba(255,138,76,.45);background:rgba(255,138,76,.08);color:#FF8A4C}
@@ -1904,10 +1948,86 @@ html.doom-live #mm-doom-live{display:inline-block!important}
       style="padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
       멸망전 시뮬레이션
     </button>
+    <button class="main-tab-btn" id="tab-matchup" onclick="switchMainTab('matchup')"
+      style="display:none;padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;">
+      대진 분석
+    </button>
     <button class="main-tab-btn admin-only" id="tab-temp-tier" onclick="switchMainTab('temp-tier')"
       style="display:none;padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
       임시티어 관리
     </button>
+  </div>
+
+  <!-- ── 대진 분석 뷰 (커뮤니티 설정에서 켠 경우만) ── -->
+  <div id="matchup-view" style="display:none;">
+    <div style="padding:.75rem 1.25rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:linear-gradient(90deg,rgba(10,200,185,.06),transparent);">
+      <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:15px;letter-spacing:2px;color:var(--blue);">대진 분석</span>
+      <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;color:var(--muted);">두 팀을 구성하면 라인별 전력 · 모스트 챔피언 · 밴 추천을 분석해요</span>
+    </div>
+    <div id="uv-panel-analysis" class="ma-wrap">
+<div id="uva-main-screen" style="display:none;padding:0 0 1.5rem;">
+
+      <!-- ① 팀 선택 -->
+      <div id="uva-step-team" style="margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:.9rem;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(10,200,185,.15);border:1px solid rgba(10,200,185,.4);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;color:var(--blue-bright);">1</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);text-transform:uppercase;">팀 구성</span><span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);font-weight:600;">멤버 검색으로 5명씩 추가</span>
+        </div>
+        <div id="uva-team-btns"></div>
+        <div id="uva-team-err" style="margin-top:.5rem;font-size:11px;color:#E05050;display:none;font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:.5px;"></div>
+      </div>
+
+      <!-- ② 라인 배정 -->
+      <div id="uva-step-lanes" style="display:none;margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:.9rem;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(10,200,185,.15);border:1px solid rgba(10,200,185,.4);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;color:var(--blue-bright);">2</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);text-transform:uppercase;">라인 배정</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;">
+          <div>
+            <div id="uva-lane-label-my" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--blue-bright);margin-bottom:.5rem;padding:3px 8px;background:rgba(10,200,185,.07);border-left:2px solid rgba(10,200,185,.5);"></div>
+            <div id="uva-lane-assign" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+          <div>
+            <div id="uva-lane-label-enemy" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;color:#E05050;margin-bottom:.5rem;padding:3px 8px;background:rgba(192,48,48,.07);border-left:2px solid rgba(192,48,48,.5);"></div>
+            <div id="uva-enemy-lane-assign" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+        </div>
+        <button onclick="uvaRunAnalysis()" id="uva-run-btn"
+          style="width:100%;padding:11px;border-radius:3px;background:rgba(10,200,185,.12);border:1px solid rgba(10,200,185,.45);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:background .15s;"
+          onmouseover="this.style.background='rgba(10,200,185,.22)'" onmouseout="this.style.background='rgba(10,200,185,.12)'">분석 시작</button>
+      </div>
+
+      <!-- 로딩 -->
+      <div id="uva-loading" style="display:none;padding:1.5rem .5rem;">
+        <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--text-white);margin-bottom:.75rem;">데이터 불러오는 중…</div>
+        <!-- 프로그레스바 -->
+        <div style="background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:2px;height:6px;overflow:hidden;margin-bottom:.6rem;">
+          <div id="uva-progress-bar" style="height:100%;width:0%;background:var(--blue-bright);transition:width .25s ease;border-radius:2px;"></div>
+        </div>
+        <div id="uva-progress-text" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);letter-spacing:.5px;">준비 중…</div>
+      </div>
+
+      <!-- 결과 -->
+      <div id="uva-result" style="display:none;">
+        <div id="uva-review"></div>
+        <div id="uva-lab"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:.9rem;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(10,200,185,.15);border:1px solid rgba(10,200,185,.4);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;color:var(--blue-bright);">4</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);text-transform:uppercase;">멤버별 모스트 챔피언</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);font-weight:600;">솔랭 + 내전 · 노란 숫자 = 내전 판수</span>
+        </div>
+        <div id="uva-champ-cards" style="margin-bottom:1.5rem;"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:.9rem;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(10,200,185,.15);border:1px solid rgba(10,200,185,.4);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;color:var(--blue-bright);">5</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);text-transform:uppercase;">밴 추천</span>
+          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);font-weight:600;">상대팀 기준 · 최대 10개</span>
+        </div>
+        <div id="uva-banpick" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <button onclick="uvaReset()" style="margin-top:1.5rem;width:100%;padding:9px;border-radius:3px;background:transparent;border:1px solid var(--border-subtle);color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)';this.style.color='var(--text-muted)'">↺ 다시 분석</button>
+      </div>
+    </div>
+    </div>
   </div>
 
   <!-- ── 관찰 분석 뷰 ── -->
@@ -6978,6 +7098,9 @@ function switchMainTab(tab) {
   if (tempTierViewEl) tempTierViewEl.style.display = 'none';
   var memberCompareViewEl = document.getElementById('member-compare-view');
   if (memberCompareViewEl) memberCompareViewEl.style.display = 'none';
+  var matchupTabEl = document.getElementById('tab-matchup'), matchupViewEl = document.getElementById('matchup-view');
+  if (matchupTabEl) { matchupTabEl.style.borderBottom = 'none'; matchupTabEl.style.background = 'transparent'; matchupTabEl.style.color = 'var(--muted)'; }
+  if (matchupViewEl) matchupViewEl.style.display = 'none';
   if (filterBar) filterBar.style.display = 'none';
   if (mobileCards) mobileCards.style.display = 'none';
   if (mobileSortBar) mobileSortBar.style.display = 'none';
@@ -7044,6 +7167,13 @@ function switchMainTab(tab) {
       tempTierViewEl.style.display = '';
       loadTempTierTab();
     }
+  } else if (tab === 'matchup') {
+    if (matchupTabEl) {
+      matchupTabEl.style.borderBottom = '2px solid var(--blue)';
+      matchupTabEl.style.background   = 'rgba(10,200,185,.08)';
+      matchupTabEl.style.color        = 'var(--blue)';
+    }
+    if (matchupViewEl) { matchupViewEl.style.display = ''; if (typeof uvaInitPanel === 'function') uvaInitPanel(); }
   } else if (tab === 'member-compare') {
     if (memberCompareTab2) {
       memberCompareTab2.style.borderBottom = '2px solid var(--blue)';
@@ -10665,6 +10795,20 @@ function scoutFilterChamp(btn) {
 }
 
 
+// ── 대진 분석 탭: 커뮤니티 설정(statsMatchup)이 켜져 있을 때만 보여요 (기본은 숨김) ──
+async function loadStatsMatchupFlag() {
+  if (!COMMUNITY_ID) return;
+  try {
+    var r = await fetch(WORKER_URL + '/db-public-read', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'communities_info/' + COMMUNITY_ID + '/statsMatchup' })
+    }).then(function (x) { return x.json(); });
+    var on = r && r.ok && (r.data === true || r.data === 'true');
+    var tb = document.getElementById('tab-matchup');
+    if (tb) tb.style.display = on ? '' : 'none';
+  } catch (e) {}
+}
+
 // ── statsPublic 공개 요일 체크 ──
 async function loadStatsPublic() {
   if (!COMMUNITY_ID) return;
@@ -10716,6 +10860,7 @@ document.addEventListener('DOMContentLoaded', function() {
     applyAll(); // 레이팅 데이터 로드 완료 후 재렌더
     _hideStatsLoader();
     await loadStatsPublic(); // 레이팅 로드 완료 후 공개 요일 체크
+    loadStatsMatchupFlag();
     await loadRowEffects();
     await loadBgEffects();
     if (COMMUNITY_ID) {
@@ -15166,6 +15311,1499 @@ function _syncMobileMenu() {
     if (history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) history.back();
     else location.href = back || '/';
   };
+})();
+</script>
+<script>
+/* ══════════════════════════════════════════════
+   대진 분석 탭 (전적 페이지) — 첫 화면 비회원 관전 페이지의 대진 분석과 같은 분석
+   다른 점: 팀은 멤버 검색 · 수동 추가로 직접 구성 · 분석 코드 없음
+   탭은 커뮤니티 설정 '전적 페이지 → 대진 분석 탭 보이기'(communities_info/{cid}/statsMatchup)가 ON일 때만 보여요
+   ══════════════════════════════════════════════ */
+if (typeof window._ddVersion === 'undefined' && typeof DD_VER !== 'undefined') window._ddVersion = DD_VER;
+if (typeof window.toast !== 'function') {
+  window.toast = function (msg, kind) {
+    var t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:6px;font:700 12px "IBM Plex Sans KR",sans-serif;z-index:99999;white-space:nowrap;' +
+      (kind === 'err' ? 'background:#3B1218;border:1px solid #E84057;color:#F59AA8;' : 'background:#0D3B2E;border:1px solid #27AE60;color:#27AE60;');
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2200);
+  };
+}
+// 솔랭 티어 → 점수 (학습 데이터 없는 사람의 전력 추정용 · 첫 화면과 같은 눈금)
+if (typeof window._balTierScore !== 'function') {
+  window._balTierScore = function (m) {
+    var BASE = { IRON: 0, BRONZE: 4, SILVER: 8, GOLD: 12, PLATINUM: 16, EMERALD: 20, DIAMOND: 24, MASTER: 28, GRANDMASTER: 29, CHALLENGER: 30 };
+    var tk = String((m && (m.tierFull || m.tier)) || '').replace(/\(임시\)/g, ' ').toUpperCase().trim().split(/\s+/);
+    if (BASE[tk[0]] == null) return null;
+    if (/^(MASTER|GRANDMASTER|CHALLENGER)$/.test(tk[0])) return BASE[tk[0]];
+    var d = { I: 1, II: 2, III: 3, IV: 4, '1': 1, '2': 2, '3': 3, '4': 4 }[tk[1]] || 4;
+    return BASE[tk[0]] + (4 - d);
+  };
+}
+var _balTierScore = window._balTierScore;
+
+(function() {
+  // ── 상수 ──────────────────────────────────────
+  var LANE_KEYS = ['top','jg','mid','bot','sup'];
+  var LANE_KO_A = { top:'탑', jg:'정글', mid:'미드', bot:'원딜', sup:'서포터' };
+  var DEEPLOL_LANE = { top:'Top', jg:'Jungle', mid:'Middle', bot:'Bot', sup:'Supporter' };
+
+  // ── 상태 ──────────────────────────────────────
+  var _uvaCode = null;        // 저장된 인증 코드 (sessionStorage)
+  var _uvaMyTeam = null;      // 선택된 우리팀 인덱스
+  var _uvaEnemyTeam = null;   // 선택된 상대팀 인덱스
+  var _uvaMyLanes = {};       // { lane: memberId }
+  var _uvaEnemyLanes = {};
+  var _uvaChampData = {};     // { puuid: [champStat...] }
+
+  // ══ 내전 분석 랩 학습 데이터 (RGLab) ═══════════════════════════════
+  var _uvaLab = null;                      // RGLab.load() 결과
+  var _UVA_LAB_ROLE = { top: 'TOP', jg: 'JUNGLE', mid: 'MIDDLE', bot: 'BOTTOM', sup: 'UTILITY' };
+  var _UVA_ROLE_LANE = { TOP: 'top', JUNGLE: 'jg', MIDDLE: 'mid', BOTTOM: 'bot', UTILITY: 'sup' };
+  var _UVA_F = "font-family:'IBM Plex Sans KR',sans-serif;";
+
+  // 챔피언 수: 솔랭(deeplol) + 내전(랩) 합산 텍스트
+  function _cTxt(c) {
+    var t = c.games + '판 ' + (c.games > 0 ? Math.round(c.wins / c.games * 100) : 0) + '%';
+    if (c.cg) t += ' (내전 ' + c.cg + '판 ' + Math.round(c.cw / c.cg * 100) + '%)';
+    return t;
+  }
+
+  // 랩 선수 연결 + 내전 챔피언 기록을 라인별 챔피언 목록에 합침
+  function _uvaMergeLab(allMembers, champI) {
+    allMembers.forEach(function (m) {
+      var p = window.RGLab && _uvaLab ? RGLab.find(_uvaLab, m) : null;
+      m._lab = p || null;
+      if (!p || !p.champs || !p.champs.length) return;
+      var kid = m._dpId || m.puu_id || m.puuid;
+      if (!kid) { kid = 'lab:' + p.key; m._labKid = kid; }
+      // 경매 카드 캐시와 같은 배열을 쓰므로 복사해서 합침 (캐시 숫자는 그대로)
+      var src = _uvaChampData[kid], byLane = {};
+      LANE_KEYS.forEach(function (l) { byLane[l] = (src && !Array.isArray(src) && src[l] || []).map(function (c) { return Object.assign({}, c); }); });
+      _uvaChampData[kid] = byLane;
+      // 솔랭 수치 보관
+      LANE_KEYS.forEach(function (l) { (byLane[l] = byLane[l] || []).forEach(function (c) { if (c.sg == null) { c.sg = c.games; c.sw = c.wins; } }); });
+      p.champs.forEach(function (row) {
+        var lane = _UVA_ROLE_LANE[row[6]]; if (!lane) return;
+        var id = champI.key[row[0]] || champI.key[champI.lower[String(row[0]).toLowerCase()]];
+        if (!id) return;
+        var arr = byLane[lane];
+        var c = arr.find(function (x) { return String(x.champion_id) === String(id); });
+        if (!c) { c = { champion_id: +id, games: 0, wins: 0, sg: 0, sw: 0 }; arr.push(c); }
+        c.cg = (c.cg || 0) + row[1]; c.cw = (c.cw || 0) + row[2];
+      });
+      LANE_KEYS.forEach(function (l) {
+        byLane[l].forEach(function (c) { c.games = (c.sg || 0) + (c.cg || 0); c.wins = (c.sw || 0) + (c.cw || 0); });
+        byLane[l].sort(function (a, b) { return b.games - a.games; });
+      });
+    });
+  }
+
+  // ── 학습 데이터가 없는 멤버: 솔랭 티어(내전에 들어올 때 기록된 티어)로 내전 전력 점수를 추정 ──
+  //   학습된 선수들의 '솔랭 티어 → 라인별 전력 점수' 직선(라인마다 따로)을 그대로 씀 → 학습된 선수와 같은 눈금
+  function _uvaFit(D) {
+    if (!D) return null;
+    if (D._tierFit) return D._tierFit;
+    var fit = {};
+    Object.keys(_UVA_ROLE_LANE).forEach(function (R) {
+      var xs = [], ys = [];
+      Object.keys(D.players || {}).forEach(function (k) {
+        var p = D.players[k], t = p && p.tier, sc = p && p.roles && p.roles[R] && p.roles[R].score;
+        if (typeof t === 'number' && typeof sc === 'number') { xs.push(t); ys.push(sc); }
+      });
+      var n = xs.length;
+      if (n < 10) { fit[R] = null; return; }
+      var mx = 0, my = 0; for (var i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; } mx /= n; my /= n;
+      var sxy = 0, sxx = 0; for (var j = 0; j < n; j++) { sxy += (xs[j] - mx) * (ys[j] - my); sxx += (xs[j] - mx) * (xs[j] - mx); }
+      var b = sxx ? sxy / sxx : 0;
+      fit[R] = { a: my - b * mx, b: b };
+    });
+    return (D._tierFit = fit);
+  }
+  function _uvaTierNum(m) {
+    if (!m) return null;
+    try { if (typeof _balTierScore === 'function') { var t = _balTierScore(m); if (t != null) return t; } } catch (e) {}
+    return null;
+  }
+  // 멤버 × 라인 → { s: 전력 점수, src: 'lab' | 'tier' | 'none' }
+  function _uvaScoreOf(m, lane) {
+    var R = _UVA_LAB_ROLE[lane];
+    if (!m) return { s: 0, src: 'none' };
+    if (m._lab) return { s: RGLab.score(m._lab, R), src: 'lab' };
+    var f = _uvaLab ? _uvaFit(_uvaLab) : null, t = _uvaTierNum(m);
+    if (f && f[R] && t != null) return { s: f[R].a + f[R].b * t, src: 'tier', t: t };
+    return { s: 0, src: 'none' };
+  }
+
+  function _uvaFillSolo(m) {
+    if (!m || (m.soloTier && String(m.soloTier).toUpperCase() !== 'UNRANKED')) return;   // 솔랭 정보가 있으면 그대로
+    var KNOWN = ['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER'];
+    var tf = String(m.tierFull || m.tier || '').replace(/\(임시\)/g, ' ').toUpperCase().trim();
+    var toks = tf.split(/\s+/), t = toks[0] || String(m.tier || '').toUpperCase().split(/\s+/)[0];
+    if (KNOWN.indexOf(t) < 0) return;
+    m.soloTier = t;
+    var R = { I: 'I', II: 'II', III: 'III', IV: 'IV', '1': 'I', '2': 'II', '3': 'III', '4': 'IV' };
+    var high = t === 'MASTER' || t === 'GRANDMASTER' || t === 'CHALLENGER';
+    if (!high && toks[1] && R[toks[1]]) m.soloDivision = R[toks[1]];
+    var lpM = tf.match(/(\d+)\s*LP/);
+    if (lpM) m.soloLP = parseInt(lpM[1], 10);
+    else if (high && m.highLp != null && isFinite(+m.highLp)) m.soloLP = +m.highLp;
+  }
+
+  // 라인 격차: 한쪽이라도 학습 데이터가 있으면 내전 전력 점수 차이(×100, 없는 쪽은 솔랭 티어로 추정), 둘 다 없으면 솔랭 티어 점수 차이
+  function _uvaLaneGap(myM, enM, lane) {
+    if (myM && enM && (myM._lab || enM._lab) && _uvaLab) {
+      var a = _uvaScoreOf(myM, lane), b = _uvaScoreOf(enM, lane);
+      if (a.src !== 'none' && b.src !== 'none') {
+        var d = a.s - b.s;
+        return { gap: Math.round(d * 100), lab: true, est: a.src !== 'lab' || b.src !== 'lab', diff: d };
+      }
+    }
+    return { gap: _getTierScore(myM) - _getTierScore(enM), lab: false };
+  }
+
+  function _uvaPctTxt(p, role) {
+    var s = RGLab.score(p, role), pc = RGLab.pct(_uvaLab, role, s);
+    return pc != null ? '상위 ' + pc + '%' : (s >= 0 ? '+' : '') + s.toFixed(2);
+  }
+
+  function _uvaRenderLab(myTeam, enemyTeam) {
+    var el = document.getElementById('uva-lab');
+    if (!el) return;
+    if (!_uvaLab) {
+      el.innerHTML = '<div style="' + _UVA_F + 'font-size:11px;color:var(--text-muted);padding:.6rem .75rem;border:1px dashed var(--border-subtle);border-radius:3px;margin-bottom:1.5rem;">내전 AI 학습 데이터를 불러오지 못해 솔랭 기록으로만 분석했어요.</div>';
+      return;
+    }
+    var D = _uvaLab, M = D.model || {};
+    function memberAt(team, lanes, lane) {
+      var id = String(lanes[lane] || '');
+      return id ? (team.members || []).find(function (x) { return String(x.id || x.name) === id; }) : null;
+    }
+    var rows = [], sA = 0, sB = 0, labN = 0, estN = 0, noneN = 0;
+    LANE_KEYS.forEach(function (lane) {
+      var role = _UVA_LAB_ROLE[lane];
+      var a = memberAt(myTeam, _uvaMyLanes, lane), b = memberAt(enemyTeam, _uvaEnemyLanes, lane);
+      var ea = _uvaScoreOf(a, lane), eb = _uvaScoreOf(b, lane);
+      sA += ea.s; sB += eb.s;
+      [ea, eb].forEach(function (e) { if (e.src === 'lab') labN++; else if (e.src === 'tier') estN++; else noneN++; });
+      rows.push({ lane: lane, role: role, a: a, b: b, ea: ea, eb: eb });
+    });
+    // 학습 모델 수식 그대로 (진영 모름 → bias 0): 승률 = sig((ΣA − ΣB) / 5) · 학습 데이터 없는 사람은 솔랭 티어 추정 점수
+    var _n = (M.players_per_team) || 5;
+    var tp = { pA: 1 / (1 + Math.exp(-(sA - sB) / _n)) };
+    var pa = Math.round(tp.pA * 100), pb = 100 - pa;
+    var hold = M.metrics && M.metrics.holdout_linear;
+    var esc = _esc;
+    var html = '';
+
+    // ① 승률 예측
+    html += _uvaSecHead('3', 'AI 승부 예측', '내전 ' + (M.games || 0).toLocaleString() + '판 학습' + (hold ? ' · 검증 정확도 ' + Math.round(hold.acc * 100) + '%' : ''));
+    html += '<div style="background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;padding:.85rem 1rem;margin-bottom:1rem;">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:.45rem;">';
+    html += '<div><div style="' + _UVA_F + 'font-size:10px;font-weight:700;color:var(--blue-bright);letter-spacing:1px;">우리팀 · ' + esc(myTeam.name || '') + '</div><div style="' + _UVA_F + 'font-size:26px;font-weight:800;color:' + (pa >= pb ? 'var(--blue-bright)' : 'var(--text-white)') + ';line-height:1.1;">' + pa + '%</div></div>';
+    html += '<div style="text-align:right;"><div style="' + _UVA_F + 'font-size:10px;font-weight:700;color:#E05050;letter-spacing:1px;">상대팀 · ' + esc(enemyTeam.name || '') + '</div><div style="' + _UVA_F + 'font-size:26px;font-weight:800;color:' + (pb > pa ? '#E05050' : 'var(--text-white)') + ';line-height:1.1;">' + pb + '%</div></div>';
+    html += '</div>';
+    html += '<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg-dark);"><div style="width:' + pa + '%;background:var(--blue-bright);transition:width .6s;"></div><div style="flex:1;background:#E05050;opacity:.85;"></div></div>';
+    html += '<div style="' + _UVA_F + 'font-size:10px;color:var(--text-muted);margin-top:.5rem;line-height:1.5;">진영(블루/레드)은 모른다고 보고 계산했어요.' +
+      (estN ? ' 학습 데이터가 없는 ' + estN + '명은 솔랭 티어(내전에 들어올 때 기록된 티어)로 전력 점수를 추정했어요.' : '') +
+      (noneN ? ' 티어 정보도 없는 ' + noneN + '명은 평균 선수로 계산했어요.' : '') + '</div>';
+    html += '</div>';
+
+    // ② 라인별 맞대결
+    html += _uvaSecHead('', '라인별 맞대결', '내전 전력 점수 · 라인 승률 · 상대전적');
+    html += '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:1rem;">';
+    rows.forEach(function (r) {
+      var pa1 = r.a && r.a._lab, pb1 = r.b && r.b._lab;
+      // 라인 맞대결도 같은 눈금: 학습 데이터 없는 쪽은 솔랭 티어 추정 점수로
+      var lp = r.a && r.b && r.ea.src !== 'none' && r.eb.src !== 'none' ? Math.round(1 / (1 + Math.exp(-(r.ea.s - r.eb.s) / _n)) * 100) : null;
+      var h2h = '';
+      if (pa1 && pb1 && pa1.vs) { var v = pa1.vs.find(function (x) { return x[0] === pb1.key; }); if (v) h2h = '상대전적 ' + v[2] + '승 ' + (v[1] - v[2]) + '패'; }
+      html += '<div style="background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:3px;padding:.5rem .6rem;">';
+      html += '<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;">';
+      html += _uvaSide(r.a, pa1, r.role, false, r.ea);
+      html += '<div style="text-align:center;min-width:58px;"><div style="' + _UVA_F + 'font-size:9px;font-weight:700;color:var(--text-muted);letter-spacing:1px;">' + LANE_KO_A[r.lane] + '</div>' +
+        (lp != null ? '<div style="' + _UVA_F + 'font-size:13px;font-weight:800;color:' + (lp > 52 ? 'var(--blue-bright)' : lp < 48 ? '#E05050' : 'var(--text-white)') + ';">' + lp + ' : ' + (100 - lp) + '</div>' : '<div style="' + _UVA_F + 'font-size:11px;color:var(--text-muted);">—</div>') +
+        (h2h ? '<div style="' + _UVA_F + 'font-size:9px;color:#F4C84A;white-space:nowrap;">' + h2h + '</div>' : '') + '</div>';
+      html += _uvaSide(r.b, pb1, r.role, true, r.eb);
+      html += '</div></div>';
+    });
+    html += '</div>';
+
+    // ③ 팀 궁합 (같은 팀에서 3판 이상 같이 한 짝)
+    var chemA = _uvaChem(myTeam), chemB = _uvaChem(enemyTeam);
+    if (chemA.length || chemB.length) {
+      html += _uvaSecHead('', '팀 궁합', '같은 팀으로 3판 이상 함께한 기록');
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;">';
+      [[chemA, 'var(--blue-bright)'], [chemB, '#E05050']].forEach(function (x) {
+        html += '<div style="display:flex;flex-direction:column;gap:4px;min-width:0;">';
+        if (!x[0].length) html += '<div style="' + _UVA_F + 'font-size:10px;color:var(--text-muted);padding:.3rem;">기록 없음</div>';
+        x[0].slice(0, 5).forEach(function (c) {
+          var w = Math.round(c.w / c.g * 100);
+          html += '<div style="display:flex;align-items:center;gap:6px;background:var(--bg-panel);border:1px solid var(--border-subtle);border-left:2px solid ' + x[1] + ';border-radius:3px;padding:.35rem .5rem;' + _UVA_F + 'font-size:10px;">' +
+            '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-white);font-weight:700;">' + esc(c.n1) + ' + ' + esc(c.n2) + '</span>' +
+            '<span style="color:var(--text-muted);white-space:nowrap;">' + c.g + '판</span><span style="font-weight:800;white-space:nowrap;color:' + (w >= 60 ? '#0AC8B9' : w < 45 ? '#E05050' : '#c8d0e0') + ';">' + w + '%</span></div>';
+        });
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    // ④ 선수별 강점·약점
+    html += _uvaSecHead('', '선수별 강점 · 약점', '이번 라인 기준, 전력 점수에 가장 크게 더하고 뺀 항목');
+    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.5rem;">';
+    [[rows.map(function (r) { return r.a; }), false], [rows.map(function (r) { return r.b; }), true]].forEach(function (side) {
+      html += '<div style="display:flex;flex-direction:column;gap:5px;min-width:0;">';
+      side[0].forEach(function (m, i) {
+        if (!m) return;
+        var role = _UVA_LAB_ROLE[LANE_KEYS[i]], p = m._lab;
+        html += '<div style="background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:3px;padding:.45rem .55rem;">';
+        html += '<div style="' + _UVA_F + 'font-size:10px;font-weight:700;color:var(--text-white);margin-bottom:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="color:' + (side[1] ? '#E05050' : 'var(--blue-bright)') + ';margin-right:4px;">' + LANE_KO_A[LANE_KEYS[i]] + '</span>' + esc(m.name || '') + '</div>';
+        if (!p) { var _e = _uvaScoreOf(m, LANE_KEYS[i]); html += '<div style="' + _UVA_F + 'font-size:10px;color:var(--text-muted);">학습 데이터 없음' + (_e.src === 'tier' ? ' · 솔랭 티어로 전력 추정' : ' · 티어 정보도 없어 평균으로 계산') + '</div>'; }
+        else {
+          var pr = RGLab.parts(D, p, role, 3);
+          html += '<div style="display:flex;flex-wrap:wrap;gap:3px;">';
+          pr.plus.forEach(function (x) { html += _uvaChip(x.label, '#0AC8B9', 'rgba(10,200,185,.1)'); });
+          pr.minus.forEach(function (x) { html += _uvaChip(x.label, '#E05050', 'rgba(224,80,80,.1)'); });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  // 두 팀의 결과가 저장돼 있으면 'AI 경기 리뷰' (예측이 왜 맞았는지 · 틀렸는지)
+  function _uvaRenderReview(myTeam, enemyTeam) {
+    var el = document.getElementById('uva-review');
+    if (!el) return;
+    el.innerHTML = '';
+    if (!window.GameReview) return;
+    var snap = window._uvSnapshot || {};
+    var rms = (Array.isArray(snap._resultMatches) ? snap._resultMatches : Object.values(snap._resultMatches || {})).filter(Boolean);
+    var ids = [String(myTeam.id), String(enemyTeam.id)];
+    var pair = rms.filter(function (rm) {
+      return rm.teamA && rm.teamB && ids.indexOf(String(rm.teamA.id)) >= 0 && ids.indexOf(String(rm.teamB.id)) >= 0 && String(rm.teamA.id) !== String(rm.teamB.id);
+    });
+    if (!pair.some(GameReview.usable)) return;
+    el.innerHTML = _uvaSecHead('', '경기 결과 리뷰', '이 대진은 결과가 저장돼 있어요 · AI 예측과 실제 경기 비교') + '<div id="uva-review-body"></div>';
+    GameReview.render(document.getElementById('uva-review-body'), pair, { title: 'AI 경기 리뷰' });
+  }
+
+  function _uvaSecHead(num, title, sub) {
+    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:.6rem;flex-wrap:wrap;">' +
+      (num ? '<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(10,200,185,.15);border:1px solid rgba(10,200,185,.4);' + _UVA_F + 'font-size:11px;font-weight:700;color:var(--blue-bright);">' + num + '</span>' : '<span style="width:20px;"></span>') +
+      '<span style="' + _UVA_F + 'font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-white);">' + title + '</span>' +
+      (sub ? '<span style="' + _UVA_F + 'font-size:10px;color:var(--text-muted);font-weight:600;">' + sub + '</span>' : '') + '</div>';
+  }
+  function _uvaChip(t, c, bg) {
+    return '<span style="' + _UVA_F + 'font-size:9px;font-weight:700;color:' + c + ';background:' + bg + ';border:1px solid ' + c + '55;border-radius:10px;padding:1px 7px;white-space:nowrap;">' + _esc(t) + '</span>';
+  }
+  function _uvaSide(m, p, role, right, est) {
+    var al = right ? 'right' : 'left';
+    if (!m) return '<div></div>';
+    var h = '<div style="min-width:0;text-align:' + al + ';">';
+    h += '<div style="' + _UVA_F + 'font-size:11px;font-weight:700;color:var(--text-white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _esc(m.name || '') + '</div>';
+    if (!p) {
+      if (est && est.src === 'tier') {
+        var pc = RGLab.pct(_uvaLab, role, est.s);
+        var tf = String(m.tierFull || m.tier || '').replace(/\(임시\)/g, '').trim();
+        return h + '<div style="' + _UVA_F + 'font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b style="color:#9DB4D6;">' + (pc != null ? '상위 ' + pc + '%' : (est.s >= 0 ? '+' : '') + est.s.toFixed(2)) + '</b> · 솔랭 티어 추정</div>' +
+          '<div style="' + _UVA_F + 'font-size:9px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">학습 데이터 없음' + (tf ? ' · ' + _esc(tf) : '') + '</div></div>';
+      }
+      return h + '<div style="' + _UVA_F + 'font-size:9px;color:var(--text-muted);">학습 데이터 · 티어 정보 없음 (평균으로 계산)</div></div>';
+    }
+    var r = (p.roles && p.roles[role]) || {};
+    var rs = r.role_share != null ? Math.round(r.role_share * 100) : null;
+    h += '<div style="' + _UVA_F + 'font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+      '<b style="color:#F4C84A;">' + _uvaPctTxt(p, role) + '</b> · Elo ' + Math.round(p.custom_elo || 0) + '</div>';
+    h += '<div style="' + _UVA_F + 'font-size:9px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+      '내전 ' + (p.custom_games || 0) + '판' + (r.role_wr != null ? ' · 라인 승률 ' + Math.round(r.role_wr * 100) + '%' : '') + (rs != null ? ' · 비중 ' + rs + '%' : '') + '</div>';
+    return h + '</div>';
+  }
+  // 팀 안에서 랩 duo 기록으로 짝 찾기
+  function _uvaChem(team) {
+    var ms = (team.members || []).filter(function (m) { return m._lab; });
+    var out = [], seen = {};
+    ms.forEach(function (m) {
+      (m._lab.duo || []).forEach(function (d) {
+        var o = ms.find(function (x) { return x._lab.key === d[0]; });
+        if (!o) return;
+        var k = [m._lab.key, o._lab.key].sort().join('|');
+        if (seen[k]) return; seen[k] = 1;
+        out.push({ n1: m.name, n2: o.name, g: d[1], w: d[2] });
+      });
+    });
+    return out.sort(function (a, b) { return Math.abs(b.w / b.g - .5) - Math.abs(a.w / a.g - .5) || b.g - a.g; });
+  }
+
+  // ── 분석 코드 Firebase 저장 헬퍼 ───────────────
+  async function _saveCodeToFirebase(code, matchId) {
+    var cid = window._currentCommunityId || (typeof match !== 'undefined' && match && match.communityId) || 'default';
+    var token = localStorage.getItem('injeong_session_token') || '';
+    // communities/{cid}/matches/{matchId} 하위는 publicWrite 허용 경로
+    var path = 'communities/' + cid + '/matches/' + matchId + '/_analysisCode';
+    var data = { code: code, ts: Date.now() };
+    var res = await fetch('https://api.roonging.com/db-write', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Session-Token': token },
+      body: JSON.stringify({ path: path, data: data })
+    });
+    var resJson = await res.json().catch(function(){ return null; });
+    if (!res.ok || (resJson && resJson.ok === false)) {
+      throw new Error((resJson && resJson.error) || 'db-write 실패');
+    }
+  }
+
+  // ── 분석 코드 발급 (관리자) ───────────────────
+  window.issueAnalysisCode = async function() {
+    var code = _genCode();
+    var matchId = (typeof match !== 'undefined' && match && match.id) || '';
+    if (!matchId) {
+      if (typeof toast === 'function') toast('내전이 선택되지 않았습니다', 'err');
+      return;
+    }
+    var valEl = document.getElementById('analysis-code-val');
+    var expEl = document.getElementById('analysis-code-expiry');
+    valEl.textContent = '발급 중…';
+    expEl.textContent = '';
+    document.getElementById('analysis-code-modal').style.display = 'flex';
+    try {
+      await _saveCodeToFirebase(code, matchId);
+      valEl.textContent = code;
+      expEl.textContent = '24시간 유효 · 비회원에게 전달하세요';
+    } catch(e) {
+      valEl.textContent = '오류';
+      expEl.textContent = '코드 저장에 실패했습니다';
+    }
+  };
+
+  function _genCode() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var c = '';
+    for (var i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+    return c;
+  }
+
+  window.regenAnalysisCode = async function() {
+    var code = _genCode();
+    var matchId = (typeof match !== 'undefined' && match && match.id) || '';
+    if (!matchId) { if (typeof toast === 'function') toast('내전이 선택되지 않았습니다', 'err'); return; }
+    var valEl = document.getElementById('analysis-code-val');
+    valEl.textContent = '발급 중…';
+    try {
+      await _saveCodeToFirebase(code, matchId);
+      valEl.textContent = code;
+    } catch(e) {
+      valEl.textContent = '오류';
+    }
+  };
+
+  window.copyAnalysisCode = function() {
+    var val = document.getElementById('analysis-code-val').textContent;
+    if (!val || val === '—') return;
+    if (navigator.clipboard) { navigator.clipboard.writeText(val); }
+    else { var ta = document.createElement('textarea'); ta.value = val; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    if (typeof toast === 'function') toast('분석 코드 복사됨', 'ok');
+  };
+
+  window.closeAnalysisCodeModal = function() {
+    document.getElementById('analysis-code-modal').style.display = 'none';
+  };
+
+  // ── 탭 진입 시 초기화 ────────────────────────
+  window.uvaInitPanel = function() {
+    var ms = document.getElementById('uva-main-screen');
+    if (ms && ms.style.display !== 'none') return;   // 탭을 다시 열면 하던 그대로
+    if (ms) ms.style.display = 'block';
+    _uvaRenderTeamPicker();
+    if (window.RGLab) RGLab.load().catch(function () {});
+  };
+
+  // ── 코드 입력 확인 ────────────────────────────
+  window.uvaSubmitCode = async function() {
+    var input = document.getElementById('uva-code-input').value.trim().toUpperCase();
+    var errEl = document.getElementById('uva-code-err');
+    if (!input) { _uvaShowErr(errEl, '코드를 입력하세요'); return; }
+
+    // 비회원 측 matchId: _uvSnapshot 또는 URL 파라미터에서 가져옴
+    var matchId = (window._uvSnapshot && window._uvSnapshot.id) ||
+                  new URLSearchParams(window.location.search).get('id') || '';
+    if (!matchId) { _uvaShowErr(errEl, '내전 정보를 불러올 수 없습니다'); return; }
+
+    // 버튼 비활성화, 로딩 표시 (버튼은 id로 직접 찾음)
+    var submitBtn = document.querySelector('#uva-code-screen button');
+    var origText = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '확인 중…'; }
+    errEl.style.display = 'none';
+
+    try {
+      var cid = (window._uvSnapshot && window._uvSnapshot.communityId) || 'default';
+      var fbPath = 'communities/' + cid + '/matches/' + matchId + '/_analysisCode';
+      var res = await fetch('https://api.roonging.com/db-public-read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: fbPath })
+      });
+      var json = await res.json();
+      // db-public-read 응답: { ok: true, data: { code, ts } } 또는 { ok: true, data: null }
+      var stored = json && json.data;
+      var valid = stored && stored.code &&
+                  Date.now() - stored.ts < 24 * 60 * 60 * 1000 &&
+                  input === stored.code;
+      if (!valid) {
+        _uvaShowErr(errEl, '잘못된 코드이거나 만료되었습니다');
+      } else {
+        errEl.style.display = 'none';
+        _uvaCode = input;
+        _uvaShowMain();
+      }
+    } catch(e) {
+      _uvaShowErr(errEl, '코드 확인 중 오류가 발생했습니다');
+    } finally {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+    }
+  };
+
+  function _uvaShowErr(el, msg) {
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function _uvaShowMain() {
+    document.getElementById('uva-code-screen').style.display = 'none';
+    document.getElementById('uva-main-screen').style.display = 'block';
+    // 이미 진행 중인 상태가 있으면 초기화하지 않음
+    var hasProgress = (_uvaMyTeam !== null || _uvaEnemyTeam !== null || Object.keys(_uvaChampData).length > 0);
+    if (!hasProgress) {
+      _uvaRenderTeamPicker();
+      document.getElementById('uva-step-lanes').style.display = 'none';
+      document.getElementById('uva-result').style.display = 'none';
+    } else {
+      // 결과가 있으면 결과 화면 유지, 라인 배정 중이면 라인 배정 유지
+      if (Object.keys(_uvaChampData).length > 0) {
+        // 분석 완료 상태 → 결과 그대로
+      } else if (_uvaMyTeam !== null && _uvaEnemyTeam !== null) {
+        // 라인 배정 중 → 라인 배정 UI 복원
+        document.getElementById('uva-step-lanes').style.display = 'block';
+      }
+    }
+  }
+
+  // ── 팀 대표 이름: 가장 고티어 유저 이름으로 "닉네임 팀" ──
+  function _uvaTeamDisplayName(team) {
+    var members = team.members || [];
+    if (!members.length) return team.name || '팀';
+    var top = members.slice().sort(function(a, b) {
+      return _getTierScore(b) - _getTierScore(a);
+    })[0];
+    return _esc(top.name || team.name || '팀') + ' 팀';
+  }
+
+  // ══ 전적 페이지 대진 분석: 멤버 검색으로 두 팀(5명씩)을 직접 구성 ══════════════════
+  //   · 멤버 검색 = 이 전적 페이지 멤버(딥롤 커넥트) 중에서
+  //   · 수동 추가 = 전적 페이지에 없는 사람 → 내전 AI 학습 명단 검색 · 딥롤에서 닉네임#태그 찾기
+  var _maTeams = [{ id: 'ma0', name: '우리팀', members: [] }, { id: 'ma1', name: '상대팀', members: [] }];
+  window._uvSnapshot = { _teams: _maTeams };
+  var _maQ = ['', ''], _maManOpen = [false, false], _maManQ = ['', ''], _maManMsg = ['', ''], _maHits = [[], []];
+  var _MA_POS = { TOP: 'top', JUNGLE: 'jg', JUG: 'jg', MIDDLE: 'mid', MID: 'mid', BOTTOM: 'bot', BOT: 'bot', ADC: 'bot', SUPPORT: 'sup', SUPPORTER: 'sup', SUP: 'sup', UTILITY: 'sup' };
+  function _maLaneOf(p) { return _MA_POS[String(p || '').toUpperCase()] || ''; }
+  function _maKey(name, tag) { return (String(name || '') + '#' + String(tag || '')).toLowerCase().replace(/\s+/g, ''); }
+  function _maAll() { return _maTeams[0].members.concat(_maTeams[1].members); }
+  function _maHas(k) { return _maAll().some(function (m) { return m._k === k; }); }
+  function _maStatsList() { try { return (typeof allData !== 'undefined' && Array.isArray(allData)) ? allData : []; } catch (e) { return []; } }
+  function _maFromStats(x) {
+    var pos = typeof normalizePos === 'function' ? normalizePos(x.most_position) : x.most_position;
+    return { id: x.puu_id || _maKey(x.riot_name, x.riot_tag), _k: _maKey(x.riot_name, x.riot_tag), name: x.riot_name || '', tag: x.riot_tag || '',
+      tier: x.tier || '', puu_id: x.puu_id || '', mainLane: _maLaneOf(pos), subLane: [], _src: 'stats' };
+  }
+  // 내전 AI 학습 데이터로 주 · 부라인 보충 (라인 자동 배정에 씀)
+  function _maEnrich(m) {
+    if (!window.RGLab) return Promise.resolve();
+    return RGLab.load().then(function (D) {
+      if (!D) return;
+      var p = RGLab.find(D, m);
+      if (!p) return;
+      var main = _UVA_ROLE_LANE[p.main_role];
+      if (!m.mainLane && main) m.mainLane = main;
+      var subs = [];
+      Object.keys(p.roles || {}).forEach(function (R) { var l = _UVA_ROLE_LANE[R]; if (l && l !== m.mainLane && (p.roles[R].role_share || 0) >= 0.2) subs.push(l); });
+      m.subLane = subs;
+      if (!m.tier && typeof p.tier_label === 'string') m.tier = p.tier_label;
+    }).catch(function () {});
+  }
+  function _maLaneKo(l) { return LANE_KO_A[l] || ''; }
+  function _maTierShort(t) {
+    var s = String(t || '').toUpperCase().trim(); if (!s) return '';
+    var M = { IRON: 'I', BRONZE: 'B', SILVER: 'S', GOLD: 'G', PLATINUM: 'P', EMERALD: 'E', DIAMOND: 'D', MASTER: 'M', GRANDMASTER: 'GM', CHALLENGER: 'C' };
+    var tk = s.split(/\s+/), dv = { I: 1, II: 2, III: 3, IV: 4 }[tk[1]] || tk[1] || '';
+    return (M[tk[0]] || tk[0]) + (dv && !/^(M|GM|C)$/.test(M[tk[0]] || '') ? dv : '');
+  }
+  function _maChanged() {
+    // 팀 이름: 첫 화면처럼 '가장 높은 티어 멤버 이름 + 팀'
+    _maTeams.forEach(function (tm, t) {
+      var top = tm.members.slice().sort(function (a, b) { return _getTierScore(b) - _getTierScore(a); })[0];
+      tm.name = top ? (top.name + ' 팀') : (t ? '상대팀' : '우리팀');
+    });
+    // 팀 구성이 바뀌면 이전 라인 배정 · 결과는 지움
+    _uvaMyLanes = {}; _uvaEnemyLanes = {}; _uvaChampData = {};
+    var res = document.getElementById('uva-result'); if (res) res.style.display = 'none';
+    var ld = document.getElementById('uva-loading'); if (ld) ld.style.display = 'none';
+    _uvaRenderTeamPicker();
+    if (_maTeams[0].members.length === 5 && _maTeams[1].members.length === 5) {
+      _uvaMyTeam = 0; _uvaEnemyTeam = 1;
+      _uvaMaybeShowLanes();
+    } else {
+      _uvaMyTeam = null; _uvaEnemyTeam = null;
+      var st = document.getElementById('uva-step-lanes'); if (st) st.style.display = 'none';
+    }
+  }
+  function _maAdd(t, m) {
+    if (!m || !m._k) return;
+    var team = _maTeams[t];
+    if (_maHas(m._k)) { if (typeof toast === 'function') toast('이미 추가된 멤버예요', 'err'); return; }
+    if (team.members.length >= 5) { if (typeof toast === 'function') toast((t ? '상대팀' : '우리팀') + '은 5명이 가득 찼어요', 'err'); return; }
+    team.members.push(m);
+    _maQ[t] = ''; _maManQ[t] = ''; _maManMsg[t] = ''; _maHits[t] = [];
+    _maChanged();
+    _maEnrich(m).then(function () {
+      if (_maTeams[t].members.indexOf(m) < 0) return;
+      // 라인 정보가 늦게 들어오면 라인 배정을 다시 그림 (아직 직접 바꾸지 않았을 때만)
+      _uvaRenderTeamPicker();
+      if (_maTeams[0].members.length === 5 && _maTeams[1].members.length === 5 && !_maLanesTouched) _uvaMaybeShowLanes();
+    });
+    setTimeout(function () { var i = document.getElementById('ma-q-' + t); if (i && team.members.length < 5) i.focus(); }, 20);
+  }
+  var _maLanesTouched = false;
+  document.addEventListener('change', function (e) { if (e.target && e.target.matches && e.target.matches('#uva-step-lanes select')) _maLanesTouched = true; }, true);
+  window.maRemove = function (t, i) { _maTeams[t].members.splice(i, 1); _maLanesTouched = false; _maChanged(); };
+  window.maSwapSides = function () { var a = _maTeams[0].members; _maTeams[0].members = _maTeams[1].members; _maTeams[1].members = a; _maLanesTouched = false; _maChanged(); };
+  window.maClearAll = function () { _maTeams[0].members = []; _maTeams[1].members = []; _maLanesTouched = false; _maChanged(); };
+  window.maPick = function (t, i) { var m = _maHits[t][i]; if (m) _maAdd(t, m); };
+  window.maToggleMan = function (t) { _maManOpen[t] = !_maManOpen[t]; _uvaRenderTeamPicker(); setTimeout(function () { var i = document.getElementById('ma-mq-' + t); if (i) i.focus(); }, 20); };
+
+  // ── 멤버 검색 (전적 페이지 멤버) ──
+  function _maSearchStats(q) {
+    q = String(q || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!q) return [];
+    var out = [];
+    _maStatsList().forEach(function (x) {
+      if (!x || !x.riot_name) return;
+      var k = _maKey(x.riot_name, x.riot_tag);
+      if (_maHas(k)) return;
+      if (k.indexOf(q) >= 0) out.push(x);
+    });
+    out.sort(function (a, b) { return (b.cnt || 0) - (a.cnt || 0); });
+    return out.slice(0, 8).map(_maFromStats);
+  }
+  // ── 수동 추가 검색 (내전 AI 학습 명단 중 전적 페이지에 없는 사람) ──
+  function _maSearchLab(q, D) {
+    q = String(q || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!q || !D || !D.players) return [];
+    var inStats = {};
+    _maStatsList().forEach(function (x) { if (x && x.riot_name) inStats[_maKey(x.riot_name, x.riot_tag)] = 1; });
+    var out = [];
+    Object.keys(D.players).forEach(function (k) {
+      var p = D.players[k], nm = String(p.name || k), sp = nm.split('#');
+      var kk = _maKey(sp[0], sp[1]);
+      if (inStats[kk] || _maHas(kk) || kk.indexOf(q) < 0) return;
+      out.push(p);
+    });
+    out.sort(function (a, b) { return (b.custom_games || 0) - (a.custom_games || 0); });
+    return out.slice(0, 6).map(function (p) {
+      var sp = String(p.name || '').split('#');
+      return { id: p.puuid || _maKey(sp[0], sp[1]), _k: _maKey(sp[0], sp[1]), name: sp[0] || '', tag: sp[1] || '', tier: '', puu_id: p.puuid || '',
+        mainLane: _UVA_ROLE_LANE[p.main_role] || '', subLane: [], _src: 'lab', _games: p.custom_games || 0 };
+    });
+  }
+  function _maHitRow(t, m, i) {
+    var sub = m._src === 'lab' ? '내전 기록 ' + (m._games || 0) + '판' : m._src === 'deeplol' ? '딥롤 검색' : '';
+    return '<button type="button" class="ma-hit" onmousedown="event.preventDefault()" onclick="maPick(' + t + ',' + i + ')">' +
+      '<b>' + _esc(m.name) + '<small>#' + _esc(m.tag) + '</small></b>' +
+      '<span>' + [m.mainLane ? _maLaneKo(m.mainLane) : '', m.tier ? _esc(_maTierShort(m.tier)) : '', sub].filter(Boolean).join(' · ') + '</span></button>';
+  }
+  function _maDrawHits(t) {
+    var box = document.getElementById('ma-hits-' + t);
+    if (!box) return;
+    box.innerHTML = _maHits[t].map(function (m, i) { return _maHitRow(t, m, i); }).join('') ||
+      (_maQ[t] ? '<div class="ma-hit-empty">전적 페이지 멤버 중에 없어요. 아래 <b>수동 추가</b>에서 찾아보세요.</div>' : '');
+  }
+  window.maQ = function (t, v) { _maQ[t] = v; _maHits[t] = _maSearchStats(v); _maDrawHits(t); };
+  window.maQKey = function (t, e) { if (e.key === 'Enter' && _maHits[t][0]) { e.preventDefault(); _maAdd(t, _maHits[t][0]); } else if (e.key === 'Escape') { _maQ[t] = ''; _maHits[t] = []; _maDrawHits(t); } };
+  window.maQBlur = function (t) { setTimeout(function () { var b = document.getElementById('ma-hits-' + t); if (b && document.activeElement && document.activeElement.id !== 'ma-q-' + t) b.innerHTML = ''; }, 150); };
+  function _maDrawMan(t) {
+    var box = document.getElementById('ma-mhits-' + t);
+    if (!box) return;
+    var q = _maManQ[t];
+    var h = (_maManHits[t] || []).map(function (m, i) { return _maHitRow(t, m, i); }).join('');
+    if (/#/.test(q) && q.split('#')[0].trim() && q.split('#')[1].trim())
+      h += '<button type="button" class="ma-hit ma-dl" onclick="maDeeplol(' + t + ')"><b>🔍 딥롤에서 “' + _esc(q.trim()) + '” 찾기</b><span>솔랭 티어 · 챔피언 기록을 가져와요</span></button>';
+    else if (q.trim()) h += '<div class="ma-hit-empty">딥롤에서 찾으려면 <b>닉네임#태그</b>로 입력하세요.</div>';
+    if (_maManMsg[t]) h += '<div class="ma-hit-empty" style="color:#E8A0A0;">' + _esc(_maManMsg[t]) + '</div>';
+    box.innerHTML = h;
+  }
+  var _maManHits = [[], []];
+  window.maManQ = function (t, v) {
+    _maManQ[t] = v; _maManMsg[t] = '';
+    var go = function (D) { if (_maManQ[t] !== v) return; _maManHits[t] = _maSearchLab(v, D); _maHits[t] = _maManHits[t]; _maDrawMan(t); };
+    if (window.RGLab) RGLab.load().then(go).catch(function () { go(null); }); else go(null);
+  };
+  window.maManKey = function (t, e) { if (e.key === 'Enter') { e.preventDefault(); if (/#/.test(_maManQ[t])) maDeeplol(t); else if (_maManHits[t][0]) _maAdd(t, _maManHits[t][0]); } };
+  // 딥롤: 닉네임#태그 → puu_id → 솔랭 티어
+  window.maDeeplol = async function (t) {
+    var q = String(_maManQ[t] || '').trim(), sp = q.split('#'), nm = (sp[0] || '').trim(), tg = (sp[1] || '').trim();
+    if (!nm || !tg) return;
+    var k = _maKey(nm, tg);
+    if (_maHas(k)) { _maManMsg[t] = '이미 추가된 멤버예요'; _maDrawMan(t); return; }
+    var box = document.getElementById('ma-mhits-' + t);
+    if (box) box.innerHTML = '<div class="ma-hit-empty">딥롤에서 찾는 중…</div>';
+    try {
+      var r = await fetch('https://b2c-api-cdn.deeplol.gg/summoner/summoner?riot_id_name=' + encodeURIComponent(nm) + '&riot_id_tag_line=' + encodeURIComponent(tg) + '&platform_id=KR');
+      var j = r.ok ? await r.json() : null;
+      var info = j && j.summoner_basic_info_dict;
+      var pid = info && info.puu_id;
+      if (!pid) { _maManMsg[t] = '딥롤에서 “' + q + '”을(를) 찾지 못했어요. 닉네임과 태그를 확인해 주세요.'; _maDrawMan(t); return; }
+      var tier = '', lp = null;
+      try {
+        var r2 = await fetch('https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=KR&summoner_id=&puu_id=' + encodeURIComponent(pid));
+        var j2 = r2.ok ? await r2.json() : null;
+        var solo = j2 && j2.season_tier_info_dict && j2.season_tier_info_dict.ranked_solo_5x5;
+        if (solo && solo.tier && String(solo.tier).toUpperCase() !== 'UNRANKED') {
+          var hi = /^(MASTER|GRANDMASTER|CHALLENGER)$/i.test(solo.tier);
+          tier = String(solo.tier).toUpperCase() + (!hi && solo.division ? ' ' + ({ 1: 'I', 2: 'II', 3: 'III', 4: 'IV' }[solo.division] || solo.division) : '');
+          lp = solo.league_points != null ? solo.league_points : null;
+        }
+      } catch (e) {}
+      var nm2 = (info.riot_id_name || info.riot_id || nm), tg2 = (info.riot_id_tag_line || tg);
+      var m = { id: pid, _k: _maKey(nm2, tg2), name: nm2, tag: tg2, tier: tier, puu_id: pid, mainLane: '', subLane: [], _src: 'deeplol' };
+      if (lp != null) m.soloLP = lp;
+      _maAdd(t, m);
+    } catch (e) { _maManMsg[t] = '딥롤 검색 중 오류가 났어요. 잠시 후 다시 시도해 주세요.'; _maDrawMan(t); }
+  };
+
+  function _uvaRenderTeamPicker() {
+    var container = document.getElementById('uva-team-btns');
+    if (!container) return;
+    function col(t) {
+      var team = _maTeams[t], c = t ? '#E05050' : 'var(--blue-bright)', bd = t ? 'rgba(192,48,48,.5)' : 'rgba(10,200,185,.5)', bg = t ? 'rgba(192,48,48,.07)' : 'rgba(10,200,185,.07)';
+      var h = '<div class="ma-col">';
+      h += '<div class="ma-colh" style="color:' + c + ';background:' + bg + ';border-left:2px solid ' + bd + ';">' + (t ? '상대팀' : '우리팀') + '<span>' + team.members.length + ' / 5</span></div>';
+      h += '<div class="ma-list">';
+      for (var i = 0; i < 5; i++) {
+        var m = team.members[i];
+        if (m) {
+          h += '<div class="ma-mem" style="border-color:' + bd + ';">' +
+            '<div class="ma-mn"><b>' + _esc(m.name) + '<small>#' + _esc(m.tag) + '</small></b>' +
+            '<span>' + [m.mainLane ? _maLaneKo(m.mainLane) : '라인 정보 없음', m.tier ? _esc(_maTierShort(m.tier)) : '', m._src === 'stats' ? '' : '<em>수동</em>'].filter(Boolean).join(' · ') + '</span></div>' +
+            '<button type="button" class="ma-x" onclick="maRemove(' + t + ',' + i + ')" aria-label="빼기">✕</button></div>';
+        } else h += '<div class="ma-mem ma-empty">빈 자리</div>';
+      }
+      h += '</div>';
+      if (team.members.length < 5) {
+        h += '<div class="ma-sbox"><input id="ma-q-' + t + '" class="ma-in" type="search" autocomplete="off" placeholder="멤버 검색 (닉네임)" value="' + _esc(_maQ[t]) + '"' +
+          ' oninput="maQ(' + t + ',this.value)" onkeydown="maQKey(' + t + ',event)" onblur="maQBlur(' + t + ')"><div id="ma-hits-' + t + '" class="ma-hits"></div></div>';
+        h += '<button type="button" class="ma-man-t" onclick="maToggleMan(' + t + ')">' + (_maManOpen[t] ? '▾' : '▸') + ' 수동 추가 <span>전적 페이지에 없는 멤버</span></button>';
+        if (_maManOpen[t]) h += '<div class="ma-man"><input id="ma-mq-' + t + '" class="ma-in" type="search" autocomplete="off" placeholder="닉네임 또는 닉네임#태그" value="' + _esc(_maManQ[t]) + '"' +
+          ' oninput="maManQ(' + t + ',this.value)" onkeydown="maManKey(' + t + ',event)"><div id="ma-mhits-' + t + '" class="ma-mhits"></div></div>';
+      }
+      return h + '</div>';
+    }
+    container.innerHTML = '<div class="ma-grid">' + col(0) + col(1) + '</div>' +
+      '<div class="ma-acts"><button type="button" onclick="maSwapSides()">⇄ 우리팀 · 상대팀 바꾸기</button><button type="button" onclick="maClearAll()">모두 비우기</button></div>' +
+      (_maTeams[0].members.length === 5 && _maTeams[1].members.length === 5 ? '' : '<div class="ma-hint">양 팀에 5명씩 넣으면 아래에 라인 배정이 나와요.</div>');
+    [0, 1].forEach(function (t) { if (_maQ[t]) _maDrawHits(t); if (_maManOpen[t]) _maDrawMan(t); });
+  }
+
+  window.uvaSelectMyTeam = function(idx) {
+    _uvaMyTeam = idx;
+    var snap = window._uvSnapshot;
+    var teams = snap && snap._teams || [];
+    teams.forEach(function(_, i) {
+      var btn = document.getElementById('uva-my-btn-'+i);
+      if (!btn) return;
+      if (i === idx) {
+        btn.style.background = 'rgba(10,200,185,.12)';
+        btn.style.borderColor = 'rgba(10,200,185,.6)';
+        btn.style.color = 'var(--blue-bright)';
+        btn.querySelector('div').style.color = 'var(--blue-bright)';
+      } else {
+        btn.style.background = 'var(--bg-panel)';
+        btn.style.borderColor = 'var(--border-subtle)';
+        btn.style.color = 'var(--text-white)';
+        btn.querySelector('div').style.color = 'var(--text-white)';
+      }
+    });
+    _uvaMaybeShowLanes();
+  };
+
+  window.uvaSelectEnemyTeam = function(idx) {
+    _uvaEnemyTeam = idx;
+    var snap = window._uvSnapshot;
+    var teams = snap && snap._teams || [];
+    teams.forEach(function(_, i) {
+      var btn = document.getElementById('uva-enemy-btn-'+i);
+      if (!btn) return;
+      if (i === idx) {
+        btn.style.background = 'rgba(192,48,48,.12)';
+        btn.style.borderColor = 'rgba(192,48,48,.55)';
+        btn.style.color = '#E05050';
+        btn.querySelector('div').style.color = '#E05050';
+      } else {
+        btn.style.background = 'var(--bg-panel)';
+        btn.style.borderColor = 'var(--border-subtle)';
+        btn.style.color = 'var(--text-white)';
+        btn.querySelector('div').style.color = 'var(--text-white)';
+      }
+    });
+    _uvaMaybeShowLanes();
+  };
+
+  function _uvaMaybeShowLanes() {
+    if (_uvaMyTeam === null || _uvaEnemyTeam === null) return;
+    if (_uvaMyTeam === _uvaEnemyTeam) {
+      var errEl = document.getElementById('uva-team-err');
+      if (errEl) { errEl.textContent = '우리팀과 상대팀은 달라야 합니다'; errEl.style.display = 'block'; }
+      return;
+    }
+    var errEl = document.getElementById('uva-team-err');
+    if (errEl) errEl.style.display = 'none';
+    // 라인 배정 헤더 팀 이름 세팅
+    var snap = window._uvSnapshot;
+    var teams = snap && snap._teams || [];
+    var myName = teams[_uvaMyTeam] ? _uvaTeamDisplayName(teams[_uvaMyTeam]) : '팀';
+    var enemyName = teams[_uvaEnemyTeam] ? _uvaTeamDisplayName(teams[_uvaEnemyTeam]) : '팀';
+    var myLabel = document.getElementById('uva-lane-label-my');
+    var enemyLabel = document.getElementById('uva-lane-label-enemy');
+    if (myLabel) myLabel.textContent = myName;
+    if (enemyLabel) enemyLabel.textContent = enemyName;
+    _uvaRenderLaneAssign();
+    document.getElementById('uva-step-lanes').style.display = 'block';
+  }
+
+  // ── 라인 배정 UI ─────────────────────────────
+  function _uvaRenderLaneAssign() {
+    var snap = window._uvSnapshot;
+    var teams = snap && snap._teams || [];
+    var myTeam = teams[_uvaMyTeam];
+    var enemyTeam = teams[_uvaEnemyTeam];
+    _uvaMyLanes = {};
+    _uvaEnemyLanes = {};
+    _uvaRenderOneSide('uva-lane-assign', myTeam, _uvaMyLanes);
+    _uvaRenderOneSide('uva-enemy-lane-assign', enemyTeam, _uvaEnemyLanes);
+  }
+
+  var _LANE_ICON_URL = 'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-';
+  var LANE_ICON_KEY = { top:'top', jg:'jungle', mid:'middle', bot:'bottom', sup:'utility' };
+  function _laneIconImg(lane) {
+    return '<img src="'+_LANE_ICON_URL+LANE_ICON_KEY[lane]+'.png" style="width:16px;height:16px;object-fit:contain;flex-shrink:0;" onerror="this.style.display=\'none\'">';
+  }
+
+  // ── 라인 배정: 자동 배정 + 중복 제거 ────────────
+  function _uvaAutoAssign(members) {
+    var assigned = {};      // { lane: memberId }
+    var assignedMembers = new Set(); // 이미 배정된 멤버 id
+
+    // 1단계: 주라인이 해당 라인인 멤버가 정확히 1명이면 자동 배정
+    var mainLaneCount = {};
+    LANE_KEYS.forEach(function(l) { mainLaneCount[l] = 0; });
+    members.forEach(function(m) {
+      if (m.mainLane && mainLaneCount[m.mainLane] !== undefined) mainLaneCount[m.mainLane]++;
+    });
+    LANE_KEYS.forEach(function(lane) {
+      if (mainLaneCount[lane] === 1) {
+        var found = members.find(function(m) { return m.mainLane === lane; });
+        if (found) {
+          var mid = found.id || found.name;
+          assigned[lane] = mid;
+          assignedMembers.add(mid);
+        }
+      }
+    });
+
+    // 2단계: 아직 배정 안 된 라인에 대해, 부라인(subLane)까지 포함해서
+    //         해당 라인에 갈 수 있는 미배정 멤버가 정확히 1명이면 자동 배정
+    LANE_KEYS.forEach(function(lane) {
+      if (assigned[lane]) return; // 이미 배정됨
+      // 이 라인을 주라인 또는 부라인으로 가질 수 있고 아직 배정 안 된 멤버
+      var candidates = members.filter(function(m) {
+        var mid = m.id || m.name;
+        if (assignedMembers.has(mid)) return false;
+        if (m.mainLane === lane) return true;
+        // subLane은 문자열 또는 배열 모두 허용
+        var subs = Array.isArray(m.subLane) ? m.subLane : (m.subLane ? [m.subLane] : []);
+        return subs.indexOf(lane) !== -1;
+      });
+      if (candidates.length === 1) {
+        var mid = candidates[0].id || candidates[0].name;
+        assigned[lane] = mid;
+        assignedMembers.add(mid);
+      }
+    });
+
+    return assigned;
+  }
+
+  function _uvaRenderOneSide(containerId, team, lanesObj) {
+    var container = document.getElementById(containerId);
+    if (!container || !team) return;
+    var members = team.members || [];
+    var isEnemy = containerId === 'uva-enemy-lane-assign';
+    var accentColor = isEnemy ? 'rgba(192,48,48,.5)' : 'rgba(10,200,185,.5)';
+    var accentBg    = isEnemy ? 'rgba(192,48,48,.07)' : 'rgba(10,200,185,.07)';
+
+    // 자동 배정 적용
+    var auto = _uvaAutoAssign(members);
+    LANE_KEYS.forEach(function(l) { if (auto[l]) lanesObj[l] = auto[l]; });
+
+    function _rebuildHTML() {
+      // 현재 배정된 값들 (다른 라인에 쓰인 멤버 id 세트)
+      var usedIds = {};
+      LANE_KEYS.forEach(function(l) { if (lanesObj[l]) usedIds[lanesObj[l]] = l; });
+
+      var html = '';
+      LANE_KEYS.forEach(function(lane) {
+        var opts = '<option value="">선택</option>';
+        members.forEach(function(m) {
+          var mid = m.id || m.name;
+          var takenByOther = usedIds[mid] && usedIds[mid] !== lane;
+          if (takenByOther) return; // 다른 라인에 배정됨 → 숨김
+          opts += '<option value="'+String(mid).replace(/"/g,'&quot;')+'">'+_esc(m.name||'')+(m.tag?'#'+_esc(m.tag):'')+'</option>';
+        });
+        html += '<div style="display:flex;align-items:center;gap:6px;background:'+accentBg+';border:1px solid '+accentColor+';border-radius:3px;padding:4px 8px;">'
+          + _laneIconImg(lane)
+          + '<span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--text-muted);width:28px;flex-shrink:0;">'+LANE_KO_A[lane]+'</span>'
+          + '<select data-cid="'+containerId+'" data-lane="'+lane+'"'
+          + ' style="flex:1;min-width:0;background:#1a2030;border:none;border-radius:2px;padding:3px 4px;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:11px;font-weight:700;color:#e0e6f0;outline:none;cursor:pointer;">'
+          + opts
+          + '</select></div>';
+      });
+      container.innerHTML = html;
+      // innerHTML 파싱 후 .value 직접 설정 (selected attribute는 브라우저에 따라 무시될 수 있음)
+      container.querySelectorAll('select').forEach(function(sel) {
+        var ln = sel.getAttribute('data-lane');
+        var savedVal = lanesObj[ln] || '';
+        if (savedVal) sel.value = savedVal;
+        sel.addEventListener('change', function() {
+          var ln2 = this.getAttribute('data-lane');
+          lanesObj[ln2] = this.value; // 클로저로 캡처된 lanesObj에만 저장 (전역 _uvaMyLanes/EnemyLanes와 동일 참조)
+          _rebuildHTML();
+        });
+      });
+    }
+
+    _rebuildHTML();
+  }
+
+  window._uvaOnLaneChange = function() {}; // 호환용 (더 이상 직접 사용 안 함)
+
+  // ── 분석 실행 ─────────────────────────────────
+  window.uvaRunAnalysis = async function() {
+    // 유효성
+    var assignedMy = Object.values(_uvaMyLanes).filter(Boolean);
+    if (assignedMy.length < 5) {
+      if (typeof toast === 'function') toast('우리팀 라인을 모두 배정해주세요', 'err');
+      return;
+    }
+    var assignedEnemy = Object.values(_uvaEnemyLanes).filter(Boolean);
+    if (assignedEnemy.length < 5) {
+      if (typeof toast === 'function') toast('상대팀 라인을 모두 배정해주세요', 'err');
+      return;
+    }
+
+    document.getElementById('uva-step-lanes').style.display = 'none';
+    document.getElementById('uva-loading').style.display = 'block';
+    document.getElementById('uva-result').style.display = 'none';
+    // 내전 AI 학습 데이터 (GitHub) — 솔랭 조회와 동시에 받음
+    var _labP = window.RGLab ? RGLab.load() : Promise.resolve(null);
+
+    var snap = window._uvSnapshot;
+    var teams = snap && snap._teams || [];
+    var myTeam = teams[_uvaMyTeam];
+    var enemyTeam = teams[_uvaEnemyTeam];
+    var allMembers = (myTeam.members || []).concat(enemyTeam.members || []);
+    var total = allMembers.length;
+
+    var progBar  = document.getElementById('uva-progress-bar');
+    var progText = document.getElementById('uva-progress-text');
+    function _uvaSetProgress(done, totalSteps, msg) {
+      var pct = totalSteps > 0 ? Math.round(done / totalSteps * 100) : 0;
+      if (progBar)  progBar.style.width  = pct + '%';
+      if (progText) progText.textContent = msg || '';
+    }
+
+    // ── 1단계: DeepLol puu_id 조회 ───────────────────
+    _uvaSetProgress(0, total * 2, '소환사 정보 조회 중… (0/' + total + ')');
+    _uvaChampData = {};
+    window._auctionChampStatCache = {}; // 분석 시작 시 캐시 초기화 (중복합산 방지)
+    var pmap = window._communityPuuMap || {};
+
+    async function _uvaGetDeepLolPuuId(m) {
+      if (m.puu_id) return m.puu_id;
+      var key = (m.name || '').toLowerCase() + '#' + (m.tag || '').toLowerCase();
+      if (pmap[key]) return pmap[key];
+      try {
+        var sUrl = 'https://b2c-api-cdn.deeplol.gg/summoner/summoner?riot_id_name='
+          + encodeURIComponent(m.name || '') + '&riot_id_tag_line='
+          + encodeURIComponent(m.tag || '') + '&platform_id=KR';
+        var sRes = await fetch(sUrl);
+        if (!sRes.ok) return null;
+        var sJson = await sRes.json();
+        var pid = sJson && sJson.summoner_basic_info_dict && sJson.summoner_basic_info_dict.puu_id;
+        if (pid) pmap[key] = pid;
+        return pid || null;
+      } catch(e) { return null; }
+    }
+
+    // puu_id 조회 — 5개씩 배치, 배치 사이 0.5초 딜레이
+    var BATCH = 5;
+    var puuIdDone = 0;
+    for (var bi = 0; bi < allMembers.length; bi += BATCH) {
+      var batch = allMembers.slice(bi, bi + BATCH);
+      await Promise.all(batch.map(async function(m) {
+        var dpId = await _uvaGetDeepLolPuuId(m);
+        if (dpId) m._dpId = dpId;
+        puuIdDone++;
+        _uvaSetProgress(puuIdDone, total * 2,
+          '소환사 정보 조회 중… (' + puuIdDone + '/' + total + ')');
+      }));
+      if (bi + BATCH < allMembers.length) {
+        await new Promise(function(r){ setTimeout(r, 500); });
+      }
+    }
+
+    // ── 2단계: champion-stat 조회 ─────────────────────
+    var champDone = 0;
+    var membersWithId = allMembers.filter(function(m){ return m._dpId; });
+    _uvaSetProgress(total, total * 2,
+      '챔피언 통계 조회 중… (0/' + membersWithId.length + ')');
+
+    for (var ci = 0; ci < membersWithId.length; ci += BATCH) {
+      var cbatch = membersWithId.slice(ci, ci + BATCH);
+      await Promise.all(cbatch.map(async function(m) {
+        await _uvaFetchChamps(m._dpId);
+        champDone++;
+        _uvaSetProgress(total + champDone, total * 2,
+          '챔피언 통계 조회 중… (' + champDone + '/' + membersWithId.length + ')');
+      }));
+      if (ci + BATCH < membersWithId.length) {
+        await new Promise(function(r){ setTimeout(r, 500); });
+      }
+    }
+
+    _uvaSetProgress(total * 2, total * 2, '완료!');
+
+    // 챔피언 ID→이름 맵 없으면 로드
+    if (!window._cm || !Object.keys(window._cm).length) {
+      try {
+        var ddvLoad = window._ddVersion || '14.10.1';
+        var cjRes2 = await fetch('https://ddragon.leagueoflegends.com/cdn/'+ddvLoad+'/data/ko_KR/champion.json');
+        if (cjRes2.ok) {
+          var cjJson2 = await cjRes2.json();
+          var built = {};
+          Object.values(cjJson2.data || {}).forEach(function(c) { built[String(c.key)] = c.id; });
+          window._cm = built;
+          window._auctionChampMap = built;
+        }
+      } catch(e) { console.warn('[uva] champ map load failed', e); }
+    }
+
+    // 내전 AI 학습 데이터 합치기 (선수 연결 · 내전 챔피언 기록)
+    _uvaSetProgress(total * 2, total * 2, '내전 기록 합치는 중…');
+    try {
+      _uvaLab = await _labP;
+      var _champI = window.RGLab ? await RGLab.champInfo(window._ddVersion) : null;
+      if (_uvaLab && _champI) _uvaMergeLab(allMembers, _champI);
+    } catch (e) { console.warn('[uva] lab merge', e); _uvaLab = null; }
+
+    // 솔랭 티어: 멤버가 들어올 때 기록된 티어(tier / tierFull)로 채움 (이전엔 비어 있어 전부 UNRANKED 로 보였음)
+    allMembers.forEach(_uvaFillSolo);
+
+    document.getElementById('uva-loading').style.display = 'none';
+    document.getElementById('uva-result').style.display = 'block';
+    _uvaRenderLab(myTeam, enemyTeam);
+    _uvaRenderReview(myTeam, enemyTeam);
+    _uvaRenderChampCards(myTeam, enemyTeam);
+    _uvaRenderBanPick(myTeam, enemyTeam);
+  };
+
+  // API 라인키 매핑: LANE_KEYS → DeepLol API 키
+  var _uvaApiLaneMap = { top: 'Top', jg: 'Jungle', mid: 'Middle', bot: 'Bot', sup: 'Supporter' };
+
+  // _uvaChampData 구조: { puuid: { top:[...], jg:[...], mid:[...], bot:[...], sup:[...] } }
+  // 각 라인 배열은 games 내림차순 정렬된 { champion_id, games, wins } 배열
+
+  async function _uvaFetchChamps(puuid) {
+    try {
+      // 경매 카드 캐시 재사용 (이미 올바른 데이터가 있으면 새로 fetch 안 함)
+      var cached = window._auctionChampStatCache && window._auctionChampStatCache[puuid];
+      var cctByLane = null;
+      if (cached && cached.byLane && Object.keys(cached.byLane).length) {
+        cctByLane = cached.byLane; // { Top:[...], Jungle:[...], Middle:[...], Bot:[...], Supporter:[...] }
+        console.log('[uva] champ cache hit for', puuid.slice(0,8));
+      } else {
+        var url = 'https://b2c-api-cdn.deeplol.gg/summoner/champion-stat?puu_id='
+          + encodeURIComponent(puuid) + '&season=27&platform_id=KR';
+        var res = await fetch(url);
+        if (!res.ok) { console.warn('[uva] champion-stat HTTP', res.status, 'for', puuid); return; }
+        var json = await res.json();
+        var cct = json.counter_champion_stats;
+        var total = cct && cct.total && cct.total.enemy_champion_stats;
+        if (!total) { console.warn('[uva] no enemy_champion_stats for', puuid); return; }
+
+        var apiLaneKeys = ['Top','Jungle','Middle','Bot','Supporter'];
+        cctByLane = {};
+        apiLaneKeys.forEach(function(lk) {
+          var laneArr = total[lk] || [];
+          var champMap = {};
+          // 구조 A만 사용: champion_id !== 0인 row가 내 플레이 챔피언 데이터
+          // stats_by_enemy는 상대 챔피언 데이터이므로 절대 사용하지 않음
+          laneArr.forEach(function(row) {
+            if (row.champion_id && row.champion_id !== 0 && (row.games || 0) > 0) {
+              var cid = String(row.champion_id);
+              if (!champMap[cid]) champMap[cid] = { champion_id: row.champion_id, games: 0, wins: 0 };
+              champMap[cid].games += (row.games || 0);
+              champMap[cid].wins  += (row.wins  || 0);
+            }
+          });
+          var sorted = Object.values(champMap).sort(function(a,b){ return b.games - a.games; });
+          if (sorted.length) cctByLane[lk] = sorted;
+        });
+        // 캐시에도 저장
+        window._auctionChampStatCache = window._auctionChampStatCache || {};
+        window._auctionChampStatCache[puuid] = { byLane: cctByLane, fetchedAt: Date.now() };
+      }
+
+      // API 키(Top/Jungle/Middle/Bot/Supporter) → LANE_KEYS(top/jg/mid/bot/sup) 변환
+      var byLane = {};
+      LANE_KEYS.forEach(function(lane) {
+        var apiKey = _uvaApiLaneMap[lane];
+        byLane[lane] = cctByLane[apiKey] || [];
+      });
+      _uvaChampData[puuid] = byLane;
+      console.log('[uva] champs for', puuid.slice(0,8), '→ top:', byLane.top.length, 'jg:', byLane.jg.length, 'mid:', byLane.mid.length, 'bot:', byLane.bot.length, 'sup:', byLane.sup.length,
+        byLane.mid[0] ? '| mid#1='+byLane.mid[0].champion_id+' '+byLane.mid[0].games+'판' : '');
+    } catch(e) { console.error('[uva] _uvaFetchChamps error for', puuid, e); }
+  }
+
+  // ── 티어 색상 유틸 ──────────────────────────────
+  function _uvaTierColor(tier) {
+    var t = (tier||'').toUpperCase();
+    if (t === 'CHALLENGER')    return { text:'#F4C84A', bg:'rgba(244,200,74,.13)', border:'rgba(244,200,74,.35)' };
+    if (t === 'GRANDMASTER')   return { text:'#FF6B6B', bg:'rgba(255,107,107,.13)', border:'rgba(255,107,107,.35)' };
+    if (t === 'MASTER')        return { text:'#BF68F5', bg:'rgba(191,104,245,.13)', border:'rgba(191,104,245,.35)' };
+    if (t === 'DIAMOND')       return { text:'#6AB0F5', bg:'rgba(106,176,245,.13)', border:'rgba(106,176,245,.35)' };
+    if (t === 'EMERALD')       return { text:'#2DB87A', bg:'rgba(45,184,122,.13)', border:'rgba(45,184,122,.35)' };
+    if (t === 'PLATINUM')      return { text:'#5AC8C8', bg:'rgba(90,200,200,.13)', border:'rgba(90,200,200,.35)' };
+    if (t === 'GOLD')          return { text:'#D4AF37', bg:'rgba(212,175,55,.13)', border:'rgba(212,175,55,.35)' };
+    if (t === 'SILVER')        return { text:'#A0A8B8', bg:'rgba(160,168,184,.13)', border:'rgba(160,168,184,.35)' };
+    if (t === 'BRONZE')        return { text:'#CD7F32', bg:'rgba(205,127,50,.13)', border:'rgba(205,127,50,.35)' };
+    if (t === 'IRON')          return { text:'#787878', bg:'rgba(120,120,120,.13)', border:'rgba(120,120,120,.35)' };
+    return { text:'var(--text-muted)', bg:'rgba(91,100,116,.1)', border:'rgba(91,100,116,.25)' };
+  }
+
+  // ── 챔피언 카드 렌더 ─────────────────────────
+  function _uvaRenderChampCards(myTeam, enemyTeam) {
+    var container = document.getElementById('uva-champ-cards');
+    if (!container) return;
+    var cm = window._cm || window._auctionChampMap || {};
+    var ddv = window._ddVersion || '14.10.1';
+
+    // 라인별 티어 격차 미리 계산: { lane: { myScore, enemyScore, gap } }
+    var laneGapMap = {};
+    LANE_KEYS.forEach(function(lane) {
+      var myMId = String(_uvaMyLanes[lane] || '');
+      var enMId = String(_uvaEnemyLanes[lane] || '');
+      var myM = myMId ? (myTeam.members || []).find(function(x){ return String(x.id||x.name) === myMId; }) : null;
+      var enM = enMId ? (enemyTeam.members || []).find(function(x){ return String(x.id||x.name) === enMId; }) : null;
+      if (myM && enM) {
+        var _g = _uvaLaneGap(myM, enM, lane); // 둘 다 내전 학습 데이터가 있으면 내전 전력 차이, 아니면 솔랭 티어 차이
+        laneGapMap[lane] = { gap: _g.gap }; // gap > 0 → 우리팀 우세
+      }
+    });
+
+    // 티어 격차 → 배경 오버레이 alpha 계산
+    // gap 100 = 1 디비전 차이 → 최대 alpha 0.18 (gap ~400 이상)
+    function _laneAdvBg(lane, isMySide) {
+      var g = laneGapMap[lane];
+      if (!g) return 'var(--bg-panel)';
+      var gap = g.gap; // + 면 우리팀 우세, - 면 적팀 우세
+      var absGap = Math.abs(gap);
+      // 알파: 격차 100당 0.04, 최대 0.18
+      var alpha = Math.min(0.04 + absGap / 100 * 0.035, 0.18);
+      var isMySideWinning = (gap > 0) === isMySide; // 이 카드가 우세한 쪽인지
+      if (absGap < 30) return 'var(--bg-panel)'; // 티어차 미미 → 색 없음
+      if (isMySideWinning) {
+        return 'rgba(40,180,90,'+alpha.toFixed(3)+')'; // 초록
+      } else {
+        return 'rgba(200,48,48,'+alpha.toFixed(3)+')'; // 빨강
+      }
+    }
+
+    // 라인별로 순회 — _uvaMyLanes[lane] = memberId 로 이미 배정돼 있음
+    var myRows = '';
+    LANE_KEYS.forEach(function(lane) {
+      var memberId = String(_uvaMyLanes[lane] || '');
+      if (!memberId) return;
+      var m = (myTeam.members || []).find(function(x) { return String(x.id || x.name) === memberId; });
+      if (!m) return;
+      var advBg = _laneAdvBg(lane, true);
+      myRows += _uvaMemberChampRow(m, lane, cm, ddv, false, advBg);
+    });
+    var enRows = '';
+    LANE_KEYS.forEach(function(lane) {
+      var memberId = String(_uvaEnemyLanes[lane] || '');
+      if (!memberId) return;
+      var m = (enemyTeam.members || []).find(function(x) { return String(x.id || x.name) === memberId; });
+      if (!m) return;
+      var advBg = _laneAdvBg(lane, false);
+      enRows += _uvaMemberChampRow(m, lane, cm, ddv, true, advBg);
+    });
+
+    container.innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+        '<div style="min-width:0;">' +
+          '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--blue-bright);padding:.3rem .5rem .4rem;border-bottom:1px solid rgba(10,200,185,.25);margin-bottom:6px;">▶ 우리팀: '+_esc(myTeam.name||'팀')+'</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;">'+myRows+'</div>' +
+        '</div>' +
+        '<div style="min-width:0;">' +
+          '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;color:#E05050;padding:.3rem .5rem .4rem;border-bottom:1px solid rgba(224,80,80,.25);margin-bottom:6px;">◀ 상대팀: '+_esc(enemyTeam.name||'팀')+'</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;">'+enRows+'</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function _uvaMemberChampRow(m, lane, cm, ddv, isEnemy, advBg) {
+    var _mpuuid = m._dpId || m.puu_id || m.puuid || m._labKid;
+    // 라인별 챔피언 데이터 사용: _uvaChampData[puuid] = { top:[...], jg:[...], ... }
+    var _laneData = _mpuuid && _uvaChampData[_mpuuid];
+    var champs = (_laneData && lane && _laneData[lane]) || [];
+    var laneLabel = lane ? LANE_KO_A[lane] : '?';
+    var nameTag = _esc(m.name||'') + (m.tag ? '<span style="color:var(--text-muted);font-size:9px;">#'+_esc(m.tag)+'</span>' : '');
+    var tierRaw = (m.soloTier || 'UNRANKED').toUpperCase();
+    var divRaw  = m.soloDivision || '';
+    var lpRaw   = m.soloLP != null ? m.soloLP : null;
+    var isHighTier = (tierRaw === 'MASTER' || tierRaw === 'GRANDMASTER' || tierRaw === 'CHALLENGER');
+    var tierDisplay = tierRaw;
+    if (!isHighTier && divRaw) tierDisplay += ' ' + divRaw;
+    if (lpRaw != null) tierDisplay += ' ' + lpRaw + 'LP';
+    var tc = _uvaTierColor(tierRaw);
+    var accentBorder = isEnemy ? 'rgba(224,80,80,.35)' : 'rgba(10,200,185,.35)';
+    var laneBg = isEnemy ? 'rgba(224,80,80,.1)' : 'rgba(10,200,185,.1)';
+    var laneColor = isEnemy ? '#E05050' : 'var(--blue-bright)';
+    var cardBg = advBg || 'var(--bg-panel)';
+
+    var html = '<div style="background:'+cardBg+';border:1px solid var(--border-subtle);border-radius:3px;padding:.5rem .6rem;">';
+    // 헤더: 라인 배지 + 이름 + 티어
+    html += '<div style="display:flex;align-items:center;gap:6px;margin-bottom:.4rem;flex-wrap:wrap;">';
+    html += '<span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;font-weight:700;letter-spacing:.8px;background:'+laneBg+';border:1px solid '+accentBorder+';border-radius:2px;padding:1px 5px;color:'+laneColor+';white-space:nowrap;">'+_esc(laneLabel)+'</span>';
+    html += '<span style="font-size:11px;font-weight:700;color:var(--text-white);">'+nameTag+'</span>';
+    html += '<span style="margin-left:auto;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;font-weight:700;letter-spacing:.5px;background:'+tc.bg+';border:1px solid '+tc.border+';border-radius:2px;padding:1px 5px;color:'+tc.text+';white-space:nowrap;">'+_esc(tierDisplay)+'</span>';
+    html += '</div>';
+
+    // 챔피언 목록 (가로 스크롤)
+    if (champs.length === 0) {
+      html += '<div style="font-size:10px;color:var(--text-muted);font-family:\'IBM Plex Sans KR\',sans-serif;padding:2px 0;">데이터 없음</div>';
+    } else {
+      html += '<div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent;">';
+      champs.slice(0, 12).forEach(function(c) {
+        var cid = String(c.champion_id || '');
+        var cname = cm[cid] || cid;
+        var wr = c.games > 0 ? Math.round(c.wins / c.games * 100) : 0;
+        var wrColor = wr >= 60 ? '#0AC8B9' : wr >= 50 ? '#c8d0e0' : '#E05050';
+        var imgUrl = 'https://ddragon.leagueoflegends.com/cdn/'+ddv+'/img/champion/'+encodeURIComponent(cname)+'.png';
+        html += '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:38px;flex-shrink:0;">';
+        html += '<div style="width:34px;height:34px;border-radius:3px;overflow:hidden;background:var(--bg-dark);border:1px solid var(--border-subtle);">';
+        html += '<img src="'+imgUrl+'" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentNode.innerHTML=\'<div style=&quot;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:7px;color:var(--text-muted);&quot;>'+_esc(cname.slice(0,4))+'</div>\'" loading="lazy">';
+        html += '</div>';
+        html += '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:8px;color:#c8d0e0;font-weight:700;max-width:38px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;">'+_esc(cname)+'</div>';
+        html += '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:8px;color:var(--text-muted);">'+c.games+'판</div>';
+        if (c.cg) html += '<div title="내전 '+c.cg+'판 '+Math.round(c.cw/c.cg*100)+'%" style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:7px;font-weight:700;color:#F4C84A;white-space:nowrap;">내전 '+c.cg+'</div>';
+        html += '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:8px;color:'+wrColor+';font-weight:700;">'+wr+'%</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function _uvaLaneOfMember(memberId, lanesObj) {
+    if (!memberId) return null;
+    for (var l in lanesObj) {
+      var v = lanesObj[l];
+      if (!v) continue;
+      if (v === memberId) return l;
+      // memberId가 "name" 형태인데 lanesObj에 "id" 형태로 저장된 경우 대비
+      // (두 값이 같은 멤버를 가리킬 수 있도록 앞부분 prefix 매칭은 하지 않음)
+    }
+    return null;
+  }
+
+  // memberId 정규화: id 있으면 id, 없으면 name
+  function _uvaMemberId(m) { return m.id || m.name; }
+
+  // ── 밴 추천 ────────────────────────────────
+  function _uvaRenderBanPick(myTeam, enemyTeam) {
+    var container = document.getElementById('uva-banpick');
+    if (!container) return;
+    var cm = window._cm || window._auctionChampMap || {};
+
+    var recs = _uvaComputeRecs(myTeam, enemyTeam, cm);
+    console.log('[uva-recs] total:', recs.length, recs.map(function(r){return r.priority+':'+r.champName+'('+r.score+')';}).join(', '));
+    if (recs.length === 0) {
+      container.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:.5rem;">분석할 데이터가 부족합니다</div>';
+      return;
+    }
+
+    var ddv = window._ddVersion || '14.10.1';
+    var showRecs = recs.slice(0, 10);
+    var html = '<div style="display:flex;flex-direction:column;gap:5px;">';
+    showRecs.forEach(function(rec, i) {
+      var imgUrl = 'https://ddragon.leagueoflegends.com/cdn/'+ddv+'/img/champion/'+encodeURIComponent(rec.champName)+'.png';
+      // 순위별 강조 색상
+      var rankColor = i === 0 ? '#F4C84A' : i === 1 ? '#C0C0C0' : i === 2 ? '#CD7F32' : 'var(--text-muted)';
+      // 태그 색상 (우선순위별)
+      var tagColor, tagBg, tagBorder, tagLabel;
+      if (rec.priority === 1) {
+        tagLabel = rec.isTwo ? '투챔 밴' : '원챔 밴';
+        tagColor = '#FF6B6B'; tagBg = 'rgba(255,107,107,.13)'; tagBorder = 'rgba(255,107,107,.4)';
+      } else if (rec.priority === 2) {
+        tagLabel = '수비 밴';
+        tagColor = '#F4A845'; tagBg = 'rgba(244,168,69,.13)'; tagBorder = 'rgba(244,168,69,.4)';
+      } else if (rec.priority === 3) {
+        tagLabel = '공격 밴';
+        tagColor = 'var(--blue-bright)'; tagBg = 'rgba(10,200,185,.13)'; tagBorder = 'rgba(10,200,185,.4)';
+      } else {
+        tagLabel = '고티어 밴';
+        tagColor = '#BF68F5'; tagBg = 'rgba(191,104,245,.13)'; tagBorder = 'rgba(191,104,245,.4)';
+      }
+      html += '<div style="display:flex;align-items:center;gap:10px;padding:.55rem .75rem;background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:3px;">';
+      html += '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:16px;color:'+rankColor+';width:20px;flex-shrink:0;text-align:center;">'+(i+1)+'</div>';
+      html += '<div style="width:32px;height:32px;border-radius:3px;overflow:hidden;background:var(--bg-dark);border:1px solid var(--border-subtle);flex-shrink:0;">';
+      html += '<img src="'+imgUrl+'" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display=\'none\'" loading="lazy">';
+      html += '</div>';
+      html += '<div style="flex:1;min-width:0;">';
+      html += '<div style="font-size:12px;font-weight:700;color:var(--text-white);">'+_esc(rec.champName)+'</div>';
+      html += '<div style="font-size:11px;color:var(--text-muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+_esc(rec.reason)+'</div>';
+      html += '</div>';
+      html += '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:2px;background:'+tagBg+';border:1px solid '+tagBorder+';color:'+tagColor+';white-space:nowrap;">'+tagLabel+'</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  // ── 공통 티어 점수 계산 (외부 노출) ─────────────
+  function _getTierScore(m) {
+    var t = (m.soloTier || '').toUpperCase();
+    var _RD = { I: 1, II: 2, III: 3, IV: 4 };
+    var d = _RD[String(m.soloDivision || '').toUpperCase()] || parseInt(m.soloDivision || '4', 10) || 4;   // 'I'~'IV' (라이엇 형식) 도 읽음
+    var lp = parseInt(m.soloLP || '0', 10) || 0;
+    var tierMap = { IRON:1, BRONZE:2, SILVER:3, GOLD:4, PLATINUM:5, EMERALD:6, DIAMOND:7, MASTER:8, GRANDMASTER:9, CHALLENGER:10 };
+    var tier = tierMap[t] || 1;
+    // 마스터/그마/챌 → LP 직접 반영 (기본 800점 + LP)
+    if (tier >= 8) return 800 + lp;
+    // 일반 티어 → 100점 단위, 디비전 보정 (4→0, 3→1, 2→2, 1→3)
+    return tier * 100 + (4 - Math.min(d, 4));
+  }
+
+  function _uvaComputeRecs(myTeam, enemyTeam, cm) {
+    var recs = [];
+
+    function _getMember(teamObj, memberId) {
+      var sid = String(memberId || '');
+      return (teamObj.members || []).find(function(m) { return String(m.id || m.name) === sid; });
+    }
+
+    function _getChamps(m, lane) {
+      var _kid = m._dpId || m.puu_id || m.puuid || m._labKid;
+      if (!_kid || !_uvaChampData[_kid]) return [];
+      var stored = _uvaChampData[_kid];
+      // 이전 버전 flat 배열로 저장된 경우 무시 (byLane 객체 구조만 사용)
+      if (Array.isArray(stored)) return [];
+      var byLane = stored;
+      // lane이 지정되면 해당 라인만
+      if (lane && Array.isArray(byLane[lane])) {
+        return byLane[lane];
+      }
+      // fallback: 전체 라인 합산
+      var all = {};
+      LANE_KEYS.forEach(function(l) {
+        (byLane[l] || []).forEach(function(c) {
+          var cid = String(c.champion_id);
+          if (!all[cid]) all[cid] = { champion_id: c.champion_id, games: 0, wins: 0 };
+          all[cid].games += c.games; all[cid].wins += c.wins;
+        });
+      });
+      return Object.values(all).sort(function(a, b) { return b.games - a.games; });
+    }
+
+    // ── 우선순위 1: 원챔/투챔 유저 감지 → 최우선 밴
+    LANE_KEYS.forEach(function(lane) {
+      var enemyMemberId = _uvaEnemyLanes[lane];
+      if (!enemyMemberId) return;
+      var enemyM = _getMember(enemyTeam, enemyMemberId);
+      if (!enemyM) return;
+      var champs = _getChamps(enemyM, lane);
+      if (!champs.length) return;
+      var laneLabel = LANE_KO_A[lane];
+
+      var c1 = champs[0], c2 = champs[1] || null;
+      // 원챔/투챔은 c1 절대 판수 + c2 대비 비율로 판단
+      // c1이 c2의 4배 이상이면 원챔, c1+c2가 전체의 70% 이상이면 투챔
+      var totalGames = champs.reduce(function(s, c) { return s + c.games; }, 0);
+      var ratio1 = totalGames > 0 ? c1.games / totalGames : 0;
+      var ratio12 = totalGames > 0 && c2 ? (c1.games + c2.games) / totalGames : ratio1;
+      var vsC2Ratio = c2 && c2.games > 0 ? c1.games / c2.games : 99;
+
+      // 원챔: c1 >= 30판 AND (c2 없거나 c1이 c2의 4배 이상)
+      var isOneChamp = c1.games >= 30 && vsC2Ratio >= 4;
+
+      // 투챔: c1+c2 >= 50판 AND 전체 중 상위2 비율 60% 이상 (원챔 제외)
+      var isTwoChamp = !isOneChamp && c2 &&
+        (c1.games + c2.games) >= 50 && ratio12 >= 0.60;
+
+      if (isOneChamp) {
+        var cname1 = cm[String(c1.champion_id||'')] || String(c1.champion_id||'');
+        var wr1 = c1.games > 0 ? Math.round(c1.wins / c1.games * 100) : 0;
+        recs.push({
+          champName: cname1,
+          reason: laneLabel + ' ' + _esc(enemyM.name||'') + ' 원챔 · ' + _cTxt(c1),
+          score: 20000 + c1.games,
+          priority: 1, isTwo: false
+        });
+      } else if (isTwoChamp) {
+        var cn1 = cm[String(c1.champion_id||'')] || String(c1.champion_id||'');
+        var cn2 = cm[String(c2.champion_id||'')] || String(c2.champion_id||'');
+        var wr1b = c1.games > 0 ? Math.round(c1.wins / c1.games * 100) : 0;
+        var wr2b = c2.games > 0 ? Math.round(c2.wins / c2.games * 100) : 0;
+        recs.push({
+          champName: cn1,
+          reason: laneLabel + ' ' + _esc(enemyM.name||'') + ' 투챔(1) · ' + _cTxt(c1),
+          score: 19500 + c1.games,
+          priority: 1, isTwo: true
+        });
+        recs.push({
+          champName: cn2,
+          reason: laneLabel + ' ' + _esc(enemyM.name||'') + ' 투챔(2) · ' + _cTxt(c2),
+          score: 19400 + c2.games,
+          priority: 1, isTwo: true
+        });
+      }
+    });
+
+    // ── 우선순위 2 & 3: 라인별 티어 격차 계산 → 가장 격차 큰 라인 우선
+    var laneGaps = [];
+    LANE_KEYS.forEach(function(lane) {
+      var myMemberId    = _uvaMyLanes[lane];
+      var enemyMemberId = _uvaEnemyLanes[lane];
+      if (!myMemberId || !enemyMemberId) return;
+      var myM    = _getMember(myTeam, myMemberId);
+      var enemyM = _getMember(enemyTeam, enemyMemberId);
+      if (!myM || !enemyM) return;
+      var _g2 = _uvaLaneGap(myM, enemyM, lane);
+      laneGaps.push({ lane: lane, myM: myM, enemyM: enemyM, gap: -_g2.gap, lab: _g2.lab });
+    });
+    // 격차 절댓값 내림차순 정렬
+    laneGaps.sort(function(a, b) { return Math.abs(b.gap) - Math.abs(a.gap); });
+
+    laneGaps.forEach(function(lg, idx) {
+      var laneLabel = LANE_KO_A[lg.lane];
+      var champs = _getChamps(lg.enemyM, lg.lane);
+      if (!champs.length) return;
+      var c1 = champs[0];
+      var wr = c1.games > 0 ? Math.round(c1.wins / c1.games * 100) : 0;
+      var cname = cm[String(c1.champion_id||'')] || String(c1.champion_id||'');
+      // 격차 크기 기반 점수 (앞 라인일수록 높은 우선순위)
+      var gapBonus = Math.abs(lg.gap) * 10 - idx * 50;
+
+      if (lg.gap > 0) {
+        // 수비밴: 상대가 강함 → 상대 주력픽 밴
+        recs.push({
+          champName: cname,
+          reason: laneLabel + ' ' + _esc(lg.enemyM.name||'') + ' 수비밴 · ' + (lg.lab ? '내전 전력차 ' + (lg.gap / 100).toFixed(2) : '티어차 ' + lg.gap) + ' · ' + _cTxt(c1),
+          score: 15000 + gapBonus,
+          priority: 2, isTwo: false
+        });
+      } else if (lg.gap < 0) {
+        // 공격밴: 우리가 강함 → 상대 주력픽 제거로 격차 극대화
+        recs.push({
+          champName: cname,
+          reason: laneLabel + ' ' + _esc(lg.enemyM.name||'') + ' 공격밴 · ' + (lg.lab ? '내전 전력 우위 ' + (Math.abs(lg.gap) / 100).toFixed(2) : '우위 ' + Math.abs(lg.gap)) + ' · ' + _cTxt(c1),
+          score: 12000 + gapBonus,
+          priority: 3, isTwo: false
+        });
+      }
+    });
+
+    // ── 우선순위 4: 상대팀 레이팅 높은 순으로 주력챔 밴
+    // 멤버 → 라인 역매핑
+    var enemyMemberLaneMap = {};
+    LANE_KEYS.forEach(function(lane) {
+      var mid2 = _uvaEnemyLanes[lane];
+      if (mid2) enemyMemberLaneMap[String(mid2)] = lane;
+    });
+    // 내전 학습 데이터가 있으면 이번 라인 내전 전력 순, 없으면 솔랭 티어 순
+    var _enStr = function (m) {
+      var ln = enemyMemberLaneMap[String(m.id || m.name)];
+      return m._lab && ln ? 1000 + RGLab.score(m._lab, _UVA_LAB_ROLE[ln]) * 100 : _getTierScore(m) / 10;
+    };
+    var enemyByTier = (enemyTeam.members || []).slice().sort(function(a, b) {
+      return _enStr(b) - _enStr(a);
+    });
+    enemyByTier.forEach(function(m, idx) {
+      var memberLane = enemyMemberLaneMap[String(m.id || m.name)] || null;
+      var champs = _getChamps(m, memberLane); // 라인별, 없으면 fallback 전체합산
+      if (!champs.length) return;
+      var tierScore = _getTierScore(m);
+      // 주력 top2 챔피언 추가
+      champs.slice(0, 2).forEach(function(c, cidx) {
+        var cname = cm[String(c.champion_id||'')] || String(c.champion_id||'');
+        var wr = c.games > 0 ? Math.round(c.wins / c.games * 100) : 0;
+        var tc = _uvaTierColor(m.soloTier || 'UNRANKED');
+        var tierDisplay = (m.soloTier||'UNRANKED').toUpperCase();
+        if (m.soloDivision) tierDisplay += ' ' + m.soloDivision;
+        recs.push({
+          champName: cname,
+          reason: _esc(m.name||'') + ' (' + tierDisplay + ') · ' + _cTxt(c),
+          score: 5000 + tierScore * 10 - idx * 100 - cidx * 30,
+          priority: 4, isTwo: false
+        });
+      });
+    });
+
+    // 점수 내림차순 정렬 후 중복 챔피언 제거, 최대 10개
+    recs.sort(function(a, b) { return b.score - a.score; });
+    var seen = {};
+    var result = [];
+    recs.forEach(function(r) {
+      if (!seen[r.champName] && result.length < 10) {
+        seen[r.champName] = true;
+        result.push(r);
+      }
+    });
+    return result;
+  }
+
+  // ── 초기화 버튼 ──────────────────────────────
+  window.uvaReset = function() {
+    // 팀 구성은 그대로 두고 라인 배정부터 다시
+    _uvaMyLanes = {};
+    _uvaEnemyLanes = {};
+    _uvaChampData = {};
+    _maLanesTouched = false;
+    document.getElementById('uva-result').style.display = 'none';
+    _maChanged();
+    var el = document.getElementById('matchup-view'); if (el) el.scrollIntoView({ block: 'start' });
+  };
+
+  // ── 유틸 ────────────────────────────────────
+  function _esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
 })();
 </script>
 </body>

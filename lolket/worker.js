@@ -4557,9 +4557,10 @@ async function _dmTable(env, cid) {
 // 연동된 사람들 + 점수 계산용 티어 (임시 → 최고 → 현재)
 async function _dmLoadPool(env, cid) {
   const { C, authQ } = _dmBase(env, cid);
-  const [profiles, temps, peaks, cur, tbl, nicks, dlc] = await Promise.all([
+  const [profiles, temps, peaks, cur, tbl, nicks, dlc, extra] = await Promise.all([
     _dmRd(`${C}/discord_profiles.json${authQ}`), _dmRd(`${C}/temp_tiers.json${authQ}`), _dmRd(`${C}/peak_tiers_cache.json${authQ}`),
     _dmRd(`${C}/doom_tier_cache.json${authQ}`), _dmTable(env, cid), _dmRd(`${C}/nickname_current.json${authQ}`), _dmRd(`${C}/doom_tier_cache_dl.json${authQ}`),
+    _dmRd(`${C}/doom_extra_members.json${authQ}`),
   ]);
   const key = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase();
   // 닉네임#태그 → 딥롤 puuid (디스코드 프로필에 딥롤 puuid 가 없어도 같은 사람으로 묶으려고)
@@ -4601,6 +4602,17 @@ async function _dmLoadPool(env, cid) {
     const { ti, src } = tierOf(dl, null, null);
     const scores = {}; _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
     list.push({ did: 'dl:' + dl, dc: false, name: nt.slice(0, ix), tag: nt.slice(ix + 1), dlPuuid: dl, riotPuuid: null, mainLane: '', subLanes: [], icon: null,
+      discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dlc && dlc[dl]) });
+  });
+  // 관리자가 멸망전에 직접 추가한 소환사 (디스코드 연동 · 전적 페이지 명단에 없는 사람) — doom_extra_members/{딥롤 puuid} = { name, tag, at }
+  Object.entries(extra || {}).forEach(([dl, x]) => {
+    if (!dl || !x || !x.name) return;
+    const nk = key(x.name, x.tag);
+    if (usedDl[dl] || usedName[nk]) return;
+    usedDl[dl] = 1; usedName[nk] = 1;
+    const { ti, src } = tierOf(dl, null, null);
+    const scores = {}; _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
+    list.push({ did: 'dl:' + dl, dc: false, manual: true, name: String(x.name), tag: String(x.tag || ''), dlPuuid: dl, riotPuuid: null, mainLane: '', subLanes: [], icon: null,
       discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dlc && dlc[dl]) });
   });
   return list;
@@ -5352,6 +5364,20 @@ async function handleDoom(request, env) {
     const [pool, tbl] = await Promise.all([loadPool(), table()]);
     return json({ ok: true, pool, table: tbl });
   }
+  // 관리자: 디스코드 연동이 없는 소환사를 멸망전 소환사 목록에 직접 추가 (닉네임#태그 → 딥롤 puuid 는 화면에서 찾아서 보내요)
+  if (action === 'pool-add') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 추가할 수 있어요' }, 403);
+    const name = String(body.name || '').trim().slice(0, 40), tag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 10);
+    const dl = String(body.dlPuuid || '').trim();
+    if (!name || !tag) return json({ ok: false, error: '닉네임#태그를 입력해 주세요' }, 400);
+    if (!/^[A-Za-z0-9_-]{3,100}$/.test(dl)) return json({ ok: false, error: '딥롤에서 소환사를 찾지 못했어요' }, 400);
+    const pool0 = await loadPool();
+    const same = pool0.find(p => p.dlPuuid === dl || (String(p.name).toLowerCase() === name.toLowerCase() && String(p.tag || '').toLowerCase() === tag.toLowerCase()));
+    if (same) return json({ ok: true, member: same, existed: true });
+    await put(`${C}/doom_extra_members/${dl}.json${authQ}`, { name, tag, at: Date.now() });
+    const pool1 = await loadPool();
+    return json({ ok: true, member: pool1.find(p => p.dlPuuid === dl) || { did: 'dl:' + dl, name, tag, dlPuuid: dl } });
+  }
   // ── 멸망전 참가 신청서 (팀원 구하기) ──
   //   communities/{cid}/doom_apps/{doomId}/{did} = { did, name, tag, dlPuuid, dcName, avatar, tier(최고 티어), lanes[], comment, adv(어드밴티지), at, upAt }
   //   찜: communities/{cid}/doom_app_favs/{doomId}/{내 did}/{상대 did} = true (본인만 봐요)
@@ -5414,8 +5440,9 @@ async function handleDoom(request, env) {
     if (!ti) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
     const lanes = _DM_LANES.filter(l => Array.isArray(body.lanes) && body.lanes.indexOf(l) >= 0);
     if (!lanes.length) return json({ ok: false, error: '희망 라인을 하나 이상 골라 주세요' }, 400);
-    let adv = Number(body.adv); if (!isFinite(adv) || adv < 0) adv = 0;
-    adv = Math.min(50, Math.round(adv * 100) / 100);
+    // 어드밴티지: 라인 점수에서 빼요 · 마이너스면 패널티(점수가 올라가요) · -50 ~ 50
+    let adv = Number(body.adv); if (!isFinite(adv)) adv = 0;
+    adv = Math.max(-50, Math.min(50, Math.round(adv * 100) / 100));
     const prev = await rd(`${P}/${keyOf(who.did)}.json${authQ}`);
     const a = {
       did: who.did, name: String(who.name).slice(0, 40), tag: String(who.tag || '').slice(0, 10), dlPuuid: who.dlPuuid,

@@ -159,6 +159,12 @@
     get: function (b) { var d = st.dooms[b.doomId]; if (!d) err('없는 멸망전이에요'); var u = me(); return { doom: clone(d), teams: clone(teamsOf(d.id).filter(function (t) { return stOf(t) !== 'rejected' || isAdmin || (u && t.captain.did === u.did); })), isAdmin: isAdmin }; },
     me: function (b) { var u = me(); if (!u) return { user: null }; var d = st.dooms[b.doomId]; var cap = d ? capOf(d) : null; return { user: { did: u.did, name: u.name }, profile: { name: u.name, tag: u.tag || '' }, canCreate: true, reason: '', isAdmin: isAdmin, scrim: cap ? { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason } : null }; },
     pool: function () { return { pool: clone(POOL), table: clone(TABLE) }; },
+    'pool-add': function (b) {
+      var same = POOL.find(function (p) { return p.dlPuuid === b.dlPuuid || (String(p.name).toLowerCase() === String(b.name).toLowerCase() && String(p.tag).toLowerCase() === String(b.tag).toLowerCase()); });
+      if (same) return { member: clone(same), existed: true };
+      var m = { did: 'dl:' + b.dlPuuid, dc: false, manual: true, name: b.name, tag: b.tag, dlPuuid: b.dlPuuid, riotPuuid: null, mainLane: '', subLanes: [], icon: null, discordName: '', tier: '', src: null, scores: {}, tried: true };
+      POOL.push(m); return { member: clone(m) };
+    },
     // 참가 신청서 (팀원 구하기)
     'apps-list': function (b) {
       if (!st.apps) {
@@ -182,7 +188,7 @@
       var lanes = LANES.filter(function (l) { return (b.lanes || []).indexOf(l) >= 0; }); if (!lanes.length) throw new Error('희망 라인을 하나 이상 골라 주세요');
       var prev = (st.apps || {})[u.did];
       st.apps = st.apps || {};
-      st.apps[u.did] = { did: u.did, byAdmin: !!(b.forDid && isAdmin) || null, name: u.name, tag: u.tag || '', dlPuuid: u.dlPuuid || null, dcName: u.discordName || u.name, avatar: null, tier: b.tier, lanes: lanes, adv: Math.max(0, Number(b.adv) || 0), comment: String(b.comment || '').slice(0, 300), at: prev ? prev.at : Date.now(), upAt: Date.now() };
+      st.apps[u.did] = { did: u.did, byAdmin: !!(b.forDid && isAdmin) || null, name: u.name, tag: u.tag || '', dlPuuid: u.dlPuuid || null, dcName: u.discordName || u.name, avatar: null, tier: b.tier, lanes: lanes, adv: Math.max(-50, Math.min(50, Number(b.adv) || 0)), comment: String(b.comment || '').slice(0, 300), at: prev ? prev.at : Date.now(), upAt: Date.now() };
       return { app: clone(st.apps[u.did]) };
     },
     'app-delete': function (b) { var u = me(); var k = isAdmin && b.did ? b.did : (u && u.did); if (st.apps) delete st.apps[k]; return {}; },
