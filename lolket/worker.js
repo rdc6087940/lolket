@@ -221,6 +221,10 @@ const _WORKER = {
     if (request.method === 'GET' && /^\/m\/[^/]+\/?$/.test(path)) {
       return handleMatchShare(decodeURIComponent(path.split('/')[2]), env, url.searchParams.get('c'));
     }
+    // 전적 페이지 공유 링크 (미리보기 이미지 = 딥롤 커넥트 서버 배너) → roonging.com/stats 로 이동
+    if (request.method === 'GET' && /^\/s\/[^/]+\/?$/.test(path)) {
+      return handleStatsShare(decodeURIComponent(path.split('/')[2]), env, url.searchParams.get('server_id'));
+    }
     if (request.method === 'GET' && /^\/og-banner\/[^/]+$/.test(path)) {
       return handleOgBanner(decodeURIComponent(path.split('/')[2].replace(/\.(jpg|jpeg|png)$/i, '')), env);
     }
@@ -10430,6 +10434,58 @@ async function handleMatchShare(matchId, env, cidHint) {
   let target = 'https://roonging.com';
   try { const l = await _forumPostLink(cid, matchId, env); if (l && l.ok) target = l.url; } catch (e) {}
   return page(title, parts.join(' · '), image, target);
+}
+// 전적 페이지 공유 링크: https://api.roonging.com/s/{cid}
+//   미리보기 이미지 = 딥롤 커넥트 서버 이미지(커뮤니티 카드 배경과 같은 것) → 커뮤니티 배너 → 기본 이미지
+//   기존 roonging.com/stats?cid= 링크의 미리보기(COMMUNITY_OG)는 그대로예요
+async function handleStatsShare(cid, env, sidParam) {
+  const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
+  const authQ = secret ? '?auth=' + secret : '';
+  const fallbackImg = 'https://roonging.com/og-image-v2.png';
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(cid || '')) return Response.redirect('https://roonging.com', 302);
+  const [ci, dlSid, hasBanner] = await Promise.all([
+    fetch(`${dbUrl}/communities_info/${cid}/name.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${dbUrl}/communities_info/${cid}/deeplolServerId.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${dbUrl}/communities_info/${cid}/bannerImage.json${authQ}${authQ ? '&' : '?'}shallow=true`).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  const sid = String(dlSid || (/^[0-9]{1,30}$/.test(sidParam || '') ? sidParam : '') || '');
+  let image = null;
+  if (sid) {
+    try {
+      const sr = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${encodeURIComponent(sid)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                   'Accept': 'application/json', 'Referer': 'https://www.deeplol.gg/', 'Origin': 'https://www.deeplol.gg' },
+        cf: { cacheTtl: 3600, cacheEverything: true },
+      });
+      const sj = sr.ok ? await sr.json() : null;
+      if (sj && /^https?:\/\//.test(sj.profile_image_url || '')) image = sj.profile_image_url;
+    } catch (e) {}
+  }
+  if (!image) image = hasBanner ? `https://api.roonging.com/og-banner/${encodeURIComponent(cid)}.jpg` : fallbackImg;
+  const title = (ci ? ci + ' ' : '') + '내전 전적';
+  const desc = '내전 전적 | 통계 | 분석 · 룽잉닷컴';
+  const target = 'https://roonging.com/stats?server_id=' + encodeURIComponent(sid) + '&cid=' + encodeURIComponent(cid);
+  const selfUrl = 'https://api.roonging.com/s/' + encodeURIComponent(cid);
+  return new Response(`<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${_escAttr(title)}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="룽잉닷컴">
+<meta property="og:title" content="${_escAttr(title)}">
+<meta property="og:description" content="${_escAttr(desc)}">
+<meta property="og:image" content="${_escAttr(image)}">
+<meta property="og:url" content="${_escAttr(selfUrl)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${_escAttr(title)}">
+<meta name="twitter:description" content="${_escAttr(desc)}">
+<meta name="twitter:image" content="${_escAttr(image)}">
+<meta http-equiv="refresh" content="0;url=${_escAttr(target)}">
+<style>body{margin:0;background:#0A1628;color:#cfd8e3;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}a{color:#0AC8B9}</style>
+</head><body><div><div style="font-size:18px;font-weight:700;margin-bottom:8px">${_escAttr(title)}</div>
+<p style="font-size:13px">전적 페이지로 이동합니다… <a href="${_escAttr(target)}">바로 가기</a></p></div>
+<script>location.replace(${JSON.stringify(target)});</script></body></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
 }
 // 커뮤니티 배너(설정에 data URL 로 저장) → 이미지 파일로 응답
 async function handleOgBanner(cid, env) {

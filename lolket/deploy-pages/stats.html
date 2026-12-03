@@ -1769,6 +1769,9 @@ html.doom-live #mm-doom-live{display:inline-block!important}
         <div class="header-account">
           <!-- 멸망전 -->
           <button id="btn-doom" onclick="goDoom()" style="display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:3px;border:1px solid rgba(226,190,106,.45);background:linear-gradient(180deg,rgba(226,190,106,.18),rgba(226,190,106,.06));color:#E2BE6A;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:block;"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>멸망전<span class="bdm-live" aria-hidden="true">진행 중</span></button>
+          <!-- 공유 링크 (미리보기 = 딥롤 커넥트 배너) -->
+          <button id="btn-share-link" onclick="copyStatsShareLink()" title="딥롤 커넥트 배너가 미리보기로 나오는 공유 링크를 복사해요" style="display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:3px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.08);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>공유 링크</button>
           <!-- PWA 설치 버튼 -->
           <button id="btn-pwa-install" onclick="_pwaInstall()">앱 설치</button>
           <!-- 디스코드 -->
@@ -13199,6 +13202,26 @@ function _updateNextUpdateTime(ts) {
 }
 
 
+// 공유 링크: api.roonging.com/s/{cid} — 카톡 · 디스코드 미리보기에 딥롤 커넥트 서버 배너가 나와요
+function copyStatsShareLink() {
+  if (!COMMUNITY_ID) { alert('커뮤니티 정보가 없어 공유 링크를 만들 수 없어요.'); return; }
+  var link = 'https://api.roonging.com/s/' + encodeURIComponent(COMMUNITY_ID) + (SERVER_ID ? '?server_id=' + encodeURIComponent(SERVER_ID) : '');
+  var done = function () {
+    var t = document.createElement('div');
+    t.textContent = '🔗 공유 링크가 복사됐어요';
+    t.style.cssText = 'position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#0D3B2E;border:1px solid #27AE60;color:#27AE60;padding:8px 16px;border-radius:6px;font-family:IBM Plex Sans KR,sans-serif;font-size:12px;font-weight:700;z-index:99999;white-space:nowrap;';
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2000);
+  };
+  var fallback = function () {
+    var el = document.createElement('textarea'); el.value = link; el.setAttribute('readonly', ''); el.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(el); el.select();
+    try { document.execCommand('copy'); done(); } catch (e) { prompt('공유 링크를 복사하세요', link); }
+    el.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done).catch(fallback); else fallback();
+}
+
 function copyNickname(name, tag) {
   var text = name + '#' + tag;
   var _showCopyToast = function() {
@@ -14368,6 +14391,9 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
     </button>
     <button class="mobile-menu-item" onclick="closeMobileMenu();document.getElementById('btn-refresh').click();">
       <span class="mmi-icon">↻</span>새로고침
+    </button>
+    <button class="mobile-menu-item" onclick="closeMobileMenu();copyStatsShareLink();">
+      <span class="mmi-icon">🔗</span>공유 링크 복사
     </button>
     <button id="mobile-btn-pwa-install" class="mobile-menu-item" style="display:none;" onclick="closeMobileMenu();_pwaInstall();">
       <span class="mmi-icon">⬇</span><span style="color:var(--gold);">앱 설치</span>
