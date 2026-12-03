@@ -1815,14 +1815,6 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           style="padding:4px 10px;border-radius:3px;border:1px solid rgba(34,197,94,.3);background:rgba(34,197,94,.06);color:#22C55E;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;display:none;">
           주간 미션 설정
         </button>
-        <button id="btn-cron-test" onclick="runCronTest()"
-          style="padding:4px 10px;border-radius:3px;border:1px solid rgba(200,100,100,.3);background:rgba(200,100,100,.06);color:#e88;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;display:none;">
-          Cron 수동실행
-        </button>
-        <button id="btn-deeplol-api-test" onclick="runDeeplolApiTest()"
-          style="padding:4px 10px;border-radius:3px;border:1px solid rgba(100,200,100,.3);background:rgba(100,200,100,.06);color:#8e8;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;display:none;">
-          딥롤 API 테스트
-        </button>
         <button id="btn-nickname-run" onclick="runNicknameCheck()"
           style="padding:4px 10px;border-radius:3px;border:1px solid rgba(167,139,250,.3);background:rgba(167,139,250,.06);color:#A78BFA;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;display:none;">
           닉변경 체크
@@ -1915,10 +1907,6 @@ html.doom-live #mm-doom-live{display:inline-block!important}
     <button class="main-tab-btn admin-only" id="tab-temp-tier" onclick="switchMainTab('temp-tier')"
       style="display:none;padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
       임시티어 관리
-    </button>
-    <button class="main-tab-btn admin-only" id="tab-member-compare" onclick="switchMainTab('member-compare')"
-      style="display:none;padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
-      멤버 중복 비교
     </button>
   </div>
 
@@ -2128,28 +2116,6 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ── 멤버 중복 비교 뷰 (admin-only) ── -->
-  <div id="member-compare-view" style="display:none;">
-    <div style="padding:.75rem 1.25rem;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:linear-gradient(90deg,rgba(10,200,185,.06) 0%,transparent 60%);">
-      <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:15px;letter-spacing:2px;color:var(--blue);">멤버 중복 비교</span>
-      <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;color:var(--muted);">두 커뮤니티의 딥롤 커넥트 서버 ID를 입력해 중복 멤버를 조회합니다</span>
-    </div>
-    <div style="padding:1rem 1.25rem;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;border-bottom:1px solid var(--border);">
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.5px;">커뮤니티 A 서버 ID</label>
-        <input id="mc-server-a" type="text" placeholder="예: 12345" style="background:var(--bg-dark);border:1px solid var(--border);border-radius:3px;padding:6px 10px;color:var(--white);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;outline:none;width:180px;" onfocus="this.style.borderColor='rgba(10,200,185,.5)'" onblur="this.style.borderColor='var(--border)'">
-      </div>
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <label style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.5px;">커뮤니티 B 서버 ID</label>
-        <input id="mc-server-b" type="text" placeholder="예: 67890" style="background:var(--bg-dark);border:1px solid var(--border);border-radius:3px;padding:6px 10px;color:var(--white);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;outline:none;width:180px;" onfocus="this.style.borderColor='rgba(10,200,185,.5)'" onblur="this.style.borderColor='var(--border)'">
-      </div>
-      <button onclick="runMemberCompare()" style="padding:6px 18px;border-radius:3px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.08);color:var(--blue);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='rgba(10,200,185,.16)'" onmouseout="this.style.background='rgba(10,200,185,.08)'">비교 조회</button>
-    </div>
-    <div id="mc-result" style="padding:1rem 1.25rem;">
-      <div style="text-align:center;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;padding:2rem;">서버 ID를 입력하고 비교 조회를 실행하세요</div>
     </div>
   </div>
 
@@ -14360,9 +14326,6 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
       </button>
       <button id="mobile-btn-update-peak" class="mobile-menu-item" style="display:none;" onclick="closeMobileMenu();updateAllPeakTiers();">
         <span class="mmi-icon">🔄</span><span style="color:var(--blue-bright);">최고티어 전체 업데이트</span>
-      </button>
-      <button id="mobile-btn-cron" class="mobile-menu-item" style="display:none;" onclick="closeMobileMenu();runCronTest();">
-        <span class="mmi-icon">🔄</span><span style="color:#e88;">Cron 수동실행</span>
       </button>
       <button id="mobile-btn-init-rating" class="mobile-menu-item" style="display:none;" onclick="closeMobileMenu();openInitRatingModal();">
         <span class="mmi-icon">👑</span><span style="color:var(--gold);">초기 레이팅 계산</span>
