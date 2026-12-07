@@ -193,6 +193,7 @@ a{color:inherit}
 .st::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
 .st.ready{color:var(--muted);border-color:var(--line2)}
 .st.open{color:var(--ok);border-color:rgba(53,224,138,.4);background:rgba(53,224,138,.07)}
+.st.confirmed{color:var(--gold);border-color:var(--gold-l);background:var(--gold-s)}
 .st.running{color:var(--red);border-color:rgba(255,61,87,.5);background:var(--red-s)}
 .st.running::before{animation:pulse 1.4s infinite}
 .st.ended{color:var(--dim);border-color:var(--line)}
@@ -1037,6 +1038,238 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
   .grid,.rgrid,.sgrid,.scgrid,.ap-grid,.vsb,.vsm,.ig,.ig.one,.row2,.ogc .ogwrap,.spl{grid-template-columns:minmax(0,1fr)}
   html,body{overflow-x:clip}
 }
+
+/* ══ 대진표 ══ */
+.bst{margin:18px 0 26px}
+.bst-h{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.bst-h b{font:800 18px var(--disp);letter-spacing:-.2px}.bst-h span{font-size:12px;color:var(--muted)}
+.btree{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.bcol{flex:0 0 230px;display:flex;flex-direction:column}
+.bcol-h{font-size:11.5px;font-weight:800;color:var(--gold);letter-spacing:.5px;margin-bottom:8px;text-transform:uppercase}
+.bcol-b{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.bslot{position:relative}
+.bcol:not(:last-child) .bslot::after{content:'';position:absolute;right:-18px;top:50%;width:18px;height:1px;background:var(--line2)}
+.bm{position:relative;border:1px solid var(--line2);border-radius:10px;background:var(--panel);padding:8px 10px;transition:border-color .2s}
+.bm.done{border-color:rgba(240,198,97,.3)}
+.bm-h{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--muted);margin-bottom:6px}
+.bm-t{display:flex;align-items:center;gap:8px;padding:4px 0;min-width:0}
+.bm-t b{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bm-t.win b{color:var(--gold)}.bm-t.lose{opacity:.45}
+.bm-t i{font-style:normal;font-size:9.5px;font-weight:900;color:#1A1204;background:var(--gold);padding:1px 6px;border-radius:4px;letter-spacing:.5px}
+.bm .emb.sm{width:26px;height:26px;font-size:12px}.bm .emb.sm.lg{width:26px;height:26px;border-radius:7px}
+.bm-sc{position:absolute;right:10px;bottom:9px;font-style:normal;font:800 12px var(--num);color:var(--muted)}
+.bm-res{margin-top:6px;width:100%;height:28px;border:1px dashed var(--line2);background:transparent;border-radius:6px;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer}
+.bm-res:hover{border-color:var(--gold);color:var(--gold)}
+.bthird{max-width:250px;margin-top:6px}
+.bgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:14px}
+.bg{border:1px solid var(--line2);border-radius:12px;background:var(--panel);overflow:hidden}
+.bg-h{padding:9px 12px;font:800 14px var(--disp);background:linear-gradient(90deg,var(--gold-s),transparent);border-bottom:1px solid var(--line)}
+.bg-r{display:flex;align-items:center;gap:9px;padding:7px 12px;border-bottom:1px solid var(--line)}.bg-r:last-child{border-bottom:0}
+.bg-r b{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bg-n{width:18px;font:800 12px var(--num);color:var(--muted);text-align:center}
+.bg-wl{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bg .emb.sm{width:26px;height:26px;font-size:12px}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.res-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res-t{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1.5px solid var(--line2);border-radius:12px;background:var(--panel2);cursor:pointer;color:var(--text);min-width:0}
+.res-t b{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.res-t span{font-size:11.5px;color:var(--muted)}
+.res-t.on{border-color:var(--gold);background:var(--gold-s)}.res-t.on span{color:var(--gold);font-weight:800}
+/* 편집 */
+.bed-top{padding:14px 16px;border:1px solid var(--gold-l);border-radius:12px;background:var(--gold-s);margin:6px 0 14px}
+.bed-top b{display:block;font-size:15px}.bed-top>span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+.bed-add{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bed-st{border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:12px;margin-bottom:12px;scroll-margin-top:80px}
+.bed-sh{display:flex;align-items:center;gap:6px;margin-bottom:10px}.bed-sh .in{flex:1;min-width:0;height:36px;font-weight:800}
+.bed-type{font-size:11px;font-weight:800;color:var(--gold);background:var(--gold-s);padding:3px 8px;border-radius:5px;white-space:nowrap}
+.bed-opt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 10px;font-size:12.5px;color:var(--muted)}
+.bed-opt label{display:inline-flex;align-items:center;gap:6px}
+.bed-rh{font-size:11.5px;font-weight:800;color:var(--gold);margin:10px 0 6px}
+.bed-m{display:grid;grid-template-columns:70px minmax(90px,1fr) minmax(110px,1.2fr) auto minmax(110px,1.2fr) 190px 70px auto;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.bed-m .in.sm{width:100%;min-width:0}
+.bed-ml{font-size:11px;color:var(--muted);font-weight:700}
+.bed-vs{font-size:10.5px;font-weight:800;color:var(--dim)}
+.bed-done{font-style:normal;font-size:10.5px;color:var(--gold);white-space:nowrap}
+.bed-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:8px}
+.bed-g{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.bed-g .in.sm{width:100%}
+.bed-gh{display:flex;gap:4px}.bed-gh .in{flex:1;font-weight:800}
+.bed-gadd{align-self:start}
+.bed-save{position:sticky;bottom:12px;padding:10px;background:rgba(6,8,12,.85);backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:12px;z-index:5}
+@media (max-width:860px){
+  .bed-m{grid-template-columns:1fr 1fr;row-gap:6px}
+  .bed-ml{grid-column:1/-1}.bed-vs{display:none}
+}
+
+/* ══ 관전 라운지 ══ */
+.lg-scene{position:relative;height:380px;margin:14px 0 18px;border-radius:18px;overflow:hidden;background:#140c26;box-shadow:0 20px 50px -20px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,190,120,.12)}
+.lg-sky{position:absolute;inset:0;width:100%;height:100%}
+.lg-flags{position:absolute;left:8%;right:8%;top:0;bottom:0}
+.lg-flag{position:absolute;width:44px;height:74px;transform:translateX(-50%);transform-origin:50% 100%}
+.lg-pole{position:absolute;left:4px;bottom:0;width:3px;height:74px;border-radius:2px;background:linear-gradient(#e9d3a0,#7a5b2c)}
+.lg-pole::before{content:'';position:absolute;top:-4px;left:-2px;width:7px;height:7px;border-radius:50%;background:#f3d27a;box-shadow:0 0 6px #f3d27a}
+.lg-cloth{position:absolute;left:7px;top:2px;width:38px;height:30px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 55%,#000));clip-path:polygon(0 0,100% 4%,88% 50%,100% 96%,0 100%);transform-origin:0 50%;animation:lgWave 2.4s ease-in-out infinite;animation-delay:inherit;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.lg-cloth img{width:22px;height:22px;object-fit:cover;border-radius:4px}
+.lg-cloth b{font:900 14px var(--disp);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+@keyframes lgWave{0%,100%{transform:skewY(0) scaleX(1)}50%{transform:skewY(-5deg) scaleX(.92)}}
+.lg-beam{position:absolute;left:0;right:0;top:0;height:30px;background:linear-gradient(#4a2e1a,#2b1a0f);box-shadow:0 6px 14px rgba(0,0,0,.55);border-bottom:2px solid #1c1009}
+.lg-beam::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 120px,rgba(0,0,0,.35) 120px 124px)}
+.lg-post{position:absolute;top:0;bottom:0;width:26px;background:linear-gradient(90deg,#2b1a0f,#4a2e1a 50%,#2b1a0f);box-shadow:0 0 16px rgba(0,0,0,.6)}
+.lg-post.l{left:0}.lg-post.r{right:0}
+.lg-lamp{position:absolute;top:30px;width:16px;height:22px;border-radius:4px 4px 8px 8px;background:radial-gradient(circle at 50% 60%,#ffe2a1,#ff9d3c 60%,#8a4d16);box-shadow:0 0 24px 10px rgba(255,160,70,.35);animation:lgFlick 3s ease-in-out infinite}
+.lg-lamp::before{content:'';position:absolute;left:7px;top:-10px;width:2px;height:10px;background:#1c1009}
+.lg-lamp.l{left:44px}.lg-lamp.r{right:44px;animation-delay:-1.3s}
+@keyframes lgFlick{0%,100%{opacity:1}45%{opacity:.82}55%{opacity:.95}}
+.lg-bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(#5a3820,#2b1a0f);border-top:3px solid #7a5230;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.lg-bar::before{content:'🍺';position:absolute;left:12%;top:-22px;font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.lg-bar::after{content:'🍖';position:absolute;right:14%;top:-18px;font-size:22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.lg-title{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;padding:9px 30px 10px;border-radius:6px;background:linear-gradient(180deg,#2a1208,#150804);border:2px solid #c9993f;box-shadow:0 0 0 1px #5a3a12,0 0 0 4px rgba(201,153,63,.25),0 10px 30px rgba(0,0,0,.7),inset 0 0 18px rgba(255,170,80,.18)}
+.lg-title::before,.lg-title::after{content:'';position:absolute;top:50%;width:14px;height:14px;transform:translateY(-50%) rotate(45deg);background:linear-gradient(135deg,#fff0b8,#a8741f);box-shadow:0 0 8px rgba(240,198,97,.6)}
+.lg-title::before{left:-8px}.lg-title::after{right:-8px}
+.lg-embers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lg-embers i{position:absolute;bottom:18%;width:3px;height:3px;border-radius:50%;background:#ffcf7a;box-shadow:0 0 6px 2px rgba(255,150,60,.7);opacity:0;animation:lgEmber 6s linear infinite}
+@keyframes lgEmber{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(30px,-260px);opacity:0}}
+.lg-title small{font-size:11px;color:#e9c98f;letter-spacing:1.5px}.lg-title b{font:900 28px var(--disp);letter-spacing:4px;background:linear-gradient(180deg,#fff6d2,#f0c661 55%,#b07a24);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(255,150,60,.45))}.lg-title span{font-size:11px;color:#d7b98a;letter-spacing:.5px}
+.lg-gate{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 18px;border:1px solid var(--gold-l);border-radius:14px;background:linear-gradient(180deg,rgba(240,198,97,.08),transparent);margin-bottom:16px}
+.lg-gate>b{font-size:16px}.lg-gate>span{font-size:13px;color:var(--muted);max-width:520px;line-height:1.6}
+.lg-steps{margin:4px 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;counter-reset:s}
+.lg-steps li{counter-increment:s;font-size:12.5px;color:var(--muted);padding:7px 12px 7px 8px;border:1px solid var(--line2);border-radius:999px;background:var(--panel)}
+.lg-steps li::before{content:counter(s);display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:var(--gold);color:#1A1204;font-size:11px;font-weight:900}
+.lg-steps b{color:var(--text)}
+.lg-alt{font-size:11.5px!important}
+.lg-top{margin-bottom:14px}
+.lg-join{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border-radius:14px;background:linear-gradient(120deg,rgba(240,198,97,.16),rgba(255,120,60,.06));border:1px solid var(--gold-l)}
+.lg-join>b{font-size:16px}.lg-join>span{font-size:13px;color:var(--muted);line-height:1.6}.lg-join>span b{color:var(--gold)}
+.lg-wal{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;padding:14px 16px;border-radius:14px;background:linear-gradient(120deg,rgba(240,198,97,.14),rgba(20,26,36,.6));border:1px solid var(--gold-l)}
+.lg-wal small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.lg-wal b{font:900 26px var(--num);color:var(--gold);font-variant-numeric:tabular-nums}.lg-wal b em{font-style:normal;font-size:12px;margin-left:4px;color:var(--muted)}
+.lg-wal b.sm{font-size:18px;color:var(--text)}.lg-wal b.up{color:var(--ok)}.lg-wal b.down{color:var(--red)}
+.lg-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+.lg-main,.lg-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lg-card{border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:14px}
+.lg-ch{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;margin-bottom:10px;cursor:default}
+.lg-ch>span{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted)}
+.lbet{border:1px solid var(--line2);border-radius:12px;background:var(--panel2);padding:10px 12px;margin-bottom:10px}
+.lbet:last-child{margin-bottom:0}
+.lbet-h{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-bottom:8px}
+.lbet-h em{font-style:normal;font-weight:700;color:var(--ok)}
+.lbet-locked .lbet-h em,.lbet-notime .lbet-h em,.lbet-wait .lbet-h em{color:var(--muted)}.lbet-done .lbet-h em{color:var(--gold)}
+.lbet-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:8px}
+.lbet-x{align-self:center;font:900 12px var(--disp);color:var(--dim)}
+.lbet-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.02);min-width:0;text-align:center}
+.lbet-side b{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbet-side small{font-size:10.5px;color:var(--muted)}
+.lbet-odds{font:900 20px var(--num);color:var(--gold);font-variant-numeric:tabular-nums}
+.lbet-side.mine{border-color:var(--gold-l);background:var(--gold-s)}
+.lbet-side.win{border-color:rgba(240,198,97,.6)}.lbet-side.lose{opacity:.5}
+.lbet-win{position:absolute;top:6px;right:8px;font-style:normal}
+.lbet-side .btn{margin-top:4px}
+.lbet-pool{height:5px;border-radius:3px;background:#3a2230;overflow:hidden;margin-top:8px}
+.lbet-pool i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .5s}
+.lbet-my{margin-top:8px;font-size:12px;color:var(--muted)}.lbet-my b{color:var(--text)}
+.lbet-my.up{color:var(--ok);font-weight:700}.lbet-my.down{color:var(--red);font-weight:700}
+.lg-rk{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line)}.lg-rk:last-child{border-bottom:0}
+.lg-rk b{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-rk b em{font-style:normal;font-size:10px;color:#1A1204;background:var(--gold);padding:0 5px;border-radius:4px;margin-left:4px}
+.lg-rk>span:last-child{font:800 13px var(--num);color:var(--gold);font-variant-numeric:tabular-nums}
+.lg-rk.me{background:var(--gold-s);border-radius:8px}
+.lg-rn{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--panel2);font:900 11px var(--num);color:var(--muted)}
+.lg-rn.r1{background:linear-gradient(135deg,#ffe38a,#c9962b);color:#2a1a02}.lg-rn.r2{background:linear-gradient(135deg,#f0f3f7,#9aa5b5);color:#1b2230}.lg-rn.r3{background:linear-gradient(135deg,#f3b98a,#9a5a2c);color:#2a1406}
+.lg-pbtn{margin-bottom:10px}
+.lg-pr{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(60px,1.2fr) auto;align-items:center;gap:8px;padding:5px 4px;border-radius:8px}
+.lg-pr b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-pr em{font-style:normal;font:800 12px var(--num);color:var(--muted);min-width:34px;text-align:right}
+.lg-pr.mine{background:var(--gold-s)}.lg-pr.mine em{color:var(--gold)}
+.lg-pr .emb.sm,.lg-myc .emb.sm{width:24px;height:24px;font-size:11px}.lg-pr .emb.sm.lg,.lg-myc .emb.sm.lg{width:24px;height:24px;border-radius:6px}
+.lg-prb{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}.lg-prb i{display:block;height:100%;border-radius:4px;transition:width .5s}
+.lg-myc{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:11.5px;font-weight:700;color:var(--gold)}
+.lg-cc{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.lg-cc span{font-size:11px;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:color-mix(in srgb,var(--tc) 60%,#fff);border:1px solid color-mix(in srgb,var(--tc) 40%,transparent)}
+.lg-cc b{font-family:var(--num)}
+.lg-chat{height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:#0A0E14;border:1px solid var(--line);scrollbar-width:thin}
+.lg-msg{display:grid;grid-template-columns:auto 1fr auto;gap:2px 6px;align-items:baseline;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03)}
+.lg-msg.me{background:var(--gold-s)}
+.lg-mt{font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,var(--tc) 30%,transparent);color:color-mix(in srgb,var(--tc) 55%,#fff);white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.lg-msg b{font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-msg time{font-size:10px;color:var(--dim)}
+.lg-msg p{grid-column:1/-1;margin:2px 0 0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.lg-send{display:flex;gap:6px;margin-top:8px}.lg-send .in{flex:1;min-width:0;height:38px}
+.lg-chg{margin-top:6px;background:none;border:0;color:var(--muted);font-size:11.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}
+.lg-cbtn{width:100%;margin-top:8px}
+.lg-adm summary{list-style:none;cursor:pointer}.lg-adm summary::-webkit-details-marker{display:none}
+.lg-aw{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.lg-aw b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-aw b small{color:var(--muted);font-weight:500}
+.lg-aw .in.sm{width:100%}
+.lg-tp{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.lg-tpb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1.5px solid var(--line2);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer;min-width:0}
+.lg-tpb b{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-tpb:hover{border-color:var(--tc)}.lg-tpb.on{border-color:var(--gold);background:var(--gold-s)}
+.bet-q{display:flex;flex-wrap:wrap;gap:6px}
+.bet-est{padding:10px 12px;border-radius:10px;background:var(--gold-s);font-size:13px;color:var(--text)}.bet-est b{color:var(--gold)}
+.bet-est small{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+@media (max-width:820px){
+  .lg-grid{grid-template-columns:minmax(0,1fr)}
+  .lg-scene{height:260px;border-radius:14px}
+  .lg-title{padding:5px 16px 6px;bottom:10px}.lg-title b{font-size:19px!important;letter-spacing:2px}.lg-title span{display:none}.lg-title small{font-size:10px}
+  .lg-flag{width:34px;height:58px}.lg-pole{height:58px}.lg-cloth{width:28px;height:22px}.lg-cloth img{width:16px;height:16px}
+  .lg-title b{font-size:20px}.lg-lamp{display:none}.lg-flags{left:12%;right:12%}
+  .lg-wal{grid-template-columns:1fr 1fr}.lg-wal>div:first-child{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.lg-cloth,.lg-lamp,.lg-embers{animation:none;display:none}}
+
+/* 관전 라운지 배경 (그림) */
+.lg-scene{position:relative;width:100%;height:auto;aspect-ratio:1672/941;max-height:470px;margin:14px 0 18px;border-radius:18px;overflow:hidden;background:#1a1640;box-shadow:0 24px 60px -24px rgba(60,40,160,.7),0 0 0 1px rgba(190,170,255,.18)}
+.lg-pic{position:absolute;left:0;right:0;top:50%;aspect-ratio:1672/941;transform:translateY(-44%)}
+.lg-pic picture,.lg-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lg-bg{object-fit:cover}
+.lg-ban{position:absolute;aspect-ratio:1/1.18;transform:translate(-50%,-50%) rotate(var(--rot)) skewY(var(--sk))}
+.lg-patch{position:absolute;inset:-22% -18%;border-radius:45%;background:radial-gradient(closest-side,rgba(104,90,206,1) 62%,rgba(104,90,206,.85) 78%,rgba(104,90,206,0));filter:blur(1px)}
+.lg-bslot{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.9);transition:opacity 1s ease,transform 1s ease}
+.lg-bslot.on{opacity:1;transform:none}
+.lg-crest{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tc) 75%,#fff),var(--tc) 55%,color-mix(in srgb,var(--tc) 55%,#000));border:2px solid #f0d491;box-shadow:0 0 0 2px rgba(70,50,140,.55),0 0 16px rgba(255,226,150,.55),inset 0 0 10px rgba(0,0,0,.35)}
+.lg-crest img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.lg-crest b{font:900 clamp(9px,1.25vw,17px)/1 var(--disp);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.lg-crest.big{border-width:3px}.lg-crest.big b{font-size:clamp(14px,2.4vw,32px)}
+.lg-crest.big::after{content:'';position:absolute;inset:0;border-radius:50%;z-index:2;background:linear-gradient(140deg,rgba(255,255,255,.28),transparent 45%,rgba(40,20,90,.35));pointer-events:none}
+.lg-orbs{position:absolute;inset:0;pointer-events:none}
+.lg-orb{position:absolute;width:3.3%;transform:translate(-50%,-50%);will-change:transform,left,top}
+.lg-orb .lg-crest{border-width:1.5px;box-shadow:0 0 12px rgba(255,220,140,.8),0 0 2px rgba(255,240,200,.9)}
+.lg-fade{position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(rgba(14,10,40,0),rgba(8,8,20,.82));pointer-events:none}
+.lg-scene .lg-title{left:22px;bottom:16px;transform:none;align-items:flex-start;text-align:left;padding:0;background:none;border:0;box-shadow:none}
+.lg-scene .lg-title::before,.lg-scene .lg-title::after{display:none}
+.lg-scene .lg-title b{font-size:30px;letter-spacing:3px}
+.lg-scene .lg-title small{color:#d9ccff}.lg-scene .lg-title span{color:#c3b6f0}
+@media (max-width:820px){.lg-scene{border-radius:14px}.lg-scene .lg-title{left:12px;bottom:8px}.lg-scene .lg-title b{font-size:18px!important}.lg-orb{width:4.2%}}
+
+/* 깃발 위 문장: 금실 테두리 방패 · 깃발 색에 스며든 느낌 */
+.lg-crest.big{border:0;border-radius:0;aspect-ratio:1/1.15;background:linear-gradient(180deg,#fbe7a6,#c99a3e 60%,#8a5f1c);clip-path:polygon(50% 0,100% 11%,100% 56%,50% 100%,0 56%,0 11%);box-shadow:none;overflow:visible;filter:drop-shadow(0 2px 4px rgba(20,10,60,.55))}
+.lg-crest.big::before{content:'';position:absolute;inset:6%;background:radial-gradient(circle at 40% 30%,#7a68d6,#4b3a9e 70%);clip-path:inherit;z-index:0}
+.lg-crest.big img{inset:12% 12% 16%;width:76%;height:72%;object-fit:contain;filter:saturate(.85) drop-shadow(0 1px 1px rgba(0,0,0,.4));opacity:.95}
+.lg-crest.big b{position:relative;z-index:1;color:#fbe7a6;text-shadow:0 1px 2px rgba(0,0,0,.6);margin-top:-8%}
+.lg-crest.big::after{inset:6%;border-radius:0;clip-path:polygon(50% 0,100% 11%,100% 56%,50% 100%,0 56%,0 11%);background:linear-gradient(150deg,rgba(255,255,255,.22),transparent 40%,rgba(30,15,80,.35))}
+.lg-crest.big img + b{display:none}
+
+/* 링크 미리보기 이미지 배경 */
+.lg-scene.og{aspect-ratio:1200/630}
+.lg-scene.og .lg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lg-pens{position:absolute;left:0;right:0;top:0;display:flex;justify-content:center;gap:clamp(6px,1.6vw,18px);padding:0 4%;z-index:2;pointer-events:none}
+.lg-pen{position:relative;width:clamp(26px,4.4vw,54px);padding-top:clamp(10px,2vw,22px);transform-origin:50% 0;animation:lgSway 4.5s ease-in-out infinite}
+.lg-pen>i{position:absolute;left:50%;top:0;width:2px;height:clamp(10px,2vw,22px);transform:translateX(-50%);background:linear-gradient(#f3d791,#9a6c22)}
+@keyframes lgSway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@media (prefers-reduced-motion:reduce){.lg-pen{animation:none}}
+@media (max-width:560px){.lg-scene.og .lg-title b{font-size:17px}.lg-scene.og .lg-title span{display:none}.lg-scene.og .lg-title small{font-size:10px}}
+
+/* 우승 팀 예측 카드 */
+.lg-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.lg-pc{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 9px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);text-align:center;min-width:0;transition:transform .2s,border-color .2s}
+.lg-pc:hover{transform:translateY(-2px)}
+.lg-pc.top{border-color:rgba(240,198,97,.55);box-shadow:0 0 0 1px rgba(240,198,97,.18),0 6px 20px rgba(240,198,97,.12)}
+.lg-pc.mine{border-color:var(--tc)}
+.lg-plogo{position:relative;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:var(--tc);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.lg-plogo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:#1a1530}
+.lg-plogo b{font:900 26px var(--disp);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.lg-pc strong{font-size:13px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-pc small{font-size:10.5px;color:var(--muted)}
+.lg-pc.top small{color:#f0c661}
+.lg-pme{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:99px;background:var(--tc);color:#fff;z-index:2}
+@media (max-width:560px){.lg-pgrid{grid-template-columns:repeat(3,1fr)}.lg-plogo{width:54px;height:54px}}
 </style>
 </head>
 <body>
@@ -1083,7 +1316,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   var LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
   var KO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
   var EN = { top: 'TOP', jg: 'JGL', mid: 'MID', bot: 'BOT', sup: 'SUP' };
-  var ST = { ready: '준비 중', open: '팀 모집', running: '진행 중', ended: '종료' };
+  var ST = { ready: '준비 중', open: '팀 모집', confirmed: '팀 확정', running: '진행 중', ended: '종료' };
   var SRC = { temp: '임시', peak: '최고', cur: '현재', adj: '보정' };
   var COLORS = ['#4FA8FF', '#FF6B7A', '#3CE085', '#E8C26A', '#B07CF0', '#FF9F43', '#2BD9C5', '#F368E0'];
   var $ = function (id) { return document.getElementById(id); };
@@ -1199,7 +1432,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   async function route() {
     if (!location.hash && q.get('d')) history.replaceState(history.state, '', location.pathname + location.search + '#/d/' + q.get('d'));
     var h = location.hash || '#/';
-    var m = h.match(/^#\/d\/([A-Za-z0-9_-]+)(?:\/(info|teams|apps|lineup|scrims|settings)(?:\/([A-Za-z0-9_-]+)(?:\/(apply))?)?)?/);
+    var m = h.match(/^#\/d\/([A-Za-z0-9_-]+)(?:\/(info|teams|apps|lineup|bracket|lounge|scrims|settings)(?:\/([A-Za-z0-9_-]+)(?:\/(apply))?)?)?/);
     if (!CID) { $('app').innerHTML = '<div class="empty view"><b>커뮤니티 정보가 없어요</b>룽잉닷컴 stats 화면의 "멸망전" 버튼으로 들어와 주세요.</div>'; return; }
     var seq = ++_seq;
     syncAddr(m ? m[1] : '');
@@ -1235,7 +1468,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (first || changed) { applyList(j); renderChips(); renderList(first); }
     } catch (e) { if (window.rgReportErr && !/^요청 실패|Failed to fetch|Load failed|NetworkError/.test(e.message || '')) rgReportErr(e, '목록'); if (seq === _seq && first) $('app').innerHTML = '<div class="empty view"><b>불러오지 못했어요</b>' + esc(e.message) + '</div>'; }
   }
-  function applyDetail(c) { S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); }
+  function applyDetail(c) { if (!S.doom || !c.doom || S.doom.id !== c.doom.id) { S.bracket = null; if (typeof BR !== 'undefined') BR.edit = null; } S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); }
   async function refreshDetail(id, seq, first, force) {
     var c = C.detail[id];
     if (!force && !first && c && Date.now() - c.at < FRESH) return;
@@ -1263,7 +1496,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     return '<div style="height:42px"></div><div class="sk" style="height:200px"></div><div class="sk" style="height:46px;margin:18px 0;opacity:.5"></div><div class="rgrid">' + [0, 1, 2].map(function () { return '<div class="sk" style="height:320px"></div>'; }).join('') + '</div>';
   }
   function period(d) { return d.startDate || d.endDate ? (d.startDate || '?').slice(5).replace('-', '.') + ' – ' + (d.endDate || '?').slice(5).replace('-', '.') : '미정'; }
-  var STC = { ready: 'var(--dim)', open: 'var(--ok)', running: 'var(--red)', ended: 'var(--line2)' };
+  var STC = { ready: 'var(--dim)', open: 'var(--ok)', confirmed: 'var(--gold)', running: 'var(--red)', ended: 'var(--line2)' };
 
   // ── 목록 ──
   function renderList(anim) {
@@ -1289,7 +1522,11 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
 
   // ── 상세 ──
-  function tabsList() { var t = (showInfoTab() ? [['info', '대회 안내', '']] : []).concat([['apps', '참가 신청서', (S.apps || []).length || ''], ['teams', '팀', nApproved()]]).concat(showLineupTab() ? [['lineup', '최종 라인업', luTeams().length + '/' + luSlots()]] : []).concat([['scrims', '스크림', (S.scrims || []).filter(function (x) { return scState(x) === 'open'; }).length || '']]); if (S.isAdmin) t.push(['settings', '설정', '']); return t; }
+  function tabsList() {
+    // 팀 확정 단계부터: 참가 신청서 · 팀 탭은 관리자만, 대진표 · 관전 라운지 탭이 생겨요
+    var t = (showInfoTab() ? [['info', '대회 안내', '']] : []).concat(hideEntryTabs() ? [] : [['apps', '참가 신청서', (S.apps || []).length || ''], ['teams', '팀', nApproved()]]).concat(showLineupTab() ? [['lineup', '최종 라인업', luTeams().length + '/' + luSlots()]] : [])
+      .concat(inPhase() || S.isAdmin ? [['bracket', '대진표', ''], ['lounge', '관전 라운지', '']] : []).concat([['scrims', '스크림', (S.scrims || []).filter(function (x) { return scState(x) === 'open'; }).length || '']]); if (S.isAdmin) t.push(['settings', '설정', '']); return t;
+  }
   function heroHtml() {
     var d = S.doom;
     return (DEMO ? '' : '<button type="button" class="btn sm shr" onclick="copyDoomLink()" title="이 멸망전 링크 복사 (미리보기 이미지 포함)">🔗 링크 복사</button>') + '<span class="st ' + d.status + '">' + ST[d.status] + '</span><h1 class="disp">' + esc(d.name) + '</h1>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
@@ -1312,18 +1549,22 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function renderDetail(anim) {
     S.view = 'detail';
     setTimeout(renderAds, 0);
-    if (S.tab === 'settings' && !S.isAdmin) S.tab = 'teams';
-    if (S.tab === 'info' && !showInfoTab()) S.tab = 'teams';
-    if (S.tab === 'lineup' && !showLineupTab()) S.tab = 'teams';
+    if (S.tab === 'settings' && !S.isAdmin) S.tab = fallbackTab();
+    if (S.tab === 'info' && !showInfoTab()) S.tab = fallbackTab();
+    if (S.tab === 'lineup' && !showLineupTab()) S.tab = fallbackTab();
+    if ((S.tab === 'apps' || S.tab === 'teams') && hideEntryTabs()) S.tab = fallbackTab();
+    if ((S.tab === 'bracket' || S.tab === 'lounge') && !inPhase() && !S.isAdmin) S.tab = fallbackTab();
     $('app').innerHTML = '<div class="' + (anim ? 'view' : '') + '"><button class="back" onclick="go(\'#/\')">← 멸망전 목록</button>' +
       '<section class="dhero" id="dhero">' + heroHtml() + '</section><nav class="tabs" id="tabs">' + tabsHtml() + '</nav><div id="panel"></div></div>';
     var ind = $('tab-ind'); if (ind) { ind.style.transition = 'none'; moveInd(); void ind.offsetWidth; ind.style.transition = ''; }
     renderPanel(anim);
   }
   function switchTab(tab) {
-    if (tab === 'settings' && !S.isAdmin) tab = 'teams';
-    if (tab === 'info' && !showInfoTab()) tab = 'teams';
-    if (tab === 'lineup' && !showLineupTab()) tab = 'teams';
+    if (tab === 'settings' && !S.isAdmin) tab = fallbackTab();
+    if (tab === 'info' && !showInfoTab()) tab = fallbackTab();
+    if (tab === 'lineup' && !showLineupTab()) tab = fallbackTab();
+    if ((tab === 'apps' || tab === 'teams') && hideEntryTabs()) tab = fallbackTab();
+    if ((tab === 'bracket' || tab === 'lounge') && !inPhase() && !S.isAdmin) tab = fallbackTab();
     if (tab === S.tab) return;
     S.tab = tab;
     document.querySelectorAll('#tabs .tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
@@ -1338,6 +1579,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (S.tab === 'scrims') { p.innerHTML = scrimsHtml(); maybeApply(); return; }
     if (S.tab === 'lineup') { p.innerHTML = lineupHtml(); return; }
     if (S.tab === 'apps') { p.innerHTML = appsHtml(); return; }
+    if (S.tab === 'bracket') { var had = !!S.bracket; p.innerHTML = bracketHtml(); if (had && !BR.edit) brLoad(true); return; }
+    if (S.tab === 'lounge') { if (!LG.data || LG.doom !== S.doom.id) { LG.data = null; LG.doom = S.doom.id; } p.innerHTML = loungeHtml(); lgAnimate(); var lc = $('lg-chat'); if (lc) lc.scrollTop = lc.scrollHeight; loungeTick(); if (LG.data) loungeLoad(); return; }
     p.innerHTML = teamsHtml(anim);
   }
   // 디스코드 연동 표시 (예전 팀 데이터는 dc 칸이 없어서 숫자 ID면 연동으로 봐요)
@@ -1691,7 +1934,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   function drawOg() {
     var el = $('og-prev'); if (!el) return;
-    var d = S.doom, ST2 = { ready: '준비 중', open: '팀 모집 중', running: '진행 중', ended: '종료' };
+    var d = S.doom, ST2 = { ready: '준비 중', open: '팀 모집 중', confirmed: '팀 확정', running: '진행 중', ended: '종료' };
     var line = String(d.desc || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 2).join(' · ') || '팀 신청 · 스크림 · 대회 안내';
     el.innerHTML = '<div class="ogprev"><div class="s">룽잉닷컴</div><div class="t">' + esc(d.name) + ' · 멸망전</div><div class="ds">[' + esc(ST2[d.status] || '') + '] ' + esc(line) + '</div>' +
       '<div class="im"><img src="' + esc(_og || 'og-image-v2.png') + '" alt="" onerror="this.parentNode.textContent=\'이미지를 불러오지 못했어요\'"></div></div>';
@@ -1893,6 +2136,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="row2"><div class="f"><label>시작일</label><input class="in" type="date" id="ed-s" value="' + esc(_ed.startDate) + '"></div><div class="f"><label>종료일</label><input class="in" type="date" id="ed-e" value="' + esc(_ed.endDate) + '"></div></div>' +
       '<div class="f"><label>상태</label><div class="seg" id="ed-st">' + Object.keys(ST).map(function (k) { return '<button type="button" data-v="' + k + '" class="' + (_ed.status === k ? 'on' : '') + '" onclick="edSt(\'' + k + '\')">' + ST[k] + '</button>'; }).join('') + '</div><div class="hint">종료되면 팀 신청 · 수정이 막혀요.</div></div>' +
       '<div class="f"><label>설명</label><textarea class="in" id="ed-desc" maxlength="500" placeholder="참가 조건, 일정 안내 등">' + esc(_ed.desc) + '</textarea></div>' +
+      '<div class="f"><label>관전 라운지 배팅 시작 자금</label><input class="in" type="number" inputmode="numeric" id="ed-bet" min="0" placeholder="10000" value="' + (_ed.betStart != null ? +_ed.betStart : 10000) + '"><div class="hint">상태를 <b>팀 확정</b>으로 바꾸면 대진표 · 관전 라운지 탭이 열려요. 라운지에서 "배팅 참여하기"를 누른 사람에게 이 금액을 줘요.</div></div>' +
       '<div class="f"><label>최종 라인업 전체 팀 수</label><input class="in" type="number" inputmode="numeric" id="ed-slots" min="0" max="64" placeholder="예: 8" value="' + (+_ed.lineupSlots || '') + '"><div class="hint">"최종 라인업" 탭에 이 수만큼 자리가 생기고, 최종 출전이 확정된 팀이 요청한 순서대로 채워져요. 아직 안 채워진 자리는 ? 로 보여요.</div></div>' +
       '<div class="f"><label>참가 신청서 동의 조항</label><div id="ed-apt" class="apt-ed"></div><button type="button" class="btn sm" onclick="edAptAdd()">' + ICON_PLUS + '조항 추가</button><div class="hint">참가 신청서를 낼 때 조항마다 "참가 조건에 해당합니다"를 눌러야 제출할 수 있어요 · 비워 두면 조항 없이 바로 신청해요</div></div>' +
       '<div class="f"><label>최종 출전 확정 주의사항 · 조건</label><textarea class="in" id="ed-terms" maxlength="4000" style="min-height:140px" placeholder="예)\n1. 참가비 1만 원을 ○○일까지 입금해야 해요.\n2. 출전 확정 후에는 팀원을 바꿀 수 없어요.\n3. 본선 당일 지각 시 몰수패예요.">' + esc(_ed.entryTerms || '') + '</textarea><div class="hint">팀장이 "최종 출전 확정"을 누르면 이 글이 팝업으로 나오고, "네 동의합니다"에 체크해야 요청할 수 있어요.</div></div></div>';
@@ -1955,6 +2199,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.edSt = function (k) { _ed.status = k; document.querySelectorAll('#ed-st button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === k); }); };
   window.edRole = function (id) { var i = _ed.scrimRoleIds.indexOf(id); if (i >= 0) _ed.scrimRoleIds.splice(i, 1); else _ed.scrimRoleIds.push(id); drawRoles(); };
   window.saveDoom = async function () {
+    if ($('ed-bet')) _ed.betStart = Math.max(0, Math.round(+$('ed-bet').value || 10000));
     _ed.lineupSlots = $('ed-slots') ? Math.max(0, Math.min(64, parseInt($('ed-slots').value, 10) || 0)) : (+_ed.lineupSlots || 0);
     _ed.appTerms = (_ed.appTerms || []).map(function (t) { return String(t || '').trim(); }).filter(Boolean);
     _ed.name = $('ed-name').value; _ed.startDate = $('ed-s').value; _ed.endDate = $('ed-e').value; _ed.desc = $('ed-desc').value; _ed.entryTerms = $('ed-terms') ? $('ed-terms').value : (_ed.entryTerms || '');
@@ -2475,6 +2720,465 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
 
   // 스크림 방송(OBS) 모듈이 쓰는 연결 고리 (아래 전역 스크립트)
+  // ══════════════════════════════════════════════════════════════
+  //  팀 확정 이후 (팀 확정 · 진행 중 · 종료): 대진표 탭 · 관전 라운지 탭
+  //   · 참가 신청서 · 팀 탭은 일반 유저에게 숨기고 관리자에게만 보여요
+  // ══════════════════════════════════════════════════════════════
+  var PHASE = ['confirmed', 'running', 'ended'];
+  function inPhase() { return !!(S.doom && PHASE.indexOf(S.doom.status) >= 0); }
+  function hideEntryTabs() { return inPhase() && !S.isAdmin; }
+  function fallbackTab() { return hideEntryTabs() ? 'bracket' : 'teams'; }
+  // 대진표 · 라운지에는 최종 출전이 확정된 팀만 나와요
+  function okTeams() { return (S.teams || []).filter(function (t) { return stOf(t) === 'approved' && t.entry === 'confirmed'; }); }
+  function tById(id) { return id ? (S.teams || []).find(function (t) { return String(t.id) === String(id); }) : null; }
+  function tEmb(id, cls) { var t = tById(id); return t ? '<span style="--tc:' + esc(t.color || '#5a6478') + '">' + scEmb(t.id, t.name, false, cls == null ? ' sm' : cls) + '</span>' : '<span class="emb sm qm">?</span>'; }
+  function tName(id) { var t = tById(id); return t ? t.name : '미정'; }
+  var WD = '일월화수목금토';
+  function fmtAt(ms) { if (!ms) return '시간 미정'; var d = new Date(ms); return (d.getMonth() + 1) + '.' + d.getDate() + '(' + WD[d.getDay()] + ') ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function dtLocal(ms) { if (!ms) return ''; var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
+  function nid(p) { return (p || 'm') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function won(n) { return (Math.round(Number(n) || 0)).toLocaleString('ko-KR'); }
+  function allM(br) {
+    var out = [];
+    ((br && br.stages) || []).forEach(function (st, si) {
+      (st.rounds || []).forEach(function (r, ri) { (r || []).forEach(function (m, mi) { out.push({ m: m, st: st, si: si, ri: ri, mi: mi }); }); });
+      (st.matches || []).forEach(function (m, mi) { out.push({ m: m, st: st, si: si, ri: -1, mi: mi }); });
+    });
+    return out;
+  }
+
+  // ── 대진표 ──
+  var BR = { edit: null, loading: false };
+  function brData() { return S.bracket || { stages: [] }; }
+  async function brLoad(rerender) {
+    if (BR.loading || !S.doom) return; BR.loading = true;
+    var before = JSON.stringify(S.bracket || null);
+    try { var j = await api('bracket-get', { doomId: S.doom.id }); S.bracket = j.bracket || { stages: [] }; } catch (e) { if (!S.bracket) S.bracket = { stages: [] }; }
+    BR.loading = false;
+    if (rerender && before !== JSON.stringify(S.bracket) && (S.tab === 'bracket' || S.tab === 'lounge') && !BR.edit) renderPanel(false);
+  }
+  function roundName(n, total, ri) { var left = total - ri; return left === 1 ? '결승' : left === 2 ? '4강' : left === 3 ? '8강' : left === 4 ? '16강' : left === 5 ? '32강' : (ri + 1) + '라운드'; }
+  function mCard(m, lbl) {
+    var row = function (side) {
+      var id = m[side], w = m.winner === side, l = m.winner && !w;
+      return '<div class="bm-t' + (w ? ' win' : '') + (l ? ' lose' : '') + '">' + tEmb(id) + '<b>' + esc(tName(id)) + '</b>' + (w ? '<i>WIN</i>' : '') + '</div>';
+    };
+    var sc = m.score ? '<em class="bm-sc">' + esc(m.score) + '</em>' : '';
+    return '<div class="bm' + (m.winner ? ' done' : '') + '"><div class="bm-h"><span>' + esc(lbl || m.label || '') + (m.bo > 1 ? ' · Bo' + m.bo : '') + '</span><span>' + fmtAt(m.at) + '</span></div>' + row('a') + row('b') + sc +
+      (S.isAdmin && !BR.edit ? '<button type="button" class="bm-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' : '') + '</div>';
+  }
+  function groupTable(st, g) {
+    var rec = {};
+    (g.teams || []).forEach(function (t) { if (t) rec[t] = { w: 0, l: 0 }; });
+    (st.matches || []).forEach(function (m) { if (!m.winner || !rec[m.a] || !rec[m.b]) return; var wt = m[m.winner], lt = m[m.winner === 'a' ? 'b' : 'a']; rec[wt].w++; rec[lt].l++; });
+    var rows = (g.teams || []).map(function (t, i) { return { t: t, i: i, w: t ? rec[t].w : 0, l: t ? rec[t].l : 0 }; });
+    rows.sort(function (a, b) { return (!a.t) - (!b.t) || (b.w - a.w) || (a.l - b.l) || (a.i - b.i); });
+    return '<div class="bg"><div class="bg-h">' + esc(g.name) + '</div>' + rows.map(function (r, k) {
+      return '<div class="bg-r"><span class="bg-n">' + (k + 1) + '</span>' + tEmb(r.t) + '<b>' + esc(r.t ? tName(r.t) : '빈 자리') + '</b><span class="bg-wl">' + r.w + '승 ' + r.l + '패</span></div>';
+    }).join('') + '</div>';
+  }
+  function stageView(st) {
+    var h = '<section class="bst"><div class="bst-h"><b>' + esc(st.name) + '</b><span>' + ({ tournament: '토너먼트 · ' + st.size + '팀', group: '조별 리그', list: '경기 목록' }[st.type] || '') + '</span></div>';
+    if (st.type === 'tournament') {
+      var R = st.rounds || [];
+      h += '<div class="btree">' + R.map(function (r, ri) {
+        return '<div class="bcol"><div class="bcol-h">' + roundName(r.length, R.length, ri) + '</div><div class="bcol-b">' + r.map(function (m) { return '<div class="bslot">' + mCard(m, m.label) + '</div>'; }).join('') + '</div></div>';
+      }).join('') + '</div>';
+      if (st.third && st.matches && st.matches[0]) h += '<div class="bthird"><div class="bcol-h">3위 결정전</div>' + mCard(st.matches[0], '3위 결정전') + '</div>';
+    } else if (st.type === 'group') {
+      h += '<div class="bgroups">' + (st.groups || []).map(function (g) { return groupTable(st, g); }).join('') + '</div>';
+      if ((st.matches || []).length) h += '<div class="blist">' + st.matches.map(function (m) { return mCard(m); }).join('') + '</div>';
+    } else {
+      h += (st.matches || []).length ? '<div class="blist">' + st.matches.map(function (m) { return mCard(m); }).join('') + '</div>' : '<div class="note">아직 경기가 없어요</div>';
+    }
+    return h + '</section>';
+  }
+  function bracketHtml() {
+    if (!S.bracket) { brLoad(true); return '<div class="empty"><b>대진표를 불러오는 중…</b></div>'; }
+    if (BR.edit) return brEditHtml();
+    var br = brData(), h = '';
+    h += '<div class="bar"><span class="msg"><i></i><span>' + (S.isAdmin ? '토너먼트 · 조별 리그 · 패자부활전을 자유롭게 그리고, 경기마다 팀과 시작 시간을 넣어요' : '경기 결과는 운영진이 입력해요 · 관전 라운지에서 경기마다 배팅할 수 있어요') + '</span></span><span class="sp"></span>' + (S.isAdmin ? '<button class="btn gold cut" onclick="brEdit()">✏️ 대진표 편집</button>' : '') + '</div>';
+    if (!br.stages || !br.stages.length) return h + '<div class="empty"><b>아직 대진표가 없어요</b>' + (S.isAdmin ? '"대진표 편집"에서 스테이지를 추가해 주세요.' : '운영진이 대진표를 준비하고 있어요.') + '</div>';
+    return h + br.stages.map(stageView).join('');
+  }
+
+  // ── 대진표 편집 (관리자) ──
+  function mkMatch(label) { return { id: nid('m'), a: null, b: null, at: null, bo: 1, label: label || '', winner: null, score: '' }; }
+  function mkTour(size, third) {
+    var R = [], n = size / 2;
+    while (n >= 1) { var r = []; for (var i = 0; i < n; i++) r.push(mkMatch('')); R.push(r); n = n / 2; }
+    return { rounds: R, matches: third ? [mkMatch('3위 결정전')] : [] };
+  }
+  window.brEdit = function () { BR.edit = JSON.parse(JSON.stringify(brData())); if (!BR.edit.stages) BR.edit.stages = []; renderPanel(true); };
+  window.brCancel = function () { if (!confirm('편집한 내용을 버릴까요?')) return; BR.edit = null; renderPanel(true); };
+  window.brAdd = function (type) {
+    var st = { id: nid('s'), type: type, name: type === 'tournament' ? '본선 토너먼트' : type === 'group' ? '조별 리그' : type === 'losers' ? '패자부활전' : '경기' };
+    if (type === 'losers') { st.type = 'tournament'; }
+    if (st.type === 'tournament') { st.size = type === 'losers' ? 4 : 8; st.third = false; var t = mkTour(st.size, false); st.rounds = t.rounds; st.matches = t.matches; }
+    else if (type === 'group') { st.groups = [{ name: 'A조', teams: [null, null, null, null] }, { name: 'B조', teams: [null, null, null, null] }]; st.matches = []; }
+    else st.matches = [mkMatch('')];
+    BR.edit.stages.push(st); renderPanel(false);
+    setTimeout(function () { var els = document.querySelectorAll('.bed-st'); if (els.length) els[els.length - 1].scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+  };
+  window.brStDel = function (si) { if (!confirm('"' + BR.edit.stages[si].name + '" 스테이지를 지울까요?')) return; BR.edit.stages.splice(si, 1); renderPanel(false); };
+  window.brStMove = function (si, d) { var a = BR.edit.stages, j = si + d; if (j < 0 || j >= a.length) return; var x = a[si]; a[si] = a[j]; a[j] = x; renderPanel(false); };
+  window.brStName = function (si, v) { BR.edit.stages[si].name = v; };
+  window.brSize = function (si, v) {
+    var st = BR.edit.stages[si]; v = +v;
+    if (allM({ stages: [st] }).some(function (e) { return e.m.a || e.m.b || e.m.at; }) && !confirm('토너먼트 크기를 바꾸면 이 스테이지의 경기 칸이 새로 만들어져요. 계속할까요?')) { renderPanel(false); return; }
+    var t = mkTour(v, st.third); st.size = v; st.rounds = t.rounds; st.matches = t.matches; renderPanel(false);
+  };
+  window.brThird = function (si, on) { var st = BR.edit.stages[si]; st.third = !!on; st.matches = on ? (st.matches && st.matches[0] ? st.matches : [mkMatch('3위 결정전')]) : []; renderPanel(false); };
+  function mRef(si, ri, mi) { var st = BR.edit.stages[si]; return ri >= 0 ? st.rounds[ri][mi] : st.matches[mi]; }
+  window.brM = function (si, ri, mi, f, v) {
+    var m = mRef(si, ri, mi); if (!m) return;
+    if (f === 'at') { var t = v ? new Date(v).getTime() : null; m.at = t && isFinite(t) ? t : null; }
+    else if (f === 'bo') m.bo = +v || 1;
+    else if (f === 'a' || f === 'b') m[f] = v || null;
+    else m[f] = v;
+  };
+  window.brMAdd = function (si) { BR.edit.stages[si].matches.push(mkMatch('')); renderPanel(false); };
+  window.brMDel = function (si, mi) { BR.edit.stages[si].matches.splice(mi, 1); renderPanel(false); };
+  window.brG = function (si, gi, f, v, k) { var g = BR.edit.stages[si].groups[gi]; if (f === 'name') g.name = v; else g.teams[k] = v || null; };
+  window.brGAdd = function (si) { var gs = BR.edit.stages[si].groups; gs.push({ name: String.fromCharCode(65 + gs.length) + '조', teams: [null, null, null, null] }); renderPanel(false); };
+  window.brGDel = function (si, gi) { BR.edit.stages[si].groups.splice(gi, 1); renderPanel(false); };
+  window.brGSlots = function (si, gi, d) { var t = BR.edit.stages[si].groups[gi].teams; if (d > 0 && t.length < 8) t.push(null); else if (d < 0 && t.length > 2) t.pop(); renderPanel(false); };
+  window.brGGen = function (si) {
+    var st = BR.edit.stages[si];
+    if (st.matches.length && !confirm('조별 경기 목록을 지금 조 편성으로 새로 만들까요? (지금 있는 경기는 지워져요)')) return;
+    st.matches = [];
+    st.groups.forEach(function (g) {
+      var ts = g.teams;
+      for (var i = 0; i < ts.length; i++) for (var j = i + 1; j < ts.length; j++) { var m = mkMatch(g.name); m.a = ts[i]; m.b = ts[j]; st.matches.push(m); }
+    });
+    renderPanel(false);
+  };
+  function teamSel(val, onch, ph) {
+    var ts = okTeams();
+    return '<select class="in sm" onchange="' + onch + '"><option value="">' + (ph || '미정') + '</option>' + ts.map(function (t) { return '<option value="' + esc(t.id) + '"' + (String(val) === String(t.id) ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select>';
+  }
+  function mEdRow(si, ri, mi, m, lbl) {
+    var a = si + ',' + ri + ',' + mi;
+    return '<div class="bed-m"><span class="bed-ml">' + esc(lbl || '') + '</span>' +
+      '<input class="in sm" placeholder="경기 이름 (선택)" maxlength="24" value="' + esc(m.label || '') + '" oninput="brM(' + a + ',\'label\',this.value)">' +
+      teamSel(m.a, 'brM(' + a + ',\'a\',this.value)', 'A팀 미정') + '<span class="bed-vs">vs</span>' + teamSel(m.b, 'brM(' + a + ',\'b\',this.value)', 'B팀 미정') +
+      '<input class="in sm" type="datetime-local" value="' + dtLocal(m.at) + '" onchange="brM(' + a + ',\'at\',this.value)" title="경기 시작 시간">' +
+      '<select class="in sm" onchange="brM(' + a + ',\'bo\',this.value)">' + [1, 3, 5].map(function (b) { return '<option value="' + b + '"' + ((m.bo || 1) === b ? ' selected' : '') + '>Bo' + b + '</option>'; }).join('') + '</select>' +
+      (m.winner ? '<em class="bed-done">결과 있음</em>' : '') +
+      (ri < 0 && !/^3위/.test(lbl || '') ? '<button type="button" class="btn sm ghost" onclick="brMDel(' + si + ',' + mi + ')" title="경기 삭제">✕</button>' : '') + '</div>';
+  }
+  function brEditHtml() {
+    var E = BR.edit, h = '<div class="bed">';
+    h += '<div class="bed-top"><b>대진표 편집</b><span>스테이지를 쌓아서 대진을 그려요. 처음엔 팀이 비어 있고, 경기마다 팀 · 시작 시간을 넣으면 돼요. 결과는 저장 후 경기 카드의 "결과 입력"으로 넣어요.</span>' +
+      '<div class="bed-add"><button class="btn sm" onclick="brAdd(\'tournament\')">＋ 토너먼트</button><button class="btn sm" onclick="brAdd(\'group\')">＋ 조별 리그</button><button class="btn sm" onclick="brAdd(\'losers\')">＋ 패자부활전</button><button class="btn sm" onclick="brAdd(\'list\')">＋ 경기 목록</button></div></div>';
+    if (!E.stages.length) h += '<div class="empty"><b>스테이지가 없어요</b>위 버튼으로 토너먼트 · 조별 리그 · 패자부활전 · 경기 목록을 추가하세요.</div>';
+    E.stages.forEach(function (st, si) {
+      h += '<div class="bed-st"><div class="bed-sh"><input class="in" maxlength="30" value="' + esc(st.name) + '" oninput="brStName(' + si + ',this.value)"><span class="bed-type">' + ({ tournament: '토너먼트', group: '조별 리그', list: '경기 목록' }[st.type]) + '</span>' +
+        '<button class="btn sm ghost" onclick="brStMove(' + si + ',-1)" title="위로">▲</button><button class="btn sm ghost" onclick="brStMove(' + si + ',1)" title="아래로">▼</button><button class="btn sm danger" onclick="brStDel(' + si + ')">삭제</button></div>';
+      if (st.type === 'tournament') {
+        h += '<div class="bed-opt"><label>참가 팀 수 <select class="in sm" onchange="brSize(' + si + ',this.value)">' + [2, 4, 8, 16, 32].map(function (n) { return '<option' + (st.size === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+          '<label class="chk"><input type="checkbox"' + (st.third ? ' checked' : '') + ' onchange="brThird(' + si + ',this.checked)"> 3위 결정전</label><span class="hint">경기 결과를 넣으면 승자가 다음 라운드 칸에 자동으로 들어가요</span></div>';
+        (st.rounds || []).forEach(function (r, ri) {
+          h += '<div class="bed-rh">' + roundName(r.length, st.rounds.length, ri) + '</div>';
+          r.forEach(function (m, mi) { h += mEdRow(si, ri, mi, m, roundName(r.length, st.rounds.length, ri) + ' ' + (mi + 1)); });
+        });
+        if (st.third && st.matches[0]) { h += '<div class="bed-rh">3위 결정전</div>' + mEdRow(si, -1, 0, st.matches[0], '3위 결정전'); }
+      } else if (st.type === 'group') {
+        h += '<div class="bed-groups">' + st.groups.map(function (g, gi) {
+          return '<div class="bed-g"><div class="bed-gh"><input class="in sm" maxlength="12" value="' + esc(g.name) + '" oninput="brG(' + si + ',' + gi + ',\'name\',this.value)"><button class="btn sm ghost" onclick="brGSlots(' + si + ',' + gi + ',-1)" title="자리 줄이기">−</button><button class="btn sm ghost" onclick="brGSlots(' + si + ',' + gi + ',1)" title="자리 늘리기">＋</button><button class="btn sm ghost" onclick="brGDel(' + si + ',' + gi + ')" title="조 삭제">✕</button></div>' +
+            g.teams.map(function (t, k) { return teamSel(t, 'brG(' + si + ',' + gi + ',\'team\',this.value,' + k + ')', (k + 1) + '번 자리 (빈 자리)'); }).join('') + '</div>';
+        }).join('') + '<button class="btn sm bed-gadd" onclick="brGAdd(' + si + ')">＋ 조 추가</button></div>';
+        h += '<div class="bed-opt"><button class="btn sm gold" onclick="brGGen(' + si + ')">⚙️ 조 편성으로 경기 자동 만들기</button><span class="hint">같은 조끼리 한 번씩 붙는 경기를 만들어요 · 직접 추가도 가능</span></div>';
+        st.matches.forEach(function (m, mi) { h += mEdRow(si, -1, mi, m, '경기 ' + (mi + 1)); });
+        h += '<button class="btn sm" onclick="brMAdd(' + si + ')">＋ 경기 추가</button>';
+      } else {
+        st.matches.forEach(function (m, mi) { h += mEdRow(si, -1, mi, m, '경기 ' + (mi + 1)); });
+        h += '<button class="btn sm" onclick="brMAdd(' + si + ')">＋ 경기 추가</button>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="factions bed-save"><button class="btn ghost" onclick="brCancel()">취소</button><button class="btn gold" id="br-save" onclick="brSave()">대진표 저장</button></div></div>';
+    return h;
+  }
+  window.brSave = async function () {
+    var b = $('br-save'); if (b) b.disabled = true;
+    try { var j = await api('bracket-save', { doomId: S.doom.id, bracket: BR.edit }); S.bracket = j.bracket; BR.edit = null; toast('대진표를 저장했어요'); renderPanel(true); }
+    catch (e) { toast(e.message, true); if (b) b.disabled = false; }
+  };
+  window.brResult = function (mid) {
+    var e = allM(brData()).find(function (x) { return x.m.id === mid; }); if (!e) return;
+    var m = e.m;
+    if (!m.a || !m.b) { toast('두 팀이 모두 정해진 경기만 결과를 넣을 수 있어요', true); return; }
+    var pick = m.winner || '';
+    var draw = function () {
+      openModal('<h2>경기 결과</h2><div class="sub">' + esc(e.st.name) + (m.label ? ' · ' + esc(m.label) : '') + ' · ' + fmtAt(m.at) + '</div>' +
+        '<div class="form"><div class="res-pick">' + ['a', 'b'].map(function (s) { return '<button type="button" class="res-t' + (pick === s ? ' on' : '') + '" onclick="_brPick(\'' + s + '\')">' + tEmb(m[s], '') + '<b>' + esc(tName(m[s])) + '</b><span>' + (pick === s ? '🏆 승리' : '이 팀 승리') + '</span></button>'; }).join('') + '</div>' +
+        '<div class="f"><label>점수 (선택)</label><input class="in" id="br-score" maxlength="12" placeholder="예: 2:1" value="' + esc(m.score || '') + '"></div>' +
+        '<div class="note">결과를 저장하면 이 경기 배팅이 바로 정산돼요. 정산된 뒤에는 승자를 바꿀 수 없어요.</div></div>' +
+        '<div class="mact">' + (m.winner ? '<button class="btn danger" onclick="_brRes(null)">결과 지우기</button><span class="sp"></span>' : '') + '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" onclick="_brRes(\'go\')">저장</button></div>');
+    };
+    window._brPick = function (s) { pick = s; draw(); };
+    window._brRes = async function (go) {
+      var w = go ? pick : null;
+      if (go && !w) { toast('이긴 팀을 골라 주세요', true); return; }
+      try {
+        var j = await api('match-result', { doomId: S.doom.id, matchId: mid, winner: w, score: go ? ($('br-score') ? $('br-score').value : '') : '' });
+        S.bracket = j.bracket; closeModal();
+        toast(w ? (j.settled && (j.settled.pa || j.settled.pb) ? '결과를 저장하고 배팅을 정산했어요' : '결과를 저장했어요') : '결과를 지웠어요');
+        renderPanel(false); if (S.tab === 'lounge') loungeLoad();
+      } catch (er) { toast(er.message, true); }
+    };
+    draw();
+  };
+
+  // ── 관전 라운지 ──
+  var LG = { data: null, timer: 0, loading: false, chatStick: true };
+  async function loungeLoad() {
+    if (LG.loading || !S.doom) return; LG.loading = true;
+    try { var j = await api('lounge', { doomId: S.doom.id }); LG.data = j; S.bracket = j.bracket || S.bracket; } catch (e) { LG.err = e.message; }
+    LG.loading = false;
+    if (S.tab === 'lounge' && !$('modal').classList.contains('open')) {
+      var chat = $('lg-chat'), stick = !chat || chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40, inp = $('lg-msg'), val = inp ? inp.value : '', foc = inp && document.activeElement === inp;
+      var p = $('panel'); if (p) { p.innerHTML = loungeHtml(); lgAnimate(); }
+      var c2 = $('lg-chat'); if (c2 && stick) c2.scrollTop = c2.scrollHeight;
+      var i2 = $('lg-msg'); if (i2) { i2.value = val; if (foc) { i2.focus(); } }
+    }
+  }
+  function loungeTick() {
+    clearInterval(LG.timer);
+    LG.timer = setInterval(function () {
+      if (S.tab !== 'lounge' || S.view !== 'detail') { clearInterval(LG.timer); return; }
+      if (document.hidden) return;
+      var ae = document.activeElement; if (ae && ae.id === 'lg-msg' && ae.value) return;   // 메시지 쓰는 중엔 새로 그리지 않아요
+      loungeLoad();
+    }, 9000);
+  }
+  // 관전 라운지 배경: 우승 트로피가 빛나는 눈 덮인 성채 그림 (doom-lounge-bg.webp)
+  //   · 양쪽 성벽의 보라 깃발에 출전 팀 문장이 수놓인 것처럼 들어가요 (팀이 여럿이면 번갈아 바뀌어요)
+  //   · 트로피를 감싼 금빛 고리를 따라 출전 팀 문장들이 천천히 돌아요
+  //   좌표는 원본 그림(1672×941) 기준 %
+  var LG_BAN = [{ x: 20.75, y: 38.6, w: 5.6, rot: 4, sk: -3 }, { x: 79.4, y: 39.9, w: 5.9, rot: -3, sk: 6 }];
+  var LG_ORB = { x: 50.2, y: 27.5, rx: 18.5, ry: 5.2 };
+  function crest(t, cls) {
+    return '<span class="lg-crest ' + (cls || '') + '" style="--tc:' + esc(t.color || '#8f7cf0') + '">' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(t.name || '?').charAt(0)) + '</b></span>';
+  }
+  function sceneHtml() {
+    var ts = okTeams().slice(0, 16);
+    // 멸망전 설정의 링크 미리보기 이미지가 있으면 그걸 배경으로 · 출전 팀 문장은 위에서 늘어뜨린 깃발로
+    if (S.doom && S.doom.ogImage) {
+      return '<div class="lg-scene og"><img class="lg-bg" src="' + esc(S.doom.ogImage) + '" alt="" decoding="async" onerror="this.src=\'doom-lounge-bg.webp\'">' +
+        '<div class="lg-pens">' + ts.map(function (t, i) { return '<span class="lg-pen" style="animation-delay:' + (i * -0.45).toFixed(2) + 's"><i></i>' + crest(t, 'big') + '</span>'; }).join('') + '</div>' +
+        '<div class="lg-fade"></div><div class="lg-title"><small>' + esc(S.doom.name) + '</small><b>관전 라운지</b><span>배팅 · 응원 · 우승 팀 예측</span></div></div>';
+    }
+    var ban = LG_BAN.map(function (b, k) {
+      var mine = ts.filter(function (_, i) { return ts.length < 2 || i % 2 === k; });
+      return '<span class="lg-ban" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;--rot:' + b.rot + 'deg;--sk:' + b.sk + 'deg"><i class="lg-patch"></i>' +
+        (mine.length ? mine.map(function (t, i) { return '<span class="lg-bslot' + (i === (LGA.bi[k] || 0) % mine.length ? ' on' : '') + '">' + crest(t, 'big') + '</span>'; }).join('') : '') + '</span>';
+    }).join('');
+    var orb = ts.map(function (t, i) { return '<span class="lg-orb" data-i="' + i + '">' + crest(t) + '</span>'; }).join('');
+    return '<div class="lg-scene"><div class="lg-pic" id="lg-pic">' +
+      '<picture><source media="(max-width:700px)" srcset="doom-lounge-bg-sm.webp"><img class="lg-bg" src="doom-lounge-bg.webp" alt="" decoding="async"></picture>' +
+      ban + '<div class="lg-orbs" data-n="' + ts.length + '">' + orb + '</div></div>' +
+      '<div class="lg-fade"></div><div class="lg-title"><small>' + esc(S.doom.name) + '</small><b>관전 라운지</b><span>배팅 · 응원 · 우승 팀 예측</span></div></div>';
+  }
+  // 깃발 문장 번갈아 바꾸기 + 트로피 둘레를 도는 문장
+  var LGA = { raf: 0, t0: 0, swap: 0, bi: [0, 0] };
+  function lgAnimate() {
+    cancelAnimationFrame(LGA.raf); clearInterval(LGA.swap);
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    LGA.swap = setInterval(function () {
+      if (S.tab !== 'lounge' || document.hidden) return;
+      document.querySelectorAll('.lg-ban').forEach(function (b, k) {
+        var s = b.querySelectorAll('.lg-bslot'); if (s.length < 2) return;
+        LGA.bi[k] = ((LGA.bi[k] || 0) + 1) % s.length;
+        s.forEach(function (x, i) { x.classList.toggle('on', i === LGA.bi[k]); });
+      });
+    }, 4200);
+    var step = function (ts) {
+      var box = document.querySelector('.lg-orbs');
+      if (!box || S.tab !== 'lounge') return;
+      if (!LGA.t0) LGA.t0 = ts;
+      var els = box.querySelectorAll('.lg-orb'), n = els.length, a0 = reduce ? 0 : (ts - LGA.t0) / 1000 * 0.18;
+      els.forEach(function (el, i) {
+        var a = a0 + i / n * Math.PI * 2, sn = Math.sin(a), x = LG_ORB.x + LG_ORB.rx * Math.cos(a), y = LG_ORB.y + LG_ORB.ry * sn;
+        var front = (sn + 1) / 2;   // 0 = 뒤(트로피 뒤) · 1 = 앞
+        el.style.left = x + '%'; el.style.top = y + '%';
+        el.style.transform = 'translate(-50%,-50%) scale(' + (.62 + front * .45).toFixed(3) + ')';
+        el.style.opacity = (.35 + front * .65).toFixed(2);
+        el.style.zIndex = front > .5 ? 3 : 1;
+        el.style.filter = front < .4 ? 'blur(.6px) brightness(.8)' : '';
+      });
+      if (!reduce) LGA.raf = requestAnimationFrame(step);
+    };
+    LGA.raf = requestAnimationFrame(step);
+  }
+  function gateHtml() {
+    var u = dc();
+    if (!u) return '<div class="lg-gate"><b>🍺 관전 라운지는 디스코드 로그인 후 이용할 수 있어요</b><span>디스코드로 로그인하고, 소환사 계정을 연동한 분만 배팅 · 응원 · 우승 팀 예측에 참여할 수 있어요.</span><button class="btn gold" onclick="dcLogin()">디스코드 로그인</button></div>';
+    return '<div class="lg-gate"><b>🔗 소환사 계정을 연동하면 라운지에 입장할 수 있어요</b><span>디스코드 계정에 롤 소환사 계정이 아직 연결되지 않았어요. 아래 버튼으로 1분이면 끝나요.</span>' +
+      '<ol class="lg-steps"><li><b>연동하기</b> 버튼을 눌러요</li><li>롤 <b>닉네임#태그</b>와 주 라인을 넣어요</li><li>저장하면 바로 라운지에 입장해요</li></ol>' +
+      '<button class="btn gold" onclick="lgLink()">🔗 소환사 계정 연동하기</button><span class="lg-alt">디스코드 내전 포스트의 <b>🎮 소환사 계정 등록</b> 버튼이나 <b>/룽봇 소환사등록</b>으로도 연동할 수 있어요.</span></div>';
+  }
+  function betState(m, pool) {
+    var now = Date.now();
+    if (m.winner) return 'done';
+    if (!m.a || !m.b) return 'wait';
+    if (!m.at) return 'notime';
+    if (now > m.at - 3 * 3600 * 1000) return 'locked';
+    return 'open';
+  }
+  function oddsOf(p, side) { var T = (p.pa || 0) + (p.pb || 0), s = side === 'a' ? p.pa : p.pb; return s > 0 ? T / s : null; }
+  function betCard(e, D) {
+    var m = e.m, p = (D.pools || {})[m.id] || { pa: 0, pb: 0, na: 0, nb: 0 }, st = betState(m, p);
+    var T = (p.pa || 0) + (p.pb || 0), ra = T ? p.pa / T : .5;
+    var oa = oddsOf(p, 'a'), ob = oddsOf(p, 'b');
+    var lock = m.at ? m.at - 3 * 3600 * 1000 : 0;
+    var stTxt = { open: '배팅 중 · ' + fmtAt(lock) + ' 마감', locked: '배팅 마감 · ' + fmtAt(m.at) + ' 시작', done: '경기 종료', wait: '대진 미정', notime: '시작 시간 미정' }[st];
+    var side = function (s) {
+      var o = s === 'a' ? oa : ob, mine = p.mine && p.mine.side === s, w = m.winner === s;
+      return '<div class="lbet-side' + (mine ? ' mine' : '') + (w ? ' win' : '') + (m.winner && !w ? ' lose' : '') + '">' + tEmb(m[s], '') + '<b>' + esc(tName(m[s])) + '</b>' +
+        '<span class="lbet-odds">' + (o ? 'x' + o.toFixed(2) : '—') + '</span><small>' + won(s === 'a' ? p.pa : p.pb) + ' · ' + (s === 'a' ? p.na : p.nb) + '명</small>' +
+        (st === 'open' && D.wallet && (!p.mine || p.mine.side === s) ? '<button class="btn sm gold" onclick="lgBet(\'' + m.id + '\',\'' + s + '\')">' + (mine ? '더 걸기' : '걸기') + '</button>' : '') + (w ? '<i class="lbet-win">🏆</i>' : '') + '</div>';
+    };
+    var my = '';
+    if (p.mine) {
+      if (p.settled) {
+        var pw = p.settled.winner === 'a' ? p.settled.pa : p.settled.pb, Tt = p.settled.pa + p.settled.pb;
+        var pay = pw === 0 ? p.mine.amt : p.mine.side === p.settled.winner ? Math.floor(p.mine.amt * Tt / pw) : 0;
+        my = '<div class="lbet-my ' + (pay > p.mine.amt ? 'up' : pay < p.mine.amt ? 'down' : '') + '">내 배팅 ' + won(p.mine.amt) + ' → ' + (pay > p.mine.amt ? '+' + won(pay - p.mine.amt) + ' 획득' : pay === p.mine.amt ? '환불' : '-' + won(p.mine.amt) + ' 잃음') + '</div>';
+      } else {
+        var oo = oddsOf(p, p.mine.side);
+        my = '<div class="lbet-my">내 배팅: <b>' + esc(tName(m[p.mine.side])) + '</b> ' + won(p.mine.amt) + (oo ? ' · 지금 배율이면 ' + won(Math.floor(p.mine.amt * oo)) + ' 받아요' : '') + '</div>';
+      }
+    }
+    return '<div class="lbet lbet-' + st + '"><div class="lbet-h"><span>' + esc(e.st.name) + (m.label ? ' · ' + esc(m.label) : '') + (m.bo > 1 ? ' · Bo' + m.bo : '') + '</span><em>' + stTxt + '</em></div>' +
+      '<div class="lbet-vs">' + side('a') + '<span class="lbet-x">VS</span>' + side('b') + '</div>' +
+      '<div class="lbet-pool"><i style="width:' + (ra * 100).toFixed(1) + '%"></i></div>' + my + '</div>';
+  }
+  function loungeHtml() {
+    var D = LG.data, h = sceneHtml();
+    if (!D) { loungeLoad(); return h + '<div class="empty"><b>라운지 문 여는 중…</b></div>'; }
+    var linked = !!D.linked, view = linked || S.isAdmin;
+    if (!linked) h += gateHtml();
+    if (!view) return h;
+    var ended = S.doom.status === 'ended';
+    var ms = allM(D.bracket || S.bracket).filter(function (e) { return e.m.a && e.m.b; });
+    ms.sort(function (a, b) { var sa = a.m.winner ? 2 : 0, sb = b.m.winner ? 2 : 0; return (sa - sb) || ((a.m.at || 9e15) - (b.m.at || 9e15)); });
+    // 지갑 · 랭킹
+    var wal = '';
+    if (linked && !D.wallet && !ended) wal = '<div class="lg-join"><b>🎲 배팅에 참여해 보세요</b><span>참여하면 <b>' + won(D.betStart) + '</b> 코인을 받아요. 많이 걸린 팀은 이겨도 배율이 낮고, 적게 걸린 팀은 배율이 높아요. 배팅은 경기 시작 3시간 전까지!</span><button class="btn gold" onclick="lgJoin()">배팅 참여하기</button></div>';
+    else if (D.wallet) wal = '<div class="lg-wal"><div><small>보유 금액</small><b>' + won(D.wallet.bal) + '<em>코인</em></b></div><div><small>걸어 둔 금액</small><b class="sm">' + won(D.wallet.staked) + '</b></div><div><small>누적 수익</small><b class="sm ' + (D.wallet.won - D.wallet.lost >= 0 ? 'up' : 'down') + '">' + (D.wallet.won - D.wallet.lost >= 0 ? '+' : '') + won(D.wallet.won - D.wallet.lost) + '</b></div></div>';
+    var rank = '<div class="lg-card"><div class="lg-ch">👑 부자 랭킹 <span>TOP 5</span></div>' + ((D.rank || []).length ? D.rank.map(function (r, i) {
+      return '<div class="lg-rk' + (r.me ? ' me' : '') + '"><span class="lg-rn r' + (i + 1) + '">' + (i + 1) + '</span><b>' + esc(r.name) + (r.me ? ' <em>나</em>' : '') + '</b><span>' + won(r.bal) + '</span></div>';
+    }).join('') : '<div class="note">아직 참여한 사람이 없어요</div>') + '</div>';
+    // 우승 팀 예측
+    var P = D.predict || { tally: {}, total: 0 }, tsAll = okTeams();
+    // 많이 받은 순 (동률이면 원래 팀 순서)
+    var prSorted = tsAll.slice().sort(function (a, b) { return (P.tally[b.id] || 0) - (P.tally[a.id] || 0); }), prTop = prSorted.length ? (P.tally[prSorted[0].id] || 0) : 0;
+    var pr = '<div class="lg-card"><div class="lg-ch">🏆 우승 팀 예측 <span>' + P.total + '표</span></div>' +
+      (linked && !P.locked ? '<button class="btn sm gold lg-pbtn" onclick="lgPredict()">' + (P.mine ? '예측 바꾸기 · ' + esc(tName(P.mine)) : '우승 팀 예측하기') + '</button>' : P.locked ? '<div class="note" style="margin:0 0 8px">첫 경기가 시작돼서 예측이 마감됐어요' + (P.mine ? ' · 내 예측: ' + esc(tName(P.mine)) : '') + '</div>' : '') +
+      '<div class="lg-pgrid">' + prSorted.map(function (t) {
+        var c = P.tally[t.id] || 0, pc = P.total ? Math.round(c / P.total * 100) : 0;
+        return '<div class="lg-pc' + (P.mine === t.id ? ' mine' : '') + (c && c === prTop ? ' top' : '') + '" style="--tc:' + esc(t.color || '#8f7cf0') + '">' +
+          (P.mine === t.id ? '<em class="lg-pme">내 예측</em>' : '') +
+          '<span class="lg-plogo">' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(t.name || '?').charAt(0)) + '</b></span>' +
+          '<strong>' + esc(t.name) + '</strong><small>' + c + '표' + (P.total ? ' · ' + pc + '%' : '') + '</small></div>';
+      }).join('') + '</div></div>';
+    // 응원
+    var cc = D.cheerCount || {};
+    var ch = '<div class="lg-card lg-cheer"><div class="lg-ch">📣 응원 채팅' + (D.myCheer ? '<span class="lg-myc">' + tEmb(D.myCheer) + esc(tName(D.myCheer)) + ' 응원 중</span>' : '') + '</div>' +
+      '<div class="lg-cc">' + tsAll.map(function (t) { return '<span style="--tc:' + esc(t.color || '#C89B3C') + '">' + esc(t.name) + ' <b>' + (cc[t.id] || 0) + '</b></span>'; }).join('') + '</div>' +
+      '<div class="lg-chat" id="lg-chat">' + ((D.cheers || []).length ? D.cheers.map(function (c) {
+        var t = tById(c.team);
+        return '<div class="lg-msg' + (c.me ? ' me' : '') + '"><span class="lg-mt" style="--tc:' + esc(t && t.color || '#C89B3C') + '">' + esc(t ? t.name : '?') + '</span><b>' + esc(c.name) + '</b><p>' + esc(c.msg) + '</p><time>' + fmtAt(c.at).replace(/^.*\) /, '') + '</time></div>';
+      }).join('') : '<div class="note">첫 응원을 남겨 보세요!</div>') + '</div>' +
+      (linked && !ended ? (D.myCheer ? '<div class="lg-send"><input class="in" id="lg-msg" maxlength="120" placeholder="' + esc(tName(D.myCheer)) + ' 응원 한마디" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();lgSend();}"><button class="btn gold" onclick="lgSend()">보내기</button></div><button class="lg-chg" onclick="lgCheerPick()">응원 팀 바꾸기</button>'
+        : '<button class="btn gold lg-cbtn" onclick="lgCheerPick()">📣 팀 응원하기</button>') : '') + '</div>';
+    // 매치 배팅
+    var bets = '<div class="lg-card"><div class="lg-ch">🎲 매치 배팅 <span>' + ms.filter(function (e) { return !e.m.winner; }).length + '경기</span></div>' +
+      (ms.length ? ms.map(function (e) { return betCard(e, D); }).join('') : '<div class="note">대진표에 두 팀이 정해진 경기가 생기면 여기에 나와요</div>') + '</div>';
+    // 마스터: 지갑 관리
+    var adm = '';
+    if (D.isMaster && D.wallets) adm = '<details class="lg-card lg-adm"><summary class="lg-ch">🛠️ 배팅 금액 조정 (마스터) <span>' + D.wallets.length + '명</span></summary>' + (D.wallets.length ? D.wallets.map(function (w) {
+      return '<div class="lg-aw"><b>' + esc(w.name) + '<small>#' + esc(w.tag) + '</small></b><input class="in sm" type="number" min="0" id="lgw-' + esc(w.did) + '" value="' + w.bal + '"><button class="btn sm" onclick="lgAdj(\'' + esc(w.did) + '\')">저장</button></div>';
+    }).join('') : '<div class="note">아직 참여한 사람이 없어요</div>') + '</details>';
+    h += (ended ? '<div class="note">끝난 멸망전이라 라운지는 기록만 볼 수 있어요</div>' : '') + (wal ? '<div class="lg-top">' + wal + '</div>' : '');
+    h += '<div class="lg-grid"><div class="lg-main">' + bets + pr + '</div><div class="lg-side">' + rank + ch + adm + '</div></div>';
+    return h;
+  }
+  window.lgJoin = async function () { try { await api('bet-join', { doomId: S.doom.id }); toast('배팅에 참여했어요! 코인을 받았어요'); loungeLoad(); } catch (e) { toast(e.message, true); } };
+  window.lgBet = function (mid, side) {
+    var D = LG.data, e = allM(D.bracket || S.bracket).find(function (x) { return x.m.id === mid; }); if (!e) return;
+    var m = e.m, p = (D.pools || {})[mid] || { pa: 0, pb: 0 }, bal = D.wallet ? D.wallet.bal : 0;
+    var draw = function (v) {
+      v = Math.max(0, Math.min(bal, Math.floor(+v || 0)));
+      var pa = p.pa + (side === 'a' ? v : 0), pb = p.pb + (side === 'b' ? v : 0), T = pa + pb, s = side === 'a' ? pa : pb, mine = (p.mine ? p.mine.amt : 0) + v;
+      var est = s > 0 ? Math.floor(mine * T / s) : 0;
+      return '<div class="bet-est">이대로 마감되면 배율 <b>x' + (s > 0 ? (T / s).toFixed(2) : '—') + '</b> · 이기면 <b>' + won(est) + '</b> 받아요<small>배율은 배팅 마감(경기 3시간 전) 때 양 팀 총액으로 확정돼요</small></div>';
+    };
+    openModal('<h2>' + esc(tName(m[side])) + '에 걸기</h2><div class="sub">' + esc(tName(m.a)) + ' vs ' + esc(tName(m.b)) + ' · ' + fmtAt(m.at) + ' 시작 · 마감 ' + fmtAt(m.at - 3 * 3600 * 1000) + '</div>' +
+      '<div class="form"><div class="f"><label>배팅 금액 (보유 ' + won(bal) + ')</label><input class="in" id="bet-amt" type="number" min="1" max="' + bal + '" inputmode="numeric" placeholder="0" oninput="_betEst(this.value)"></div>' +
+      '<div class="bet-q">' + [[100, '100'], [1000, '1,000'], [.1, '10%'], [.25, '25%'], [.5, '50%'], [1, '올인']].map(function (q) { return '<button type="button" class="btn sm" onclick="_betQ(' + q[0] + ')">' + q[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="bet-est">' + draw(0) + '</div></div><div class="mact"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="bet-go" onclick="_betGo()">걸기</button></div>');
+    window._betEst = function (v) { var el = $('bet-est'); if (el) el.innerHTML = draw(v); };
+    window._betQ = function (q) { var v = q >= 100 ? Math.min(bal, (+$('bet-amt').value || 0) + q) : Math.floor(bal * q); $('bet-amt').value = v; _betEst(v); };
+    window._betGo = async function () {
+      var v = Math.floor(+$('bet-amt').value || 0); if (v < 1) { toast('금액을 입력해 주세요', true); return; }
+      var b = $('bet-go'); if (b) b.disabled = true;
+      try { await api('bet-place', { doomId: S.doom.id, matchId: mid, side: side, amt: v }); closeModal(); toast(tName(m[side]) + '에 ' + won(v) + ' 걸었어요'); loungeLoad(); }
+      catch (er) { toast(er.message, true); if (b) b.disabled = false; }
+    };
+    setTimeout(function () { var i = $('bet-amt'); if (i) i.focus(); }, 50);
+  };
+  function teamPicker(title, sub, cur, fnName) {
+    openModal('<h2>' + title + '</h2><div class="sub">' + sub + '</div><div class="lg-tp">' + okTeams().map(function (t) {
+      return '<button type="button" class="lg-tpb' + (cur === t.id ? ' on' : '') + '" style="--tc:' + esc(t.color || '#C89B3C') + '" onclick="' + fnName + '(\'' + esc(t.id) + '\')">' + tEmb(t.id, '') + '<b>' + esc(t.name) + '</b></button>';
+    }).join('') + '</div><div class="mact"><button class="btn ghost" onclick="closeModal()">닫기</button></div>');
+  }
+  window.lgPredict = function () { teamPicker('🏆 우승 팀 예측', '최종 우승할 것 같은 팀을 골라 주세요. 첫 경기 시작 전까지 바꿀 수 있어요.', LG.data.predict && LG.data.predict.mine, '_lgPred'); };
+  window._lgPred = async function (tid) { try { await api('predict', { doomId: S.doom.id, teamId: tid }); closeModal(); toast(tName(tid) + ' 우승을 예측했어요'); loungeLoad(); } catch (e) { toast(e.message, true); } };
+  window.lgCheerPick = function () { teamPicker('📣 팀 응원하기', '응원할 팀을 고르면 응원 채팅에 메시지를 남길 수 있어요.', LG.data.myCheer, '_lgCheer'); };
+  window._lgCheer = async function (tid) { try { await api('cheer-pick', { doomId: S.doom.id, teamId: tid }); closeModal(); toast(tName(tid) + ' 팀을 응원해요!'); await loungeLoad(); var i = $('lg-msg'); if (i) i.focus(); } catch (e) { toast(e.message, true); } };
+  window.lgSend = async function () {
+    var i = $('lg-msg'), v = i ? i.value.trim() : ''; if (!v) return;
+    i.disabled = true;
+    try { await api('cheer-send', { doomId: S.doom.id, msg: v }); i.value = ''; i.disabled = false; await loungeLoad(); var c = $('lg-chat'); if (c) c.scrollTop = c.scrollHeight; var i2 = $('lg-msg'); if (i2) i2.focus(); }
+    catch (e) { toast(e.message, true); i.disabled = false; }
+  };
+  window.lgAdj = async function (did) {
+    var v = $('lgw-' + did) ? $('lgw-' + did).value : '';
+    try { await api('wallet-adjust', { doomId: S.doom.id, did: did, bal: v }); toast('금액을 바꿨어요'); loungeLoad(); } catch (e) { toast(e.message, true); }
+  };
+  // 웹에서 소환사 계정 연동
+  window.lgLink = function () {
+    var L = { main: '', subs: [] };
+    var LN = [['top', '탑'], ['jg', '정글'], ['mid', '미드'], ['bot', '원딜'], ['sup', '서폿']];
+    var draw = function () {
+      openModal('<h2>🔗 소환사 계정 연동</h2><div class="sub">디스코드 계정(' + esc((dc() && dc().user && (dc().user.displayName || dc().user.username)) || '') + ')에 롤 계정을 연결해요. 한 번만 하면 멸망전 · 내전 어디서나 쓰여요.</div>' +
+        '<div class="form"><div class="f"><label>롤 닉네임#태그</label><input class="in" id="lk-id" placeholder="예: 룽잉이#KR1" autocomplete="off" value="' + esc(L.id || '') + '"></div>' +
+        '<div class="f"><label>주 라인</label><div class="seg">' + LN.map(function (l) { return '<button type="button" class="' + (L.main === l[0] ? 'on' : '') + '" onclick="_lkMain(\'' + l[0] + '\')">' + l[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="f"><label>부 라인 (선택 · 여러 개)</label><div class="seg">' + LN.filter(function (l) { return l[0] !== L.main; }).map(function (l) { return '<button type="button" class="' + (L.subs.indexOf(l[0]) >= 0 ? 'on' : '') + '" onclick="_lkSub(\'' + l[0] + '\')">' + l[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="note">라이엇 계정이 실제로 있는지 확인한 뒤 연결해요. 잘못 연결했으면 운영진에게 말해 주세요.</div></div>' +
+        '<div class="mact"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="lk-go" onclick="_lkGo()">연동하기</button></div>');
+    };
+    window._lkMain = function (l) { L.id = $('lk-id').value; L.main = l; L.subs = L.subs.filter(function (x) { return x !== l; }); draw(); };
+    window._lkSub = function (l) { L.id = $('lk-id').value; var i = L.subs.indexOf(l); if (i >= 0) L.subs.splice(i, 1); else L.subs.push(l); draw(); };
+    window._lkGo = async function () {
+      var v = String($('lk-id').value || '').trim(), ix = v.lastIndexOf('#');
+      if (ix < 1 || !v.slice(ix + 1).trim()) { toast('닉네임#태그 형식으로 입력해 주세요', true); return; }
+      if (!L.main) { toast('주 라인을 골라 주세요', true); return; }
+      var b = $('lk-go'); if (b) { b.disabled = true; b.textContent = '확인 중…'; }
+      try {
+        await api('link-summoner', { name: v.slice(0, ix).trim(), tag: v.slice(ix + 1).trim(), mainLane: L.main, subLanes: L.subs });
+        closeModal(); toast('소환사 계정을 연동했어요! 라운지에 입장해요');
+        try { S.me = await api('me', { doomId: S.doom.id }); } catch (e) {}
+        loungeLoad();
+      } catch (e) { toast(e.message, true); if (b) { b.disabled = false; b.textContent = '연동하기'; } }
+    };
+    draw();
+    setTimeout(function () { var i = $('lk-id'); if (i) i.focus(); }, 50);
+  };
+
   window._scOv = { S: function () { return S; }, cid: function () { return CID; }, cur: curScrim, api: api, toast: toast, openModal: openModal };
   window.scRooms = async function () {
     var s = curScrim(); if (!s) return; var b = $('sc-room'); if (b) { b.disabled = true; b.textContent = '만드는 중…'; }

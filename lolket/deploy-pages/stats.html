@@ -1408,6 +1408,21 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
 .lab-sum b small{font-size:11px;font-weight:600;margin-left:1px}
 .lab-sum span{display:block;font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lab-roles,.lab-parts{display:flex;flex-direction:column;gap:3px}
+.lab-rwrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;align-items:start}
+.lab-rwrap .lab-role{grid-template-columns:40px minmax(0,1fr) 58px;row-gap:1px}
+.lab-rwrap .lab-rm{grid-column:2/-1;margin-top:-1px}
+.lab-radar{display:flex;flex-direction:column;align-items:center;padding:8px 6px 6px;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid var(--border)}
+.lab-rdr{display:block;width:100%;height:auto;font-family:'IBM Plex Sans KR',sans-serif}
+.lab-rdr-me{animation:labRdrIn .5s cubic-bezier(.2,.8,.2,1) both;transform-origin:150px 152px}
+@keyframes labRdrIn{from{transform:scale(.4);opacity:0}}
+.lab-rdr-lg{display:flex;gap:12px;align-self:flex-start;padding:0 4px;font-size:10px;font-weight:700;color:var(--sub)}
+.lab-rdr-lg span{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-rdr-lg i{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.lab-rdr-ft{font-size:10px;color:var(--muted);margin-top:-2px}
+.lab-rdr-none{padding:40px 10px;font-size:11px;color:var(--muted);text-align:center}
+@media (max-width:640px){.lab-rwrap{grid-template-columns:minmax(0,1fr)}.lab-radar{max-width:320px;width:100%;justify-self:center}.lab-rwrap .lab-rm{display:block}}
+@media (prefers-reduced-motion:reduce){.lab-rdr-me{animation:none}}
+
 .lab-role,.lab-part{display:grid;grid-template-columns:44px 1fr 62px 128px;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:11px}
 .lab-part{grid-template-columns:108px 1fr 46px;padding:3px 8px}
 .lab-role{cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
@@ -3811,6 +3826,63 @@ function _labH(t, sub) {
   return '<div class="lab-h"><span>' + t + '</span>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
 }
 function _labWrC(w) { return w >= 60 ? 'var(--blue)' : w < 45 ? 'var(--red)' : 'var(--sub)'; }
+// ── AI 분석: 라인별 핵심 지표 레이더 (라인마다 중요한 5가지 · 같은 라인 선수 중 위치로 등급) ──
+//   값 = 내전 AI 점수 구성(roles[라인].parts)의 해당 항목 합 → 같은 라인 선수(내전 10판+ · 그 라인 비중 15%+) 중 백분위
+var LAB_RADAR = {
+  TOP:     [['라인전', ['lane_ai']], ['솔로킬', ['solo_kill']], ['탱킹', ['dtpm']], ['성장', ['cspm', 'gpm']], ['생존', ['early_death', 'dead_pct']]],
+  JUNGLE:  [['오브젝트', ['obj']], ['킬 관여', ['kp']], ['시야', ['vspm', 'vision']], ['성장', ['gpm', 'cspm']], ['생존', ['dead_pct', 'early_death']]],
+  MIDDLE:  [['라인전', ['lane_ai']], ['딜량', ['dpm', 'dmg_share']], ['킬 관여', ['kp']], ['솔로킬', ['solo_kill']], ['성장', ['cspm', 'gpm']]],
+  BOTTOM:  [['성장', ['cspm', 'gpm', 'gold_share']], ['딜량', ['dpm', 'dmg_share']], ['라인전', ['lane_ai']], ['생존', ['dead_pct', 'early_death']], ['KDA', ['kda']]],
+  UTILITY: [['시야', ['vspm', 'vision']], ['킬 관여', ['kp']], ['CC', ['ccpm']], ['생존', ['dead_pct', 'early_death']], ['라인전', ['lane_ai']]]
+};
+function _labRadarGrade(top) {   // top = 상위 %
+  var G = [[3, 'SSS'], [8, 'SS'], [15, 'S'], [25, 'A+'], [35, 'A'], [45, 'B+'], [55, 'B'], [65, 'B-'], [75, 'C+'], [87, 'C'], [101, 'D']];
+  for (var i = 0; i < G.length; i++) if (top <= G[i][0]) return G[i][1];
+  return 'D';
+}
+function _labRadarData(D, p, role) {
+  var ax = LAB_RADAR[role]; if (!ax || !p.roles || !p.roles[role] || !p.roles[role].parts) return null;
+  D._radar = D._radar || {};
+  var peers = D._radar[role];
+  if (!peers) {
+    peers = ax.map(function () { return []; });
+    Object.keys(D.players).forEach(function (k) {
+      var q = D.players[k], r = q.roles && q.roles[role];
+      if (!r || !r.parts || (q.custom_games || 0) < 10 || (r.role_share || 0) < 0.15) return;
+      ax.forEach(function (a, i) { peers[i].push(a[1].reduce(function (s, f) { return s + (r.parts[f] || 0); }, 0)); });
+    });
+    peers.forEach(function (arr) { arr.sort(function (x, y) { return x - y; }); });
+    D._radar[role] = peers;
+  }
+  if (!peers[0].length) return null;
+  var pp = p.roles[role].parts;
+  return { n: peers[0].length, axes: ax.map(function (a, i) {
+    var v = a[1].reduce(function (s, f) { return s + (pp[f] || 0); }, 0), arr = peers[i], lo = 0, hi = arr.length;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (arr[mid] <= v) lo = mid + 1; else hi = mid; }
+    var rank = lo / arr.length;                       // 0~1 (높을수록 좋음)
+    var top = Math.max(1, Math.round((1 - rank) * 100));
+    return { label: a[0], rank: rank, top: top, grade: _labRadarGrade(top) };
+  }) };
+}
+function _labRadarSvg(R, name) {
+  var W = 300, H = 290, cx = 150, cy = 152, rad = 96;
+  var pt = function (i, r) { var ang = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + Math.cos(ang) * rad * r, cy + Math.sin(ang) * rad * r]; };
+  var poly = function (fn) { return R.axes.map(function (a, i) { return pt(i, fn(a)).map(function (v) { return v.toFixed(1); }).join(','); }).join(' '); };
+  var h = '<svg class="lab-rdr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + _labEsc(name) + ' 라인 핵심 지표">';
+  [1, .75, .5, .25].forEach(function (r, k) { h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (rad * r) + '" fill="' + (k % 2 ? 'rgba(255,255,255,.018)' : 'rgba(255,255,255,.035)') + '" stroke="rgba(255,255,255,.09)"/>'; });
+  R.axes.forEach(function (a, i) { var q = pt(i, 1); h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="rgba(255,255,255,.07)"/>'; });
+  h += '<polygon points="' + poly(function () { return .5; }) + '" fill="rgba(200,205,215,.12)" stroke="rgba(200,205,215,.7)" stroke-width="1.5"/>';
+  h += '<polygon class="lab-rdr-me" points="' + poly(function (a) { return Math.max(.06, a.rank); }) + '" fill="rgba(43,217,197,.2)" stroke="#2BD9C5" stroke-width="2" stroke-linejoin="round"/>';
+  R.axes.forEach(function (a, i) { var q = pt(i, Math.max(.06, a.rank)); h += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6" fill="#2BD9C5"><title>' + _labEsc(a.label) + ' · 상위 ' + a.top + '%</title></circle>'; });
+  R.axes.forEach(function (a, i) {
+    var q = pt(i, 1.26), anc = Math.abs(q[0] - cx) < 8 ? 'middle' : q[0] < cx ? 'end' : 'start';
+    var gy = q[1] - (i === 0 ? 14 : 4);
+    var gc = /^S/.test(a.grade) ? '#F4C84A' : /^A/.test(a.grade) ? '#2BD9C5' : /^B/.test(a.grade) ? '#E6E9EF' : '#E8A0A0';
+    h += '<text x="' + q[0].toFixed(1) + '" y="' + gy.toFixed(1) + '" text-anchor="' + anc + '" font-size="15" font-weight="800" fill="' + gc + '">' + a.grade + '</text>' +
+      '<text x="' + q[0].toFixed(1) + '" y="' + (gy + 15).toFixed(1) + '" text-anchor="' + anc + '" font-size="11" font-weight="700" fill="#C9CFDA">' + _labEsc(a.label) + '</text>';
+  });
+  return h + '</svg>';
+}
 async function renderLabTab(member) {
   var el = document.getElementById('dm-lab');
   if (!el || !member) return;
@@ -3836,8 +3908,8 @@ async function renderLabTab(member) {
     '<div><b style="color:var(--gold);">' + (KO[p.best_role] || '-') + '</b><span>전력 최고 라인</span></div>' +
     '</div>';
   // 라인별 전력
-  h += _labH('라인별 내전 전력', '같은 라인 선수(내전 10판+) 중 위치');
-  h += '<div class="lab-roles">';
+  h += _labH('라인별 내전 전력', '같은 라인 선수(내전 10판+) 중 위치 · 라인을 누르면 오른쪽 지표가 바뀌어요');
+  h += '<div class="lab-rwrap"><div class="lab-roles">';
   R.forEach(function (r) {
     var x = p.roles[r] || {}, s = x.score || 0, pc = RGLab.pct(D, r, s);
     var width = Math.min(50, Math.abs(s) / 3 * 50);
@@ -3849,6 +3921,14 @@ async function renderLabTab(member) {
       '</div>';
   });
   h += '</div>';
+  var _rd = _labRadarData(D, p, _labRoleSel);
+  h += '<div class="lab-radar">';
+  if (_rd) {
+    h += '<div class="lab-rdr-lg"><span><i style="background:#2BD9C5"></i>' + _labEsc(String(p.name || '').split('#')[0]) + '</span><span><i style="background:rgba(200,205,215,.7)"></i>' + KO[_labRoleSel] + ' 평균</span></div>' +
+      _labRadarSvg(_rd, KO[_labRoleSel]) +
+      '<div class="lab-rdr-ft">' + KO[_labRoleSel] + ' 핵심 지표 · 같은 라인 ' + _rd.n + '명 기준</div>';
+  } else h += '<div class="lab-rdr-none">' + KO[_labRoleSel] + ' 지표를 비교할 데이터가 부족해요</div>';
+  h += '</div></div>';
   // 점수 구성
   var pr = RGLab.parts(D, p, _labRoleSel, 99);
   var main = pr.all.filter(function (x) { return !x.adj && Math.abs(x.v) >= 0.005; }).sort(function (a, b) { return b.v - a.v; });

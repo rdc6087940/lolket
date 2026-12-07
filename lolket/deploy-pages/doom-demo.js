@@ -83,7 +83,9 @@
   function soloApp(name, l) { return Object.assign(mem(P(name), l), { at: now - 2 * H }); }
   if (SEED !== 'empty') {
     st.dooms.d1 = baseDoom(SEED === 'scrims' || SEED === 'mine' ? 'running' : 'open');
+    if (q.get('st')) st.dooms.d1.status = q.get('st');   // 체험: 상태 지정 (예: confirmed)
     seedTeams(SEED === 'teams');
+    if (q.get('st')) Object.values(st.teams.d1 || {}).forEach(function (t) { if ((t.status || 'approved') === 'approved') t.entry = 'confirmed'; });   // 체험: 팀 확정 단계면 수락된 팀을 최종 출전 확정으로
     if (SEED === 'info') st.dooms.d1.info = {
       schedule: [{ when: '11/26 ~ 12/4', what: '팀 구성 기간' }, { when: '12/4 23:59까지', what: '팀 명단 제출', note: '16팀 선착순 · 계정 인증도 12/4까지 함께 완료' }, { when: '12/5 ~ 12/11 | 12/14 ~ 12/18', what: '스크림 기간' },
         { when: '12/12', what: '16강', main: true }, { when: '12/13', what: '8강', main: true }, { when: '12/19', what: '4강', main: true }, { when: '12/20', what: '결승', main: true }],
@@ -109,6 +111,25 @@
     }
   }
   var isAdmin = ROLE === 'admin';
+  // ── 팀 확정 이후: 대진표 · 관전 라운지 (worker.js 와 같은 규칙) ──
+  var NOLINK = q.get('nolink') === '1', LINKED = !NOLINK;
+  var LG = { bracket: { stages: [] }, wallets: {}, bets: {}, cheers: [], picks: {}, preds: {} };
+  // 다른 관전객들 (체험용)
+  [['900003', '쿠키몬', 4200], ['900010', '청룡', 15800], ['900011', '백호', 9100], ['900012', '현무', 12300], ['900015', '미드장인', 6600]].forEach(function (x) { LG.wallets[x[0]] = { name: x[1], tag: 'KR1', bal: x[2], joinedAt: now, won: 0, lost: 0 }; });
+  function lgAll() { var out = []; LG.bracket.stages.forEach(function (st) { (st.rounds || []).forEach(function (r, ri) { r.forEach(function (m, mi) { out.push({ m: m, st: st, ri: ri, mi: mi }); }); }); (st.matches || []).forEach(function (m, mi) { out.push({ m: m, st: st, ri: -1, mi: mi }); }); }); return out; }
+  function lgSettle(mid, w) {
+    var bs = LG.bets[mid] || {}; if (bs._settled) return bs._settled;
+    var L = Object.keys(bs).filter(function (k) { return k !== '_settled'; }).map(function (k) { return [k, bs[k]]; });
+    var pa = 0, pb = 0; L.forEach(function (x) { if (x[1].side === 'a') pa += x[1].amt; else pb += x[1].amt; });
+    var T = pa + pb, pw = w === 'a' ? pa : pb;
+    L.forEach(function (x) { var wl = LG.wallets[x[0]]; if (!wl) return; var pay = pw === 0 ? x[1].amt : x[1].side === w ? Math.floor(x[1].amt * T / pw) : 0; wl.bal += pay; if (pay > x[1].amt) wl.won += pay - x[1].amt; if (!pay) wl.lost += x[1].amt; });
+    bs._settled = { at: Date.now(), winner: w, pa: pa, pb: pb }; LG.bets[mid] = bs; return bs._settled;
+  }
+  function lgSeedBets(m) {   // 다른 사람들이 걸어 둔 것처럼
+    if (LG.bets[m.id]) return; var b = {};
+    b['900003'] = { side: 'a', amt: 1500, name: '쿠키몬' }; b['900010'] = { side: 'a', amt: 4000, name: '청룡' }; b['900011'] = { side: 'b', amt: 1200, name: '백호' };
+    LG.bets[m.id] = b;
+  }
   function me() { return st.logged ? USERS[ROLE] : null; }
 
   // ── 디스코드 쪽 소식 (가이드 페이지가 받아서 디스코드 화면처럼 그려요) ──
@@ -157,8 +178,53 @@
   var A = {
     list: function () { return { dooms: Object.values(st.dooms).map(function (d) { var ts = teamsOf(d.id); return Object.assign({}, d, { teamCount: ts.filter(function (t) { return stOf(t) === 'approved'; }).length, pendingCount: ts.filter(function (t) { return stOf(t) === 'pending'; }).length }); }), communityName: '데모 커뮤니티', isAdmin: isAdmin }; },
     get: function (b) { var d = st.dooms[b.doomId]; if (!d) err('없는 멸망전이에요'); var u = me(); return { doom: clone(d), teams: clone(teamsOf(d.id).filter(function (t) { return stOf(t) !== 'rejected' || isAdmin || (u && t.captain.did === u.did); })), isAdmin: isAdmin }; },
-    me: function (b) { var u = me(); if (!u) return { user: null }; var d = st.dooms[b.doomId]; var cap = d ? capOf(d) : null; return { user: { did: u.did, name: u.name }, profile: { name: u.name, tag: u.tag || '' }, canCreate: true, reason: '', isAdmin: isAdmin, scrim: cap ? { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason } : null }; },
+    me: function (b) { var u = me(); if (!u) return { user: null }; var d = st.dooms[b.doomId]; var cap = d ? capOf(d) : null; return { user: { did: u.did, name: u.name }, profile: LINKED ? { name: u.name, tag: u.tag || '' } : null, canCreate: true, reason: '', isAdmin: isAdmin, scrim: cap ? { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason } : null }; },
     pool: function () { return { pool: clone(POOL), table: clone(TABLE) }; },
+    'link-summoner': function (b) { if (!me()) err('디스코드 로그인이 필요해요'); if (LINKED) err('이미 등록돼 있어요'); if (!b.name || !b.tag) err('닉네임#태그를 입력해 주세요'); if (!b.mainLane) err('주 라인을 골라 주세요'); LINKED = true; return { profile: { name: b.name, tag: b.tag } }; },
+    'bracket-get': function () { return { bracket: clone(LG.bracket) }; },
+    'bracket-save': function (b) {
+      if (!isAdmin) err('관리자만 대진표를 편집할 수 있어요');
+      var old = {}; lgAll().forEach(function (e) { old[e.m.id] = e.m; });
+      var br = clone(b.bracket || { stages: [] });
+      br.stages.forEach(function (st) { var fix = function (m) { var o = old[m.id] || {}; m.winner = o.winner || null; m.score = o.score || ''; }; (st.rounds || []).forEach(function (r) { r.forEach(fix); }); (st.matches || []).forEach(fix); });
+      LG.bracket = br; lgAll().forEach(function (e) { if (e.m.a && e.m.b) lgSeedBets(e.m); }); return { bracket: clone(br) };
+    },
+    'match-result': function (b) {
+      if (!isAdmin) err('관리자만 결과를 입력할 수 있어요');
+      var e = lgAll().find(function (x) { return x.m.id === b.matchId; }); if (!e) err('없는 경기예요');
+      var m = e.m, w = b.winner === 'a' || b.winner === 'b' ? b.winner : null, se = (LG.bets[m.id] || {})._settled;
+      if (se && w !== se.winner) err('이미 배팅 정산이 끝난 경기라 승자를 바꿀 수 없어요');
+      var prevW = m.winner ? m[m.winner] : null; m.winner = w; m.score = String(b.score || '');
+      if (e.st.type === 'tournament' && e.ri >= 0) { var nr = e.st.rounds[e.ri + 1]; if (nr && nr[Math.floor(e.mi / 2)]) { var nx = nr[Math.floor(e.mi / 2)], sl = e.mi % 2 ? 'b' : 'a'; if (!nx.winner && (!nx[sl] || nx[sl] === prevW)) nx[sl] = w ? m[w] : null; } }
+      return { bracket: clone(LG.bracket), settled: w ? lgSettle(m.id, w) : null };
+    },
+    lounge: function (b) {
+      var u = me(), d = st.dooms[b.doomId], did = u ? u.did : '';
+      var wl = Object.keys(LG.wallets).map(function (k) { var w = LG.wallets[k]; return { did: k, name: w.name, tag: w.tag, bal: w.bal, won: w.won, lost: w.lost }; });
+      var pools = {}; Object.keys(LG.bets).forEach(function (mid) { var bs = LG.bets[mid], pa = 0, pb = 0, na = 0, nb = 0, mine = null; Object.keys(bs).forEach(function (k) { if (k === '_settled') return; var v = bs[k]; if (v.side === 'a') { pa += v.amt; na++; } else { pb += v.amt; nb++; } if (k === did) mine = { side: v.side, amt: v.amt }; }); pools[mid] = { pa: pa, pb: pb, na: na, nb: nb, mine: mine, settled: bs._settled || null }; });
+      var staked = 0; Object.keys(pools).forEach(function (k) { var p = pools[k]; if (p.mine && !p.settled) staked += p.mine.amt; });
+      var tally = {}, cc = {}; Object.keys(LG.preds).forEach(function (k) { tally[LG.preds[k]] = (tally[LG.preds[k]] || 0) + 1; }); Object.keys(LG.picks).forEach(function (k) { cc[LG.picks[k]] = (cc[LG.picks[k]] || 0) + 1; });
+      var started = lgAll().some(function (e) { return e.m.at && e.m.at <= Date.now(); }), myW = LG.wallets[did];
+      return { linked: !!u && LINKED, user: u ? { did: u.did, name: u.name } : null, profile: u && LINKED ? { name: u.name, tag: u.tag || '' } : null, betStart: d.betStart != null ? +d.betStart : 10000,
+        wallet: myW ? { bal: myW.bal, won: myW.won, lost: myW.lost, staked: staked } : null,
+        rank: wl.slice().sort(function (x, y) { return y.bal - x.bal; }).slice(0, 5).map(function (x) { return { name: x.name, bal: x.bal, me: x.did === did }; }),
+        pools: pools, bracket: clone(LG.bracket), cheers: LG.cheers.slice(-80).map(function (c) { return { name: c.name, team: c.team, msg: c.msg, at: c.at, me: c.did === did }; }),
+        myCheer: LG.picks[did] || null, cheerCount: cc, predict: { mine: LG.preds[did] || null, tally: tally, total: Object.keys(LG.preds).length, locked: started || d.status !== 'confirmed' },
+        wallets: isAdmin ? wl.sort(function (x, y) { return y.bal - x.bal; }) : undefined, isMaster: isAdmin, isAdmin: isAdmin };
+    },
+    'bet-join': function (b) { var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); if (!LG.wallets[u.did]) LG.wallets[u.did] = { name: u.name, tag: u.tag || '', bal: st.dooms[b.doomId].betStart != null ? +st.dooms[b.doomId].betStart : 10000, joinedAt: Date.now(), won: 0, lost: 0 }; return { wallet: clone(LG.wallets[u.did]) }; },
+    'bet-place': function (b) {
+      var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); var w = LG.wallets[u.did]; if (!w) err('먼저 "배팅 참여하기"를 눌러 주세요');
+      var e = lgAll().find(function (x) { return x.m.id === b.matchId; }); if (!e) err('없는 경기예요'); var m = e.m, amt = Math.floor(+b.amt);
+      if (!m.a || !m.b) err('두 팀이 정해진 경기만 배팅할 수 있어요'); if (m.winner) err('이미 끝난 경기예요'); if (!m.at) err('경기 시작 시간이 정해지면 배팅할 수 있어요');
+      if (Date.now() > m.at - 3 * H) err('배팅은 경기 시작 3시간 전까지만 할 수 있어요'); if (!(amt >= 1)) err('배팅 금액을 확인해 주세요'); if (amt > w.bal) err('보유 금액보다 많이 걸 수 없어요');
+      var bs = LG.bets[m.id] = LG.bets[m.id] || {}, pv = bs[u.did]; if (pv && pv.side !== b.side) err('이미 다른 팀에 걸었어요. 같은 팀에만 더 걸 수 있어요');
+      bs[u.did] = { side: b.side, amt: (pv ? pv.amt : 0) + amt, name: u.name, at: Date.now() }; w.bal -= amt; return { wallet: clone(w) };
+    },
+    'cheer-pick': function (b) { var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); LG.picks[u.did] = b.teamId; return { teamId: b.teamId }; },
+    'cheer-send': function (b) { var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); if (!LG.picks[u.did]) err('먼저 "팀 응원하기"로 응원할 팀을 골라 주세요'); var msg = String(b.msg || '').trim().slice(0, 120); if (!msg) err('응원 메시지를 입력해 주세요'); LG.cheers.push({ did: u.did, name: u.name, team: LG.picks[u.did], msg: msg, at: Date.now() }); return {}; },
+    predict: function (b) { var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); if (st.dooms[b.doomId].status !== 'confirmed' || lgAll().some(function (e) { return e.m.at && e.m.at <= Date.now(); })) err('첫 경기가 시작돼서 우승 팀 예측이 마감됐어요'); LG.preds[u.did] = b.teamId; return { teamId: b.teamId }; },
+    'wallet-adjust': function (b) { if (!isAdmin) err('마스터 관리자만 조정할 수 있어요'); var w = LG.wallets[b.did]; if (!w) err('배팅에 참여하지 않은 사람이에요'); w.bal = Math.max(0, Math.round(+b.bal || 0)); return { wallet: clone(w) }; },
     'pool-add': function (b) {
       var same = POOL.find(function (p) { return p.dlPuuid === b.dlPuuid || (String(p.name).toLowerCase() === String(b.name).toLowerCase() && String(p.tag).toLowerCase() === String(b.tag).toLowerCase()); });
       if (same) return { member: clone(same), existed: true };

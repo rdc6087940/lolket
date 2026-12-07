@@ -5359,6 +5359,254 @@ async function handleDoom(request, env) {
     return json({ ok: true, user: { did: dUser.did, name: dUser.name, avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null },
       profile: prof && prof.riotName ? { name: prof.riotName, tag: prof.riotTag || '' } : null, canCreate, reason, isAdmin, scrim });
   }
+  // ══ 팀 확정 이후: 대진표 · 관전 라운지 (배팅 · 응원 · 우승 팀 예측) ══
+  //   communities/{cid}/doom_bracket/{doomId}            = { stages:[{ id, name, type:'tournament'|'group'|'list', size, rounds:[[match]], groups:[{name,teams:[tid|null]}], matches:[match] }], updatedAt }
+  //     match = { id, a: 팀ID|null, b: 팀ID|null, at: 시작 시각(ms)|null, bo: 1|3|5, label, winner: 'a'|'b'|null, score }
+  //   communities/{cid}/doom_wallets/{doomId}/{did}      = { name, bal, joinedAt, won, lost, adj }
+  //   communities/{cid}/doom_bets/{doomId}/{matchId}     = { {did}: { side, amt, name, at }, _settled: { at, winner, pa, pb } }
+  //   communities/{cid}/doom_cheers/{doomId}/{push}      = { did, name, team, msg, at }   (응원 채팅)
+  //   communities/{cid}/doom_cheer_pick/{doomId}/{did}   = 팀ID                           (내가 응원하는 팀)
+  //   communities/{cid}/doom_predict/{doomId}/{did}      = 팀ID                           (우승 팀 예측 = 우승팀 투표)
+  const LOUNGE_ST = ['confirmed', 'running', 'ended'];
+  const BET_LOCK = 3 * 3600 * 1000;   // 경기 시작 3시간 전 배팅 마감
+  const profOf = async (did) => { const p = did ? await rd(`${C}/discord_profiles/${did}.json${authQ}`) : null; return p && p.riotName ? p : null; };
+  const bracketOf = async (doomId) => (await rd(`${C}/doom_bracket/${doomId}.json${authQ}`)) || { stages: [] };
+  const allMatches = (br) => {
+    const out = [];
+    ((br && br.stages) || []).forEach(st => {
+      if (!st) return;
+      (st.rounds || []).forEach((r, ri) => (r || []).forEach((m, mi) => { if (m && m.id) out.push({ m, st, ri, mi }); }));
+      (st.matches || []).forEach((m, mi) => { if (m && m.id) out.push({ m, st, ri: -1, mi }); });
+    });
+    return out;
+  };
+  const sanBracket = (x, prev) => {
+    const tid = (v) => (typeof v === 'string' && idOk(v)) ? v : null;
+    const old = {}; allMatches(prev).forEach(e => { old[e.m.id] = e.m; });
+    const mt = (m) => {
+      if (!m || !idOk(String(m.id || ''))) return null;
+      const o = old[m.id] || {};
+      const at = Number(m.at); const bo = [1, 3, 5, 7].indexOf(+m.bo) >= 0 ? +m.bo : 1;
+      // 결과(승자 · 점수)는 'match-result' 로만 바꿔요 (배팅 정산과 함께)
+      return { id: m.id, a: tid(m.a), b: tid(m.b), at: isFinite(at) && at > 1e12 ? at : null, bo, label: String(m.label || '').slice(0, 24),
+        winner: o.winner === 'a' || o.winner === 'b' ? o.winner : null, score: String(o.score || '').slice(0, 12) };
+    };
+    const stages = (Array.isArray(x && x.stages) ? x.stages : []).slice(0, 12).map(st => {
+      if (!st || !idOk(String(st.id || ''))) return null;
+      const type = ['tournament', 'group', 'list'].indexOf(st.type) >= 0 ? st.type : 'list';
+      const s = { id: st.id, name: String(st.name || '').trim().slice(0, 30) || '스테이지', type };
+      if (type === 'tournament') {
+        s.size = [2, 4, 8, 16, 32].indexOf(+st.size) >= 0 ? +st.size : 4;
+        s.third = !!st.third;
+        s.rounds = (Array.isArray(st.rounds) ? st.rounds : []).slice(0, 6).map(r => (Array.isArray(r) ? r : []).slice(0, 16).map(mt).filter(Boolean));
+        s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 2).map(mt).filter(Boolean);   // 3위 결정전
+      } else if (type === 'group') {
+        s.groups = (Array.isArray(st.groups) ? st.groups : []).slice(0, 8).map(g => ({ name: String((g && g.name) || '').slice(0, 12) || '조', teams: (Array.isArray(g && g.teams) ? g.teams : []).slice(0, 8).map(tid) }));
+        s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 80).map(mt).filter(Boolean);
+      } else {
+        s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 40).map(mt).filter(Boolean);
+      }
+      return s;
+    }).filter(Boolean);
+    return { stages, updatedAt: Date.now() };
+  };
+  // 배팅 정산: 마감 시점 양 팀 총액으로 배율 (판돈을 이긴 쪽이 나눠 가져요)
+  //   이긴 쪽에 건 사람이 없으면 모두 돌려줘요 · 진 쪽에 건 사람이 없으면 건 금액만 돌려받아요
+  const settle = async (doomId, mid, winner) => {
+    const bets = await rd(`${C}/doom_bets/${doomId}/${mid}.json${authQ}`) || {};
+    if (bets._settled) return bets._settled;
+    const list = Object.entries(bets).filter(([k, v]) => k !== '_settled' && v && (v.side === 'a' || v.side === 'b') && v.amt > 0);
+    const pa = list.reduce((s, [, v]) => s + (v.side === 'a' ? v.amt : 0), 0), pb = list.reduce((s, [, v]) => s + (v.side === 'b' ? v.amt : 0), 0);
+    const T = pa + pb, pw = winner === 'a' ? pa : pb;
+    const res = { at: Date.now(), winner, pa, pb, odds: pw > 0 ? Math.round(T / pw * 100) / 100 : null };
+    if (list.length) {
+      const wallets = await rd(`${C}/doom_wallets/${doomId}.json${authQ}`) || {};
+      const chg = {};
+      list.forEach(([did, v]) => {
+        const w = wallets[did]; if (!w) return;
+        let pay = 0;
+        if (pw === 0) pay = v.amt;                                  // 이긴 쪽에 아무도 안 걸었으면 환불
+        else if (v.side === winner) pay = Math.floor(v.amt * T / pw);
+        w.bal = Math.max(0, Math.round((Number(w.bal) || 0) + pay));
+        if (pay > v.amt) w.won = (w.won || 0) + (pay - v.amt);
+        if (pay === 0) w.lost = (w.lost || 0) + v.amt;
+        chg[did] = w;
+      });
+      await Promise.all(Object.entries(chg).map(([did, w]) => put(`${C}/doom_wallets/${doomId}/${did}.json${authQ}`, w)));
+    }
+    await put(`${C}/doom_bets/${doomId}/${mid}/_settled.json${authQ}`, res);
+    return res;
+  };
+
+  // 웹에서 바로 소환사 계정 등록 (디스코드 로그인한 본인 · 이 커뮤니티)
+  if (action === 'link-summoner') {
+    if (!dUser) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
+    const name = String(body.name || '').trim().slice(0, 40), tag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 10);
+    const LN = ['top', 'jg', 'mid', 'bot', 'sup'];
+    const main = LN.indexOf(body.mainLane) >= 0 ? body.mainLane : '';
+    const subs = (Array.isArray(body.subLanes) ? body.subLanes : []).filter(l => LN.indexOf(l) >= 0 && l !== main).slice(0, 4);
+    if (!name || !tag) return json({ ok: false, error: '닉네임#태그를 입력해 주세요' }, 400);
+    if (!main) return json({ ok: false, error: '주 라인을 골라 주세요' }, 400);
+    const cur = await profOf(dUser.did);
+    if (cur) return json({ ok: false, error: `이미 ${cur.riotName}#${cur.riotTag || ''} 계정이 등록돼 있어요` }, 400);
+    const all = await rd(`${C}/discord_profiles.json${authQ}`) || {};
+    const K = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase().replace(/\s+/g, '');
+    if (Object.entries(all).some(([did, p]) => did !== dUser.did && p && p.riotName && K(p.riotName, p.riotTag) === K(name, tag)))
+      return json({ ok: false, error: '다른 디스코드 계정이 이미 등록한 소환사예요. 운영진에게 문의해 주세요' }, 400);
+    const rp = await _riotPuuidByRiotId(env, name, tag);
+    if (rp && rp.notFound) return json({ ok: false, error: `"${name}#${tag}" 라이엇 계정을 찾지 못했어요. 닉네임 · 태그를 확인해 주세요` }, 400);
+    if (!rp || !rp.ok) return json({ ok: false, error: '라이엇 계정 확인에 실패했어요. 잠시 후 다시 시도해 주세요' }, 502);
+    const dl = await _dlPuuidByRiotId(env, name, tag);
+    const prof = { riotName: name, riotTag: tag, riotPuuid: rp.puuid, highTier: '', mainLane: main, subLanes: subs, icon: '0',
+      discordId: dUser.did, discordName: dUser.name || '', updatedAt: Date.now(), via: 'doom-web' };
+    if (dl) prof.dlPuuid = dl;
+    await put(`${C}/discord_profiles/${dUser.did}.json${authQ}`, prof);
+    return json({ ok: true, profile: { name, tag } });
+  }
+
+  // 대진표 (누구나 보기)
+  if (action === 'bracket-get') {
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    return json({ ok: true, bracket: await bracketOf(d.id) });
+  }
+  if (action === 'bracket-save') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 대진표를 편집할 수 있어요' }, 403);
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const prev = await bracketOf(d.id);
+    const br = sanBracket(body.bracket || {}, prev);
+    await put(`${C}/doom_bracket/${d.id}.json${authQ}`, br);
+    return json({ ok: true, bracket: br });
+  }
+  // 경기 결과 (관리자) → 배팅 자동 정산 · 토너먼트는 다음 경기에 승자 자동 배치
+  if (action === 'match-result') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 결과를 입력할 수 있어요' }, 403);
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const br = await bracketOf(d.id);
+    const hit = allMatches(br).find(e => e.m.id === body.matchId);
+    if (!hit) return json({ ok: false, error: '없는 경기예요' }, 404);
+    const m = hit.m, w = body.winner === 'a' || body.winner === 'b' ? body.winner : null;
+    const settled = await rd(`${C}/doom_bets/${d.id}/${m.id}/_settled.json${authQ}`);
+    if (settled && w !== settled.winner) return json({ ok: false, error: '이미 배팅 정산이 끝난 경기라 승자를 바꿀 수 없어요' }, 400);
+    if (w && (!m.a || !m.b)) return json({ ok: false, error: '두 팀이 모두 정해진 경기만 결과를 넣을 수 있어요' }, 400);
+    const prevWinTeam = m.winner ? m[m.winner] : null;
+    m.winner = w; m.score = String(body.score || '').slice(0, 12);
+    // 토너먼트: 다음 라운드 자리에 승자 넣기 (3위전은 4강 패자)
+    if (hit.st.type === 'tournament' && hit.ri >= 0) {
+      const nr = hit.st.rounds[hit.ri + 1];
+      if (nr && nr[Math.floor(hit.mi / 2)]) {
+        const nx = nr[Math.floor(hit.mi / 2)], slot = hit.mi % 2 ? 'b' : 'a';
+        if (!nx.winner && (!nx[slot] || nx[slot] === prevWinTeam)) nx[slot] = w ? m[w] : null;
+      }
+      if (hit.st.third && hit.ri === hit.st.rounds.length - 2 && hit.st.matches && hit.st.matches[0]) {
+        const tm = hit.st.matches[0], slot = hit.mi % 2 ? 'b' : 'a', lose = w ? m[w === 'a' ? 'b' : 'a'] : null;
+        if (!tm.winner) tm[slot] = lose;
+      }
+    }
+    br.updatedAt = Date.now();
+    await put(`${C}/doom_bracket/${d.id}.json${authQ}`, br);
+    const st = w ? await settle(d.id, m.id, w) : null;
+    return json({ ok: true, bracket: br, settled: st });
+  }
+
+  // 관전 라운지: 디스코드 로그인 + 소환사 계정 등록한 사람만 (관리자는 둘러보기 가능)
+  if (action === 'lounge' || action === 'bet-join' || action === 'bet-place' || action === 'cheer-pick' || action === 'cheer-send' || action === 'predict' || action === 'wallet-adjust') {
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    if (LOUNGE_ST.indexOf(d.status) < 0 && !isAdmin) return json({ ok: false, error: '팀 확정 단계부터 열려요' }, 400);
+    const prof = dUser ? await profOf(dUser.did) : null;
+    const W = `${C}/doom_wallets/${d.id}`;
+    if (action === 'wallet-adjust') {
+      if (!isMaster) return json({ ok: false, error: '마스터 관리자만 조정할 수 있어요' }, 403);
+      const did = String(body.did || ''); if (!/^\d{5,25}$/.test(did)) return json({ ok: false, error: '대상이 없어요' }, 400);
+      const w = await rd(`${W}/${did}.json${authQ}`); if (!w) return json({ ok: false, error: '배팅에 참여하지 않은 사람이에요' }, 404);
+      const bal = Math.round(Number(body.bal));
+      if (!isFinite(bal) || bal < 0 || bal > 1e9) return json({ ok: false, error: '0 이상 금액을 입력해 주세요' }, 400);
+      w.adj = (w.adj || 0) + (bal - (Number(w.bal) || 0)); w.bal = bal;
+      await put(`${W}/${did}.json${authQ}`, w);
+      return json({ ok: true, wallet: w });
+    }
+    if (action !== 'lounge' && (!dUser || !prof)) return json({ ok: false, error: '디스코드 로그인과 소환사 계정 등록이 필요해요' }, 403);
+    if (action !== 'lounge' && d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
+    const myName = prof ? prof.riotName : '';
+    if (action === 'bet-join') {
+      const cur = await rd(`${W}/${dUser.did}.json${authQ}`);
+      if (cur) return json({ ok: true, wallet: cur, already: true });
+      const start = Math.max(0, Math.min(1e9, Math.round(Number(d.betStart) || 10000)));
+      const w = { name: myName, tag: prof.riotTag || '', bal: start, joinedAt: Date.now(), won: 0, lost: 0 };
+      await put(`${W}/${dUser.did}.json${authQ}`, w);
+      return json({ ok: true, wallet: w });
+    }
+    if (action === 'bet-place') {
+      const amt = Math.floor(Number(body.amt)), side = body.side === 'a' || body.side === 'b' ? body.side : '';
+      if (!side || !isFinite(amt) || amt < 1) return json({ ok: false, error: '배팅 금액을 확인해 주세요' }, 400);
+      const [w, br] = await Promise.all([rd(`${W}/${dUser.did}.json${authQ}`), bracketOf(d.id)]);
+      if (!w) return json({ ok: false, error: '먼저 "배팅 참여하기"를 눌러 주세요' }, 400);
+      const hit = allMatches(br).find(e => e.m.id === body.matchId); if (!hit) return json({ ok: false, error: '없는 경기예요' }, 404);
+      const m = hit.m;
+      if (!m.a || !m.b) return json({ ok: false, error: '두 팀이 정해진 경기만 배팅할 수 있어요' }, 400);
+      if (m.winner) return json({ ok: false, error: '이미 끝난 경기예요' }, 400);
+      if (!m.at) return json({ ok: false, error: '경기 시작 시간이 정해지면 배팅할 수 있어요' }, 400);
+      if (Date.now() > m.at - BET_LOCK) return json({ ok: false, error: '배팅은 경기 시작 3시간 전까지만 할 수 있어요' }, 400);
+      if (amt > (Number(w.bal) || 0)) return json({ ok: false, error: '보유 금액보다 많이 걸 수 없어요' }, 400);
+      const prevBet = await rd(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`);
+      if (prevBet && prevBet.side !== side) return json({ ok: false, error: '이미 다른 팀에 걸었어요. 같은 팀에만 더 걸 수 있어요' }, 400);
+      const bet = { side, amt: (prevBet ? prevBet.amt : 0) + amt, name: myName, at: Date.now() };
+      w.bal = (Number(w.bal) || 0) - amt;
+      await put(`${W}/${dUser.did}.json${authQ}`, w);
+      await put(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`, bet);
+      return json({ ok: true, wallet: w, bet });
+    }
+    if (action === 'cheer-pick') {
+      const ts = await teamsOf(d.id); const t = ts.find(x => x.id === body.teamId && (x.status || 'approved') === 'approved' && x.entry === 'confirmed');   // 최종 출전 확정 팀만
+      if (!t) return json({ ok: false, error: '없는 팀이에요' }, 400);
+      await put(`${C}/doom_cheer_pick/${d.id}/${dUser.did}.json${authQ}`, t.id);
+      return json({ ok: true, teamId: t.id });
+    }
+    if (action === 'cheer-send') {
+      const pick = await rd(`${C}/doom_cheer_pick/${d.id}/${dUser.did}.json${authQ}`);
+      if (!pick) return json({ ok: false, error: '먼저 "팀 응원하기"로 응원할 팀을 골라 주세요' }, 400);
+      const msg = String(body.msg || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!msg) return json({ ok: false, error: '응원 메시지를 입력해 주세요' }, 400);
+      const last = await rd(`${C}/doom_cheer_last/${d.id}/${dUser.did}.json${authQ}`);
+      if (last && Date.now() - last < 5000) return json({ ok: false, error: '조금 천천히 보내 주세요' }, 429);
+      await put(`${C}/doom_cheer_last/${d.id}/${dUser.did}.json${authQ}`, Date.now());
+      await fetch(`${C}/doom_cheers/${d.id}.json${authQ}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: dUser.did, name: myName, team: pick, msg, at: Date.now() }) });
+      return json({ ok: true });
+    }
+    if (action === 'predict') {
+      const br = await bracketOf(d.id);
+      const started = allMatches(br).some(e => e.m.at && e.m.at <= Date.now());
+      if (started || d.status === 'running') return json({ ok: false, error: '첫 경기가 시작돼서 우승 팀 예측이 마감됐어요' }, 400);
+      const ts = await teamsOf(d.id); const t = ts.find(x => x.id === body.teamId && (x.status || 'approved') === 'approved' && x.entry === 'confirmed');   // 최종 출전 확정 팀만
+      if (!t) return json({ ok: false, error: '없는 팀이에요' }, 400);
+      await put(`${C}/doom_predict/${d.id}/${dUser.did}.json${authQ}`, t.id);
+      return json({ ok: true, teamId: t.id });
+    }
+    // lounge: 한 번에 읽기
+    const [wallets, bets, cheers, picks, preds, br] = await Promise.all([
+      rd(`${W}.json${authQ}`), rd(`${C}/doom_bets/${d.id}.json${authQ}`),
+      rd(`${C}/doom_cheers/${d.id}.json${authQ}${authQ ? '&' : '?'}orderBy=%22%24key%22&limitToLast=80`),
+      rd(`${C}/doom_cheer_pick/${d.id}.json${authQ}`), rd(`${C}/doom_predict/${d.id}.json${authQ}`), bracketOf(d.id),
+    ]);
+    const me = dUser ? String(dUser.did) : '';
+    const wl = Object.entries(wallets || {}).filter(([, w]) => w).map(([did, w]) => ({ did, name: w.name, tag: w.tag || '', bal: Number(w.bal) || 0, won: w.won || 0, lost: w.lost || 0 }));
+    const rank = wl.slice().sort((a, b) => b.bal - a.bal).slice(0, 5).map(x => ({ name: x.name, bal: x.bal, me: x.did === me }));
+    const pools = {};
+    Object.entries(bets || {}).forEach(([mid, bs]) => {
+      let pa = 0, pb = 0, na = 0, nb = 0, mine = null;
+      Object.entries(bs || {}).forEach(([did, v]) => { if (did === '_settled' || !v) return; if (v.side === 'a') { pa += v.amt; na++; } else if (v.side === 'b') { pb += v.amt; nb++; } if (did === me) mine = { side: v.side, amt: v.amt }; });
+      pools[mid] = { pa, pb, na, nb, mine, settled: (bs || {})._settled || null };
+    });
+    const myW = me && wallets && wallets[me] ? wallets[me] : null;
+    let staked = 0; Object.values(pools).forEach(p => { if (p.mine && !p.settled) staked += p.mine.amt; });
+    const tally = {}; Object.values(preds || {}).forEach(t => { if (t) tally[t] = (tally[t] || 0) + 1; });
+    const started = allMatches(br).some(e => e.m.at && e.m.at <= Date.now());
+    return json({ ok: true, linked: !!prof, user: dUser ? { did: dUser.did, name: dUser.name } : null, profile: prof ? { name: prof.riotName, tag: prof.riotTag || '' } : null,
+      betStart: Math.round(Number(d.betStart) || 10000), wallet: myW ? { bal: Number(myW.bal) || 0, won: myW.won || 0, lost: myW.lost || 0, staked } : null,
+      rank, pools, bracket: br, cheers: Object.values(cheers || {}).filter(Boolean).sort((a, b) => a.at - b.at).slice(-80).map(c => ({ name: c.name, team: c.team, msg: c.msg, at: c.at, me: c.did === me })),
+      myCheer: (picks || {})[me] || null, cheerCount: (function () { const c = {}; Object.values(picks || {}).forEach(t => { if (t) c[t] = (c[t] || 0) + 1; }); return c; })(),
+      predict: { mine: (preds || {})[me] || null, tally, total: Object.values(preds || {}).filter(Boolean).length, locked: started || d.status !== 'confirmed' },
+      wallets: isMaster ? wl.sort((a, b) => b.bal - a.bal) : undefined, isMaster, isAdmin });
+  }
   if (action === 'pool') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const [pool, tbl] = await Promise.all([loadPool(), table()]);
@@ -5527,7 +5775,8 @@ async function handleDoom(request, env) {
     const dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
     const d = Object.assign({}, prev || {}, {
       id, name, desc: String(x.desc || '').slice(0, 500), startDate: dt(x.startDate), endDate: dt(x.endDate),
-      status: ['ready', 'open', 'running', 'ended'].indexOf(x.status) >= 0 ? x.status : 'open',
+      status: ['ready', 'open', 'confirmed', 'running', 'ended'].indexOf(x.status) >= 0 ? x.status : 'open',
+      betStart: Math.max(0, Math.min(1e9, Math.round(Number(x.betStart)) || 10000)),   // 관전 라운지 배팅 시작 자금
       roleIds: (Array.isArray(x.roleIds) ? x.roleIds : []).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 10),
       roleNames: (Array.isArray(x.roleNames) ? x.roleNames : []).map(v => String(v).slice(0, 40)).slice(0, 10),
       scrimRoleIds: (Array.isArray(x.scrimRoleIds) ? x.scrimRoleIds : []).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 20),
@@ -6274,7 +6523,7 @@ async function handleDoomsLive(request, env) {
   const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const sep = aq ? '&' : '?';
   const rd = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const data = await cachedFetch('dooms-live-v1', async () => {
+  const data = await cachedFetch('dooms-live-v2', async () => {
     const keys = Object.keys(await rd(`${dbUrl}/communities_info.json${aq}${sep}shallow=true`) || {}).filter(c => /^[A-Za-z0-9_-]{1,80}$/.test(c)).slice(0, 300);
     const out = [];
     for (let i = 0; i < keys.length; i += 25) {
@@ -6286,15 +6535,24 @@ async function handleDoomsLive(request, env) {
         live.forEach((d, k) => out.push({
           cid, community: String(name || ''), id: d.id, name: String(d.name || '멸망전').slice(0, 40), desc: String(d.desc || '').slice(0, 120),
           status: d.status || 'open', startDate: d.startDate || '', endDate: d.endDate || '', ogImage: d.ogImage || '',
-          teams: Object.keys(teams[k] || {}).length, updatedAt: d.updatedAt || d.createdAt || 0,
+          teams: Object.keys(teams[k] || {}).length, updatedAt: d.updatedAt || d.createdAt || 0, createdAt: d.createdAt || d.updatedAt || 0,
         }));
       }));
     }
-    const rank = { running: 0, open: 1, ready: 2 };
-    out.sort((a, b) => ((rank[a.status] ?? 3) - (rank[b.status] ?? 3)) || (b.updatedAt - a.updatedAt));
-    return { list: out.slice(0, 20), at: Date.now() };
+    return { list: out, at: Date.now() };
   }, 300);
-  return json({ ok: true, dooms: (data && data.list) || [] });
+  // 순서: 마스터 관리자가 정한 순서(system/doom_order = ['cid/doomId', …])가 먼저, 나머지는 먼저 열린 멸망전이 앞 (나중에 열린 건 뒤로)
+  //   순서는 캐시 밖에서 읽어서 저장하자마자 반영돼요
+  const order = await rd(`${dbUrl}/system/doom_order.json${aq}`);
+  const pos = {};
+  (Array.isArray(order) ? order : []).forEach((k, i) => { if (typeof k === 'string' && pos[k] == null) pos[k] = i; });
+  const list = ((data && data.list) || []).slice();
+  list.sort((a, b) => {
+    const pa = pos[a.cid + '/' + a.id], pb = pos[b.cid + '/' + b.id];
+    if (pa != null || pb != null) return pa == null ? 1 : pb == null ? -1 : pa - pb;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+  return json({ ok: true, dooms: list.slice(0, 30) });
 }
 
 // ── OBS 방송 오버레이 (overlay.html 이 5초마다 읽음 · 5초 캐시) ──
