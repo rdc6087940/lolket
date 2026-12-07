@@ -4768,6 +4768,20 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
           <button class="btn-primary" id="ovc-next-save" onclick="ovNextSave()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">예고 저장</button>
         </div>
       </div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:rgba(255,59,59,.05);border:1px solid rgba(255,90,90,.32);">
+        <label class="form-label">▶️ 유튜브 홍보 대기 화면 (1920×1080 · 커뮤니티 공통)</label>
+        <div style="display:flex;gap:6px;">
+          <input class="form-input" type="text" id="ovc-ad-link" readonly style="flex:1;font-size:12px;" onclick="this.select()">
+          <button class="btn-primary" onclick="copyOverlayAdLink()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">복사</button>
+        </div>
+        <input class="form-input" type="text" id="ovc-ad-url" placeholder="유튜브 영상 · 채널 링크 (https://youtu.be/… · youtube.com/@…)" style="font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();ovAdAdd();}">
+        <div style="display:flex;gap:6px;">
+          <input class="form-input" type="text" id="ovc-ad-msg" maxlength="200" placeholder="홍보 문구 (선택 · 예: 지난주 내전 하이라이트! 구독 부탁해요)" style="flex:1;min-width:0;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();ovAdAdd();}">
+          <button class="btn-primary" id="ovc-ad-add" onclick="ovAdAdd()" style="white-space:nowrap;padding:8px 14px;font-size:12px;">추가</button>
+        </div>
+        <div id="ovc-ad-list" style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto;"></div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.6;">링크는 최대 8개 · 여러 개면 20초마다 넘어가요 · 썸네일 · 제목 · QR코드가 자동으로 나와요 · 넣고 빼면 바로 저장돼요 (30초 안에 반영)</div>
+      </div>
       <div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border-subtle);">
         <label class="form-label">🎬 하이라이트 클립 (치지직)</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -21962,6 +21976,7 @@ async function openOverlayCfg() {
   document.getElementById('ovc-hl-link').value = _overlayUrl(cid).replace('/overlay?', '/overlay-highlight?');
   var hlP = ovHlLoad();
   ovNextLoad(cid);
+  ovAdLoad(cid);
   try { var _ou = document.getElementById('obs-url'); if (_ou && !_ou.value) _ou.value = _obsNormUrl(_obsLS('url')); } catch (e) {}
   _obsDraw();
   if (OBS.ok) obsCheck(); else if (_obsLS('auto') === '1') obsConnect(true).then(function (ok) { if (ok) obsCheck(); });
@@ -22393,6 +22408,62 @@ async function ovNextSave() {
   try { await _workerWrite('communities_info/' + cid + '/ovNext', data, 'admin'); toast(data ? '❄️ 다음 내전 예고를 저장했어요 (15초 안에 반영)' : '다음 내전 예고를 비웠어요', 'ok'); }
   catch (e) { toast('예고 저장 실패: ' + e.message, 'err'); }
   finally { btn.disabled = false; }
+}
+// ── 유튜브 홍보 대기 화면: communities_info/{cid}/ovAd = [{ url, msg }] (커뮤니티 공통 · 최대 8개) ──
+function _ytParse(raw) {
+  var u = String(raw || '').trim(); try { u = decodeURI(u); } catch (e) {}
+  var m = u.match(/^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return { kind: 'video', vid: m[1], url: 'https://youtu.be/' + m[1] };
+  m = u.match(/^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/(@[A-Za-z0-9._\-ㄱ-힝]{1,60}|channel\/UC[A-Za-z0-9_-]{22})/);
+  if (m) return { kind: 'channel', vid: '', url: 'https://www.youtube.com/' + m[1] };
+  return null;
+}
+var _ovAd = [];
+function _ovAdEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function _ovAdDraw() {
+  var el = document.getElementById('ovc-ad-list'); if (!el) return;
+  el.innerHTML = _ovAd.length ? _ovAd.map(function (x, i) {
+    var p = _ytParse(x.url) || {};
+    var th = p.vid ? '<img src="https://i.ytimg.com/vi/' + p.vid + '/mqdefault.jpg" alt="" style="width:64px;height:36px;border-radius:5px;object-fit:cover;flex-shrink:0;background:#111;">' : '<span style="width:64px;height:36px;border-radius:5px;flex-shrink:0;display:grid;place-items:center;background:rgba(255,59,59,.18);font-size:10px;font-weight:800;color:#FF8A80;">채널</span>';
+    return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);">' + th +
+      '<span style="flex:1;min-width:0;"><b style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _ovAdEsc(x.url.replace(/^https?:\/\/(www\.)?/, '')) + '</b>' +
+      (x.msg ? '<small style="display:block;font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _ovAdEsc(x.msg) + '</small>' : '') + '</span>' +
+      '<button class="btn-secondary" onclick="ovAdMove(' + i + ',-1)" ' + (i ? '' : 'disabled ') + 'style="padding:4px 8px;font-size:11px;" title="위로">↑</button>' +
+      '<button class="btn-secondary" onclick="ovAdDel(' + i + ')" style="padding:4px 8px;font-size:11px;color:#FF7A7A;" title="빼기">✕</button></div>';
+  }).join('') : '<div style="font-size:11px;color:var(--text-muted);padding:4px 2px;">아직 넣은 링크가 없어요</div>';
+}
+async function ovAdLoad(cid) {
+  document.getElementById('ovc-ad-link').value = location.origin + '/overlay-ad?cid=' + encodeURIComponent(cid);
+  var a = null;
+  try { a = await window._fb.fbGet('communities_info/' + cid + '/ovAd'); } catch (e) {}
+  _ovAd = (Array.isArray(a) ? a : (a ? Object.values(a) : [])).filter(function (x) { return x && _ytParse(x.url); });
+  _ovAdDraw();
+}
+async function _ovAdSave(okMsg) {
+  var cid = window._currentCommunityId || (match && match.communityId); if (!cid) return false;
+  try { await _workerWrite('communities_info/' + cid + '/ovAd', _ovAd.length ? _ovAd : null, 'admin'); _ovAdDraw(); toast(okMsg + ' (30초 안에 반영)', 'ok'); return true; }
+  catch (e) { toast('유튜브 홍보 저장 실패: ' + e.message, 'err'); return false; }
+}
+async function ovAdAdd() {
+  var btn = document.getElementById('ovc-ad-add'); if (btn.disabled) return;
+  var ue = document.getElementById('ovc-ad-url'), me = document.getElementById('ovc-ad-msg');
+  var p = _ytParse(ue.value);
+  if (!p) { toast('유튜브 영상이나 채널 링크를 넣어 주세요', 'err'); return; }
+  if (_ovAd.length >= 8) { toast('링크는 8개까지 넣을 수 있어요', 'err'); return; }
+  if (_ovAd.some(function (x) { return (_ytParse(x.url) || {}).url === p.url; })) { toast('이미 넣은 링크예요', 'err'); return; }
+  var prev = _ovAd.slice();
+  _ovAd.push({ url: p.url, msg: me.value.trim().slice(0, 200) });
+  btn.disabled = true;
+  if (await _ovAdSave('▶️ 유튜브 홍보 링크를 넣었어요')) { ue.value = ''; me.value = ''; } else { _ovAd = prev; _ovAdDraw(); }
+  btn.disabled = false;
+}
+async function ovAdDel(i) { var prev = _ovAd.slice(); _ovAd.splice(i, 1); if (!(await _ovAdSave('유튜브 홍보 링크를 뺐어요'))) { _ovAd = prev; _ovAdDraw(); } }
+async function ovAdMove(i, d) { var j = i + d; if (j < 0 || j >= _ovAd.length) return; var prev = _ovAd.slice(); var t = _ovAd[i]; _ovAd[i] = _ovAd[j]; _ovAd[j] = t; if (!(await _ovAdSave('순서를 바꿨어요'))) { _ovAd = prev; _ovAdDraw(); } }
+function copyOverlayAdLink() {
+  var url = document.getElementById('ovc-ad-link').value;
+  var done = function () { toast('유튜브 홍보 화면 링크를 복사했어요 — OBS 브라우저 소스(1920×1080)에 붙여 넣으세요 ▶️', 'ok'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { _copyFallback(url); });
+  else _copyFallback(url);
 }
 function ovNextClear() { ['ovc-next-title', 'ovc-next-at', 'ovc-next-desc'].forEach(function (id) { document.getElementById(id).value = ''; }); ovNextSave(); }
 function copyOverlayNextLink() {

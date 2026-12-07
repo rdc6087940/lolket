@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>유튜브 홍보 대기 화면 · 룽잉닷컴</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* OBS 브라우저 소스 1920×1080 · 유튜브 영상/채널 홍보 대기 화면 (겨울 테마 · 여러 개면 20초마다 넘어가요) */
+:root{--ice:#BFE6FF;--ice2:#7CC8FF;--ac:#2BD9C5;--yt:#FF3B3B;--yt2:#FF6A5C;--t1:#F3F7FF;--t2:#B9C6DA;--t3:#7F8DA6;--glass:rgba(16,28,56,.55);--line:rgba(190,225,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#081022}
+body{font-family:Pretendard,system-ui,sans-serif;color:var(--t1);transform-origin:0 0;position:relative}
+.abs{position:absolute}
+/* 배경: 다음 내전 예고 화면과 같은 겨울 밤 + 포로 마을 */
+#sky{inset:0;background:radial-gradient(1100px 520px at 28% -10%,rgba(255,70,70,.16),transparent 70%),radial-gradient(900px 420px at 85% 0%,rgba(43,217,197,.14),transparent 70%),linear-gradient(180deg,#060C1C 0%,#0B1736 45%,#121F45 100%)}
+#aurora{left:-200px;right:-200px;top:-80px;height:420px;background:linear-gradient(100deg,transparent 10%,rgba(255,90,90,.12) 30%,rgba(124,200,255,.12) 48%,rgba(43,217,197,.12) 62%,transparent 80%);filter:blur(40px);animation:aur 18s ease-in-out infinite alternate}
+@keyframes aur{from{transform:translateX(-120px) skewY(-3deg)}to{transform:translateX(120px) skewY(3deg)}}
+#village{left:0;right:0;bottom:0;height:560px;background:url('/poro-header-bg.webp') center bottom/1920px auto no-repeat;opacity:.75;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%);mask-image:linear-gradient(180deg,transparent 0,#000 30%)}
+#shade{left:0;right:0;bottom:0;height:420px;background:linear-gradient(180deg,transparent,rgba(6,10,24,.35) 55%,rgba(6,10,24,.7))}
+canvas#snow{inset:0;width:1920px;height:1080px;pointer-events:none}
+/* 머리 */
+.brand{left:64px;top:44px;display:flex;align-items:center;gap:14px}
+.brand .mk{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#3BE8D2,#1FA6C7);box-shadow:0 6px 22px rgba(43,217,197,.4)}
+.brand .mk i{width:16px;height:16px;background:#07121E;transform:rotate(45deg);border-radius:3px}
+.brand b{font:800 22px Pretendard;letter-spacing:.02em}
+.brand small{display:block;font:700 11px Pretendard;letter-spacing:.34em;color:var(--ac);margin-top:2px}
+.comm{margin-left:10px;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);font:700 16px Pretendard;color:var(--ice)}
+.comm:empty{display:none}
+.wait{right:64px;top:50px;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:99px;background:rgba(10,18,40,.6);box-shadow:inset 0 0 0 1px var(--line);font:800 17px Pretendard;letter-spacing:.06em;color:var(--ice)}
+.wait i{width:10px;height:10px;border-radius:50%;background:var(--yt);box-shadow:0 0 12px var(--yt);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* 무대: 왼쪽 썸네일 · 오른쪽 정보 (영상마다 하나씩, 바뀔 때 겹쳐서 넘어가요) */
+.stage{left:64px;top:132px;width:1792px;height:800px}
+.slide{position:absolute;inset:0;opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.slide.on{opacity:1;transform:none}
+.slide.out{opacity:0;transform:translateY(-18px)}
+
+.thumb{position:absolute;left:0;top:0;width:1104px;height:621px;border-radius:28px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(255,59,59,.24),transparent 60%),linear-gradient(135deg,#1A1030,#0B1736);box-shadow:0 0 0 2px rgba(255,255,255,.1),0 0 0 10px rgba(255,255,255,.035),0 30px 80px rgba(0,0,0,.55),0 0 90px rgba(255,60,60,.16)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);animation:kb 20s linear forwards}
+.slide.on .thumb img{animation:kb 20s linear forwards}
+@keyframes kb{from{transform:scale(1.04)}to{transform:scale(1.12)}}
+.thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.55)),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.35))}
+.thumb .noimg{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,59,59,.28),transparent 60%),linear-gradient(135deg,#1A1030,#0B1736)}
+.thumb .noimg b{font-family:'Do Hyeon',Pretendard,sans-serif;font-size:120px;color:#fff;opacity:.92;text-shadow:0 10px 40px rgba(255,59,59,.45)}
+.play{position:absolute;left:50%;top:50%;width:150px;height:106px;margin:-53px 0 0 -75px;border-radius:30px;background:var(--yt);z-index:2;box-shadow:0 14px 40px rgba(255,40,40,.5);animation:pp 2.2s ease-in-out infinite}
+.play::before{content:'';position:absolute;left:58px;top:31px;border-style:solid;border-width:22px 0 22px 38px;border-color:transparent transparent transparent #fff}
+.play::after{content:'';position:absolute;inset:-14px;border-radius:40px;border:3px solid rgba(255,90,90,.6);animation:ring 2.2s ease-out infinite}
+@keyframes pp{50%{transform:scale(1.06)}}
+@keyframes ring{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.25)}}
+.badge{position:absolute;left:26px;top:24px;z-index:2;display:flex;align-items:center;gap:10px;padding:9px 16px 9px 12px;border-radius:99px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:800 18px Pretendard;letter-spacing:.04em}
+.badge .yt{width:34px;height:24px;border-radius:7px;background:var(--yt);position:relative}
+.badge .yt::before{content:'';position:absolute;left:13px;top:6px;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent #fff}
+.badge.ch .yt{border-radius:50%;width:26px;height:26px}
+.badge.ch .yt::before{display:none}
+
+.info{position:absolute;left:1160px;top:0;width:632px;height:621px;display:flex;flex-direction:column}
+.kick{display:flex;align-items:center;gap:12px;font:800 17px Pretendard;letter-spacing:.38em;color:var(--yt2);text-shadow:0 0 18px rgba(255,80,80,.45)}
+.kick::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,90,90,.55),transparent)}
+.title{margin-top:18px;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:58px;line-height:1.14;color:#fff;word-break:keep-all;text-shadow:0 0 26px rgba(124,200,255,.35),0 6px 30px rgba(0,0,0,.45);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.title.long{font-size:48px}
+.chan{margin-top:20px;display:flex;align-items:center;gap:12px;font:800 24px Pretendard;color:var(--t1)}
+.chan .av{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--yt2),#B3122A);font:900 20px Pretendard;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.chan:empty{display:none}
+.msg{margin-top:22px;padding:18px 22px;border-radius:18px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:600 22px/1.6 Pretendard;color:var(--t2);white-space:pre-line;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.msg:empty{display:none}
+.qrbox{margin-top:auto;display:flex;align-items:center;gap:24px;padding:20px;border-radius:22px;background:linear-gradient(135deg,rgba(255,59,59,.16),rgba(124,200,255,.07));box-shadow:inset 0 0 0 1px rgba(255,110,110,.4),0 18px 50px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.qrbox::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:radial-gradient(14px 10px at 20px 0,#fff 98%,transparent),radial-gradient(18px 12px at 64px 0,#F2F8FF 98%,transparent),radial-gradient(12px 9px at 110px 0,#fff 98%,transparent),radial-gradient(20px 12px at 160px 0,#EAF5FF 98%,transparent),radial-gradient(14px 10px at 214px 0,#fff 98%,transparent);background-repeat:repeat-x;background-size:240px 14px;opacity:.9}
+.qr{flex:0 0 176px;height:176px;border-radius:16px;background:#fff;padding:10px;display:grid;place-items:center}
+.qr svg{width:156px;height:156px;display:block}
+.qrbox small{display:block;font:700 16px Pretendard;color:var(--t2)}
+.qrbox b{display:block;margin-top:8px;font:900 34px Pretendard;letter-spacing:-.3px;color:#fff;text-shadow:0 0 20px rgba(255,80,80,.4);word-break:break-all}
+.qrbox em{display:flex;gap:8px;margin-top:12px;font-style:normal}
+.qrbox em span{padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font:800 15px Pretendard;color:var(--ice)}
+
+/* 여러 개일 때: 썸네일 아래 진행 막대 */
+.nav{left:64px;top:777px;width:1104px;display:flex;gap:10px}
+.nav i{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+.nav i b{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--yt2),var(--yt));border-radius:99px}
+.nav i.done b{width:100%}
+.nav i.on b{animation:prog var(--dur,20s) linear forwards}
+@keyframes prog{from{width:0}to{width:100%}}
+.nav:empty,.nav.one{display:none}
+
+/* 비어 있을 때 */
+.empty{left:0;right:0;top:330px;text-align:center}
+.empty b{display:block;font-family:'Do Hyeon',Pretendard,sans-serif;font-size:84px;color:#fff;text-shadow:0 0 30px rgba(124,200,255,.5)}
+.empty span{display:block;margin-top:14px;font:600 24px Pretendard;color:var(--t2)}
+.empty.hide{display:none}
+
+/* 아래 흐르는 띠 */
+.ticker{left:0;right:0;bottom:0;height:56px;background:linear-gradient(90deg,rgba(7,14,30,.94),rgba(30,16,40,.9),rgba(7,14,30,.94));box-shadow:0 -1px 0 rgba(255,140,140,.3);overflow:hidden;display:flex;align-items:center}
+.ticker .run{display:flex;gap:56px;white-space:nowrap;padding-left:56px;font:700 20px Pretendard;color:var(--ice);animation:run 45s linear infinite}
+.ticker .run span::before{content:'▶';margin-right:16px;color:var(--yt2);font-size:15px}
+@keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div class="abs" id="sky"></div>
+<div class="abs" id="aurora"></div>
+<div class="abs" id="village"></div>
+<div class="abs" id="shade"></div>
+<canvas class="abs" id="snow" width="1920" height="1080"></canvas>
+
+<div class="abs brand"><span class="mk"><i></i></span><span><b>룽잉닷컴</b><small>ROONGING</small></span><span class="comm" id="comm"></span></div>
+<div class="abs wait"><i></i>잠시 후 방송이 시작돼요</div>
+
+<div class="abs stage" id="stage"></div>
+<div class="abs nav" id="nav"></div>
+<div class="abs empty hide" id="empty"><b>유튜브 홍보 화면</b><span>방송 오버레이 설정에서 유튜브 링크를 넣어 주세요</span></div>
+
+<div class="abs ticker"><div class="run" id="run"></div></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.roonging.com/overlay-ad-state';
+  var SEC = 20;   // 링크가 여러 개면 20초마다 다음 영상으로
+  var q = new URLSearchParams(location.search);
+  var cid = q.get('cid') || '', demo = q.get('demo') === '1';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
+  window.addEventListener('resize', fit); fit();
+  document.documentElement.style.setProperty('--dur', SEC + 's');
+
+  // ── 눈 ──
+  var cv = $('snow'), cx = cv.getContext('2d'), flakes = [];
+  for (var i = 0; i < 150; i++) flakes.push({ x: Math.random() * 1920, y: Math.random() * 1080, r: Math.random() * 2.6 + 0.8, s: Math.random() * 0.8 + 0.35, w: Math.random() * Math.PI * 2, o: Math.random() * 0.5 + 0.4 });
+  (function snow() {
+    cx.clearRect(0, 0, 1920, 1080);
+    flakes.forEach(function (f) {
+      f.y += f.s; f.w += 0.012; f.x += Math.sin(f.w) * 0.45;
+      if (f.y > 1090) { f.y = -10; f.x = Math.random() * 1920; }
+      cx.globalAlpha = f.o; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); cx.fillStyle = '#fff'; cx.fill();
+    });
+    cx.globalAlpha = 1;
+    requestAnimationFrame(snow);
+  })();
+
+  function qrSvg(url) {
+    try { var qr = qrcode(0, 'M'); qr.addData(url); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+    catch (e) { return ''; }
+  }
+  // 화면에 보이는 짧은 주소
+  function shortUrl(it) {
+    if (it.kind === 'video' && it.vid) return 'youtu.be/' + it.vid;
+    return String(it.url || '').replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/\/$/, '');
+  }
+  function slideHtml(it) {
+    var isCh = it.kind === 'channel';
+    var title = it.title || (isCh ? (it.channel || '유튜브 채널') : '유튜브 영상');
+    var thumb = (!isCh && it.vid)
+      ? '<img src="https://i.ytimg.com/vi/' + esc(it.vid) + '/maxresdefault.jpg" alt="" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'https://i.ytimg.com/vi/' + esc(it.vid) + '/hqdefault.jpg\'}else{this.remove()}">'
+      : '<div class="noimg"><b>' + esc((it.channel || title).replace(/^@/, '')) + '</b></div>';
+    var chName = it.channel || '';
+    return '<div class="slide">' +
+      '<div class="thumb">' + thumb + '<span class="badge' + (isCh ? ' ch' : '') + '"><span class="yt"></span>' + (isCh ? 'YouTube 채널' : 'YouTube') + '</span>' + (isCh ? '' : '<span class="play"></span>') + '</div>' +
+      '<div class="info">' +
+        '<div class="kick">' + (isCh ? 'SUBSCRIBE' : 'WATCH NOW') + '</div>' +
+        '<div class="title' + (title.length > 34 ? ' long' : '') + '">' + esc(title) + '</div>' +
+        (chName && !isCh ? '<div class="chan"><span class="av">' + esc(chName.replace(/^@/, '').charAt(0)) + '</span>' + esc(chName) + '</div>' : '') +
+        '<div class="msg">' + esc(it.msg || '') + '</div>' +
+        '<div class="qrbox"><div class="qr">' + qrSvg(it.url) + '</div><div><small>휴대폰 카메라로 찍으면 바로 봐요</small><b>' + esc(shortUrl(it)) + '</b><em><span>👍 좋아요</span><span>🔔 구독</span></em></div></div>' +
+      '</div></div>';
+  }
+
+  var items = [], idx = 0, timer = 0, sig = '';
+  function show(n) {
+    var ss = $('stage').children, ns = $('nav').children;
+    if (!ss.length) return;
+    var prev = idx; idx = (n + ss.length) % ss.length;
+    if (prev !== idx && ss[prev]) { ss[prev].classList.remove('on'); ss[prev].classList.add('out'); (function (el) { setTimeout(function () { el.classList.remove('out'); }, 850); })(ss[prev]); }
+    ss[idx].classList.add('on');
+    // 썸네일 천천히 확대 다시 시작
+    var im = ss[idx].querySelector('.thumb img'); if (im) { im.style.animation = 'none'; void im.offsetWidth; im.style.animation = ''; }
+    [].forEach.call(ns, function (el, k) {
+      el.classList.toggle('done', k < idx); el.classList.remove('on');
+      if (k === idx) { void el.offsetWidth; el.classList.add('on'); }
+    });
+  }
+  function apply(d) {
+    $('comm').textContent = (d && d.community) || '';
+    var list = ((d && d.items) || []).filter(function (x) { return x && x.url; });
+    var nsig = JSON.stringify(list);
+    if (nsig === sig) return;   // 바뀐 게 없으면 그대로 (돌아가던 순서 유지)
+    sig = nsig; items = list;
+    clearInterval(timer);
+    $('empty').classList.toggle('hide', items.length > 0);
+    $('stage').innerHTML = items.map(slideHtml).join('');
+    $('nav').innerHTML = items.map(function () { return '<i><b></b></i>'; }).join('');
+    $('nav').classList.toggle('one', items.length < 2);
+    var tk = [];
+    items.forEach(function (it) { if (it.msg) tk.push(String(it.msg).split('\n')[0]); else if (it.title) tk.push(it.title); });
+    tk.push('좋아요 · 구독 · 알림 설정 부탁해요'); tk.push('룽잉닷컴 roonging.com');
+    $('run').innerHTML = tk.concat(tk).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+    if (!items.length) return;
+    idx = Math.min(idx, items.length - 1);
+    show(idx);
+    if (items.length > 1) timer = setInterval(function () { show(idx + 1); }, SEC * 1000);
+  }
+
+  if (demo) {
+    apply({ community: '롤하냥', items: [
+      { kind: 'video', vid: 'demo0000001', url: 'https://youtu.be/demo0000001', title: '12월 크리스마스 내전 하이라이트 · 역대급 바론 스틸', channel: '룽잉TV', msg: '지난주 내전 명장면 모음!\n댓글로 MVP 투표해 주세요' },
+      { kind: 'channel', url: 'https://www.youtube.com/@roonging', channel: '@roonging', title: '룽잉 유튜브 채널', msg: '내전 다시보기 · 하이라이트가 매주 올라와요' }
+    ] });
+    return;
+  }
+  if (!cid) { apply({}); return; }
+  var busy = false;
+  function poll() {
+    if (busy) return; busy = true;
+    fetch(API + '?cid=' + encodeURIComponent(cid), { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok) apply(d); }).catch(function () {}).then(function () { busy = false; });
+  }
+  poll(); setInterval(poll, 30000);
+})();
+</script>
+</body>
+</html>

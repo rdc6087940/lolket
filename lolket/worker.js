@@ -999,6 +999,9 @@ const _WORKER = {
     if (path === '/overlay-wait-state' && request.method === 'GET') {
       return handleOverlayWaitState(request, env);
     }
+    if (path === '/overlay-ad-state' && request.method === 'GET') {
+      return handleOverlayAdState(request, env);
+    }
     if (path === '/overlay-next-state' && request.method === 'GET') {
       return handleOverlayNextState(request, env);
     }
@@ -5357,7 +5360,71 @@ async function handleDoom(request, env) {
     const dd = body.doomId ? await doomOf(body.doomId) : null;
     if (dd) { const cap = await _scCaptainOf(env, cid, dd, dUser.did); scrim = { ok: cap.ok, teamId: cap.team ? cap.team.id : null, teamIds: (cap.teams || []).map(t => t.id), reason: cap.reason }; }
     return json({ ok: true, user: { did: dUser.did, name: dUser.name, avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null },
-      profile: prof && prof.riotName ? { name: prof.riotName, tag: prof.riotTag || '' } : null, canCreate, reason, isAdmin, scrim });
+      profile: prof && prof.riotName ? { name: prof.riotName, tag: prof.riotTag || '' } : null, canCreate, reason, isAdmin, scrim,
+      vip: dd ? !!(await rd(`${C}/doom_vip/${dd.id}/${dUser.did}.json${authQ}`)) : false });
+  }
+  // ══ VIP 룸: 마스터 관리자 + 마스터가 권한을 준 디스코드 계정만 ══
+  //   communities/{cid}/doom_vip/{doomId}/{did}          = { name, at }
+  //   communities/{cid}/doom_vip_memo/{doomId}/{teamId}  = { text, bans:[챔피언 ID], by, at }   (상대 팀별 작전 메모 · VIP끼리 공유)
+  if (action === 'vip-list' || action === 'vip-set' || action === 'vip-memo' || action === 'vip-memo-save' || action === 'vip-draft' || action === 'vip-draft-save' || action === 'vip-draft-del') {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const V = `${C}/doom_vip/${d.id}`;
+    if (action === 'vip-list' || action === 'vip-set') {
+      if (!isMaster) return json({ ok: false, error: '마스터 관리자만 VIP 권한을 줄 수 있어요' }, 403);
+      if (action === 'vip-set') {
+        const did = String(body.did || '');
+        if (!/^\d{5,25}$/.test(did)) return json({ ok: false, error: '디스코드 계정을 확인해 주세요' }, 400);
+        let nm = String(body.name || '').trim().slice(0, 40);
+        if (body.on && !nm) {   // 디스코드 ID로만 넣었으면 이름을 찾아서 (연동 프로필 → 디스코드 서버 닉네임 → 디스코드 계정 이름)
+          const pf = await rd(`${C}/discord_profiles/${did}.json${authQ}`);
+          if (pf && pf.riotName) nm = pf.riotName + (pf.riotTag ? '#' + pf.riotTag : '');
+          else if (pf && pf.discordName) nm = String(pf.discordName);
+          if (!nm && BOT) {
+            try {
+              const gid = await guildId();
+              let r = gid ? await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${did}`, { headers: { Authorization: 'Bot ' + BOT } }) : null;
+              if (r && r.ok) { const j = await r.json(); nm = j.nick || (j.user && (j.user.global_name || j.user.username)) || ''; }
+              if (!nm) { r = await fetch(`https://discord.com/api/v10/users/${did}`, { headers: { Authorization: 'Bot ' + BOT } }); if (r.ok) { const j = await r.json(); nm = j.global_name || j.username || ''; } else if (r.status === 404) return json({ ok: false, error: '없는 디스코드 계정이에요. ID를 다시 확인해 주세요' }, 400); }
+            } catch (e) {}
+          }
+          nm = String(nm || '').slice(0, 40);
+        }
+        await put(`${V}/${did}.json${authQ}`, body.on ? { name: nm, at: Date.now() } : null);
+      }
+      const v = await rd(`${V}.json${authQ}`) || {};
+      return json({ ok: true, vips: Object.entries(v).filter(([, x]) => x).map(([did, x]) => ({ did, name: x.name || '', at: x.at || 0 })).sort((a, b) => a.at - b.at) });
+    }
+    const ok = isMaster || (dUser && await rd(`${V}/${dUser.did}.json${authQ}`));
+    if (!ok) return json({ ok: false, error: 'VIP 룸 권한이 없어요' }, 403);
+    // 밴픽 시뮬레이션: communities/{cid}/doom_vip_draft/{doomId}/{상대 팀ID}/{시나리오ID}
+    //   = { name, side:'B'|'R'(우리 진영), seq:'챔피언ID 20칸을 , 로 이은 글자'(토너먼트 드래프트 순서), memo, by, at }
+    if (action === 'vip-draft' || action === 'vip-draft-save' || action === 'vip-draft-del') {
+      const DR = `${C}/doom_vip_draft/${d.id}`;
+      const tid = String(body.teamId || ''), sid = String(body.sid || '');
+      if (action !== 'vip-draft') {
+        if (!idOk(tid) || !/^[A-Za-z0-9_-]{4,40}$/.test(sid)) return json({ ok: false, error: '시나리오를 확인해 주세요' }, 400);
+        if (action === 'vip-draft-del') await put(`${DR}/${tid}/${sid}.json${authQ}`, null);
+        else {
+          const seq = (Array.isArray(body.seq) ? body.seq : []).slice(0, 20).map(x => String(x || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30));
+          while (seq.length < 20) seq.push('');
+          if (!seq.some(Boolean)) return json({ ok: false, error: '챔피언을 하나 이상 넣어 주세요' }, 400);
+          const cur = await rd(`${DR}/${tid}.json${authQ}${authQ ? '&' : '?'}shallow=true`) || {};
+          if (!cur[sid] && Object.keys(cur).length >= 40) return json({ ok: false, error: '상대 팀마다 시나리오는 40개까지 저장할 수 있어요' }, 400);
+          await put(`${DR}/${tid}/${sid}.json${authQ}`, { name: String(body.name || '').trim().slice(0, 40) || '이름 없는 시나리오', side: body.side === 'R' ? 'R' : 'B', seq: seq.join(','), memo: String(body.memo || '').slice(0, 1500), by: dUser ? (dUser.name || '') : '마스터', at: Date.now() });
+        }
+      }
+      return json({ ok: true, drafts: await rd(`${DR}.json${authQ}`) || {} });
+    }
+    const M = `${C}/doom_vip_memo/${d.id}`;
+    if (action === 'vip-memo-save') {
+      const tid = String(body.teamId || ''); if (!idOk(tid)) return json({ ok: false, error: '팀을 확인해 주세요' }, 400);
+      const text = String(body.text || '').slice(0, 3000);
+      const bans = (Array.isArray(body.bans) ? body.bans : []).map(x => String(x || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10);
+      const by = dUser ? (dUser.name || '') : '마스터';
+      await put(`${M}/${tid}.json${authQ}`, (text.trim() || bans.length) ? { text, bans, by, at: Date.now() } : null);
+    }
+    return json({ ok: true, memos: await rd(`${M}.json${authQ}`) || {} });
   }
   // ══ 팀 확정 이후: 대진표 · 관전 라운지 (배팅 · 응원 · 우승 팀 예측) ══
   //   communities/{cid}/doom_bracket/{doomId}            = { stages:[{ id, name, type:'tournament'|'group'|'list', size, rounds:[[match]], groups:[{name,teams:[tid|null]}], matches:[match] }], updatedAt }
@@ -5380,6 +5447,38 @@ async function handleDoom(request, env) {
     });
     return out;
   };
+  // 자유 배치(flow) 대진: 칸마다 "어디서 오는 팀인지"(src)를 적어 두면 결과에 따라 실제 팀을 채워요
+  //   src = { t:'team', id } 팀 직접 · { t:'win'|'lose', m: 경기ID } 그 경기 승자/패자 · { t:'box', b: 박스ID, k: 칸 번호 } · { t:'none' } 미정
+  //   결과가 이미 나온 경기의 팀은 건드리지 않아요 (배팅 정산 보호)
+  function flowResolve(br) {
+    var M = {}, B = {};
+    ((br && br.stages) || []).forEach(function (st) {
+      if (!st) return;
+      (st.rounds || []).forEach(function (r) { (r || []).forEach(function (m) { if (m && m.id) M[m.id] = m; }); });
+      (st.matches || []).forEach(function (m) { if (m && m.id) M[m.id] = m; });
+      (st.boxes || []).forEach(function (b) { if (b && b.id) B[b.id] = b; });
+    });
+    var val = function (s, d) {
+      if (!s || d > 40) return null;
+      if (s.t === 'team') return s.id || null;
+      if (s.t === 'win' || s.t === 'lose') {
+        var m = M[s.m]; if (!m || (m.winner !== 'a' && m.winner !== 'b')) return null;
+        return m[s.t === 'win' ? m.winner : (m.winner === 'a' ? 'b' : 'a')] || null;
+      }
+      if (s.t === 'box') { var b = B[s.b]; return b ? val((b.slots || [])[s.k], d + 1) : null; }
+      return null;
+    };
+    for (var pass = 0; pass < 16; pass++) {
+      var ch = false;
+      Object.keys(M).forEach(function (id) {
+        var m = M[id]; if (!m.src || m.winner) return;
+        ['a', 'b'].forEach(function (k) { var v = val(m.src[k], 0); if ((m[k] || null) !== v) { m[k] = v; ch = true; } });
+      });
+      if (!ch) break;
+    }
+    Object.keys(B).forEach(function (id) { var b = B[id]; b.teams = (b.slots || []).map(function (s) { return val(s, 0) || 0; }); });
+    return br;
+  }
   const sanBracket = (x, prev) => {
     const tid = (v) => (typeof v === 'string' && idOk(v)) ? v : null;
     const old = {}; allMatches(prev).forEach(e => { old[e.m.id] = e.m; });
@@ -5393,7 +5492,7 @@ async function handleDoom(request, env) {
     };
     const stages = (Array.isArray(x && x.stages) ? x.stages : []).slice(0, 12).map(st => {
       if (!st || !idOk(String(st.id || ''))) return null;
-      const type = ['tournament', 'group', 'list'].indexOf(st.type) >= 0 ? st.type : 'list';
+      const type = ['tournament', 'group', 'list', 'flow'].indexOf(st.type) >= 0 ? st.type : 'list';
       const s = { id: st.id, name: String(st.name || '').trim().slice(0, 30) || '스테이지', type };
       if (type === 'tournament') {
         s.size = [2, 4, 8, 16, 32].indexOf(+st.size) >= 0 ? +st.size : 4;
@@ -5403,12 +5502,30 @@ async function handleDoom(request, env) {
       } else if (type === 'group') {
         s.groups = (Array.isArray(st.groups) ? st.groups : []).slice(0, 8).map(g => ({ name: String((g && g.name) || '').slice(0, 12) || '조', teams: (Array.isArray(g && g.teams) ? g.teams : []).slice(0, 8).map(tid) }));
         s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 80).map(mt).filter(Boolean);
+      } else if (type === 'flow') {
+        // 자유 배치: 캔버스 위 좌표(x, y, 너비) · 경기 / 팀 박스 / 글 / 구역(DAY 띠)
+        const arr = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((p, q) => p - q).map(k => v[k]) : []);
+        const num = (v, lo, hi, dft) => { v = Math.round(Number(v)); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dft; };
+        const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+        const pos = (n) => ({ x: num(n.x, 0, 4000, 0), y: num(n.y, 0, 3000, 0), w: num(n.w, 100, 480, 220) });
+        const src = (v) => {
+          if (!v || typeof v !== 'object') return { t: 'none' };
+          if (v.t === 'team' && tid(v.id)) return { t: 'team', id: v.id };
+          if ((v.t === 'win' || v.t === 'lose') && idOk(String(v.m || ''))) return { t: v.t, m: v.m };
+          if (v.t === 'box' && idOk(String(v.b || ''))) return { t: 'box', b: v.b, k: num(v.k, 0, 15, 0) };
+          return { t: 'none' };
+        };
+        s.matches = arr(st.matches).slice(0, 80).map(m => { const o = mt(m); if (!o) return null; Object.assign(o, pos(m)); o.src = { a: src(m.src && m.src.a), b: src(m.src && m.src.b) }; return o; }).filter(Boolean);
+        s.boxes = arr(st.boxes).slice(0, 60).map(b => (b && idOk(String(b.id || ''))) ? Object.assign({ id: b.id }, pos(b), { label: str(b.label, 30), sub: str(b.sub, 30), style: ['', 'gold', 'dim', 'navy', 'blue', 'orange'].indexOf(b.style) >= 0 ? b.style : '', slots: arr(b.slots).slice(0, 16).map(src) }) : null).filter(Boolean);
+        s.texts = arr(st.texts).slice(0, 40).map(t => (t && idOk(String(t.id || ''))) ? Object.assign({ id: t.id }, pos(t), { text: str(t.text, 40), size: ['s', 'm', 'l'].indexOf(t.size) >= 0 ? t.size : 'm', color: ['', 'blue', 'orange', 'gold', 'purple', 'red'].indexOf(t.color) >= 0 ? t.color : '' }) : null).filter(Boolean);
+        s.zones = arr(st.zones).slice(0, 12).map(z => (z && idOk(String(z.id || ''))) ? { id: z.id, x: num(z.x, 0, 4000, 0), w: num(z.w, 80, 4000, 300), title: str(z.title, 20) } : null).filter(Boolean);
+        s.h = num(st.h, 300, 3000, 760);
       } else {
         s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 40).map(mt).filter(Boolean);
       }
       return s;
     }).filter(Boolean);
-    return { stages, updatedAt: Date.now() };
+    return flowResolve({ stages, updatedAt: Date.now() });
   };
   // 배팅 정산: 마감 시점 양 팀 총액으로 배율 (판돈을 이긴 쪽이 나눠 가져요)
   //   이긴 쪽에 건 사람이 없으면 모두 돌려줘요 · 진 쪽에 건 사람이 없으면 건 금액만 돌려받아요
@@ -5502,6 +5619,7 @@ async function handleDoom(request, env) {
         if (!tm.winner) tm[slot] = lose;
       }
     }
+    flowResolve(br);   // 자유 배치 대진: 승자 · 패자가 다음 칸으로
     br.updatedAt = Date.now();
     await put(`${C}/doom_bracket/${d.id}.json${authQ}`, br);
     const st = w ? await settle(d.id, m.id, w) : null;
@@ -5509,7 +5627,7 @@ async function handleDoom(request, env) {
   }
 
   // 관전 라운지: 디스코드 로그인 + 소환사 계정 등록한 사람만 (관리자는 둘러보기 가능)
-  if (action === 'lounge' || action === 'bet-join' || action === 'bet-place' || action === 'cheer-pick' || action === 'cheer-send' || action === 'predict' || action === 'wallet-adjust') {
+  if (action === 'lounge' || action === 'bet-log' || action === 'bet-join' || action === 'bet-place' || action === 'cheer-pick' || action === 'cheer-send' || action === 'predict' || action === 'wallet-adjust') {
     const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
     if (LOUNGE_ST.indexOf(d.status) < 0 && !isAdmin) return json({ ok: false, error: '팀 확정 단계부터 열려요' }, 400);
     const prof = dUser ? await profOf(dUser.did) : null;
@@ -5523,6 +5641,19 @@ async function handleDoom(request, env) {
       w.adj = (w.adj || 0) + (bal - (Number(w.bal) || 0)); w.bal = bal;
       await put(`${W}/${did}.json${authQ}`, w);
       return json({ ok: true, wallet: w });
+    }
+    // 경기별 배팅 로그 (최근 60건) + 지금 걸려 있는 사람들
+    if (action === 'bet-log') {
+      if (!prof && !isAdmin) return json({ ok: false, error: '디스코드 로그인과 소환사 계정 등록이 필요해요' }, 403);
+      const mid = String(body.matchId || ''); if (!idOk(mid)) return json({ ok: false, error: '없는 경기예요' }, 400);
+      const [lg, bs] = await Promise.all([
+        rd(`${C}/doom_bet_log/${d.id}/${mid}.json${authQ}${authQ ? '&' : '?'}orderBy=%22%24key%22&limitToLast=60`),
+        rd(`${C}/doom_bets/${d.id}/${mid}.json${authQ}`),
+      ]);
+      const me = dUser ? String(dUser.did) : '';
+      const log = Object.values(lg || {}).filter(x => x && (x.side === 'a' || x.side === 'b')).map(x => ({ name: String(x.name || ''), side: x.side, amt: Number(x.amt) || 0, at: Number(x.at) || 0, me: x.did === me })).sort((a, b) => b.at - a.at);
+      const bettors = Object.entries(bs || {}).filter(([k, v]) => k !== '_settled' && v && (v.side === 'a' || v.side === 'b')).map(([k, v]) => ({ name: String(v.name || ''), side: v.side, amt: Number(v.amt) || 0, at: Number(v.at) || 0, me: k === me })).sort((a, b) => b.amt - a.amt);
+      return json({ ok: true, log, bettors });
     }
     if (action !== 'lounge' && (!dUser || !prof)) return json({ ok: false, error: '디스코드 로그인과 소환사 계정 등록이 필요해요' }, 403);
     if (action !== 'lounge' && d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
@@ -5553,6 +5684,7 @@ async function handleDoom(request, env) {
       w.bal = (Number(w.bal) || 0) - amt;
       await put(`${W}/${dUser.did}.json${authQ}`, w);
       await put(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`, bet);
+      try { await fetch(`${C}/doom_bet_log/${d.id}/${m.id}.json${authQ}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: dUser.did, name: myName, side, amt, at: Date.now() }) }); } catch (e) {}
       return json({ ok: true, wallet: w, bet });
     }
     if (action === 'cheer-pick') {
@@ -6278,9 +6410,13 @@ async function handleDoom(request, env) {
         // 다음 내전 예고 (커뮤니티 공통 · communities_info/{cid}/ovNext)
         const n = body.next || {}, nx = { title: clean(n.title, 60), at: Number(n.at) > 0 ? Math.round(Number(n.at)) : 0, desc: String(n.desc == null ? '' : n.desc).trim().slice(0, 400) };
         await put(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`, nx.title || nx.at || nx.desc ? nx : null);
+      } else if (op === 'ad') {
+        // 유튜브 홍보 대기 화면 (커뮤니티 공통 · communities_info/{cid}/ovAd)
+        const list = (Array.isArray(body.ad) ? body.ad : []).slice(0, 8).map(x => ({ url: clean(x && x.url, 200), msg: String((x && x.msg) == null ? '' : x.msg).trim().slice(0, 200) })).filter(x => _ytParse(x.url));
+        await put(`${dbUrl}/communities_info/${cid}/ovAd.json${authQ}`, list.length ? list : null);
       } else if (op !== 'get') return bad('알 수 없는 요청');
-      const [f, nxt] = await Promise.all([rd(`${P}.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`)]);
-      return json({ ok: true, ov: { cfg: (f || {})._ovCfg || {}, swap: !!(f || {})._ovSwap, score: (f || {})._ovScore || { h: 0, o: 0 }, highlights: (f || {})._highlights || {}, next: nxt || {} } });
+      const [f, nxt, adl] = await Promise.all([rd(`${P}.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovAd.json${authQ}`)]);
+      return json({ ok: true, ov: { cfg: (f || {})._ovCfg || {}, swap: !!(f || {})._ovSwap, score: (f || {})._ovScore || { h: 0, o: 0 }, highlights: (f || {})._highlights || {}, next: nxt || {}, ad: Array.isArray(adl) ? adl : (adl ? Object.values(adl) : []) } });
     }
     if (action === 'scrim-delete') {
       if (!isAdmin) return bad('스크림 삭제는 관리자만 할 수 있어요', 403);
@@ -6691,6 +6827,47 @@ async function handleOverlayNextState(request, env) {
     return { community: String(name || ''), next: { title: String(n.title || '').slice(0, 60), at: Number(n.at) > 0 ? Number(n.at) : 0, desc: String(n.desc || '').slice(0, 400) } };
   }, 10);
   return json({ ok: true, ...(data || { next: {} }) });
+}
+
+// ── OBS 유튜브 홍보 대기 화면 (overlay-ad.html 이 30초마다 읽음 · 30초 캐시) ──
+//   communities_info/{cid}/ovAd = [{ url, msg }] (최대 8개 · 커뮤니티 공통) · 내전 방송 설정 · 스크림 방송 설정 팝업에서 저장
+//   영상 링크는 유튜브 oEmbed 로 제목 · 채널 이름을 받아요 (영상마다 6시간 캐시) · 채널 링크(@핸들 · /channel/)는 핸들만
+function _ytParse(raw) {
+  let u = String(raw || '').trim(); try { u = decodeURI(u); } catch (e) {}
+  let m = u.match(/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return { kind: 'video', vid: m[1], url: 'https://youtu.be/' + m[1] };
+  m = u.match(/^https?:\/\/(?:www\.|m\.)?youtube\.com\/(@[A-Za-z0-9._\-ㄱ-힝]{1,60}|channel\/UC[A-Za-z0-9_-]{22})/);
+  if (m) return { kind: 'channel', vid: '', url: 'https://www.youtube.com/' + m[1], channel: m[1].startsWith('@') ? m[1] : '' };
+  return null;
+}
+async function handleOverlayAdState(request, env) {
+  const cid = new URL(request.url).searchParams.get('cid') || '';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-ad-v1-' + cid, async () => {
+    const [name, ad] = await Promise.all([rd(`communities_info/${cid}/name`), rd(`communities_info/${cid}/ovAd`)]);
+    const raw = Array.isArray(ad) ? ad : (ad && typeof ad === 'object' ? Object.values(ad) : []);
+    const items = [];
+    for (const x of raw.slice(0, 8)) {
+      const p = _ytParse(x && x.url); if (!p) continue;
+      const it = { kind: p.kind, vid: p.vid, url: p.url, title: '', channel: p.channel || '', msg: String((x && x.msg) || '').trim().slice(0, 200) };
+      if (p.kind === 'video') {
+        const oe = await cachedFetch('yt-oe-v1-' + p.vid, async () => {
+          try {
+            const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + p.vid));
+            if (!r.ok) return { t: '', a: '' };
+            const j = await r.json();
+            return { t: String(j.title || '').slice(0, 120), a: String(j.author_name || '').slice(0, 60) };
+          } catch (e) { return { t: '', a: '' }; }
+        }, 21600);
+        it.title = (oe && oe.t) || ''; it.channel = (oe && oe.a) || '';
+      }
+      items.push(it);
+    }
+    return { community: String(name || ''), items };
+  }, 30);
+  return json({ ok: true, ...(data || { items: [] }) });
 }
 
 // ── OBS 하이라이트 재생 화면 (overlay-highlight.html 이 10초마다 읽음) ──

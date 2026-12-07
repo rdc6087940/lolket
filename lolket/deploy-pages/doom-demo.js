@@ -41,6 +41,7 @@
     return { did: dcOn ? String(900000 + i) : 'dl:demo' + i, dc: dcOn, name: n, tag: 'KR' + (1 + i % 3), dlPuuid: 'demo' + i, riotPuuid: dcOn ? 'rp' + i : null,
       mainLane: dcOn ? LANES[i % 5] : '', subLanes: [], discordName: dcOn ? n.toLowerCase() : '', tier: tier, src: i % 4 === 0 ? 'temp' : 'peak', scores: sc };
   });
+  var VIPS = [], VMEMO = {}, VDRAFT = {};
   function P(name) { return POOL.find(function (p) { return p.name === name; }); }
   function mem(p, l) { return { did: p.did, dc: p.dc, name: p.name, tag: p.tag, dlPuuid: p.dlPuuid, tier: p.tier, src: p.src, score: p.scores[l] }; }
   function mkTeam(id, name, color, cap, names, st, extra) {
@@ -113,7 +114,39 @@
   var isAdmin = ROLE === 'admin';
   // ── 팀 확정 이후: 대진표 · 관전 라운지 (worker.js 와 같은 규칙) ──
   var NOLINK = q.get('nolink') === '1', LINKED = !NOLINK;
-  var LG = { bracket: { stages: [] }, wallets: {}, bets: {}, cheers: [], picks: {}, preds: {} };
+  // 자유 배치(flow) 대진: 칸마다 "어디서 오는 팀인지"(src)를 적어 두면 결과에 따라 실제 팀을 채워요
+  //   src = { t:'team', id } 팀 직접 · { t:'win'|'lose', m: 경기ID } 그 경기 승자/패자 · { t:'box', b: 박스ID, k: 칸 번호 } · { t:'none' } 미정
+  //   결과가 이미 나온 경기의 팀은 건드리지 않아요 (배팅 정산 보호)
+  function flowResolve(br) {
+    var M = {}, B = {};
+    ((br && br.stages) || []).forEach(function (st) {
+      if (!st) return;
+      (st.rounds || []).forEach(function (r) { (r || []).forEach(function (m) { if (m && m.id) M[m.id] = m; }); });
+      (st.matches || []).forEach(function (m) { if (m && m.id) M[m.id] = m; });
+      (st.boxes || []).forEach(function (b) { if (b && b.id) B[b.id] = b; });
+    });
+    var val = function (s, d) {
+      if (!s || d > 40) return null;
+      if (s.t === 'team') return s.id || null;
+      if (s.t === 'win' || s.t === 'lose') {
+        var m = M[s.m]; if (!m || (m.winner !== 'a' && m.winner !== 'b')) return null;
+        return m[s.t === 'win' ? m.winner : (m.winner === 'a' ? 'b' : 'a')] || null;
+      }
+      if (s.t === 'box') { var b = B[s.b]; return b ? val((b.slots || [])[s.k], d + 1) : null; }
+      return null;
+    };
+    for (var pass = 0; pass < 16; pass++) {
+      var ch = false;
+      Object.keys(M).forEach(function (id) {
+        var m = M[id]; if (!m.src || m.winner) return;
+        ['a', 'b'].forEach(function (k) { var v = val(m.src[k], 0); if ((m[k] || null) !== v) { m[k] = v; ch = true; } });
+      });
+      if (!ch) break;
+    }
+    Object.keys(B).forEach(function (id) { var b = B[id]; b.teams = (b.slots || []).map(function (s) { return val(s, 0) || 0; }); });
+    return br;
+  }
+  var LG = { bracket: { stages: [] }, wallets: {}, bets: {}, log: {}, cheers: [], picks: {}, preds: {} };
   // 다른 관전객들 (체험용)
   [['900003', '쿠키몬', 4200], ['900010', '청룡', 15800], ['900011', '백호', 9100], ['900012', '현무', 12300], ['900015', '미드장인', 6600]].forEach(function (x) { LG.wallets[x[0]] = { name: x[1], tag: 'KR1', bal: x[2], joinedAt: now, won: 0, lost: 0 }; });
   function lgAll() { var out = []; LG.bracket.stages.forEach(function (st) { (st.rounds || []).forEach(function (r, ri) { r.forEach(function (m, mi) { out.push({ m: m, st: st, ri: ri, mi: mi }); }); }); (st.matches || []).forEach(function (m, mi) { out.push({ m: m, st: st, ri: -1, mi: mi }); }); }); return out; }
@@ -177,9 +210,16 @@
   function rangeErr(s, t) { if (s.minScore !== '' && s.minScore != null && t < s.minScore) return '합계 ' + t + '점이 최소 ' + s.minScore + '점보다 낮아요'; if (s.maxScore !== '' && s.maxScore != null && t > s.maxScore) return '합계 ' + t + '점이 최대 ' + s.maxScore + '점을 넘어요'; return ''; }
   var A = {
     list: function () { return { dooms: Object.values(st.dooms).map(function (d) { var ts = teamsOf(d.id); return Object.assign({}, d, { teamCount: ts.filter(function (t) { return stOf(t) === 'approved'; }).length, pendingCount: ts.filter(function (t) { return stOf(t) === 'pending'; }).length }); }), communityName: '데모 커뮤니티', isAdmin: isAdmin }; },
-    get: function (b) { var d = st.dooms[b.doomId]; if (!d) err('없는 멸망전이에요'); var u = me(); return { doom: clone(d), teams: clone(teamsOf(d.id).filter(function (t) { return stOf(t) !== 'rejected' || isAdmin || (u && t.captain.did === u.did); })), isAdmin: isAdmin }; },
+    get: function (b) { var d = st.dooms[b.doomId]; if (!d) err('없는 멸망전이에요'); var u = me(); return { doom: clone(d), teams: clone(teamsOf(d.id).filter(function (t) { return stOf(t) !== 'rejected' || isAdmin || (u && t.captain.did === u.did); })), isAdmin: isAdmin, isMaster: isAdmin }; },
     me: function (b) { var u = me(); if (!u) return { user: null }; var d = st.dooms[b.doomId]; var cap = d ? capOf(d) : null; return { user: { did: u.did, name: u.name }, profile: LINKED ? { name: u.name, tag: u.tag || '' } : null, canCreate: true, reason: '', isAdmin: isAdmin, scrim: cap ? { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason } : null }; },
     pool: function () { return { pool: clone(POOL), table: clone(TABLE) }; },
+    'vip-list': function (b) { if (!isAdmin) err('마스터 관리자만 VIP 권한을 줄 수 있어요'); return { vips: VIPS.slice() }; },
+    'vip-set': function (b) { if (!isAdmin) err('마스터 관리자만 VIP 권한을 줄 수 있어요'); VIPS = VIPS.filter(function (v) { return v.did !== b.did; }); if (b.on) VIPS.push({ did: b.did, name: b.name, at: Date.now() }); return { vips: VIPS.slice() }; },
+    'vip-memo': function () { return { memos: clone(VMEMO) }; },
+    'vip-draft': function () { return { drafts: clone(VDRAFT) }; },
+    'vip-draft-save': function (b) { var u = me(); var seq = (b.seq || []).slice(0, 20); while (seq.length < 20) seq.push(''); if (!seq.some(Boolean)) err('챔피언을 하나 이상 넣어 주세요'); (VDRAFT[b.teamId] = VDRAFT[b.teamId] || {})[b.sid] = { name: String(b.name || '').trim() || '이름 없는 시나리오', side: b.side === 'R' ? 'R' : 'B', seq: seq.join(','), memo: b.memo || '', by: u ? u.name : '마스터', at: Date.now() }; return { drafts: clone(VDRAFT) }; },
+    'vip-draft-del': function (b) { if (VDRAFT[b.teamId]) delete VDRAFT[b.teamId][b.sid]; return { drafts: clone(VDRAFT) }; },
+    'vip-memo-save': function (b) { var u = me(); if ((b.text || '').trim() || (b.bans || []).length) VMEMO[b.teamId] = { text: b.text, bans: b.bans || [], by: u ? u.name : '마스터', at: Date.now() }; else delete VMEMO[b.teamId]; return { memos: clone(VMEMO) }; },
     'link-summoner': function (b) { if (!me()) err('디스코드 로그인이 필요해요'); if (LINKED) err('이미 등록돼 있어요'); if (!b.name || !b.tag) err('닉네임#태그를 입력해 주세요'); if (!b.mainLane) err('주 라인을 골라 주세요'); LINKED = true; return { profile: { name: b.name, tag: b.tag } }; },
     'bracket-get': function () { return { bracket: clone(LG.bracket) }; },
     'bracket-save': function (b) {
@@ -187,7 +227,7 @@
       var old = {}; lgAll().forEach(function (e) { old[e.m.id] = e.m; });
       var br = clone(b.bracket || { stages: [] });
       br.stages.forEach(function (st) { var fix = function (m) { var o = old[m.id] || {}; m.winner = o.winner || null; m.score = o.score || ''; }; (st.rounds || []).forEach(function (r) { r.forEach(fix); }); (st.matches || []).forEach(fix); });
-      LG.bracket = br; lgAll().forEach(function (e) { if (e.m.a && e.m.b) lgSeedBets(e.m); }); return { bracket: clone(br) };
+      flowResolve(br); LG.bracket = br; lgAll().forEach(function (e) { if (e.m.a && e.m.b) lgSeedBets(e.m); }); return { bracket: clone(br) };
     },
     'match-result': function (b) {
       if (!isAdmin) err('관리자만 결과를 입력할 수 있어요');
@@ -196,6 +236,7 @@
       if (se && w !== se.winner) err('이미 배팅 정산이 끝난 경기라 승자를 바꿀 수 없어요');
       var prevW = m.winner ? m[m.winner] : null; m.winner = w; m.score = String(b.score || '');
       if (e.st.type === 'tournament' && e.ri >= 0) { var nr = e.st.rounds[e.ri + 1]; if (nr && nr[Math.floor(e.mi / 2)]) { var nx = nr[Math.floor(e.mi / 2)], sl = e.mi % 2 ? 'b' : 'a'; if (!nx.winner && (!nx[sl] || nx[sl] === prevW)) nx[sl] = w ? m[w] : null; } }
+      flowResolve(LG.bracket); lgAll().forEach(function (x) { if (x.m.a && x.m.b) lgSeedBets(x.m); });
       return { bracket: clone(LG.bracket), settled: w ? lgSettle(m.id, w) : null };
     },
     lounge: function (b) {
@@ -219,7 +260,15 @@
       if (!m.a || !m.b) err('두 팀이 정해진 경기만 배팅할 수 있어요'); if (m.winner) err('이미 끝난 경기예요'); if (!m.at) err('경기 시작 시간이 정해지면 배팅할 수 있어요');
       if (Date.now() > m.at - 3 * H) err('배팅은 경기 시작 3시간 전까지만 할 수 있어요'); if (!(amt >= 1)) err('배팅 금액을 확인해 주세요'); if (amt > w.bal) err('보유 금액보다 많이 걸 수 없어요');
       var bs = LG.bets[m.id] = LG.bets[m.id] || {}, pv = bs[u.did]; if (pv && pv.side !== b.side) err('이미 다른 팀에 걸었어요. 같은 팀에만 더 걸 수 있어요');
-      bs[u.did] = { side: b.side, amt: (pv ? pv.amt : 0) + amt, name: u.name, at: Date.now() }; w.bal -= amt; return { wallet: clone(w) };
+      bs[u.did] = { side: b.side, amt: (pv ? pv.amt : 0) + amt, name: u.name, at: Date.now() }; w.bal -= amt;
+      (LG.log[m.id] = LG.log[m.id] || []).push({ did: u.did, name: u.name, side: b.side, amt: amt, at: Date.now() }); return { wallet: clone(w) };
+    },
+    'bet-log': function (b) {
+      var u = me(), bs = LG.bets[b.matchId] || {}, did = u ? u.did : '';
+      var bet = Object.keys(bs).filter(function (k) { return k !== '_settled'; }).map(function (k) { var v = bs[k]; return { name: v.name, side: v.side, amt: v.amt, at: v.at || 0, me: k === did }; });
+      var log = (LG.log[b.matchId] || []).map(function (x) { return { name: x.name, side: x.side, amt: x.amt, at: x.at, me: x.did === did }; });
+      if (!log.length) log = bet.map(function (x, i) { return { name: x.name, side: x.side, amt: x.amt, at: x.at || Date.now() - (i + 1) * 1800000, me: x.me }; });
+      return { log: log.sort(function (a, c) { return c.at - a.at; }), bettors: bet.sort(function (a, c) { return c.amt - a.amt; }) };
     },
     'cheer-pick': function (b) { var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); LG.picks[u.did] = b.teamId; return { teamId: b.teamId }; },
     'cheer-send': function (b) { var u = me(); if (!u || !LINKED) err('디스코드 로그인과 소환사 계정 등록이 필요해요'); if (!LG.picks[u.did]) err('먼저 "팀 응원하기"로 응원할 팀을 골라 주세요'); var msg = String(b.msg || '').trim().slice(0, 120); if (!msg) err('응원 메시지를 입력해 주세요'); LG.cheers.push({ did: u.did, name: u.name, team: LG.picks[u.did], msg: msg, at: Date.now() }); return {}; },
