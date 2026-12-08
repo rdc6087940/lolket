@@ -41,7 +41,7 @@
     return { did: dcOn ? String(900000 + i) : 'dl:demo' + i, dc: dcOn, name: n, tag: 'KR' + (1 + i % 3), dlPuuid: 'demo' + i, riotPuuid: dcOn ? 'rp' + i : null,
       mainLane: dcOn ? LANES[i % 5] : '', subLanes: [], discordName: dcOn ? n.toLowerCase() : '', tier: tier, src: i % 4 === 0 ? 'temp' : 'peak', scores: sc };
   });
-  var VIPS = [], VMEMO = {}, VDRAFT = {};
+  var VIPS = [];
   function P(name) { return POOL.find(function (p) { return p.name === name; }); }
   function mem(p, l) { return { did: p.did, dc: p.dc, name: p.name, tag: p.tag, dlPuuid: p.dlPuuid, tier: p.tier, src: p.src, score: p.scores[l] }; }
   function mkTeam(id, name, color, cap, names, st, extra) {
@@ -215,11 +215,6 @@
     pool: function () { return { pool: clone(POOL), table: clone(TABLE) }; },
     'vip-list': function (b) { if (!isAdmin) err('마스터 관리자만 VIP 권한을 줄 수 있어요'); return { vips: VIPS.slice() }; },
     'vip-set': function (b) { if (!isAdmin) err('마스터 관리자만 VIP 권한을 줄 수 있어요'); VIPS = VIPS.filter(function (v) { return v.did !== b.did; }); if (b.on) VIPS.push({ did: b.did, name: b.name, at: Date.now() }); return { vips: VIPS.slice() }; },
-    'vip-memo': function () { return { memos: clone(VMEMO) }; },
-    'vip-draft': function () { return { drafts: clone(VDRAFT) }; },
-    'vip-draft-save': function (b) { var u = me(); var seq = (b.seq || []).slice(0, 20); while (seq.length < 20) seq.push(''); if (!seq.some(Boolean)) err('챔피언을 하나 이상 넣어 주세요'); (VDRAFT[b.teamId] = VDRAFT[b.teamId] || {})[b.sid] = { name: String(b.name || '').trim() || '이름 없는 시나리오', side: b.side === 'R' ? 'R' : 'B', seq: seq.join(','), memo: b.memo || '', by: u ? u.name : '마스터', at: Date.now() }; return { drafts: clone(VDRAFT) }; },
-    'vip-draft-del': function (b) { if (VDRAFT[b.teamId]) delete VDRAFT[b.teamId][b.sid]; return { drafts: clone(VDRAFT) }; },
-    'vip-memo-save': function (b) { var u = me(); if ((b.text || '').trim() || (b.bans || []).length) VMEMO[b.teamId] = { text: b.text, bans: b.bans || [], by: u ? u.name : '마스터', at: Date.now() }; else delete VMEMO[b.teamId]; return { memos: clone(VMEMO) }; },
     'link-summoner': function (b) { if (!me()) err('디스코드 로그인이 필요해요'); if (LINKED) err('이미 등록돼 있어요'); if (!b.name || !b.tag) err('닉네임#태그를 입력해 주세요'); if (!b.mainLane) err('주 라인을 골라 주세요'); LINKED = true; return { profile: { name: b.name, tag: b.tag } }; },
     'bracket-get': function () { return { bracket: clone(LG.bracket) }; },
     'bracket-save': function (b) {
@@ -427,7 +422,7 @@
     login: function () { st.logged = true; emit({ kind: 'login', name: USERS[ROLE].name }); },
     api: async function (action, body) {
       await new Promise(function (r) { setTimeout(r, 120); });   // 실제처럼 살짝 기다려요
-      var f = A[action]; if (!f) throw new Error('체험 모드에서 쓸 수 없는 기능이에요');
+      var f = A[action] || (window.__DOOM_DEMO_EXT && window.__DOOM_DEMO_EXT[action]); if (!f) throw new Error('체험 모드에서 쓸 수 없는 기능이에요');
       return Object.assign({ ok: true }, f(body || {}));
     },
     // 가이드의 디스코드 화면에서 누른 버튼
