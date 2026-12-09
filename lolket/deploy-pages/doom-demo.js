@@ -333,6 +333,16 @@
       return { team: clone(st.teams[d.id][id]) };
     },
     'team-delete': function (b) { delete st.teams[b.doomId][b.team.id]; return {}; },
+    'team-caps': function (b) {
+      if (!isAdmin) err('관리자만 팀장을 지정할 수 있어요');
+      var t = st.teams[b.doomId][b.team.id]; if (!t) err('없는 팀이에요');
+      if (t.captain && t.captain.did === b.did) err('대표 팀장이에요 · 대표 팀장은 "팀장 넘기기"로 바꿔 주세요');
+      var co = t.coCaptains || {};
+      if (b.on) { var m = Object.keys(t.members || {}).map(function (l) { return t.members[l]; }).find(function (x) { return x && String(x.did) === String(b.did); }); if (!m) err('디스코드 연동된 팀원 중에서 골라 주세요'); co[b.did] = { did: String(b.did), name: m.name, at: Date.now() }; }
+      else delete co[b.did];
+      t.coCaptains = Object.keys(co).length ? co : null;
+      return { team: clone(t), role: t.status === 'approved' ? { done: 1, fail: 0, kept: 0, names: ['스크림 개설'] } : null };
+    },
     'team-review': function (b) {
       var t = st.teams[b.doomId][b.team.id], ok = b.decision === 'approve';
       t.status = ok ? 'approved' : 'rejected'; t.rejectReason = ok ? null : String(b.reason || '').trim();
@@ -342,7 +352,7 @@
     },
     'entry-request': function (b) {
       var t = st.teams[b.doomId][b.team.id], u = me();
-      if (!u || t.captain.did !== u.did) err('팀장만 요청할 수 있어요'); if (b.agree !== true) err('주의사항에 동의해 주세요');
+      if (!u || !(t.captain.did === u.did || (t.coCaptains && t.coCaptains[u.did]))) err('팀장만 요청할 수 있어요'); if (b.agree !== true) err('주의사항에 동의해 주세요');
       t.entry = 'requested'; t.entryReqAt = Date.now(); t.entryNote = null; return {};
     },
     'og-save': function (b) { st.dooms[b.doomId].ogImage = b.ogImage || null; return { ogImage: b.ogImage || null }; },

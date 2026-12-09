@@ -19,7 +19,7 @@ github:
   path: model
 members_filter:
   recent_days: 90
-  min_games: 10
+  min_games: 2
 run:
   sync: true
   collect: true

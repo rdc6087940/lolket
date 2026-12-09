@@ -418,7 +418,7 @@ const _WORKER = {
       const { cid, matchId, text, data, token } = body || {};
       if (!cid || !matchId || (!text && !data)) return json({ok:false,error:'필수 파라미터 없음'},400);
       const session = getSession(token);
-      if (!session || (session.role !== 'master' && session.role !== 'admin')) return json({ok:false,error:'관리자 로그인이 필요합니다'},403);
+      if (!session || (session.role !== 'master' && session.role !== 'admin' && !_amHostSession(session, cid, matchId))) return json({ok:false,error:'관리자 로그인이 필요합니다'},403);
       try { return json(await _postTeamInfo(cid, matchId, data && typeof data === 'object' ? data : String(text), env)); }
       catch (e) { return json({ ok:false, error: e.message }, 500); }
     }
@@ -451,6 +451,7 @@ const _WORKER = {
     }
     // 내전 디스코드 음성방 (대기실 · 대진 확정 · 정리) / 토너먼트 코드 목록
     if (path === '/match-discord' && request.method === 'POST') return handleMatchDiscord(request, env);
+    if (path === '/auto-match' && request.method === 'POST') return handleAutoMatch(request, env, ctx);   // 자율 내전
     if (path === '/tcodes' && request.method === 'POST') return handleTcodes(request, env);
     // 관리자: 부계정 수동 연동 · 해제 (전적 페이지)
     if (path === '/sub-accounts-edit' && request.method === 'POST') return handleSubAccountsEdit(request, env);
@@ -1187,7 +1188,7 @@ const _WORKER = {
       let body; try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
       const { communityId, seasonId, name, token } = body;
       if (!communityId || !seasonId || !name) return json({ ok: false, error: '필수 파라미터 누락' }, 400);
-      const session = await verifySession(token, env);
+      const session = getSession(token);
       if (!session || (session.role !== 'master' && session.role !== 'admin')) return json({ ok: false, error: '권한 없음' }, 403);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth=' + secret : '';
@@ -1225,6 +1226,7 @@ const _WORKER = {
     if (cron === '*/15 * * * *' || cron === '*/5 * * * *') {
       ctx.waitUntil(runAlarmCheck(env));
       ctx.waitUntil(runAutoResultCheck(env).catch(e => console.error('[auto-result]', e.message)));   // 내전 결과 자동 저장
+      ctx.waitUntil(runAutoMatchExpire(env).catch(e => console.error('[auto-match]', e.message)));   // 자율 내전 1시간 지나면 쫑
     } else if (cron === '0 */6 * * *') {
       ctx.waitUntil(runScheduledRatingCalc(env));
     } else if (cron === '0 15 * * *') {
@@ -3106,6 +3108,8 @@ function checkPermission(session, dbPath, requireRole) {
 
   // 이하 모두 로그인 필요
   if (!session) return false;
+  // 자율 내전 진행자 세션: 자기 내전 데이터만 (경매 로그 포함) · 기록/레이팅/커뮤니티 설정 등은 안 돼요
+  if (session.role === 'host') return new RegExp('^communities/' + String(session.communityId).replace(/[^A-Za-z0-9_-]/g, '') + '/matches/' + String(session.matchId).replace(/[^A-Za-z0-9_-]/g, '') + '(/|$)').test(dbPath);
 
   // 일반 관리자도 자신의 커뮤니티 정보 및 하위 경로 수정 가능 (discordChannelId, devApis 등)
   if (/^communities_info\/[^/]+(\/.*)?$/.test(dbPath) && session.role === 'admin') {
@@ -3249,7 +3253,7 @@ async function handleSummoner(url, key) {
         soloLP: solo?.leaguePoints || 0, soloTier: solo?.tier || 'UNRANKED', soloDivision: solo?.rank || '',
         highTier: await (async () => {
           try {
-            const dlRes = await fetch(`https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=${platform}&puu_id=${encodeURIComponent(puuidParam)}`);
+            const dlRes = await fetch(`https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=KR&puu_id=${encodeURIComponent(puuidParam)}`);
             if (!dlRes.ok) return null;
             const dlData = await dlRes.json();
             const dlSolo = dlData?.tier_info?.ranked_solo_5x5;
@@ -4843,7 +4847,7 @@ async function handleMatchDiscord(request, env) {
   if (!/^[A-Za-z0-9_-]+$/.test(cid) || !/^[A-Za-z0-9_-]+$/.test(matchId)) return json({ ok: false, error: 'cid · matchId 필요' }, 400);
   if (b.op === 'lobby') return json(await mdLobby(env, cid, matchId));   // 내전 생성 직후 (있으면 그대로)
   const session = getSession(request.headers.get('X-Session-Token') || '');
-  if (!_mdAdminOk(session, cid)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  if (!_mdAdminOk(session, cid) && !_amHostSession(session, cid, matchId)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
   if (b.op === 'setup') { const r = await mdSetup(env, cid, matchId); return json(r, r.ok ? 200 : (r.cool ? 429 : 400)); }
   if (b.op === 'clean') return json(await mdClean(env, cid, matchId, 'web'));
   return json({ ok: false, error: 'op 없음' }, 400);
@@ -5226,12 +5230,20 @@ async function _scSoloLeave(env, cid, doomId, scrimId, did) {
   for (const l of ls) await _dmPut(`${P}/apps/solo/${l}/${did}.json${authQ}`, null);
   return { ok: true, scrim: s };
 }
+// 팀장 여러 명: captain(대표 팀장) + coCaptains{did:{did,name}}(관리자가 더 지정한 팀장) — 권한은 모두 같아요
+function _dmCaps(t) {
+  const out = [];
+  if (t && t.captain && t.captain.did) out.push({ did: String(t.captain.did), name: t.captain.name || '' });
+  Object.values((t && t.coCaptains) || {}).forEach(c => { if (c && c.did && !out.some(x => x.did === String(c.did))) out.push({ did: String(c.did), name: c.name || '' }); });
+  return out;
+}
+function _dmIsCap(t, did) { return !!did && _dmCaps(t).some(c => c.did === String(did)); }
 // 스크림 만들기 · 팀 신청 자격: 디스코드 서버 역할(설정의 스크림 개설 역할) + 이 멸망전에서 수락된 팀의 팀장
 //   한 사람이 여러 팀의 팀장일 수 있어요 → teamId 로 고르고(없으면 첫 팀) · 내 팀 목록(teams)도 같이 돌려줘요
 async function _scCaptainOf(env, cid, doom, did, roles, teamId) {
   const { C, authQ } = _dmBase(env, cid);
   const all = Object.values(await _dmRd(`${C}/doom_teams/${doom.id}.json${authQ}`) || {}).filter(Boolean);
-  const mineT = all.filter(t => (t.status || 'approved') === 'approved' && t.captain && String(t.captain.did) === String(did)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const mineT = all.filter(t => (t.status || 'approved') === 'approved' && _dmIsCap(t, did)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   const team = (teamId ? mineT.find(t => t.id === String(teamId)) : mineT[0]) || null;
   const teams = mineT;
   if (teamId && !team && mineT.length) return { ok: false, team: null, teams, reason: '내가 팀장인 팀이 아니에요' };
@@ -5340,7 +5352,7 @@ async function handleDoom(request, env) {
   if (action === 'get') {
     const d = await doomOf(body.doomId);
     if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
-    const mine = (t) => dUser && t.captain && String(t.captain.did) === String(dUser.did);
+    const mine = (t) => !!dUser && _dmIsCap(t, dUser.did);
     // 신청 메모는 관리자와 그 팀 팀장만 봐요
     const teams = (await teamsOf(d.id)).filter(t => t.status !== 'rejected' || isAdmin || mine(t)).map(t => (isAdmin || mine(t)) ? t : Object.assign({}, t, { memo: undefined }));
     await capSumm(teams.map(t => t.captain), teams).catch(() => {});
@@ -6010,7 +6022,7 @@ async function handleDoom(request, env) {
     const P = `${C}/doom_teams/${d.id}/${t.id}`;
     const patch = (v) => fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
     if (action === 'entry-request') {
-      if (!dUser || !t.captain || String(t.captain.did) !== String(dUser.did)) return json({ ok: false, error: '팀장만 요청할 수 있어요' }, 403);
+      if (!dUser || !_dmIsCap(t, dUser.did)) return json({ ok: false, error: '팀장만 요청할 수 있어요' }, 403);
       if ((t.status || 'approved') !== 'approved') return json({ ok: false, error: '수락된 팀만 출전 확정을 요청할 수 있어요' }, 400);
       if (d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
       if (t.entry === 'confirmed') return json({ ok: false, error: '이미 최종 출전이 확정된 팀이에요' }, 400);
@@ -6025,14 +6037,14 @@ async function handleDoom(request, env) {
     else if (dec === 'revoke') await patch({ entry: null, entryAt: null, entryNote: null });
     else return json({ ok: false, error: 'bad decision' }, 400);
     let dm = false;
-    if (dec !== 'revoke' && BOT && t.captain && /^\d+$/.test(String(t.captain.did))) {
-      dm = await _scDm(env, t.captain.did, dec === 'approve'
+    for (const cp of (dec !== 'revoke' && BOT ? _dmCaps(t).filter(c => /^\d+$/.test(c.did)) : [])) {
+      dm = (await _scDm(env, cp.did, dec === 'approve'
         ? `🏆 **${d.name}** — **${t.name}** 팀의 **최종 출전이 확정**됐어요!`
-        : `❌ **${d.name}** — **${t.name}** 팀의 최종 출전 확정 요청이 반려됐어요.` + (body.reason ? `\n📝 사유: ${String(body.reason).slice(0, 300)}` : '') + `\n조건을 확인한 뒤 다시 요청할 수 있어요.`);
+        : `❌ **${d.name}** — **${t.name}** 팀의 최종 출전 확정 요청이 반려됐어요.` + (body.reason ? `\n📝 사유: ${String(body.reason).slice(0, 300)}` : '') + `\n조건을 확인한 뒤 다시 요청할 수 있어요.`)) || dm;
     }
     return json({ ok: true, dm });
   }
-  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice' || action === 'team-transfer') {
+  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice' || action === 'team-transfer' || action === 'team-caps') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const d = await doomOf(body.doomId);
     if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
@@ -6041,13 +6053,13 @@ async function handleDoom(request, env) {
     const t = body.team || {};
     const prev = t.id ? teams.find(x => x.id === t.id) : null;
     if (t.id && !prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
-    const isCaptain = prev && dUser && prev.captain && String(prev.captain.did) === String(dUser.did);
+    const isCaptain = !!(prev && dUser && _dmIsCap(prev, dUser.did));
     const stOf = (x) => x.status || 'approved';
     // 수락된 팀의 팀장에게 "스크림 개설 가능 역할"을 디스코드에서 붙이거나 빼요
     //   봇에 "역할 관리" 권한이 있고, 서버 역할 목록에서 봇 역할이 그 역할보다 위에 있어야 해요
-    const capRoles = async (team, add) => {
+    const capRoles = async (team, add, didArg) => {
       const rids = (Array.isArray(d.scrimRoleIds) ? d.scrimRoleIds : Object.values(d.scrimRoleIds || {})).map(String).filter(v => /^\d{5,25}$/.test(v));
-      const did = String(team && team.captain && team.captain.did || '');
+      const did = String(didArg || (team && team.captain && team.captain.did) || '');
       if (!rids.length) return { skip: 'norole' };
       if (!BOT || !/^\d{5,25}$/.test(did)) return { skip: 'nodc' };
       const gid = await guildId(); if (!gid) return { skip: 'noguild' };
@@ -6059,12 +6071,12 @@ async function handleDoom(request, env) {
           Object.entries(allT || {}).forEach(([did2, ts]) => {
             if (did2 === d.id) return;
             const dd = (allD || {})[did2]; if (!dd || dd.status === 'ended') return;
-            const still = Object.values(ts || {}).some(x => x && (x.status || 'approved') === 'approved' && x.captain && String(x.captain.did) === did);
+            const still = Object.values(ts || {}).some(x => x && (x.status || 'approved') === 'approved' && _dmIsCap(x, did));
             if (still) keep = keep.concat((Array.isArray(dd.scrimRoleIds) ? dd.scrimRoleIds : Object.values(dd.scrimRoleIds || {})).map(String));
           });
         } catch (e) {}
         // 같은 멸망전에서 다른 수락된 팀의 팀장도 겸하고 있으면 빼지 않아요
-        if (teams.some(x => x && x.id !== team.id && stOf(x) === 'approved' && x.captain && String(x.captain.did) === did)) keep = keep.concat(rids);
+        if (teams.some(x => x && x.id !== team.id && stOf(x) === 'approved' && _dmIsCap(x, did))) keep = keep.concat(rids);
       }
       const targets = rids.filter(r => keep.indexOf(r) < 0);
       let why = '';
@@ -6080,6 +6092,42 @@ async function handleDoom(request, env) {
       const names = (Array.isArray(d.scrimRoleNames) ? d.scrimRoleNames : Object.values(d.scrimRoleNames || {}));
       return { done: res.filter(Boolean).length, fail: res.filter(x => !x).length, kept: rids.length - targets.length, names, why };
     };
+    // 팀의 모든 팀장(대표 + 추가)에게 역할 붙이기/빼기 → 결과 하나로 합쳐요
+    const capRolesAll = async (team, add) => {
+      const cs = _dmCaps(team); if (!cs.length) return capRoles(team, add);
+      const rs = []; for (const c of cs) rs.push(await capRoles(team, add, c.did).catch(() => null));
+      const ok = rs.filter(Boolean);
+      if (!ok.length) return null;
+      if (ok.every(x => x.skip)) return ok[0];
+      const a = ok.filter(x => !x.skip);
+      return { done: a.reduce((n, x) => n + (x.done || 0), 0), fail: a.reduce((n, x) => n + (x.fail || 0), 0), kept: a.reduce((n, x) => n + (x.kept || 0), 0), names: a[0].names, why: (a.find(x => x.why) || {}).why || '', people: cs.length, nodc: ok.filter(x => x.skip === 'nodc').length };
+    };
+    // 관리자: 팀장 더 지정하기 · 빼기 (대표 팀장 말고) — 디스코드 연동된 팀원 중에서 · 수락된 팀이면 스크림 개설 역할도 같이
+    if (action === 'team-caps') {
+      if (!isAdmin) return json({ ok: false, error: '관리자만 팀장을 지정할 수 있어요' }, 403);
+      if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
+      const to = String(body.did || '');
+      if (!/^\d{5,25}$/.test(to)) return json({ ok: false, error: '디스코드 연동된 사람만 팀장이 될 수 있어요' }, 400);
+      if (prev.captain && String(prev.captain.did) === to) return json({ ok: false, error: '대표 팀장이에요 · 대표 팀장은 "팀장 넘기기"로 바꿔 주세요' }, 400);
+      const co = Object.assign({}, prev.coCaptains || {});
+      let role = null;
+      if (body.on) {
+        if (co[to]) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
+        if (Object.keys(co).length >= 9) return json({ ok: false, error: '팀장은 대표 포함 10명까지 지정할 수 있어요' }, 400);
+        const mem = Object.values(prev.members || {}).find(m => m && String(m.did) === to);
+        const prof = await rd(`${C}/discord_profiles/${to}.json${authQ}`);
+        if (!mem && !prof) return json({ ok: false, error: '디스코드 연동된 팀원 중에서 골라 주세요' }, 400);
+        co[to] = { did: to, name: String((prof && prof.riotName) || (mem && mem.name) || body.name || '팀장').slice(0, 40), at: Date.now() };
+      } else {
+        if (!co[to]) return json({ ok: false, error: '이 팀의 추가 팀장이 아니에요' }, 400);
+        delete co[to];
+      }
+      const team = Object.assign({}, prev, { coCaptains: Object.keys(co).length ? co : null, updatedAt: Date.now() });
+      await fetch(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ coCaptains: team.coCaptains, updatedAt: team.updatedAt }) });
+      const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams[ti] = team;   // 역할 회수 판단은 바뀐 팀 기준
+      if (stOf(prev) === 'approved') { try { role = await capRoles(team, !!body.on, to); } catch (e) { role = { error: e.message }; } }
+      return json({ ok: true, team, role });
+    }
     // 팀장 넘기기 (팀장 또는 관리자): 디스코드 연동된 팀원에게 · 수락된 팀이면 스크림 개설 역할도 옮겨요
     //   이 팀이 연 스크림 · 신청한 스크림의 팀장 정보도 새 팀장으로 바꿔요
     if (action === 'team-transfer') {
@@ -6092,8 +6140,10 @@ async function handleDoom(request, env) {
       if (prev.captain && String(prev.captain.did) === to) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
       const prof = await rd(`${C}/discord_profiles/${to}.json${authQ}`);
       const newCap = { did: to, name: (prof && prof.riotName) || mem.name || '팀장' };
-      const oldTeam = prev, newTeam = Object.assign({}, prev, { captain: newCap, updatedAt: Date.now() });
-      await fetch(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ captain: newCap, updatedAt: newTeam.updatedAt }) });
+      const co2 = Object.assign({}, prev.coCaptains || {}); delete co2[to];   // 추가 팀장이 대표가 되면 추가 목록에서 빼요
+      const oldTeam = prev, newTeam = Object.assign({}, prev, { captain: newCap, coCaptains: Object.keys(co2).length ? co2 : null, updatedAt: Date.now() });
+      await fetch(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ captain: newCap, coCaptains: newTeam.coCaptains, updatedAt: newTeam.updatedAt }) });
+      { const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams[ti] = newTeam; }
       // 스크림의 팀장 정보 (끝난 스크림은 그대로)
       try {
         const SPx = `${C}/doom_scrims/${d.id}`;
@@ -6110,7 +6160,7 @@ async function handleDoom(request, env) {
       // 디스코드 스크림 개설 역할: 새 팀장에게 붙이고 · 전 팀장은 (다른 팀 팀장을 겸하지 않으면) 빼요
       let role = null;
       if (stOf(prev) === 'approved') {
-        try { const add = await capRoles(newTeam, true), rm = await capRoles(oldTeam, false); role = { add, rm }; } catch (e) { role = { error: e.message }; }
+        try { const add = await capRoles(newTeam, true, to), rm = await capRoles(oldTeam, false, prev.captain && prev.captain.did); role = { add, rm }; } catch (e) { role = { error: e.message }; }
       }
       return json({ ok: true, team: newTeam, role });
     }
@@ -6127,7 +6177,7 @@ async function handleDoom(request, env) {
       // 팀원 (+ 멤버가 아닌 팀장) 중 디스코드 연동된 사람만 권한을 줄 수 있어요
       const people = [], seen = {};
       _DM_LANES.forEach(l => { const m = prev.members && prev.members[l]; if (m) people.push({ did: String(m.did || ''), name: m.name + (m.tag ? '#' + m.tag : ''), lane: l }); });
-      if (prev.captain && prev.captain.did && !people.some(p => p.did === String(prev.captain.did))) people.push({ did: String(prev.captain.did), name: prev.captain.name || '팀장', lane: 'cap' });
+      _dmCaps(prev).forEach(c => { if (!people.some(p => p.did === c.did)) people.push({ did: c.did, name: c.name || '팀장', lane: 'cap' }); });   // 멤버가 아닌 팀장들도
       const ok = [], missing = [];
       for (const p of people) {
         if (seen[p.did]) continue; seen[p.did] = 1;
@@ -6160,7 +6210,7 @@ async function handleDoom(request, env) {
       if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
       if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
       if (stOf(prev) !== 'approved') return json({ ok: false, error: '수락된 팀만 역할을 부여할 수 있어요' }, 400);
-      const role = await capRoles(prev, true).catch(() => null);
+      const role = await capRolesAll(prev, true).catch(() => null);
       return json({ ok: true, role });
     }
     if (action === 'team-delete') {
@@ -6168,7 +6218,8 @@ async function handleDoom(request, env) {
       if (!isAdmin && !(isCaptain && stOf(prev) !== 'approved')) return json({ ok: false, error: isCaptain ? '수락된 팀은 관리자만 삭제할 수 있어요' : '팀장 또는 관리자만 삭제할 수 있어요' }, 403);
       await put(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, null);
       // 수락됐던 팀이면 팀장 역할 회수
-      const role = stOf(prev) === 'approved' ? await capRoles(prev, false).catch(() => null) : null;
+      { const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams.splice(ti, 1); }   // 지운 팀은 '다른 팀 팀장' 판단에서 빼요
+      const role = stOf(prev) === 'approved' ? await capRolesAll(prev, false).catch(() => null) : null;
       // 팀 음성 채팅방도 같이 지워요
       if (prev.voice && prev.voice.id && BOT) { try { await fetch(`https://discord.com/api/v10/channels/${prev.voice.id}`, { method: 'DELETE', headers: { Authorization: 'Bot ' + BOT } }); } catch (e) {} }
       return json({ ok: true, role });
@@ -6184,7 +6235,7 @@ async function handleDoom(request, env) {
       const upd = Object.assign({}, prev, { status: ok ? 'approved' : 'rejected', reviewedAt: Date.now(), rejectReason: reason || null, updatedAt: Date.now() });
       await put(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, upd);
       // 수락하면 팀장에게 스크림 개설 가능 역할을 자동으로 붙여요
-      const role = ok ? await capRoles(prev, true).catch(() => null) : null;
+      const role = ok ? await capRolesAll(prev, true).catch(() => null) : null;
       let dm = false;
       if (BOT && prev.captain && prev.captain.did) {
         try {
@@ -6254,6 +6305,7 @@ async function handleDoom(request, env) {
     const team = {
       id, name, color: COLORS.indexOf(t.color) >= 0 ? t.color : (prev && prev.color) || COLORS[teams.length % COLORS.length],
       captain: prev ? prev.captain : (dUser ? { did: dUser.did, name: (_capProf && _capProf.riotName) || dUser.name } : { did: '', name: '관리자' }),
+      coCaptains: prev ? prev.coCaptains || null : null,   // 관리자가 더 지정한 팀장들
       members, base: base5, bonus: bonus || 0, bonusNote: bonus ? bonusNote : '', memo, total, createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
       // 관리자가 만들거나 고치면 바로 수락 · 신청자가 신청 / 대기 · 거절된 팀을 고치면 대기
       status: isAdmin ? (prev ? stOf(prev) : 'approved') : 'pending',
@@ -6288,7 +6340,7 @@ async function handleDoom(request, env) {
     const s = sid ? (idOk(sid) ? await rd(`${SP}/${sid}.json${authQ}`) : null) : null;
     if (sid && !s) return bad('없는 스크림이에요', 404);
     if (!sid && action !== 'scrim-save') return bad('스크림을 골라 주세요');
-    const isHost = !!(s && dUser && s.captain && String(s.captain.did) === String(dUser.did));
+    const isHost = !!(s && dUser && ((s.captain && String(s.captain.did) === String(dUser.did)) || (s.teamId && idOk(String(s.teamId)) && _dmIsCap(await rd(`${C}/doom_teams/${d.id}/${s.teamId}.json${authQ}`), dUser.did))));
     const sync = async () => { const f = await rd(`${SP}/${s.id}.json${authQ}`); if (f && f.threadId) await _scPost(env, cid, d, f); return f; };
     const byDidOf = async () => { const pool = await loadPool(), m = {}; pool.forEach(p => { m[p.did] = p; }); return m; };
     // 스크림 방(음성 채널) 지우기 → 지운 개수
@@ -8432,6 +8484,54 @@ async function handleDiscordInteraction(request, env, ctx) {
   if (interaction.type === 3) {
     const customId = interaction.data.custom_id || '';
 
+    // ── 자율 내전: [내전 생성하기] → 종류 고르기 → 생성 ──
+    if (customId.startsWith('am_create__')) {
+      const cid = customId.slice('am_create__'.length);
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const appId = env.DISCORD_APP_ID || '1500717088984010883', token = interaction.token;
+      ctx.waitUntil((async () => {
+        try {
+          const chk = await _amCheck(env, cid, did);
+          if (!chk.ok) return discordFollowup(appId, token, chk.msg, env);
+          await discordFollowup(appId, token, '🎮 **어떤 내전으로 열까요?**\n고르면 바로 내전 포스트가 만들어지고, 내가 진행자가 돼요.\n-# 10명 고정 · 만든 뒤 1시간이 지나면 자동으로 쫑 처리돼요', env, _amModeButtons(cid));
+        } catch (e) { await discordFollowup(appId, token, '❌ 오류: ' + e.message, env); }
+      })());
+      return discordDefer(true);
+    }
+    // 포스트의 [생성자 전용 진행 링크] — 만든 사람에게만 본인 화면으로 링크를 줘요
+    if (customId.startsWith('am_host__')) {
+      const { cid, matchId } = _splitCidMatch(customId, 'am_host__');
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const m = await _amRd(env, `communities/${cid}/matches/${matchId}`);
+      if (!m || !m.autoMatch) return discordReply('❌ 자율 내전 정보를 찾을 수 없어요.', true);
+      if (String(m.autoMatch.by) !== did) return discordReply(`🔒 이 버튼은 내전을 만든 **${m.autoMatch.byName || '진행자'}** 님만 쓸 수 있어요.`, true);
+      if (_isJjong(m) || Date.now() >= (m.autoMatch.expiresAt || 0)) return discordReply('🛑 이미 끝난(쫑 처리된) 자율 내전이에요.', true);
+      const L = _amLinks(cid, matchId), endK = _amKst(m.autoMatch.expiresAt);
+      return _ephemeralComponents(`🎙️ **${m.name}** 진행자 페이지예요.\n나만 보이는 링크예요 · 들어가면 디스코드 로그인으로 진행자인지 한 번 더 확인해요.\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요.`,
+        [{ type: 1, components: [{ type: 2, style: 5, label: '🎙️ 진행자 페이지 열기', url: L.host }, { type: 2, style: 5, label: '👀 관전 링크', url: L.watch }] }]);
+    }
+    if (customId.startsWith('am_mode__')) {
+      const [cid, mode] = customId.slice('am_mode__'.length).split('__');
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const appId = env.DISCORD_APP_ID || '1500717088984010883', token = interaction.token;
+      ctx.waitUntil((async () => {
+        const edit = (content, components) => fetch(`https://discord.com/api/v10/webhooks/${appId}/${token}/messages/@original`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': `Bot ${env.DISCORD_BOT_TOKEN}` }, body: JSON.stringify({ content, components: components || [] }) }).catch(() => {});
+        try {
+          const r = await _amCreate(env, ctx, cid, mode, interaction);
+          if (!r.ok) return edit(r.msg);
+          const md = _AM_MODES[r.mode], endK = _amKst(Date.now() + _AM_TTL);
+          const btns = [{ type: 2, style: 5, label: '🎙️ 진행자 페이지', url: r.links.host }, { type: 2, style: 5, label: '👀 관전 링크', url: r.links.watch }];
+          if (r.post && r.post.threadId && r.guild) btns.push({ type: 2, style: 5, label: '📋 내전 포스트', url: `https://discord.com/channels/${r.guild}/${r.post.threadId}` });
+          const txt = `✅ **${r.name}** 을(를) 열었어요!\n\n${md.emo} 종류: **${md.label}**\n👥 정원: **10명**\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요\n\n🎙️ 진행자 페이지는 **나만** 들어갈 수 있어요 (디스코드 로그인으로 확인해요). 언제든 거기서 쫑을 칠 수 있어요.` +
+            (r.post && !r.post.ok ? '\n⚠️ 포럼 포스트를 만들지 못했어요: ' + (r.post.error || '').slice(0, 120) : (!r.post ? '\n⚠️ 커뮤니티에 내전 포럼 채널이 설정돼 있지 않아 포스트는 만들지 않았어요.' : ''));
+          await edit(txt, [{ type: 1, components: btns }]);
+          await _scDm(env, did, txt, [{ type: 1, components: btns }]).catch(() => {});   // 이 안내는 나만 보이고 사라지니까 DM 으로도
+        } catch (e) { await edit('❌ 오류: ' + e.message); }
+      })());
+      return _updateComponentMsg('⏳ 자율 내전을 만드는 중이에요…', []);
+    }
+
     // ── 업적 수락 버튼 ──
     if (customId.startsWith('ach_approve__') || customId.startsWith('ach_reject__')) {
       const isApprove = customId.startsWith('ach_approve__');
@@ -8722,7 +8822,9 @@ async function handleDiscordInteraction(request, env, ctx) {
     if (customId.startsWith('admin_menu__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'admin_menu__');
       const chk = await _adminRoleCheck(interaction, cid, env);
-      if (!chk.ok) return discordReply(chk.msg, true);
+      // 자율 내전은 만든 사람(진행자)도 쫑을 칠 수 있어요
+      const _amH = !chk.ok && await _amIsHost(env, cid, matchId, interaction.member?.user?.id || interaction.user?.id);
+      if (!chk.ok && !_amH) return discordReply(chk.msg, true);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth='+secret : '';
       const mr = await fetch(`${dbUrl}/communities/${cid}/matches/${matchId}.json${authQ}`);
@@ -8732,14 +8834,13 @@ async function handleDiscordInteraction(request, env, ctx) {
       return _ephemeralComponents(`🔧 **${m.name || '내전'}** 관리 메뉴` + (done ? '\n이미 쫑 처리된 내전입니다.' : ''), [
         { type: 1, components: [
           { type: 2, style: 4, label: done ? '🛑 쫑 처리됨' : '🛑 내전 쫑', custom_id: `jjong_ask__${cid}__${matchId}`, disabled: done },
-          { type: 2, style: 2, label: '🗑 내전 삭제', custom_id: `mdel_ask__${cid}__${matchId}` },
-        ] },
+        ].concat(_amH ? [] : [{ type: 2, style: 2, label: '🗑 내전 삭제', custom_id: `mdel_ask__${cid}__${matchId}` }]) },
       ]);
     }
     if (customId.startsWith('jjong_ask__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'jjong_ask__');
       const chk = await _adminRoleCheck(interaction, cid, env);
-      if (!chk.ok) return _updateComponentMsg(chk.msg, []);
+      if (!chk.ok && !(await _amIsHost(env, cid, matchId, interaction.member?.user?.id || interaction.user?.id))) return _updateComponentMsg(chk.msg, []);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth='+secret : '';
       const mr = await fetch(`${dbUrl}/communities/${cid}/matches/${matchId}.json${authQ}`);
@@ -8809,7 +8910,7 @@ async function handleDiscordInteraction(request, env, ctx) {
     if (customId.startsWith('jjong_yes__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'jjong_yes__');
       const chk = await _adminRoleCheck(interaction, cid, env);
-      if (!chk.ok) return _updateComponentMsg(chk.msg, []);
+      if (!chk.ok && !(await _amIsHost(env, cid, matchId, interaction.member?.user?.id || interaction.user?.id))) return _updateComponentMsg(chk.msg, []);
       const appId = env.DISCORD_APP_ID || '1500717088984010883';
       const token = interaction.token;
       ctx.waitUntil((async () => {
@@ -10484,7 +10585,9 @@ const _NOT_STAGE1_MSG = '❌ 이미 멤버 모집(1단계)이 끝난 내전이�
 
 // ── 포럼 포스트 원문 버튼 ──
 const _FIXED_LANES = [['top','탑'],['jg','정글'],['mid','미드'],['bot','원딜'],['sup','서폿']];
-function _forumPostComponents(cid, matchId, laneFixed) {
+function _forumPostComponents(cid, matchId, laneFixed, auto) {
+  // 자율 내전: 만든 사람만 쓸 수 있는 진행 링크 (DM 을 막아 둔 사람도 여기서 받을 수 있게)
+  const hostBtn = auto ? [{ type: 2, style: 3, label: '🎙️ 생성자 전용 진행 링크', custom_id: `am_host__${cid}__${matchId}` }] : [];
   const registerBtn = { type: 2, style: 2, label: '🎮 소환사 계정 등록', custom_id: `register_account__${cid}` };
   const leaveBtn = { type: 2, style: 4, label: '❌ 참가 취소', custom_id: `leave_match__${cid}__${matchId}` };
   // 관리 메뉴: 누구에게나 보이지만, 커뮤니티 설정의 '관리 메뉴 역할'이 있는 사람만 본인 화면에 실제 버튼이 열림
@@ -10492,7 +10595,7 @@ function _forumPostComponents(cid, matchId, laneFixed) {
   if (laneFixed) {
     return [
       { type: 1, components: _FIXED_LANES.map(([code, ko]) => ({ type: 2, style: 1, label: `${ko} 참여`, custom_id: `join_lane__${cid}__${matchId}__${code}` })) },
-      { type: 1, components: [registerBtn, leaveBtn, adminBtn] },
+      { type: 1, components: [registerBtn, leaveBtn, adminBtn].concat(hostBtn) },
     ];
   }
   return [{ type: 1, components: [
@@ -10500,7 +10603,7 @@ function _forumPostComponents(cid, matchId, laneFixed) {
     registerBtn,
     leaveBtn,
     adminBtn,
-  ] }];
+  ].concat(hostBtn) }];
 }
 
 // 소환사 계정 등록의 최고/임시 티어 형식 확인
@@ -10614,11 +10717,208 @@ async function _doJjong(cid, matchId, env) {
   });
   if (!pr.ok) return { ok:false, msg:'❌ 저장 실패 (' + pr.status + ')' };
   await mdClean(env, cid, matchId, 'jjong').catch(() => {});   // 쫑 → 음성방 정리 · 코드 반납
+  if (m.autoMatch) await fetch(`${dbUrl}/auto_match_active/${cid}/${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {});   // 자율 내전 진행 목록에서 빼기
   if (!m.communityId) m.communityId = cid;
   const text = await _jjongMentionText(m, env);
   const r = await _mentionInForumPost(cid, matchId, text, env);
   return { ok:true, posted: r.ok, error: r.error };
 }
+
+// ══════════════════════════════════════════════════
+// 자율 내전 (커뮤니티 관리자가 정한 시간대에만 · 일반 유저가 디스코드 봇 채널에서 직접 생성)
+//   설정: communities_info/{cid}/autoMatch = {
+//     enabled, channelId(봇 채널), windows:[{ days:[0~6(일~토)], start:'HH:MM', end:'HH:MM' }](end ≤ start 면 다음날까지),
+//     maxActive(동시 진행 최대 · 기본 1), guides:{ normal, lane, wish, aram }(가이드/룰 ID), warnings:[경고 문구], panel:{ channelId, msgId } }
+//   진행 중 목록: auto_match_active/{cid}/{matchId} = { by, exp }
+//   내전: communities/{cid}/matches/{matchId}.autoMatch = { by, byName, mode, createdAt, expiresAt, warnings }
+//   · 무조건 10명 · 생성 1시간 뒤 자동 쫑 (15분 Cron + 진행자/관전 페이지에서 확인) · 진행자는 언제든 쫑
+//   · 진행자 = 만든 사람(디스코드) → /auto-match {op:'host'} 로 이 내전 전용 진행자 세션을 받아요 (기록 저장은 관리자만)
+// ══════════════════════════════════════════════════
+const _AM_MODES = {
+  normal: { label: '일반 내전', emo: '⚔️', desc: '자유롭게 참가 신청' },
+  lane: { label: '라인고정', emo: '🎯', desc: '주라인 · 부라인으로만 참여' },
+  wish: { label: '희망라인고정', emo: '🙋', desc: '원하는 라인으로 참여 (주라인 · 부라인 상관없음)' },
+  aram: { label: '칼바람 내전', emo: '❄️', desc: '칼바람 나락' },
+};
+const _AM_TTL = 60 * 60 * 1000;
+const _AM_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const _AM_SITE = 'https://roonging.com';
+function _amP2(n) { return String(n).padStart(2, '0'); }
+function _amKst(ms) { const d = new Date((ms || Date.now()) + 9 * 3600 * 1000); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), dow: d.getUTCDay(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; }
+function _amHm(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); if (!m) return null; const v = +m[1] * 60 + +m[2]; return v >= 0 && v <= 1440 ? v : null; }
+function _amList(v) { return Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).filter(x => x != null) : []); }
+function _amOpenNow(cfg, ms) {
+  const k = _amKst(ms), now = k.h * 60 + k.mi, today = k.dow, yday = (today + 6) % 7;
+  return _amList(cfg && cfg.windows).some(w => {
+    const s = _amHm(w && w.start), e = _amHm(w && w.end); if (s == null || e == null) return false;
+    const days = _amList(w.days).map(Number);
+    if (e === s) return days.includes(today);                       // 하루 종일
+    if (e > s) return days.includes(today) && now >= s && now < e;
+    return (days.includes(today) && now >= s) || (days.includes(yday) && now < e);   // 자정을 넘는 구간
+  });
+}
+function _amWinText(cfg) {
+  const ws = _amList(cfg && cfg.windows).filter(w => _amHm(w.start) != null && _amHm(w.end) != null && _amList(w.days).length);
+  if (!ws.length) return '정해진 시간대가 없어요';
+  return ws.map(w => {
+    const days = _amList(w.days).map(Number).sort((a, b) => a - b).map(d => _AM_DOW[d]).join('·');
+    const s = _amHm(w.start), e = _amHm(w.end);
+    return e === s ? `${days} 하루 종일` : `${days} ${w.start} ~ ${(e < s ? '다음날 ' : '') + w.end}`;
+  }).join('\n');
+}
+function _amBase(env) { const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET; return { dbUrl, authQ: secret ? '?auth=' + secret : '' }; }
+async function _amRd(env, path) { const { dbUrl, authQ } = _amBase(env); try { const r = await fetch(`${dbUrl}/${path}.json${authQ}`); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+async function _amPut(env, path, v) { const { dbUrl, authQ } = _amBase(env); return fetch(`${dbUrl}/${path}.json${authQ}`, { method: v === null ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: v === null ? undefined : JSON.stringify(v) }); }
+// 지금 진행 중인 자율 내전 (끝났거나 지워진 건 정리)
+async function _amActive(env, cid) {
+  const a = await _amRd(env, `auto_match_active/${cid}`) || {}, now = Date.now(), out = [];
+  for (const [mid, v] of Object.entries(a)) {
+    if (!v) continue;
+    const m = (v.exp > now) ? await _amRd(env, `communities/${cid}/matches/${mid}`) : null;
+    if (!m || _isJjong(m) || v.exp <= now) { if (v.exp <= now && m && !_isJjong(m)) await _doJjong(cid, mid, env).catch(() => {}); await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {}); continue; }
+    out.push({ mid, by: v.by, exp: v.exp, name: m.name });
+  }
+  return out;
+}
+// 버튼을 누른 사람이 지금 만들 수 있는지
+async function _amCheck(env, cid, did) {
+  const ci = await _amRd(env, `communities_info/${cid}`) || {}, cfg = ci.autoMatch || {};
+  if (!cfg.enabled) return { ok: false, msg: '❌ 지금은 자율 내전을 쓰지 않는 커뮤니티예요.' };
+  if (!_amOpenNow(cfg)) return { ok: false, msg: '⏰ 지금은 자율 내전을 열 수 있는 시간이 아니에요.\n\n**자율 내전 가능 시간 (한국 시간)**\n' + _amWinText(cfg) };
+  const act = await _amActive(env, cid), max = Math.max(1, Math.min(20, parseInt(cfg.maxActive) || 1));
+  const mine = act.find(a => String(a.by) === String(did));
+  if (mine) return { ok: false, msg: `❌ 이미 진행 중인 자율 내전이 있어요: **${mine.name}**\n진행자 페이지에서 쫑을 치거나 끝날 때까지 기다려 주세요.` };
+  if (act.length >= max) return { ok: false, msg: `❌ 자율 내전은 동시에 ${max}개까지만 열 수 있어요. 지금 ${act.length}개가 진행 중이에요.` };
+  return { ok: true, ci, cfg };
+}
+function _amLinks(cid, mid) { return { host: `${_AM_SITE}/?host=${cid}__${mid}`, watch: `${_AM_SITE}/?match=${cid}__${mid}` }; }
+async function _amCreate(env, ctx, cid, mode, interaction) {
+  const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+  if (!_AM_MODES[mode]) return { ok: false, msg: '❌ 내전 종류를 다시 골라 주세요.' };
+  const chk = await _amCheck(env, cid, did); if (!chk.ok) return chk;
+  const { ci, cfg } = chk;
+  const prof = await _amRd(env, `communities/${cid}/discord_profiles/${did}`) || {};
+  const u = interaction.member?.user || interaction.user || {};
+  const byName = String(prof.riotName || interaction.member?.nick || u.global_name || u.username || '진행자').slice(0, 30);
+  const now = Date.now(), k = _amKst(now), mid = 'match_' + now;
+  const name = `${k.y}.${_amP2(k.mo)}.${_amP2(k.d)}(${_AM_DOW[k.dow]}) ${byName} 자율내전`;
+  const guides = cfg.guides || {}, gid = guides[mode] ? String(guides[mode]) : '';
+  const warnings = _amList(cfg.warnings).map(x => String(x || '').trim()).filter(Boolean).slice(0, 20);
+  const m = {
+    id: mid, name, time: `${k.y}-${_amP2(k.mo)}-${_amP2(k.d)}T${_amP2(k.h)}:${_amP2(k.mi)}`, admin: byName,
+    status: '내전 대기', createdAt: now, communityId: cid, communityName: ci.name || '',
+    isAram: mode === 'aram', maxMembers: 10, matchType: null, discordJoinable: true,
+    laneFixedRecruit: mode === 'lane' || mode === 'wish', laneRestrictOff: mode === 'wish',
+    _appliedGuides: gid ? [gid] : [], _members: [],
+    autoMatch: { by: did, byName, mode, createdAt: now, expiresAt: now + _AM_TTL, warnings },
+  };
+  const w = await _amPut(env, `communities/${cid}/matches/${mid}`, m);
+  if (!w.ok) return { ok: false, msg: '❌ 내전을 만들지 못했어요 (' + w.status + ')' };
+  await _amPut(env, `auto_match_active/${cid}/${mid}`, { by: did, exp: now + _AM_TTL });
+  // 디스코드 포럼 포스트 (관리자가 만든 내전과 같은 내용 · 버튼) + 대기실 음성방
+  const fch = (m.isAram && ci.discordAramForumChannelId) ? ci.discordAramForumChannelId : ci.discordForumChannelId;
+  let post = null;
+  if (fch) { try { post = await _createForumPost(cid, mid, fch, name, m.time, byName, m.laneFixedRecruit, env, ctx); } catch (e) { post = { ok: false, error: e.message }; } }
+  try { await mdLobby(env, cid, mid); } catch (e) {}
+  return { ok: true, mid, name, mode, post, links: _amLinks(cid, mid), guild: interaction.guild_id || '' };
+}
+function _amModeButtons(cid) {
+  return [{ type: 1, components: Object.keys(_AM_MODES).map(k => ({ type: 2, style: k === 'aram' ? 2 : 1, label: `${_AM_MODES[k].emo} ${_AM_MODES[k].label}`, custom_id: `am_mode__${cid}__${k}` })) }];
+}
+// 봇 채널에 상주하는 "내전 생성하기" 메시지
+function _amPanelMsg(cid, cfg) {
+  const max = Math.max(1, Math.min(20, parseInt(cfg.maxActive) || 1));
+  return {
+    embeds: [{
+      title: '🎮 자율 내전',
+      description: '관리자 없이 직접 내전을 열 수 있어요.\n아래 **내전 생성하기**를 누르고 내전 종류를 고르면 내전 포스트가 만들어지고, 만든 사람이 진행자가 돼요.',
+      color: 0xC8AA6E,
+      fields: [
+        { name: '⏰ 열 수 있는 시간 (한국 시간)', value: _amWinText(cfg).slice(0, 1000) },
+        { name: '📋 규칙', value: `• 무조건 **10명** 내전\n• 만든 뒤 **1시간**이 지나면 자동으로 쫑 처리돼요\n• 동시에 **${max}개**까지 · 한 사람은 한 번에 1개만` },
+        { name: '🎯 내전 종류', value: Object.keys(_AM_MODES).map(k => `${_AM_MODES[k].emo} **${_AM_MODES[k].label}** — ${_AM_MODES[k].desc}`).join('\n') },
+      ],
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 3, label: '➕ 내전 생성하기', custom_id: `am_create__${cid}` }] }],
+    allowed_mentions: { parse: [] },
+  };
+}
+async function _amIsHost(env, cid, mid, did) {
+  if (!did) return false;
+  const by = await _amRd(env, `communities/${cid}/matches/${mid}/autoMatch/by`);
+  return !!by && String(by) === String(did);
+}
+// 1시간 지난 자율 내전 쫑 (15분 Cron)
+async function runAutoMatchExpire(env) {
+  const all = await _amRd(env, 'auto_match_active') || {}, now = Date.now();
+  for (const [cid, ms] of Object.entries(all)) {
+    for (const [mid, v] of Object.entries(ms || {})) {
+      if (!v || v.exp > now) continue;
+      try { await _doJjong(cid, mid, env); } catch (e) {}
+      await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {});
+    }
+  }
+}
+function _amAdminSession(request, body, cid) {
+  const s = getSession(request.headers.get('X-Session-Token') || body.token || '');
+  return !!s && (s.role === 'master' || (s.role === 'admin' && (!s.communityId || String(s.communityId) === String(cid))));
+}
+// POST /auto-match { op, cid, ... }
+//   panel(관리자): 봇 채널에 "내전 생성하기" 메시지 올리기/고치기
+//   host(누구나 · dtoken 있으면 진행자 확인): 가이드 · 경고 · 남은 시간 + 진행자면 이 내전 전용 진행자 세션
+//   end(진행자 · 관리자): 쫑 · tick: 1시간 지났으면 쫑
+async function handleAutoMatch(request, env, ctx) {
+  let b = {}; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || ''), mid = String(b.matchId || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '커뮤니티 정보가 없어요' }, 400);
+  if (b.op === 'panel') {
+    if (!_amAdminSession(request, b, cid)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+    const BOT = env.DISCORD_BOT_TOKEN; if (!BOT) return json({ ok: false, error: '봇 토큰이 없어요' }, 500);
+    const cfg = await _amRd(env, `communities_info/${cid}/autoMatch`) || {};
+    const ch = String(cfg.channelId || '').trim();
+    if (!/^\d{5,25}$/.test(ch)) return json({ ok: false, error: '봇 채널 ID를 먼저 저장해 주세요' }, 400);
+    const H = { Authorization: 'Bot ' + BOT, 'Content-Type': 'application/json' }, msg = _amPanelMsg(cid, cfg), pn = cfg.panel || {};
+    if (pn.msgId && String(pn.channelId) === ch) {
+      const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages/${pn.msgId}`, { method: 'PATCH', headers: H, body: JSON.stringify(msg) });
+      if (r.ok) return json({ ok: true, updated: true });
+    }
+    const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages`, { method: 'POST', headers: H, body: JSON.stringify(msg) });
+    if (!r.ok) return json({ ok: false, error: '디스코드에 올리지 못했어요 (' + r.status + ') — 봇이 그 채널에 글을 쓸 수 있는지 확인해 주세요' }, 400);
+    const j = await r.json();
+    await _amPut(env, `communities_info/${cid}/autoMatch/panel`, { channelId: ch, msgId: j.id });
+    return json({ ok: true, created: true });
+  }
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(mid)) return json({ ok: false, error: '내전 정보가 없어요' }, 400);
+  const m = await _amRd(env, `communities/${cid}/matches/${mid}`);
+  if (!m || !m.autoMatch) return json({ ok: false, error: '자율 내전이 아니에요' }, 404);
+  const am = m.autoMatch, now = Date.now();
+  let ended = _isJjong(m);
+  if (!ended && now >= (am.expiresAt || 0)) {   // 1시간 지남 → 쫑
+    try { await _doJjong(cid, mid, env); } catch (e) {}
+    await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {});
+    ended = true;
+  }
+  const d = b.dtoken ? _dmVerifyDiscord(b.dtoken) : null;
+  const isHost = !!(d && String(d.did) === String(am.by));
+  if (b.op === 'end') {
+    if (!isHost && !_amAdminSession(request, b, cid)) return json({ ok: false, error: '진행자만 쫑을 칠 수 있어요' }, 403);
+    if (!ended) { const r = await _doJjong(cid, mid, env); if (!r.ok) return json({ ok: false, error: r.msg || '쫑 처리 실패' }, 400); }
+    await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {});
+    return json({ ok: true, ended: true });
+  }
+  // host / tick: 화면에 필요한 정보
+  let guide = null;
+  const gid = _amList(m._appliedGuides)[0];
+  if (gid) { const g = await _amRd(env, `communities/${cid}/rules/${gid}`); if (g) guide = { title: g.title || '가이드', contentHtml: g.contentHtml || '' }; }
+  const out = { ok: true, name: m.name, mode: am.mode, modeLabel: (_AM_MODES[am.mode] || {}).label || '', byName: am.byName, expiresAt: am.expiresAt, ended, isHost, guide, warnings: _amList(am.warnings), status: m.status };
+  if (b.op === 'host' && isHost && !ended) {
+    // 이 내전만 다룰 수 있는 진행자 세션 (관리자 권한 아님 · 기록 저장 불가)
+    out.token = issueSession(`amhost:${d.did}:${mid}`, { role: 'host', communityId: cid, matchId: mid, did: String(d.did) }).token;
+  }
+  return json(out);
+}
+function _amHostSession(session, cid, mid) { return !!session && session.role === 'host' && String(session.communityId) === String(cid) && String(session.matchId) === String(mid); }
+
 // ── 포럼 포스트 작성 (내전 생성 / 칼바람 이동 공용) ──
 async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTime, matchAdmin, laneFixed, env, ctx) {
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
@@ -10631,7 +10931,7 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
     body: JSON.stringify({
       name: _forumPostTitle(matchName),
       auto_archive_duration: 10080,
-      message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin), components: _forumPostComponents(cid, matchId, laneFixed) },
+      message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin), components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) },
     }),
   });
   if (!discordRes.ok) return { ok:false, error:'Discord API '+discordRes.status+': '+(await discordRes.text()).slice(0, 300) };
@@ -11129,7 +11429,7 @@ async function _refreshForumPostButtons(cid, matchId, env) {
   const res = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}/messages/${ft.threadId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken },
-    body: JSON.stringify({ components: _forumPostComponents(cid, matchId, laneFixed) }),
+    body: JSON.stringify({ components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) }),
   });
   if (!res.ok) return { ok:false, error:'Discord API ' + res.status + ': ' + (await res.text()).slice(0, 200), status:500 };
   return { ok:true, laneFixed };
@@ -11931,6 +12231,7 @@ async function handleNotifyWaitlistBatch(request, env) {
 
   const matchRes = await fetch(`${dbUrl}/communities/${communityId}/matches/${matchId}/name.json${authQ}`);
   const matchName = await matchRes.json() || '내전';
+  const matchData = { admin: await fetch(`${dbUrl}/communities/${communityId}/matches/${matchId}/admin.json${authQ}`).then(x => x.ok ? x.json() : null).catch(() => null) };
 
   // openSlots만큼 앞에서 알림 (최신 대기열 기준으로 안전하게 꺼냄)
   let toNotify = [];
