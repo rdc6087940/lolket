@@ -1899,6 +1899,8 @@ html.doom-live #mm-doom-live{display:inline-block!important}
             <img id="discord-avatar" src="" style="width:20px;height:20px;border-radius:50%;border:1px solid rgba(114,137,218,.3);">
             <span id="discord-name" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;color:#7289da;font-weight:700;"></span>
             <button id="btn-summoner-link" onclick="openSummonerLinkPopup()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(114,137,218,.35);background:rgba(114,137,218,.1);color:#7289da;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">소환사 연동</button>
+            <button id="btn-shop" onclick="openPtShop()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,138,61,.4);background:rgba(255,138,61,.08);color:#FFA66B;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🛍️ 상점</button>
+            <button id="btn-wallet" onclick="openPtWallet()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,211,77,.4);background:rgba(255,211,77,.08);color:#FFD34D;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🪙 지갑</button>
             <button id="btn-my-page" onclick="goToMyPage()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(10,200,185,.35);background:rgba(10,200,185,.08);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">내 페이지</button>
             <button onclick="discordLogout()" style="padding:2px 7px;border-radius:2px;border:1px solid rgba(114,137,218,.2);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">로그아웃</button>
           </div>
@@ -7286,6 +7288,22 @@ function tftSwitch(forceOn) {
     }, function () { alert('롤토체스 랭킹을 불러오지 못했어요. 새로고침해 주세요.'); });
   });
 }
+// 💰 내 지갑 (points-wallet.js 를 처음 누를 때 불러와요)
+// 🛍️ 상점 전체 화면 (points-shop.js 를 처음 누를 때 불러와요)
+function openPtShop() {
+  if (window.ptShopOpen) return window.ptShopOpen(COMMUNITY_ID);
+  var s = document.createElement('script'); s.src = 'points-shop.js?v=1';
+  s.onload = function () { window.ptShopOpen(COMMUNITY_ID); };
+  s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); };
+  document.head.appendChild(s);
+}
+function openPtWallet() {
+  if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=2';
+  s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
+  s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
+  document.head.appendChild(s);
+}
 function switchMainTab(tab) {
   // 롤토체스 랭킹은 전적 탭 안에서만 (다른 탭으로 가면 전적 표로 돌아가요)
   if (tab !== 'stats' && window.tftIsOn && window.tftIsOn()) window.tftSetMode(false);
@@ -8513,6 +8531,8 @@ async function checkSummonerLink() {
     if (j.ok && j.linked && j.data) {
       _discordLinkData = j.data;
       if (mpBtn) mpBtn.style.display = '';
+      var _wbt = document.getElementById('btn-wallet'); if (_wbt) _wbt.style.display = '';
+      var _sbt = document.getElementById('btn-shop'); if (_sbt) _sbt.style.display = '';
     } else {
       _discordLinkData = null;
       if (mpBtn) mpBtn.style.display = 'none';

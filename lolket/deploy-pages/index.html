@@ -135,6 +135,19 @@
 body.am-host{padding-bottom:64px}
 body.am-host .hdr-item,body.am-host #rg-dc-bar{display:none!important}
 @media (max-width:600px){.am-hb-note{display:none}.am-hb-n{max-width:60vw}}
+#admin-nick-ov{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,10,.82);backdrop-filter:blur(4px)}
+.anick-box{width:min(420px,100%);background:#0F1923;border:1px solid rgba(200,170,110,.45);border-radius:10px;padding:24px 22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:'IBM Plex Sans KR',sans-serif}
+.anick-ic{font-size:30px;text-align:center}
+.anick-t{font-size:17px;font-weight:800;color:#F0E6D3;text-align:center}
+.anick-d{font-size:12.5px;color:#A0A8B0;text-align:center}
+.anick-rule{font-size:12px;line-height:1.75;color:#C9D1DC;background:rgba(200,170,110,.07);border:1px solid rgba(200,170,110,.25);border-radius:6px;padding:10px 12px}
+.anick-rule b{color:#E8C98A}
+#anick-in{height:40px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:#0A1018;color:#F0E6D3;padding:0 12px;font-size:15px;font-weight:700;font-family:inherit;outline:none}
+#anick-in:focus{border-color:#C8AA6E}
+.anick-err{min-height:16px;font-size:12px;color:#FF7A7A}
+.anick-ok{height:40px;border:0;border-radius:6px;background:linear-gradient(135deg,#C8AA6E,#A8854A);color:#1A1205;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+.anick-ok:disabled{opacity:.6}
+.anick-foot{text-align:center;font-size:11.5px}.anick-foot a{color:#7A8594}
 </style>
 <script>(function(){var q=/[?&]splash=/.test(location.search),s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;if(!q){if(!s)return;try{if(window.top!==window.self||sessionStorage.getItem('rg_splash_done'))return}catch(e){return}}var h=document.documentElement;h.classList.add('rgs-wait');var off=function(){h.classList.remove('rgs-wait')};setTimeout(off,3000);var x=document.createElement('script');x.src='/splash.js?v=1';x.onerror=off;document.head.appendChild(x)})();</script>
 <script>
@@ -4047,7 +4060,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
 @media (prefers-reduced-motion:reduce){:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) *{animation:none!important}}
 </style>
 </head>
-<body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-msg" onclick="closeAccountMenu();toggleMsgPanel()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="hdr-item-title">메시지</span><span id="msg-badge" style="display:none;">0</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
+<body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-msg" onclick="closeAccountMenu();toggleMsgPanel()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="hdr-item-title">메시지</span><span id="msg-badge" style="display:none;">0</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">포인트 경제</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
   <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileDrawer()" aria-label="메뉴">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
       <rect x="2" y="4" width="16" height="2" rx="1" fill="currentColor"/>
@@ -6701,6 +6714,8 @@ function _toggleMobasiInput(pre) {
 }
 function openCreateModal(){
   _updateCreateModalCatSelect();
+  // 일반 관리자: 내 닉네임을 진행자로 미리 골라 둬요
+  if (isAdmin && !isMaster && _adminNick && _selectedHosts.indexOf(_adminNick) < 0) { _selectedHosts.push(_adminNick); _updateHostSelect(); }
   const _mb = document.getElementById('m-mobasi'); if (_mb) { _mb.checked = true; _toggleMobasiInput('m'); }   // 기본값: 모바시
 const now=new Date();
 now.setHours(now.getHours()+1);
@@ -11561,6 +11576,7 @@ renderCommunityList();
 }
 function doLogout() {
 _sessionToken = '';
+try { localStorage.removeItem('injeong_admin_nick'); } catch (e) {}
 localStorage.removeItem('injeong_session_token');
 localStorage.removeItem('injeong_admin');
 localStorage.removeItem('injeong_is_master');
@@ -11596,6 +11612,7 @@ window._currentCommunityId = currentAdminData.communityId;
 }
 closeLoginModal();
 applyRole(true);
+_adminNickCheck();
 if (data.displaced) toast('⚠ 기존 세션을 종료하고 로그인했습니다', 'warn');
 else toast(`${id}님, ${isMaster ? '마스터 ' : ''}관리자로 로그인되었습니다`, 'ok');
 _applyPatchMode(_patchMode);
@@ -13532,12 +13549,13 @@ if (badge) badge.className = 'role-badge master';
 if (label) label.textContent = '마스터 관리자';
 } else if (isAdmin) {
 if (badge) badge.className = 'role-badge admin';
-if (label) label.textContent = '관리자';
+if (label) { label.textContent = (typeof _adminNick !== 'undefined' && _adminNick) ? '관리자 · ' + _adminNick : '관리자'; label.title = '눌러서 닉네임 바꾸기'; label.style.cursor = 'pointer'; label.onclick = function () { if (isAdmin && !isMaster && _sessionToken && currentAdminData && currentAdminData.id !== 'amhost') _adminNickOpen(false); }; }
 } else {
 if (badge) badge.className = 'role-badge user';
 if (label) label.textContent = '일반 유저';
 }
 const loggedIn = isAdmin || isMaster;
+var _ptBtn = document.getElementById('btn-points'); if (_ptBtn) _ptBtn.style.display = loggedIn ? '' : 'none';
 const _acct = document.getElementById('hdr-account');
 if (_acct) { _acct.classList.toggle('logged', loggedIn); _acct.classList.toggle('is-master', !!isMaster); }
 if (btnLogout) {
@@ -13583,6 +13601,78 @@ const recruitWriteBtn = document.getElementById('btn-recruit-write');
 if (recruitWriteBtn) recruitWriteBtn.style.display = (isAdmin || isMaster) ? '' : 'none';
 }
 let currentAdminData = null; 
+
+// ══ 일반 관리자 닉네임 ══
+//   아이디/비밀번호 일반 관리자는 닉네임이 있어야 기능을 쓸 수 있어요 (마스터 · 자율 내전 진행자는 빼고)
+//   유저가 관리자를 알아볼 수 있는 이름 · 한 커뮤니티 안에서 겹칠 수 없어요 (서버 /admin-nickname 이 확인)
+var _adminNick = (function () { try { return localStorage.getItem('injeong_admin_nick') || ''; } catch (e) { return ''; } })();
+function _adminName() { return _adminNick || (typeof _loginId !== 'undefined' && _loginId) || (isMaster ? '마스터' : '관리자'); }
+function _adminNickSet(n) {
+  _adminNick = n || '';
+  try { if (_adminNick) localStorage.setItem('injeong_admin_nick', _adminNick); else localStorage.removeItem('injeong_admin_nick'); } catch (e) {}
+  if (currentAdminData) currentAdminData.nickname = _adminNick;
+  var label = document.getElementById('role-label');
+  if (label && isAdmin && !isMaster) label.textContent = _adminNick ? '관리자 · ' + _adminNick : '관리자';
+}
+async function _adminNickCheck() {
+  if (!isAdmin || isMaster || !_sessionToken) return;
+  if (currentAdminData && currentAdminData.id === 'amhost') return;
+  if (currentAdminData && currentAdminData.nickname) { _adminNickSet(currentAdminData.nickname); return; }
+  try {
+    var r = await fetch(RIOT_PROXY_URL + '/admin-nickname', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: _sessionToken, op: 'get' }) });
+    var j = await r.json();
+    if (j.ok) { _adminNickSet(j.nickname || ''); if (!j.nickname) _adminNickOpen(true); }
+    else if (_adminNick) _adminNickSet(_adminNick);   // 세션 문제면 저장해 둔 이름으로 (다시 로그인할 때 확인)
+  } catch (e) { if (!_adminNick) _adminNickOpen(true); }
+}
+function _adminNickOpen(force) {
+  var ov = document.getElementById('admin-nick-ov');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'admin-nick-ov';
+    ov.innerHTML = '<div class="anick-box"><div class="anick-ic">🪪</div><div class="anick-t" id="anick-t">관리자 닉네임을 정해 주세요</div>' +
+      '<div class="anick-d" id="anick-d"></div>' +
+      '<div class="anick-rule"><b>유저들이 관리자를 알아볼 수 있는 닉네임으로 지어 주세요.</b><br>예: 디스코드 서버에서 쓰는 이름, 내전에서 불리는 이름<br>· 2~16자 · 이 커뮤니티의 다른 관리자와 겹칠 수 없어요<br>· 내전 진행자 이름과 관리자 기록에 이 닉네임이 보여요</div>' +
+      '<input id="anick-in" maxlength="16" placeholder="닉네임 (2~16자)" onkeydown="if(event.key===\'Enter\')_adminNickSave()">' +
+      '<div class="anick-err" id="anick-err"></div>' +
+      '<button class="anick-ok" id="anick-ok" onclick="_adminNickSave()">저장</button>' +
+      '<div class="anick-foot" id="anick-foot"></div></div>';
+    document.body.appendChild(ov);
+  }
+  ov.dataset.force = force ? '1' : '';
+  document.getElementById('anick-t').textContent = force ? '관리자 닉네임을 정해 주세요' : '관리자 닉네임 바꾸기';
+  document.getElementById('anick-d').textContent = force ? '이제부터 일반 관리자는 닉네임이 있어야 관리 기능을 쓸 수 있어요.' : '지금 닉네임: ' + (_adminNick || '-');
+  document.getElementById('anick-foot').innerHTML = force ? '<a href="javascript:void(0)" onclick="doLogout()">로그아웃</a>' : '<a href="javascript:void(0)" onclick="_adminNickClose()">닫기</a>';
+  document.getElementById('anick-err').textContent = '';
+  var inp = document.getElementById('anick-in'); inp.value = force ? '' : _adminNick;
+  ov.style.display = 'flex';
+  setTimeout(function () { inp.focus(); }, 50);
+}
+// 💰 포인트 경제 (points-admin.js 를 처음 누를 때 불러와요)
+function openPtAdmin() {
+  if (window.ptAdminOpen) return window.ptAdminOpen();
+  var s = document.createElement('script'); s.src = 'points-admin.js?v=3';
+  s.onload = function () { window.ptAdminOpen(); };
+  s.onerror = function () { toast('포인트 경제 화면을 불러오지 못했어요', 'err'); };
+  document.head.appendChild(s);
+}
+function _adminNickClose() { var ov = document.getElementById('admin-nick-ov'); if (ov && !ov.dataset.force) ov.style.display = 'none'; }
+async function _adminNickSave() {
+  var inp = document.getElementById('anick-in'), err = document.getElementById('anick-err'), btn = document.getElementById('anick-ok');
+  var v = (inp.value || '').trim();
+  if (v.length < 2 || v.length > 16) { err.textContent = '닉네임은 2~16자로 지어 주세요'; return; }
+  btn.disabled = true; btn.textContent = '저장 중…'; err.textContent = '';
+  try {
+    var r = await fetch(RIOT_PROXY_URL + '/admin-nickname', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: _sessionToken, nickname: v }) });
+    var j = await r.json();
+    if (!j.ok) { err.textContent = j.error || '저장하지 못했어요'; if (j.relogin) err.textContent += ' · 다시 로그인해 주세요'; }
+    else {
+      _adminNickSet(j.nickname);
+      var ov = document.getElementById('admin-nick-ov'); ov.dataset.force = ''; ov.style.display = 'none';
+      toast('닉네임을 "' + j.nickname + '"(으)로 정했어요', 'ok');
+    }
+  } catch (e) { err.textContent = '오류: ' + e.message; }
+  btn.disabled = false; btn.textContent = '저장';
+}
 async function checkAdminCredentials(id, pw) {
 try {
 const res = await fetch(RIOT_PROXY_URL + '/login', {
@@ -20271,6 +20361,7 @@ window.onCmBannerChange      = onCmBannerChange;
     if (localStorage.getItem('injeong_is_master') === '1') isMaster = true;
     isAdmin = true;
     updateRoleUI();
+    if (!isMaster) _adminNickCheck();
     renderNoticeList();
     _applyPatchMode(_patchMode);
     if (isMaster) {
@@ -28417,11 +28508,13 @@ function _updateHostSelect() {
   var container = document.getElementById('m-admin-btns');
   var hidden = document.getElementById('m-admin');
   if (!container) return;
-  if (!_hosts.length) {
+  // 진행자 목록에 없는 이름(예: 내 관리자 닉네임)도 고른 상태면 버튼으로 보여줘요
+  var _hl = _hosts.slice(); _selectedHosts.forEach(function (n) { if (!_hl.some(function (h) { return h.name === n; })) _hl.push({ id: '', name: n }); });
+  if (!_hl.length) {
     container.innerHTML = '<span style="font-size:11px;color:var(--text-muted);font-family:IBM Plex Sans KR,sans-serif;">등록된 진행자가 없습니다</span>';
     return;
   }
-  container.innerHTML = _hosts.map(function(h) {
+  container.innerHTML = _hl.map(function(h) {
     var isSelected = _selectedHosts.indexOf(h.name) >= 0;
     return '<button type="button" class="host-select-btn" data-name="' + h.name + '" onclick="toggleHostSelect(this)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:3px;border:1px solid ' + (isSelected ? 'var(--blue-bright)' : 'var(--border-subtle)') + ';background:' + (isSelected ? 'rgba(10,200,185,0.15)' : 'transparent') + ';color:' + (isSelected ? 'var(--blue-bright)' : 'var(--text-muted)') + ';font-family:IBM Plex Sans KR,sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;">' + h.name + (h.discord ? '<span style="color:#7289DA;display:inline-flex;" title="디스코드 연동됨">' + _HOST_DC_SVG + '</span>' : '') + '</button>';
   }).join('');
@@ -32023,7 +32116,7 @@ async function s0CalSave() {
     var res = await fetch(RIOT_PROXY_URL + '/calendar-event-write', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ communityId: _s0Cal.cid, docId: docId, monthKey: dateStr.slice(0, 7),
-        data: { type: 'event', title: title, content: content, date: dateStr, createdBy: (typeof _loginId !== 'undefined' && _loginId) || 'admin', createdAt: Date.now() },
+        data: { type: 'event', title: title, content: content, date: dateStr, createdBy: _adminName(), createdAt: Date.now() },
         token: token })
     });
     var j = await res.json();
@@ -32067,7 +32160,7 @@ async function s0MemoAdd() {
   var text = (inp.value || '').trim();
   if (!text) return;
   var id = 'memo_' + Date.now();
-  var memo = { text: text, author: (typeof _loginId !== 'undefined' && _loginId) || (isMaster ? '마스터' : '관리자'), createdAt: Date.now() };
+  var memo = { text: text, author: _adminName(), by: (typeof _loginId !== 'undefined' && _loginId) || '', createdAt: Date.now() };
   try {
     var r = await _workerWrite('communities/' + _s0Memo.cid + '/admin_memos/' + id, memo, 'admin');
     if (r && r.ok === false) throw new Error(r.error || '저장 실패');

@@ -387,7 +387,7 @@ body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg-darkest); c
         <div class="table-wrap">
           <table class="data-table">
             <thead><tr>
-              <th>ID</th><th>역할</th><th>커뮤니티</th><th>마지막 로그인</th><th>액션</th>
+              <th>ID</th><th>닉네임</th><th>역할</th><th>커뮤니티</th><th>마지막 로그인</th><th>액션</th>
             </tr></thead>
             <tbody id="operators-table">
               <tr class="loading-row"><td colspan="5"><div class="spinner" style="margin:0 auto;"></div></td></tr>
@@ -883,7 +883,7 @@ function openCommunityDetail(cid) {
 
 // ── 운영진 관리 ──
 async function loadOperators() {
-  document.getElementById('operators-table').innerHTML = '<tr class="loading-row"><td colspan="5"><div class="spinner" style="margin:0 auto;"></div></td></tr>';
+  document.getElementById('operators-table').innerHTML = '<tr class="loading-row"><td colspan="6"><div class="spinner" style="margin:0 auto;"></div></td></tr>';
   try {
     const [j, ciData] = await Promise.all([
       masterApi('/admin-list', {}),
@@ -896,6 +896,7 @@ async function loadOperators() {
     document.getElementById('operators-table').innerHTML = ops.length ? ops.map(op => `
       <tr>
         <td><span style="font-family:Rajdhani,sans-serif;font-weight:700;">${esc(op.id)}</span></td>
+        <td>${op.nickname ? `<b>${esc(op.nickname)}</b>` : (op.role === 'master' ? '<span style="font-size:11px;color:var(--muted);">-</span>' : '<span style="font-size:11px;color:#E8A04A;">미설정</span>')}</td>
         <td><span class="badge ${op.role==='master'?'badge-purple':'badge-gold'}">${esc(op.role)}</span></td>
         <td><span style="font-size:11px;color:var(--muted);">${op.communityId ? esc(cidToName[op.communityId]||op.communityId) : '전체'}</span></td>
         <td><span style="font-size:11px;color:var(--muted);">${timeAgo(op.lastLogin)}</span></td>
@@ -903,7 +904,7 @@ async function loadOperators() {
           ${op.role !== 'master' ? `<button class="btn-xs btn-red" onclick="removeOperator('${esc(op.id)}')">제거</button>` : '<span style="font-size:10px;color:var(--muted);">보호됨</span>'}
         </td>
       </tr>
-    `).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:1.5rem;">운영진 없음</td></tr>';
+    `).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1.5rem;">운영진 없음</td></tr>';
   } catch(e) { toast('운영진 로드 오류: ' + e.message, 'err'); }
 }
 

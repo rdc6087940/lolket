@@ -666,6 +666,7 @@ const _WORKER = {
     if (path === '/system-connect-write' && request.method === 'POST') return handleConnectWrite(request, env);
     if (path === '/system-connect-cache-write' && request.method === 'POST') return handleConnectCacheWrite(request, env);
     if (path === '/admin-list' && request.method === 'POST') return handleAdminList(request, env);
+    if (path === '/admin-nickname' && request.method === 'POST') return handleAdminNickname(request, env);
     if (path === '/admin-add' && request.method === 'POST') return handleAdminAdd(request, env);
     if (path === '/admin-remove' && request.method === 'POST') return handleAdminRemove(request, env);
     if (path === '/admin-change-pw' && request.method === 'POST') return handleAdminChangePw(request, env);
@@ -1031,6 +1032,10 @@ const _WORKER = {
     // ── 소환사 연동 ──
     if (path === '/discord-link-set' && request.method === 'POST') {
       return handleDiscordLinkSet(request, env);
+    }
+    // 💰 포인트 (커뮤니티 화폐)
+    if (path === '/points' && request.method === 'POST') {
+      return handlePoints(request, env);
     }
     // ♟️ 롤토체스 랭킹 (롤 전적과 따로)
     if (path === '/tft' && request.method === 'POST') {
@@ -9254,13 +9259,17 @@ async function handleDiscordInteraction(request, env, ctx) {
           return _regErr(`❌ **${riotName}#${_tagClean}** 은(는) 존재하지 않는 계정입니다.\n소환사명과 태그를 다시 확인해주세요.`);
         }
         if (!accRes.ok) {
-          console.error('[save_profile] Riot account check', accRes.status);
-          return _regErr('❌ 계정 확인에 실패했습니다. 잠시 후 다시 시도해주세요.');
+          // 401/403 = 라이엇 API 키가 만료됐거나 잘못됨 · 429/5xx = 라이엇이 바쁨 → 딥롤로 계정이 있는지만 확인하고 등록은 계속해요
+          console.error('[save_profile] Riot account check', accRes.status, accRes.status === 401 || accRes.status === 403 ? '(RIOT_API_KEY 만료 또는 잘못됨)' : '');
+          const _dl = await _dlPuuidByRiotId(env, riotName, _tagClean).catch(() => null);
+          if (!_dl) return _regErr('❌ 계정 확인에 실패했습니다. 소환사명과 태그를 다시 확인하거나 잠시 후 다시 시도해주세요.');
+        } else {
+          try { const accJ = await accRes.json(); _regPuuid = accJ && accJ.puuid || null; } catch (e) {}
         }
-        try { const accJ = await accRes.json(); _regPuuid = accJ && accJ.puuid || null; } catch (e) {}
       } catch (e) {
         console.error('[save_profile] Riot account check error', e.message);
-        return _regErr('❌ 계정 확인에 실패했습니다. 잠시 후 다시 시도해주세요.');
+        const _dl2 = await _dlPuuidByRiotId(env, riotName, _tagClean).catch(() => null);
+        if (!_dl2) return _regErr('❌ 계정 확인에 실패했습니다. 잠시 후 다시 시도해주세요.');
       }
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth='+secret : '';
@@ -12034,7 +12043,7 @@ async function handleAdminList(request, env) {
   const data = await res.json() || {};
   // id, role, communityId만 반환 (pw 제외)
   const list = Object.entries(data).map(([id, info]) => ({
-    id, role: info.role || 'admin', communityId: info.communityId || null, lastLogin: info.lastLogin || null
+    id, role: info.role || 'admin', communityId: info.communityId || null, lastLogin: info.lastLogin || null, nickname: info.nickname || ''
   }));
   return json({ ok: true, data: list });
 }
@@ -13092,8 +13101,13 @@ const VIP_ROOM_CSS = "/* ══ VIP 룸 ══ */\n.vr{display:flex;flex-directi
 // ══════════════════════════════════════════════════════════════
 const _TFT_COOL = 3600 * 1000;
 const _TFT_BOARD_TTL = 300;
+// 롤토체스 API 는 라이엇에서 롤과 다른 제품이라, 롤 전용 키로 부르면 403 이 와요
+//   → 롤토체스용 키를 RIOT_TFT_API_KEY 에 넣으면 그걸 쓰고, 없으면 RIOT_API_KEY 를 써요
+// 어떤 키로 찾은 PUUID 인지 (키를 바꾸면 갱신 때 PUUID 를 다시 찾아요)
+function _tftKeyTag(env) { const k = env.RIOT_TFT_API_KEY || env.RIOT_API_KEY || ''; return k.slice(-6); }
 async function _tftRiot(env, url) {
-  const r = await fetch(url, { headers: { 'X-Riot-Token': env.RIOT_API_KEY || '' } });
+  const r = await fetch(url, { headers: { 'X-Riot-Token': env.RIOT_TFT_API_KEY || env.RIOT_API_KEY || '' } });
+  if (r.status === 401 || r.status === 403) return { err: r.status, denied: true };
   if (r.status === 404) return { nf: true };
   if (r.status === 429) return { rl: true };
   if (!r.ok) return { err: r.status };
@@ -13133,6 +13147,7 @@ async function _tftBuild(env, puuid, prev) {
     _tftRiot(env, `https://asia.api.riotgames.com/tft/match/v1/matches/by-puuid/${puuid}/ids?start=0&count=10`),
   ]);
   if (sm.rl || lg.rl || ids.rl) return { error: '라이엇 서버가 바빠요 · 잠시 뒤 다시 시도해 주세요', rl: true };
+  if (lg.denied || sm.denied || ids.denied) return { error: '라이엇 API 키에 롤토체스(TFT) 사용 권한이 없어요 · 관리자에게 알려 주세요 (403)', denied: true };
   if (!lg.ok && !sm.ok) return { error: '롤토체스 정보를 불러오지 못했어요 (' + (lg.err || sm.err || '?') + ')' };
   const row = {};
   if (sm.ok) { row.ic = sm.data.profileIconId || 0; row.lv = sm.data.summonerLevel || 0; }
@@ -13209,31 +13224,594 @@ async function handleTft(request, env) {
     tftName = String(other ? body.name || '' : prof.riotName || '').trim().slice(0, 40);
     tftTag = String(other ? body.tag || '' : prof.riotTag || '').trim().replace(/^#/, '').slice(0, 10);
     if (!tftName || !tftTag) return json({ ok: false, error: '라이엇 ID를 이름#태그 형식으로 넣어 주세요' }, 400);
-    if (!other && prof.riotPuuid) puuid = prof.riotPuuid;
-    else {
-      const a = await _riotPuuidByRiotId(env, tftName, tftTag);
-      if (a.notFound) return json({ ok: false, error: '"' + tftName + '#' + tftTag + '" 계정을 찾을 수 없어요' }, 404);
-      if (!a.ok) return json({ ok: false, error: '라이엇 계정 조회에 실패했어요 · 잠시 뒤 다시 시도해 주세요' }, 502);
-      puuid = a.puuid;
-    }
+    // PUUID 는 API 키마다 다르게 암호화돼요 → 롤 쪽에 저장된 PUUID 는 못 쓰고, 롤토체스 키로 다시 찾아요
+    const a = await _tftRiot(env, `https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(tftName)}/${encodeURIComponent(tftTag)}`);
+    if (a.nf) return json({ ok: false, error: '"' + tftName + '#' + tftTag + '" 계정을 찾을 수 없어요' }, 404);
+    if (a.denied) return json({ ok: false, error: '라이엇 API 키가 올바르지 않아요 (RIOT_TFT_API_KEY 확인)' }, 502);
+    if (!a.ok || !a.data || !a.data.puuid) return json({ ok: false, error: '라이엇 계정 조회에 실패했어요 · 잠시 뒤 다시 시도해 주세요' }, 502);
+    puuid = a.data.puuid;
   } else {
     if (!prev || !prev.pu) return json({ ok: false, error: '먼저 롤토체스 계정을 등록해 주세요' }, 400);
     puuid = prev.pu; tftName = (prev.tn || '').split('#')[0]; tftTag = (prev.tn || '').split('#')[1] || '';
     if (!prev.tn) { tftName = prof.riotName; tftTag = prof.riotTag; }
+    if (prev.pk !== _tftKeyTag(env)) {
+      const a2 = await _tftRiot(env, `https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(tftName)}/${encodeURIComponent(tftTag)}`);
+      if (a2.ok && a2.data && a2.data.puuid) puuid = a2.data.puuid;
+      else return json({ ok: false, error: '라이엇 계정을 다시 찾지 못했어요 · 계정 바꾸기로 다시 등록해 주세요' }, 502);
+    }
   }
   const same = op === 'register' ? !body.other || (tftName.toLowerCase() === String(prof.riotName || '').toLowerCase() && tftTag.toLowerCase() === String(prof.riotTag || '').toLowerCase()) : !prev.tn;
-  const keepPrev = prev && prev.pu === puuid ? prev : null;   // 다른 계정으로 바꾸면 LP 변화는 새로
+  const keepPrev = prev && (prev.pu === puuid || ((prev.tn || '') === (same ? '' : tftName + '#' + tftTag) && prev.pk !== _tftKeyTag(env))) ? prev : null;   // 다른 계정으로 바꾸면 LP 변화는 새로
   const b = await _tftBuild(env, puuid, keepPrev);
   if (b.error) return json({ ok: false, error: b.error }, b.rl ? 429 : 502);
   const row = Object.assign(b.row, {
     ln: (prof.riotName || '') + '#' + (prof.riotTag || ''),   // 표에 보이는 이름 = 이 커뮤니티에 등록한 롤 계정
-    pu: puuid, up: now, rg: (keepPrev && keepPrev.rg) || now,
+    pu: puuid, pk: _tftKeyTag(env), up: now, rg: (keepPrev && keepPrev.rg) || now,
   });
   if (!same) row.tn = tftName + '#' + tftTag;   // 롤 계정과 다른 롤토체스 계정이면
   const w = await fetch(rowUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
   if (!w.ok) return json({ ok: false, error: '저장하지 못했어요' }, 500);
   await _tftBoard(env, cid, true);
   return json({ ok: true, row, did });
+}
+
+// ══ 일반 관리자 닉네임 (유저가 관리자를 알아볼 수 있는 이름) ══
+//   admin/{id}/nickname · 한 커뮤니티 안에서 겹치지 않게 admin_nicks/{cid}/{키} = 관리자 아이디 로 자리를 잡아요
+function _adminNickKey(n) {
+  const s = String(n || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+  let h = ''; for (const ch of s) h += ch.codePointAt(0).toString(36) + '_';
+  return h.slice(0, 700);
+}
+async function handleAdminNickname(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const session = getSession(body.token);
+  if (!session || session.role !== 'admin' || !session.id) return json({ ok: false, error: '관리자 로그인이 필요해요', relogin: true }, 401);
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const id = String(session.id);
+  const meRes = await fetch(`${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`);
+  const me = meRes.ok ? await meRes.json() : null;
+  if (!me) return json({ ok: false, error: '관리자 계정을 찾을 수 없어요', relogin: true }, 404);
+  const cid = String(me.communityId || session.communityId || '');
+  if (body.op === 'get') return json({ ok: true, nickname: me.nickname || '' });
+  // 저장
+  const nick = String(body.nickname || '').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  if (nick.length < 2 || nick.length > 16) return json({ ok: false, error: '닉네임은 2~16자로 지어 주세요' }, 400);
+  if (/^(관리자|운영자|admin|master|마스터|진행자|—|-)$/i.test(nick)) return json({ ok: false, error: '누군지 알아볼 수 있는 닉네임으로 지어 주세요' }, 400);
+  if (!cid) return json({ ok: false, error: '커뮤니티 정보가 없는 계정이에요' }, 400);
+  const key = _adminNickKey(nick), oldKey = me.nickname ? _adminNickKey(me.nickname) : '';
+  const slotUrl = `${dbUrl}/admin_nicks/${encodeURIComponent(cid)}/${key}.json${authQ}`;
+  try {
+    const tx = await _fbTx(slotUrl, async cur => {
+      if (cur && cur !== id) {
+        // 자리 주인이 아직 같은 커뮤니티에서 그 닉네임을 쓰고 있으면 겹침 · 아니면(지운 계정 등) 넘겨받아요
+        const o = await fetch(`${dbUrl}/admin/${encodeURIComponent(cur)}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (o && String(o.communityId || '') === cid && o.nickname && _adminNickKey(o.nickname) === key) return { abort: 'dup' };
+      }
+      return { value: id, result: true };
+    });
+    if (tx.aborted) return json({ ok: false, error: '"' + nick + '"은(는) 이 커뮤니티의 다른 관리자가 쓰고 있어요' }, 409);
+  } catch (e) { return json({ ok: false, error: e.message }, 500); }
+  await fetch(`${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname: nick, nicknameAt: Date.now() }) });
+  if (oldKey && oldKey !== key) {
+    // 예전 닉네임 자리 비우기 (내 것일 때만)
+    try { await _fbTx(`${dbUrl}/admin_nicks/${encodeURIComponent(cid)}/${oldKey}.json${authQ}`, cur => cur === id ? { value: null, result: true } : { abort: 'other' }); } catch (e) {}
+  }
+  return json({ ok: true, nickname: nick });
+}
+
+// ══════════════════════════════════════════════════════════════
+// 💰 포인트 (커뮤니티 화폐) — 커뮤니티마다 따로 · 지갑 주인 = 디스코드 계정 (소환사 계정 등록한 사람만)
+//   points/{cid}/cfg            : { unit:'RC', name:'룽코인', feePct, attend:{ on, amt } }  (마스터만 수정)
+//   points/{cid}/wallets/{did}  : { bal, at, ln(롤 계정), dn(디스코드 이름), inS, outS, n, lastTx, lastAtt }
+//   points/{cid}/log/{id}       : 모든 흐름 (생성 · 지급 · 회수 · 출석 · 송금 · 수수료 소각)
+//   points/{cid}/wlog/{did}/{id}: 지갑별 내역 (본인 조회를 가볍게)
+//   points/{cid}/stats/d/{YYYYMMDD}: 하루 합계 { mint, burn, vol, tx, att } — 서버 increment 로 더해요
+// ══════════════════════════════════════════════════════════════
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, attend: { on: false, amt: 10 } };
+function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
+function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
+async function handlePoints(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(body.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const op = String(body.op || '');
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`, QS = authQ ? authQ + '&' : '?';
+  const rd = async (path) => { const r = await fetch(`${P}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
+  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}) }); };
+  // 권한
+  const session = body.token ? getSession(body.token) : null;
+  const isMaster = !!(session && session.role === 'master');
+  const isAdmin = isMaster || !!(session && session.role === 'admin' && (!session.communityId || String(session.communityId) === cid));
+  const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  const adminName = async () => {
+    if (isMaster) return '마스터';
+    try { const a = await fetch(`${dbUrl}/admin/${encodeURIComponent(session.id)}.json${authQ}`).then(r => r.json()); return (a && a.nickname) || session.id; } catch (e) { return session.id; }
+  };
+  // 흐름 기록 + 하루 합계
+  const record = async (e, statInc) => {
+    const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
+    const ent = Object.assign({ t: Date.now() }, e);
+    const upd = {};
+    upd[`log/${id}`] = ent;
+    if (e.fr) upd[`wlog/${e.fr}/${id}`] = ent;
+    if (e.to && e.to !== e.fr) upd[`wlog/${e.to}/${id}`] = ent;
+    const d = _ptDay(ent.t);
+    Object.entries(statInc || {}).forEach(([k, v]) => { if (v) upd[`stats/d/${d}/${k}`] = { '.sv': { increment: v } }; });
+    await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+    return ent;
+  };
+  // 지갑 잔액 바꾸기 (동시 요청 안전) · 모자라면 abort
+  const move = async (did, delta, extra) => {
+    return await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+      if (!cur) return { abort: 'nowallet' };
+      const bal = _ptInt(cur.bal) + delta;
+      if (bal < 0) return { abort: 'short' };
+      const nx = Object.assign({}, cur, { bal, lastTx: Date.now(), n: _ptInt(cur.n) + 1 }, extra ? extra(cur) : {});
+      if (delta > 0) nx.inS = _ptInt(cur.inS) + delta; else if (delta < 0) nx.outS = _ptInt(cur.outS) - delta;
+      return { value: nx, result: nx };
+    });
+  };
+
+  if (op === 'cfg') return json({ ok: true, cfg: await cfgOf() });
+  // 🛍️ 상점
+  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund'].indexOf(op) >= 0) {
+    return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
+  }
+
+  // ── 유저 (디스코드 로그인) ──
+  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir') {
+    if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+    const did = String(du.did), cfg = await cfgOf();
+    if (op === 'dir') {
+      const list = await cachedFetch('pt-dir-' + cid, async () => {
+        const w = await rd('wallets') || {};
+        return Object.entries(w).map(([k, v]) => [k, (v && v.ln) || '', (v && v.dn) || '']);
+      }, 300);
+      return json({ ok: true, list });
+    }
+    if (op === 'me') {
+      const w = await rd(`wallets/${did}`);
+      let hist = [];
+      if (w) {
+        const r = await fetch(`${P}/wlog/${did}.json${QS}orderBy="$key"&limitToLast=40`);
+        const h = r.ok ? await r.json() : null;
+        hist = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t);
+      }
+      return json({ ok: true, cfg, wallet: w, hist, today: _ptDay() });
+    }
+    const prof = await _getSummonerProfile(env, cid, did, false);
+    if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
+    const ln = (prof.riotName || '') + '#' + (prof.riotTag || '');
+    if (op === 'create') {
+      const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => cur ? { abort: 'exists' } : { value: { bal: 0, at: Date.now(), ln, dn: String(du.name || '').slice(0, 40), inS: 0, outS: 0, n: 0 }, result: true });
+      if (tx.aborted) return json({ ok: false, error: '이미 지갑이 있어요' }, 400);
+      await record({ k: 'create', a: 0, to: did, tn: ln }, { tx: 0 });
+      return json({ ok: true });
+    }
+    if (op === 'attend') {
+      if (!cfg.attend.on || !(cfg.attend.amt > 0)) return json({ ok: false, error: '지금은 출석 보상이 꺼져 있어요' }, 400);
+      const today = _ptDay(), amt = _ptInt(cfg.attend.amt);
+      const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        if (cur.lastAtt === today) return { abort: 'done' };
+        const nx = Object.assign({}, cur, { bal: _ptInt(cur.bal) + amt, inS: _ptInt(cur.inS) + amt, n: _ptInt(cur.n) + 1, lastTx: Date.now(), lastAtt: today, ln });
+        return { value: nx, result: nx };
+      });
+      if (tx.aborted) return json({ ok: false, error: tx.result === 'done' ? '오늘은 이미 출석했어요' : '먼저 지갑을 만들어 주세요' }, 400);
+      await record({ k: 'attend', a: amt, to: did, tn: ln, b2: tx.result.bal }, { mint: amt, att: 1, tx: 1 });
+      return json({ ok: true, bal: tx.result.bal, amt });
+    }
+    if (op === 'send') {
+      const to = String(body.to || ''), amt = _ptInt(body.amt), memo = String(body.memo || '').trim().slice(0, 60);
+      if (!/^\d{5,25}$/.test(to) || to === did) return json({ ok: false, error: '받는 사람을 다시 골라 주세요' }, 400);
+      if (amt < 1 || amt > 1e9) return json({ ok: false, error: '보낼 금액을 1 이상으로 넣어 주세요' }, 400);
+      const fee = cfg.feePct > 0 ? Math.ceil(amt * cfg.feePct / 100) : 0;
+      const rw = await rd(`wallets/${to}`);
+      if (!rw) return json({ ok: false, error: '받는 사람이 아직 지갑이 없어요' }, 400);
+      const a = await move(did, -(amt + fee), () => ({ ln }));
+      if (a.aborted) return json({ ok: false, error: a.result === 'short' ? '잔액이 모자라요 (수수료 ' + fee + ' 포함 ' + (amt + fee) + ' 필요)' : '먼저 지갑을 만들어 주세요' }, 400);
+      const b = await move(to, amt);
+      if (b.aborted) { await move(did, amt + fee); return json({ ok: false, error: '받는 사람 지갑에 넣지 못했어요 · 돌려드렸어요' }, 500); }
+      await record({ k: 'send', a: amt, f: fee, fr: did, fn: ln, to, tn: rw.ln || '', m: memo, b1: a.result.bal, b2: b.result.bal }, { vol: amt, burn: fee, tx: 1 });
+      return json({ ok: true, bal: a.result.bal, fee });
+    }
+  }
+
+  // ── 관리자 (일반 관리자: 조회만 · 마스터: 설정 · 지급 · 회수) ──
+  if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  if (op === 'log') {
+    // 전체 흐름 · 최신부터 50개씩 (before = 이 키보다 앞) · did 를 주면 그 지갑 내역만
+    const base = body.did && /^\d{5,25}$/.test(String(body.did)) ? `${P}/wlog/${body.did}` : `${P}/log`;
+    let q = `orderBy="$key"&limitToLast=51`;
+    if (body.before) q += `&endAt=${encodeURIComponent(JSON.stringify(String(body.before)))}`;
+    const r = await fetch(`${base}.json${QS}${q}`);
+    const h = r.ok ? await r.json() : null;
+    let list = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => (a.id < b.id ? 1 : -1));
+    if (body.before) list = list.filter(x => x.id !== body.before);
+    const more = list.length > 50; list = list.slice(0, 50);
+    return json({ ok: true, list, more, next: more ? list[list.length - 1].id : null });
+  }
+  // 포인트 경제 권한을 받은 일반 관리자 (points/{cid}/mgr/{관리자 아이디}) — 지급 · 회수 + 수수료 · 출석 설정
+  const isMgr = !isMaster && !!(session && session.id && await rd(`mgr/${encodeURIComponent(session.id)}`));
+  if (op === 'econ') {
+    const data = await cachedFetch('pt-econ-' + cid, async () => {
+      const [w, d] = await Promise.all([rd('wallets'), fetch(`${P}/stats/d.json${QS}orderBy="$key"&limitToLast=90`).then(r => r.ok ? r.json() : null)]);
+      return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n) })), days: d || {}, at: Date.now() };
+    }, 300);
+    return json({ ok: true, cfg: await cfgOf(), econ: data, isMaster, isMgr });
+  }
+  // 권한 관리 (마스터): 이 커뮤니티 일반 관리자 목록 · 권한 주기 / 빼기
+  if (op === 'mgr-list' || op === 'mgr-set') {
+    if (!isMaster) return json({ ok: false, error: '마스터 관리자만 할 수 있어요' }, 403);
+    const [all, mg] = await Promise.all([fetch(`${dbUrl}/admin.json${authQ}`).then(r => r.ok ? r.json() : null), rd('mgr')]);
+    const admins = Object.entries(all || {}).filter(([k, v]) => v && String(v.communityId || '') === cid && (v.role || 'admin') !== 'master').map(([k, v]) => ({ id: k, nickname: v.nickname || '', granted: !!(mg && mg[k]) }));
+    if (op === 'mgr-list') return json({ ok: true, admins });
+    const target = String(body.id || '');
+    const a = admins.find(x => x.id === target);
+    if (!a) return json({ ok: false, error: '이 커뮤니티의 일반 관리자가 아니에요' }, 400);
+    const on = !!body.on;
+    await fetch(`${P}/mgr/${encodeURIComponent(target)}.json${authQ}`, on ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: Date.now() }) } : { method: 'DELETE' });
+    await record({ k: 'perm', a: 0, by: '마스터', m: (a.nickname || a.id) + ' 에게 포인트 경제 권한 ' + (on ? '부여' : '회수') }, {});
+    return json({ ok: true });
+  }
+  if (!isMaster && !isMgr) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
+  if (op === 'cfg-save') {
+    const c = body.cfg || {};
+    const prev0 = await cfgOf();
+    // 화폐 이름 · 단위는 마스터만 (권한 받은 관리자는 수수료 · 출석만)
+    const unit = isMaster ? String(c.unit || '').trim().slice(0, 8) : prev0.unit, name = isMaster ? String(c.name || '').trim().slice(0, 20) : prev0.name;
+    if (!unit || !name) return json({ ok: false, error: '화폐 단위와 이름을 넣어 주세요' }, 400);
+    const feePct = Math.max(0, Math.min(50, Math.round(Number(c.feePct) * 10) / 10 || 0));
+    const attend = { on: !!(c.attend && c.attend.on), amt: Math.max(0, Math.min(1e6, _ptInt(c.attend && c.attend.amt))) };
+    const prev = prev0;
+    const nx = { unit, name, feePct, attend };
+    await fetch(`${P}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
+    const ch = [];
+    if (prev.unit !== unit || prev.name !== name) ch.push(`화폐 ${prev.name}(${prev.unit}) → ${name}(${unit})`);
+    if (prev.feePct !== feePct) ch.push(`송금 수수료 ${prev.feePct}% → ${feePct}%`);
+    if (prev.attend.on !== attend.on || prev.attend.amt !== attend.amt) ch.push(`출석 보상 ${prev.attend.on ? prev.attend.amt : '꺼짐'} → ${attend.on ? attend.amt : '꺼짐'}`);
+    if (ch.length) await record({ k: 'cfg', a: 0, by: await adminName(), m: ch.join(' · ') }, {});
+    return json({ ok: true, cfg: nx });
+  }
+  if (op === 'grant' || op === 'revoke') {
+    const dids = (Array.isArray(body.dids) ? body.dids : [body.did]).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 200);
+    const amt = _ptInt(body.amt), memo = String(body.memo || '').trim().slice(0, 80);
+    if (!dids.length) return json({ ok: false, error: '대상을 골라 주세요' }, 400);
+    if (amt < 1 || amt > 1e9) return json({ ok: false, error: '금액을 1 이상으로 넣어 주세요' }, 400);
+    if (!memo) return json({ ok: false, error: '사유를 적어 주세요 (로그에 남아요)' }, 400);
+    const by = await adminName(), done = [], fail = [];
+    for (const d of dids) {
+      let real = amt;
+      const tx = await _fbTx(`${P}/wallets/${d}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        const b = _ptInt(cur.bal);
+        real = op === 'grant' ? amt : Math.min(amt, b);   // 회수는 잔액까지만
+        if (real <= 0) return { abort: 'zero' };
+        const nb = op === 'grant' ? b + real : b - real;
+        const nx = Object.assign({}, cur, { bal: nb, lastTx: Date.now(), n: _ptInt(cur.n) + 1 });
+        if (op === 'grant') nx.inS = _ptInt(cur.inS) + real; else nx.outS = _ptInt(cur.outS) + real;
+        return { value: nx, result: nx };
+      }).catch(e => ({ aborted: true, result: e.message }));
+      if (tx.aborted) { fail.push([d, tx.result]); continue; }
+      await record(op === 'grant' ? { k: 'grant', a: real, to: d, tn: tx.result.ln || '', by, m: memo, b2: tx.result.bal } : { k: 'revoke', a: real, fr: d, fn: tx.result.ln || '', by, m: memo, b1: tx.result.bal }, op === 'grant' ? { mint: real, tx: 1 } : { burn: real, tx: 1 });
+      done.push([d, real]);
+    }
+    return json({ ok: true, done, fail });
+  }
+  return json({ ok: false, error: 'bad op' }, 400);
+}
+
+// ══════════════════════════════════════════════════════════════
+// 🛍️ 상점 (포인트로 사는 물건) — 가격 · 조건 · 재고 · 한도는 모두 서버에서만 계산해요 (화면은 보여주기만)
+//   points/{cid}/shop/cfg              : { folder(GitHub 이미지 폴더 · 마스터만), notifyCh(디스코드 알림 채널) }
+//   points/{cid}/shop/cats/{id}        : { name, order }
+//   points/{cid}/shop/tags/{id}        : { name, color }
+//   points/{cid}/shop/items/{id}       : 상품 (가격 규칙 · 조건 · 재고 · 1인 한도 · 판매 기간 · 할인)
+//   points/{cid}/shop/sold/{id}        : 팔린 수 (재고 계산 · 동시 구매 안전)
+//   points/{cid}/shop/orders/{oid}     : 구매 (보관함 · 사용 요청 · 처리 완료 · 환불)
+//   points/{cid}/shop/uorders/{did}/{oid}: 그 사람 구매 (가격 · 한도 계산용 요약)
+// ══════════════════════════════════════════════════════════════
+const _SHOP_IMG_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/';
+const _SHOP_PER = { all: 0, day: 86400e3, week: 7 * 86400e3, month: 30 * 86400e3 };
+function _shopId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+// 가격 규칙 → n번째(0부터) 구매 가격 (null = 더 살 수 없음)
+function _shopPriceN(rule, n) {
+  const r = rule || {}, P = (v) => Math.max(0, Math.round(Number(v) || 0));
+  let p;
+  if (r.t === 'mult') p = P(r.p) * Math.pow(Math.max(1, Number(r.k) || 2), n);
+  else if (r.t === 'add') p = P(r.p) + P(r.d) * n;
+  else if (r.t === 'steps') { const L = (Array.isArray(r.list) ? r.list : []).map(P); if (!L.length) return null; if (n < L.length) p = L[n]; else if (r.after === 'stop') return null; else p = L[L.length - 1]; }
+  else p = P(r.p);
+  if (r.max > 0) p = Math.min(p, P(r.max));
+  return Math.round(p);
+}
+function _shopSaleOn(it, now) { const s = it.sale || {}; return s.pct > 0 && (!s.start || now >= s.start) && (!s.end || now < s.end); }
+function _shopClean(x, cfg, cid) {
+  const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
+  const ts = (v) => { const n = Number(v); return n > 1e12 && n < 4e12 ? n : null; };
+  const r = x.price || {}, t = ['fixed', 'mult', 'add', 'steps'].indexOf(r.t) >= 0 ? r.t : 'fixed';
+  const price = { t, p: num(r.p, 0, 1e9) };
+  if (t === 'mult') price.k = Math.max(1.01, Math.min(10, Number(r.k) || 2));
+  if (t === 'add') price.d = num(r.d, 0, 1e9);
+  if (t === 'steps') { price.list = (Array.isArray(r.list) ? r.list : []).slice(0, 30).map(v => num(v, 0, 1e9)); price.after = r.after === 'stop' ? 'stop' : 'last'; if (!price.list.length) price.list = [price.p]; }
+  if (Number(r.max) > 0) price.max = num(r.max, 1, 1e9);
+  let img = s(x.img, 400);
+  const pre = cfg.folder ? _SHOP_IMG_BASE + encodeURIComponent(cfg.folder).replace(/%2F/g, '/') + '/' : null;
+  if (img && (!pre || img.indexOf(pre) !== 0 || /[?#\s]|\.\./.test(img.slice(pre.length)))) img = '__bad__';
+  const conds = (Array.isArray(x.conds) ? x.conds : []).slice(0, 8).map(c => {
+    if (!c) return null;
+    if (c.t === 'games' || c.t === 'wins') return { t: c.t, min: num(c.min, 1, 100000) };
+    if (c.t === 'wallet_days') return { t: c.t, min: num(c.min, 1, 3650) };
+    if (c.t === 'role' && /^\d{5,25}$/.test(String(c.id || ''))) return { t: 'role', id: String(c.id), name: s(c.name, 40) };
+    return null;
+  }).filter(Boolean);
+  const lim = x.limit || {};
+  return {
+    name: s(x.name, 40), desc: s(x.desc, 600), img: img || '', cat: s(x.cat, 40), tags: (Array.isArray(x.tags) ? x.tags : []).map(v => s(v, 40)).filter(Boolean).slice(0, 10),
+    on: !!x.on, use: x.use === false ? false : true,   // use: 산 뒤 보관함에서 "사용 요청" → 관리자 처리
+    price, conds,
+    stock: x.stock === '' || x.stock == null || Number(x.stock) < 0 ? null : num(x.stock, 0, 1e7),
+    limit: { n: num(lim.n, 0, 10000), per: _SHOP_PER[lim.per] != null ? lim.per : 'all' },
+    start: ts(x.start), end: ts(x.end),
+    sale: x.sale && Number(x.sale.pct) > 0 ? { pct: num(x.sale.pct, 1, 95), start: ts(x.sale.start), end: ts(x.sale.end) } : null,
+    order: num(x.order, -1e6, 1e6),
+  };
+}
+// 디스코드 상점 알림
+async function _shopNotify(env, cfg, text) {
+  if (!cfg.notifyCh || !env.DISCORD_BOT_TOKEN) return;
+  try { await fetch(`https://discord.com/api/v10/channels/${cfg.notifyCh}/messages`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }) }); } catch (e) {}
+}
+// 조건 판정에 쓰는 그 사람 정보 (딥롤 커뮤니티 내전 통계 · 지갑 · 디스코드 역할)
+async function _shopWho(env, cid, did, prof, wallet, needRole) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const me = { games: null, wins: null, walletDays: wallet && wallet.at ? Math.floor((Date.now() - wallet.at) / 86400e3) : null, roles: null };
+  try {
+    const sid = await cachedFetch(`deeplol-sid-${cid}`, async () => { const r = await fetch(`${dbUrl}/communities_info/${cid}/deeplolServerId.json${authQ}`); return r.ok ? await r.json() : null; }, 3600);
+    if (sid && prof && prof.dlPuuid) {
+      const list = await cachedFetch('shop-dlstats-' + sid, async () => {
+        const r = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${sid}`);
+        if (!r.ok) return null; const j = await r.json();
+        return ((j.tournament_stats && j.tournament_stats.tournament_stats_all_list) || []).map(m => [m.puu_id, m.cnt || 0, m.win || 0]);
+      }, 1800);
+      const m = (list || []).find(x => x[0] === prof.dlPuuid);
+      if (list) { me.games = m ? m[1] : 0; me.wins = m ? m[2] : 0; }
+    }
+  } catch (e) {}
+  if (needRole && env.DISCORD_BOT_TOKEN) {
+    try {
+      const ci = await fetch(`${dbUrl}/communities_info/${cid}.json${authQ}`).then(r => r.json());
+      const gid = ci && (ci.discordGuildId || ci.discordServerId);
+      if (gid) { const r = await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${did}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } }); me.roles = r.ok ? ((await r.json()).roles || []) : []; }
+    } catch (e) {}
+  }
+  return me;
+}
+function _shopCondCheck(conds, me) {
+  return (conds || []).map(c => {
+    if (c.t === 'games') return { t: c.t, txt: '내전 ' + c.min + '판 이상', ok: me.games != null && me.games >= c.min, cur: me.games };
+    if (c.t === 'wins') return { t: c.t, txt: '내전 ' + c.min + '승 이상', ok: me.wins != null && me.wins >= c.min, cur: me.wins };
+    if (c.t === 'wallet_days') return { t: c.t, txt: '지갑 만든 지 ' + c.min + '일 이상', ok: me.walletDays != null && me.walletDays >= c.min, cur: me.walletDays };
+    if (c.t === 'role') return { t: c.t, txt: '디스코드 역할 @' + (c.name || '역할'), ok: !!(me.roles && me.roles.indexOf(c.id) >= 0) };
+    return { t: c.t, txt: '알 수 없는 조건', ok: false };
+  });
+}
+// 그 사람 기준으로 이 상품을 지금 살 수 있는지 · 얼마인지 (모두 서버 계산)
+function _shopQuote(it, itId, uo, me, sold, now) {
+  const mine = Object.values(uo || {}).filter(o => o && o.item === itId && o.st !== 'refund');
+  const n = mine.length;
+  let price = _shopPriceN(it.price, n), why = [];
+  const base = price;
+  if (price != null && _shopSaleOn(it, now)) price = Math.round(price * (100 - it.sale.pct) / 100);
+  if (price == null) why.push('더 살 수 없는 상품이에요 (구매 횟수 끝)');
+  if (!it.on) why.push('판매 중이 아니에요');
+  if (it.start && now < it.start) why.push('아직 판매 전이에요');
+  if (it.end && now >= it.end) why.push('판매가 끝났어요');
+  const left = it.stock == null ? null : Math.max(0, it.stock - (sold || 0));
+  if (left === 0) why.push('품절이에요');
+  let limLeft = null;
+  if (it.limit && it.limit.n > 0) {
+    const win = _SHOP_PER[it.limit.per] || 0;
+    const used = mine.filter(o => !win || now - o.t < win).length;
+    limLeft = Math.max(0, it.limit.n - used);
+    if (!limLeft) why.push((it.limit.per === 'all' ? '1인' : { day: '하루', week: '일주일', month: '한 달' }[it.limit.per] + ' 동안') + ' ' + it.limit.n + '개까지만 살 수 있어요');
+  }
+  const cs = _shopCondCheck(it.conds, me || {});
+  cs.forEach(c => { if (!c.ok) why.push('조건: ' + c.txt + (c.cur != null ? ' (지금 ' + c.cur + ')' : '')); });
+  return { price, base, n, left, limLeft, conds: cs, can: !why.length, why };
+}
+async function handleShop(request, env, body, ctx) {
+  const { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName } = ctx;
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const S = `${P}/shop`;
+  const rs = async (path) => { const r = await fetch(`${S}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
+  const scfg = async () => Object.assign({ folder: '', notifyCh: '' }, await rs('cfg') || {});
+  const catalog = async () => cachedFetch('shop-cat-' + cid, async () => {
+    const [cats, tags, items, sold] = await Promise.all([rs('cats'), rs('tags'), rs('items'), rs('sold')]);
+    return { cats: cats || {}, tags: tags || {}, items: items || {}, sold: sold || {} };
+  }, 120);
+  const bust = async () => { try { await invalidateCache('shop-cat-' + cid); } catch (e) {} };
+  const now = Date.now();
+  const isMgr = !isMaster && !!(session && session.id && await rd(`mgr/${encodeURIComponent(session.id)}`));
+  const canManage = isMaster || isMgr;
+
+  // ── 상점 보기 (누구나 · 로그인했으면 내 가격 · 조건 · 한도까지) ──
+  if (op === 'shop') {
+    const [cat, cfg, sc] = await Promise.all([catalog(), cfgOf(), scfg()]);
+    const visible = Object.entries(cat.items).filter(([k, v]) => v && (v.on || canManage));
+    let me = null, wallet = null, uo = null;
+    if (du) {
+      const did = String(du.did);
+      const [w, u, prof] = await Promise.all([rd(`wallets/${did}`), rs(`uorders/${did}`), _getSummonerProfile(env, cid, did, false)]);
+      wallet = w; uo = u || {};
+      me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, visible.some(([k, v]) => (v.conds || []).some(c => c.t === 'role')));
+    }
+    const items = visible.map(([k, v]) => {
+      const q = _shopQuote(v, k, uo, me || {}, cat.sold[k] || 0, now);
+      return Object.assign({ id: k }, v, { sold: cat.sold[k] || 0, q: du ? q : { price: q.price, base: q.base, left: q.left, conds: (v.conds || []).map(c => ({ t: c.t, txt: _shopCondCheck([c], {})[0].txt })), can: false, why: ['로그인이 필요해요'] }, saleOn: _shopSaleOn(v, now) });
+    }).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)));
+    return json({ ok: true, cfg, shop: { folder: sc.folder, notifyCh: canManage ? sc.notifyCh : undefined }, cats: cat.cats, tags: cat.tags, items, wallet: wallet ? { bal: wallet.bal } : null, me, canManage, isMaster, now });
+  }
+
+  // ── 유저: 사기 · 내 보관함 · 사용 요청 ──
+  if (op === 'buy' || op === 'inv' || op === 'use') {
+    if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+    const did = String(du.did);
+    if (op === 'inv') {
+      const u = await rs(`uorders/${did}`) || {};
+      const list = Object.entries(u).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t).slice(0, 100);
+      return json({ ok: true, list });
+    }
+    if (op === 'use') {
+      const oid = String(body.oid || ''); if (!/^[a-z0-9]{6,20}$/.test(oid)) return json({ ok: false, error: 'bad id' }, 400);
+      const note = String(body.note || '').trim().slice(0, 200);
+      const tx = await _fbTx(`${S}/orders/${oid}.json${authQ}`, cur => {
+        if (!cur || cur.did !== did) return { abort: 'none' };
+        if (cur.st !== 'own') return { abort: cur.st };
+        return { value: Object.assign({}, cur, { st: 'req', reqAt: Date.now(), reqNote: note }), result: cur };
+      });
+      if (tx.aborted) return json({ ok: false, error: tx.result === 'none' ? '내 구매가 아니에요' : '이미 요청했거나 처리된 물건이에요' }, 400);
+      await fetch(`${S}/uorders/${did}/${oid}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: 'req' }) });
+      _shopNotify(env, await scfg(), `🙋 **사용 요청** · ${tx.result.ln || did} → **${tx.result.name}**${note ? '\n> ' + note : ''}\n관리자 포인트 경제 › 상점 › 처리함에서 처리해 주세요`);
+      return json({ ok: true });
+    }
+    // 사기: 가격 · 조건 · 재고 · 한도를 서버에서 다시 계산하고, 화면이 본 가격과 다르면 멈춰요
+    const itId = String(body.item || ''); if (!/^[a-z0-9]{6,20}$/.test(itId)) return json({ ok: false, error: 'bad item' }, 400);
+    const it = await rs(`items/${itId}`); if (!it) return json({ ok: false, error: '없는 상품이에요' }, 404);
+    const [prof, w, u, soldN] = await Promise.all([_getSummonerProfile(env, cid, did, false), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
+    if (!w) return json({ ok: false, error: '먼저 지갑을 만들어 주세요' }, 400);
+    const me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, (it.conds || []).some(c => c.t === 'role'));
+    const q = _shopQuote(it, itId, u || {}, me, soldN || 0, now);
+    if (!q.can) return json({ ok: false, error: q.why[0], why: q.why }, 400);
+    if (Number(body.price) !== q.price) return json({ ok: false, error: '가격이 바뀌었어요 · 지금 가격은 ' + q.price + '이에요', price: q.price, changed: true }, 409);
+    // 1) 재고 잡기
+    if (it.stock != null) {
+      const st = await _fbTx(`${S}/sold/${itId}.json${authQ}`, cur => { const n = Number(cur) || 0; return n >= it.stock ? { abort: 'out' } : { value: n + 1, result: n + 1 }; });
+      if (st.aborted) return json({ ok: false, error: '방금 품절됐어요' }, 409);
+    } else await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: 1 } }) });
+    // 2) 지갑에서 빼기 (모자라면 재고 되돌리기)
+    const ln = (prof && prof.riotName ? prof.riotName + '#' + prof.riotTag : (w.ln || ''));
+    const pay = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+      if (!cur) return { abort: 'nowallet' };
+      const b = _ptInt(cur.bal); if (b < q.price) return { abort: 'short' };
+      return { value: Object.assign({}, cur, { bal: b - q.price, outS: _ptInt(cur.outS) + q.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: b - q.price };
+    });
+    if (pay.aborted) {
+      await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
+      return json({ ok: false, error: pay.result === 'short' ? '잔액이 모자라요 (' + q.price + ' 필요)' : '먼저 지갑을 만들어 주세요' }, 400);
+    }
+    // 3) 주문 남기기 (보관함)
+    const oid = _shopId(), t = Date.now();
+    const ord = { did, ln, item: itId, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: it.use === false ? 'done' : 'own' };
+    const upd = {}; upd[`orders/${oid}`] = ord; upd[`uorders/${did}/${oid}`] = { item: itId, name: it.name, img: it.img || '', price: q.price, t, st: ord.st };
+    await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    await record({ k: 'buy', a: q.price, fr: did, fn: ln, m: it.name + (q.n ? ' (' + (q.n + 1) + '번째)' : ''), b1: pay.result, oid }, { burn: q.price, shop: q.price, tx: 1 });
+    await bust();
+    _shopNotify(env, await scfg(), `🛍️ **구매** · ${ln} → **${it.name}** (${q.price.toLocaleString('ko-KR')} ${(await cfgOf()).unit})${it.use === false ? '' : '\n보관함에 들어갔어요'}`);
+    return json({ ok: true, bal: pay.result, oid, price: q.price });
+  }
+
+  // ── 관리 (보기: 관리자 전부 · 바꾸기: 마스터 + 포인트 경제 권한) ──
+  if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  if (op === 'orders') {
+    const r = await fetch(`${S}/orders.json${authQ ? authQ + '&' : '?'}orderBy="$key"&limitToLast=300`);
+    const o = r.ok ? await r.json() : null;
+    const list = Object.entries(o || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t);
+    return json({ ok: true, list, canManage, isMaster });
+  }
+  if (op === 'shop-meta') {
+    // 알림 채널 · 역할 고르기용 (디스코드 봇)
+    const ci = await fetch(`${dbUrl}/communities_info/${cid}.json${authQ}`).then(r => r.json()).catch(() => null);
+    const gid = ci && (ci.discordGuildId || ci.discordServerId); const H = { Authorization: 'Bot ' + (env.DISCORD_BOT_TOKEN || '') };
+    if (!gid || !env.DISCORD_BOT_TOKEN) return json({ ok: true, channels: [], roles: [] });
+    const [ch, ro] = await Promise.all([fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: H }).then(r => r.ok ? r.json() : []), fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: H }).then(r => r.ok ? r.json() : [])]);
+    return json({ ok: true, channels: (ch || []).filter(c => c.type === 0 || c.type === 5).map(c => ({ id: c.id, name: c.name })), roles: (ro || []).filter(r => r.name !== '@everyone' && !r.managed).map(r => ({ id: r.id, name: r.name, color: r.color })) });
+  }
+  if (!canManage) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
+  const by = await adminName();
+  if (op === 'scfg-save') {
+    const cur = await scfg(), c = body.cfg || {};
+    const nx = { folder: cur.folder || '', notifyCh: /^\d{5,25}$/.test(String(c.notifyCh || '')) ? String(c.notifyCh) : '' };
+    if (isMaster && c.folder != null) {
+      const f = String(c.folder).trim().replace(/^\/+|\/+$/g, '');
+      if (f && !/^[A-Za-z0-9_\-]{1,60}(\/[A-Za-z0-9_\-]{1,60})?$/.test(f)) return json({ ok: false, error: '폴더 이름은 영문 · 숫자 · _ · - 만 쓸 수 있어요' }, 400);
+      nx.folder = f;
+    }
+    await fetch(`${S}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
+    if (nx.folder !== cur.folder) await record({ k: 'shopcfg', a: 0, by, m: '상점 이미지 폴더 ' + (cur.folder || '없음') + ' → ' + (nx.folder || '없음') }, {});
+    return json({ ok: true, cfg: nx });
+  }
+  if (op === 'cat-save' || op === 'cat-del' || op === 'tag-save' || op === 'tag-del') {
+    const kind = op.indexOf('cat') === 0 ? 'cats' : 'tags', id = String(body.id || '') || _shopId();
+    if (!/^[a-z0-9]{4,20}$/.test(id)) return json({ ok: false, error: 'bad id' }, 400);
+    if (op.endsWith('-del')) {
+      const items = await rs('items') || {};
+      const used = Object.values(items).filter(v => v && (kind === 'cats' ? v.cat === id : (v.tags || []).indexOf(id) >= 0)).length;
+      if (used && kind === 'cats') return json({ ok: false, error: '이 카테고리를 쓰는 상품이 ' + used + '개 있어요 · 상품의 카테고리를 먼저 바꿔 주세요' }, 400);
+      await fetch(`${S}/${kind}/${id}.json${authQ}`, { method: 'DELETE' });
+      if (used && kind === 'tags') {   // 태그는 상품에서도 같이 빼요
+        const upd = {}; Object.entries(items).forEach(([k, v]) => { if (v && (v.tags || []).indexOf(id) >= 0) upd[`items/${k}/tags`] = v.tags.filter(x => x !== id); });
+        await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+      }
+    } else {
+      const name = String(body.name || '').trim().slice(0, 20); if (!name) return json({ ok: false, error: '이름을 넣어 주세요' }, 400);
+      const v = kind === 'cats' ? { name, order: Math.round(Number(body.order) || 0) } : { name, color: /^#[0-9a-fA-F]{6}$/.test(String(body.color || '')) ? body.color : '#8B95A3' };
+      await fetch(`${S}/${kind}/${id}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+    }
+    await bust();
+    return json({ ok: true, id });
+  }
+  if (op === 'item-save') {
+    const sc = await scfg(), x = _shopClean(body.item || {}, sc, cid);
+    if (!x.name) return json({ ok: false, error: '상품 이름을 넣어 주세요' }, 400);
+    if (x.img === '__bad__') return json({ ok: false, error: sc.folder ? '이미지는 GitHub image asset/' + sc.folder + ' 폴더의 것만 쓸 수 있어요' : '상점 이미지 폴더가 아직 정해지지 않았어요 (마스터가 상점 설정에서 지정)' }, 400);
+    const cats = await rs('cats') || {}; if (x.cat && !cats[x.cat]) x.cat = '';
+    const tags = await rs('tags') || {}; x.tags = x.tags.filter(t => tags[t]);
+    const id = body.id && /^[a-z0-9]{6,20}$/.test(String(body.id)) ? String(body.id) : _shopId();
+    const prev = await rs(`items/${id}`);
+    x.at = prev ? prev.at || now : now; x.up = now;
+    await fetch(`${S}/items/${id}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
+    await record({ k: 'shopitem', a: 0, by, m: (prev ? '상품 수정 · ' : '상품 등록 · ') + x.name + (prev && prev.on !== x.on ? (x.on ? ' (판매 시작)' : ' (판매 중지)') : '') }, {});
+    await bust();
+    return json({ ok: true, id });
+  }
+  if (op === 'item-del') {
+    const id = String(body.id || ''); const prev = await rs(`items/${id}`);
+    if (!prev) return json({ ok: false, error: '없는 상품이에요' }, 404);
+    await fetch(`${S}/items/${id}.json${authQ}`, { method: 'DELETE' });
+    await record({ k: 'shopitem', a: 0, by, m: '상품 삭제 · ' + prev.name }, {});
+    await bust();
+    return json({ ok: true });
+  }
+  if (op === 'order-done' || op === 'order-refund') {
+    const oid = String(body.oid || ''); if (!/^[a-z0-9]{6,20}$/.test(oid)) return json({ ok: false, error: 'bad id' }, 400);
+    const note = String(body.note || '').trim().slice(0, 200);
+    const refund = op === 'order-refund';
+    const tx = await _fbTx(`${S}/orders/${oid}.json${authQ}`, cur => {
+      if (!cur) return { abort: 'none' };
+      if (cur.st === 'refund') return { abort: 'refunded' };
+      if (!refund && cur.st === 'done') return { abort: 'done' };
+      return { value: Object.assign({}, cur, refund ? { st: 'refund', refAt: Date.now(), refBy: by, refNote: note } : { st: 'done', doneAt: Date.now(), doneBy: by, doneNote: note }), result: cur };
+    });
+    if (tx.aborted) return json({ ok: false, error: { none: '없는 구매예요', refunded: '이미 환불된 구매예요', done: '이미 처리했어요' }[tx.result] || '처리하지 못했어요' }, 400);
+    const o = tx.result;
+    await fetch(`${S}/uorders/${o.did}/${oid}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: refund ? 'refund' : 'done' }) });
+    if (refund) {
+      // 쓴 포인트 돌려주기 (지갑이 없어졌으면 기록만) · 팔린 수도 하나 빼요
+      const back = await _fbTx(`${P}/wallets/${o.did}.json${authQ}`, cur => cur ? { value: Object.assign({}, cur, { bal: _ptInt(cur.bal) + o.price, inS: _ptInt(cur.inS) + o.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: _ptInt(cur.bal) + o.price } : { abort: 'nowallet' }).catch(() => ({ aborted: true }));
+      await fetch(`${S}/sold/${o.item}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
+      await record({ k: 'refund', a: back.aborted ? 0 : o.price, to: o.did, tn: o.ln, by, m: o.name + ' 환불' + (note ? ' · ' + note : ''), b2: back.aborted ? undefined : back.result, oid }, back.aborted ? {} : { mint: o.price, tx: 1 });
+      await bust();
+      _shopNotify(env, await scfg(), `↩️ **환불** · ${o.ln} · ${o.name} (${o.price.toLocaleString('ko-KR')}) · 처리 ${by}${note ? '\n> ' + note : ''}`);
+    } else {
+      _shopNotify(env, await scfg(), `✅ **처리 완료** · ${o.ln} · ${o.name} · 처리 ${by}${note ? '\n> ' + note : ''}`);
+    }
+    return json({ ok: true });
+  }
+  return json({ ok: false, error: 'bad op' }, 400);
 }
 
 // ══ 부캐 · 티어 검증 화면 코드 (smurf-code 로 내려가요 · 분석 · 저장은 마스터만) ══

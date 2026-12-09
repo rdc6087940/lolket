@@ -444,6 +444,7 @@
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13M7 11l5 5 5-5"/><path d="M3 18h18"/></svg>
       앱 설치
     </button>
+    <button id="btn-wallet" onclick="openPtWallet()" style="display:none;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:14px;border:1px solid rgba(255,211,77,.45);background:rgba(255,211,77,.1);color:#FFD34D;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer">🪙 내 지갑</button>
     <div class="hdr-dc" id="hdr-dc">
       <img id="hdr-dc-av" src="" alt="">
       <span id="hdr-dc-nm"></span>
@@ -1424,6 +1425,7 @@ function render(){
     document.querySelectorAll('.rs-edit-only').forEach(function(el){ el.style.display='none'; });
   } else {
     document.getElementById('hdr-dc').style.display='flex';
+    var _wb=document.getElementById('btn-wallet'); if(_wb) _wb.style.display='inline-flex';
     if(_du.avatar) document.getElementById('hdr-dc-av').src=discordAvatarUrl(_du.avatar);
     document.getElementById('hdr-dc-nm').textContent=_du.displayName||_du.username;
   }
@@ -2930,6 +2932,9 @@ init();
   window.RGMatchDetail = { mount: mount, load: load, normId: normId };
 })();
 /*RGMD-END*/
+
+// 💰 내 지갑 (points-wallet.js 를 처음 누를 때 불러와요)
+function openPtWallet(){ if(window.ptWalletOpen) return window.ptWalletOpen(CID); var s=document.createElement('script'); s.src='points-wallet.js?v=2'; s.onload=function(){ window.ptWalletOpen(CID); }; s.onerror=function(){ alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 </script>
 </body>
 </html>
