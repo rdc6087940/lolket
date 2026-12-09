@@ -122,7 +122,7 @@ canvas#snow{inset:0;width:1920px;height:1080px;pointer-events:none}
   var API = 'https://api.roonging.com/overlay-ad-state';
   var SEC = 20;   // 링크가 여러 개면 20초마다 다음 영상으로
   var q = new URLSearchParams(location.search);
-  var cid = q.get('cid') || '', demo = q.get('demo') === '1';
+  var cid = q.get('cid') || '', doom = q.get('doom') || '', demo = q.get('demo') === '1';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fit() { var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1; document.body.style.transform = s === 1 ? '' : 'scale(' + s + ')'; }
@@ -192,6 +192,7 @@ canvas#snow{inset:0;width:1920px;height:1080px;pointer-events:none}
     sig = nsig; items = list;
     clearInterval(timer);
     $('empty').classList.toggle('hide', items.length > 0);
+    if (doom && !items.length) { var sp = document.querySelector('#empty span'); if (sp) sp.textContent = '멸망전 설정 탭에서 유튜브 링크를 넣어 주세요'; }
     $('stage').innerHTML = items.map(slideHtml).join('');
     $('nav').innerHTML = items.map(function () { return '<i><b></b></i>'; }).join('');
     $('nav').classList.toggle('one', items.length < 2);
@@ -216,7 +217,7 @@ canvas#snow{inset:0;width:1920px;height:1080px;pointer-events:none}
   var busy = false;
   function poll() {
     if (busy) return; busy = true;
-    fetch(API + '?cid=' + encodeURIComponent(cid), { cache: 'no-store' }).then(function (r) { return r.json(); })
+    fetch(API + '?cid=' + encodeURIComponent(cid) + (doom ? '&doom=' + encodeURIComponent(doom) : ''), { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (d) { if (d && d.ok) apply(d); }).catch(function () {}).then(function () { busy = false; });
   }
   poll(); setInterval(poll, 30000);

@@ -301,6 +301,9 @@ body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg-darkest); c
     <div class="nav-item" onclick="switchTab('connect')">
       <span class="nav-icon">🔍</span> 소속 분석
     </div>
+    <div class="nav-item" onclick="switchTab('scores')">
+      <span class="nav-icon">📈</span> 점수표 비교
+    </div>
     <div class="nav-item" onclick="switchTab('acct')">
       <span class="nav-icon">🕵️</span> 계정검사
     </div>
@@ -395,6 +398,9 @@ body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg-darkest); c
 
       <!-- ⚡ 수동 실행 -->
       <!-- 🕵️ 계정검사 -->
+      <!-- 📈 커뮤니티 내전 점수표 비교 -->
+      <div class="tab-panel" id="tab-scores"><div id="sc-root"></div></div>
+
       <div class="tab-panel" id="tab-acct">
         <div class="ac-form">
           <div class="form-group" style="flex:1;min-width:220px;"><label class="form-label">라이엇 ID</label><input class="form-input" id="ac-id" placeholder="닉네임#태그" autocomplete="off" onkeydown="if(event.key==='Enter')acStart()"></div>
@@ -705,7 +711,7 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('tab-' + tab).classList.add('active');
-  const titles = {dashboard:'대시보드',communities:'커뮤니티 관리',operators:'운영진 관리',system:'시스템 설정',cron:'수동 실행',connect:'소속 분석',acct:'계정검사'};
+  const titles = {dashboard:'대시보드',communities:'커뮤니티 관리',operators:'운영진 관리',system:'시스템 설정',cron:'수동 실행',connect:'소속 분석',acct:'계정검사',scores:'내전 점수표 비교'};
   document.getElementById('topbar-title').textContent = titles[tab] || tab;
   event.currentTarget.classList.add('active');
   if (tab === 'dashboard') loadDashboard();
@@ -713,6 +719,7 @@ function switchTab(tab) {
   else if (tab === 'operators') loadOperators();
   else if (tab === 'system') loadSystem();
   else if (tab === 'connect') loadConnectTab();
+  else if (tab === 'scores') loadScoreCompare();
 }
 
 function refreshCurrentTab() {
@@ -720,6 +727,7 @@ function refreshCurrentTab() {
   else if (_currentTab === 'communities') loadCommunities();
   else if (_currentTab === 'operators') loadOperators();
   else if (_currentTab === 'system') loadSystem();
+  else if (_currentTab === 'scores') scLoadForce();
 }
 
 // ── API 헬퍼 ──
@@ -2398,5 +2406,432 @@ function acGameTable() {
     </div>
   </div>
 </div>
+<style>
+#sc-root{display:flex;flex-direction:column;gap:14px}
+.sc-intro{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--border);border-radius:6px;background:linear-gradient(135deg,rgba(200,170,110,.08),rgba(10,200,185,.04))}
+.sc-intro b{font-size:15px;color:var(--gold)}
+.sc-intro span{font-size:12px;color:#9AA6B6;line-height:1.6}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px -1px 4px}.sw.up{background:#F2734E}.sw.dn{background:#3D8BFD}
+.sc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sc-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:#9AA6B6;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s}
+.sc-chip i{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.35}
+.sc-chip small{font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--muted)}
+.sc-chip em{font-style:normal;font-size:10.5px;color:var(--muted)}
+.sc-chip.on{color:var(--white);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg-card))}
+.sc-chip.on i{opacity:1;box-shadow:0 0 8px var(--c)}
+.sc-ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.sc-ctrl label{display:block;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted);margin-bottom:4px}
+.sc-seg{display:inline-flex;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.sc-seg button{padding:6px 11px;border:0;background:transparent;color:#9AA6B6;font-size:12px;font-family:inherit;cursor:pointer;border-right:1px solid var(--border)}
+.sc-seg button:last-child{border-right:0}
+.sc-seg button.on{background:rgba(200,170,110,.16);color:var(--gold);font-weight:700}
+.sc-sel{height:31px;padding:4px 8px;font-size:12px;min-width:150px}
+.sc-chk{display:flex!important;align-items:center;gap:6px;font-size:12px!important;letter-spacing:0!important;color:#9AA6B6!important;font-family:inherit!important;font-weight:500!important;cursor:pointer;margin:0 0 7px!important}
+.sc-card,.sc-ins{border:1px solid var(--border);border-radius:6px;background:var(--bg-panel);padding:14px 16px}
+.sc-ch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.sc-ch>b,.sc-ins-h{font-size:13.5px;color:var(--white)}
+.sc-ins-h small,.sc-sub{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+.sc-hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}
+.sc-h{display:flex;flex-direction:column;gap:3px;padding:10px 12px 10px 38px;border-radius:5px;position:relative;background:linear-gradient(90deg,rgba(242,115,78,calc(var(--a)*.22)),rgba(242,115,78,.02));border:1px solid rgba(242,115,78,calc(var(--a)*.4))}
+.sc-h .no{position:absolute;left:11px;top:10px;font-family:'Bebas Neue',sans-serif;font-size:22px;color:#F2734E;line-height:1}
+.sc-h b{font-size:13px}
+.sc-h .rng{font-size:11.5px;color:#9AA6B6}.sc-h .rng em{font-style:normal;font-weight:700}
+.sc-h small{font-size:10.5px;color:var(--muted)}
+.sc-leg{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);margin-left:auto}
+.sc-leg .gap{width:10px}
+.sc-leg .grad{display:inline-block;width:90px;height:8px;border-radius:4px}
+.sc-leg .grad.div{background:linear-gradient(90deg,rgba(61,139,253,.8),rgba(61,139,253,.12) 45%,transparent 50%,rgba(242,115,78,.12) 55%,rgba(242,115,78,.8))}
+.sc-leg .grad.seq{background:linear-gradient(90deg,rgba(200,170,110,.06),rgba(200,170,110,.8))}
+.sc-hw{overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:4px}
+.sc-heat{border-collapse:separate;border-spacing:0;font-family:'Rajdhani',sans-serif;font-size:12px;min-width:100%}
+.sc-heat th{position:sticky;top:0;z-index:2;background:#0B1726;color:var(--muted);font-weight:700;font-size:10.5px;padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+.sc-heat tr:nth-child(2) th{top:24px}
+.sc-heat th.lg{color:var(--gold);font-size:12px;letter-spacing:1px;border-left:2px solid var(--border)}
+.sc-heat th.cn{font-family:'Noto Sans KR',sans-serif;font-weight:600;font-size:10px;color:#9AA6B6;max-width:70px;overflow:hidden;text-overflow:ellipsis}
+.sc-heat th.cn i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px}
+.sc-heat th.sdh,.sc-heat td.sd{border-right:2px solid var(--border)}
+.sc-heat th.rl,.sc-heat td.rl{position:sticky;left:0;z-index:1;background:#0B1726;text-align:left;font-family:'Noto Sans KR',sans-serif;font-size:11.5px;font-weight:600;color:var(--white);white-space:nowrap;padding:4px 10px;border-right:1px solid var(--border)}
+.sc-heat th.rl{z-index:3}
+.sc-heat td.rl small{display:block;font-size:9.5px;color:var(--muted);font-weight:500}
+.sc-heat td{padding:4px 6px;text-align:center;border-bottom:1px solid rgba(30,45,64,.45);color:var(--white);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-heat td.cv{min-width:38px;cursor:default;transition:outline .1s}
+.sc-heat td.cv:hover,.sc-heat td.sd:hover{outline:1px solid rgba(255,255,255,.6);outline-offset:-1px}
+.sc-heat td.sd{color:#E9D9B4;font-size:11px;min-width:36px}
+.sc-heat td.pw{min-width:92px;text-align:left;font-size:11px;color:#9AA6B6;border-right:1px solid var(--border)}
+.sc-heat td.pw .bar{display:inline-block;width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.06);margin-right:5px;vertical-align:middle;overflow:hidden}
+.sc-heat td.pw .bar i{display:block;height:100%;background:linear-gradient(90deg,#0397AB,#0AC8B9);border-radius:3px}
+.sc-heat td.pw small{display:block;font-size:9px;color:var(--muted)}
+.sc-heat tr.m td.rl{color:#D6B8FF}
+.sc-heat tr.g2 td{border-bottom:1px dashed rgba(200,170,110,.4)}
+.sc-curve{width:100%;height:auto;display:block}
+.sc-curve .gl{stroke:rgba(255,255,255,.06)}.sc-curve .vl{stroke:rgba(255,255,255,.04)}
+.sc-curve .yt{fill:var(--muted);font-size:10px;text-anchor:end;font-family:'Rajdhani',sans-serif}
+.sc-curve .xt{fill:var(--muted);font-size:10.5px;text-anchor:middle;font-family:'Noto Sans KR',sans-serif}
+.sc-curve .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.sc-curve .el{font-size:11px;font-weight:700;font-family:'Noto Sans KR',sans-serif}
+.sc-curve .hit{fill:transparent}.sc-curve .hit:hover{fill:rgba(255,255,255,.04)}
+.sc-lg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:11.5px;color:#9AA6B6}
+.sc-lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.sc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.sc-cc{border:1px solid var(--border);border-top:3px solid var(--c);border-radius:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 7%,var(--bg-panel)),var(--bg-panel) 120px);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.sc-cch{display:flex;align-items:center;gap:8px}
+.sc-cch i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sc-cch b{font-size:15px}
+.sc-cch .tg{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:3px;background:rgba(10,200,185,.12);color:var(--blue);font-weight:700}
+.sc-cch .tg.def{background:rgba(255,255,255,.06);color:var(--muted)}
+.sc-ccs{font-size:11px;color:#9AA6B6;font-weight:700}.sc-ccs small{font-weight:400;color:var(--muted)}
+.sc-lb{display:flex;flex-direction:column;gap:4px}
+.sc-lb div{display:grid;grid-template-columns:34px 1fr 52px;align-items:center;gap:8px;font-size:11.5px}
+.sc-lb span:first-child{color:#9AA6B6}
+.sc-lb .tr{position:relative;height:8px;background:rgba(255,255,255,.04);border-radius:4px}
+.sc-lb .tr::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.2)}
+.sc-lb .tr i{position:absolute;top:0;bottom:0;border-radius:4px}
+.sc-lb .tr i.up{background:linear-gradient(90deg,rgba(242,115,78,.35),#F2734E)}
+.sc-lb .tr i.dn{background:linear-gradient(270deg,rgba(61,139,253,.35),#3D8BFD)}
+.sc-lb b{text-align:right;font-family:'Rajdhani',sans-serif;font-size:12.5px}
+.sc-cc ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.sc-cc li{display:flex;gap:8px;font-size:12px;line-height:1.6;color:#C9D1DC}
+.sc-cc li p{margin:0}.sc-cc li b{color:var(--white)}
+.sc-empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:6px;font-size:13px}
+#sc-tip{position:fixed;z-index:9999;pointer-events:none;background:#0B1726;border:1px solid rgba(200,170,110,.45);border-radius:4px;padding:7px 10px;font-size:11.5px;color:#C9D1DC;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:300px;display:none}
+#sc-tip b{display:block;color:var(--gold);margin-bottom:2px;font-size:12px}
+</style>
+<script>
+// ══ 📈 내전 점수표 비교: 커뮤니티별 doom_scores(티어 × 라인 점수)를 나란히 놓고 편차 · 중요 구간 · 특징을 분석 ══
+//   점수 단위가 커뮤니티마다 달라서(예: 10~77점 / 120~310점) 기본은 커뮤니티마다 가장 낮은 칸 0 · 가장 높은 칸 100으로 환산해서 비교해요
+//   중요 구간 = 그 티어에 실제로 사람이 많고(내전 학습 데이터 players.json) 커뮤니티끼리 점수가 많이 갈리는 곳
+(function () {
+  var SC_DEFAULT = [
+  // 마스터/그마/챌 LP 구간
+  {tier:'MASTER+', minLp:1800, maxLp:99999, top:64,jg:69,mid:67,bot:68,sup:58},
+  {tier:'MASTER+', minLp:1700, maxLp:1799,  top:64,jg:69,mid:67,bot:68,sup:58},
+  {tier:'MASTER+', minLp:1600, maxLp:1699,  top:64,jg:69,mid:67,bot:68,sup:58},
+  {tier:'MASTER+', minLp:1500, maxLp:1599,  top:64,jg:69,mid:67,bot:68,sup:58},
+  {tier:'MASTER+', minLp:1400, maxLp:1499,  top:62,jg:67,mid:65,bot:66,sup:57},
+  {tier:'MASTER+', minLp:1300, maxLp:1399,  top:60,jg:65,mid:63,bot:64,sup:55},
+  {tier:'MASTER+', minLp:1200, maxLp:1299,  top:58,jg:63,mid:61,bot:62,sup:53},
+  {tier:'MASTER+', minLp:1100, maxLp:1199,  top:55,jg:61,mid:59,bot:60,sup:51},
+  {tier:'MASTER+', minLp:1000, maxLp:1099,  top:53,jg:59,mid:57,bot:58,sup:48},
+  {tier:'MASTER+', minLp:900,  maxLp:999,   top:51,jg:56,mid:54,bot:55,sup:46},
+  {tier:'MASTER+', minLp:800,  maxLp:899,   top:48,jg:54,mid:52,bot:53,sup:44},
+  {tier:'MASTER+', minLp:700,  maxLp:799,   top:47,jg:52,mid:50,bot:51,sup:43},
+  {tier:'MASTER+', minLp:600,  maxLp:699,   top:45,jg:50,mid:48,bot:49,sup:42},
+  {tier:'MASTER+', minLp:500,  maxLp:599,   top:43,jg:48,mid:46,bot:47,sup:40},
+  {tier:'MASTER+', minLp:400,  maxLp:499,   top:41,jg:46,mid:44,bot:45,sup:39},
+  {tier:'MASTER+', minLp:300,  maxLp:399,   top:40,jg:44,mid:42,bot:43,sup:37},
+  {tier:'MASTER+', minLp:200,  maxLp:299,   top:39,jg:43,mid:41,bot:42,sup:36},
+  {tier:'MASTER+', minLp:100,  maxLp:199,   top:38,jg:42,mid:40,bot:41,sup:35},
+  {tier:'MASTER+', minLp:0,    maxLp:99,    top:37,jg:41,mid:39,bot:40,sup:34},
+  // 다이아 ~ 골드 (div별)
+  {tier:'DIAMOND',  div:1, top:36,jg:40,mid:38,bot:39,sup:33},
+  {tier:'DIAMOND',  div:2, top:35,jg:38,mid:36,bot:38,sup:32},
+  {tier:'DIAMOND',  div:3, top:33,jg:36,mid:35,bot:36,sup:31},
+  {tier:'DIAMOND',  div:4, top:31,jg:35,mid:33,bot:34,sup:30},
+  {tier:'EMERALD',  div:1, top:29,jg:32,mid:30,bot:31,sup:28},
+  {tier:'EMERALD',  div:2, top:28,jg:31,mid:29,bot:30,sup:27},
+  {tier:'EMERALD',  div:3, top:27,jg:30,mid:28,bot:29,sup:26},
+  {tier:'EMERALD',  div:4, top:26,jg:29,mid:27,bot:28,sup:25},
+  {tier:'PLATINUM', div:1, top:25,jg:26,mid:24,bot:25,sup:24},
+  {tier:'PLATINUM', div:2, top:24,jg:24,mid:23,bot:24,sup:23},
+  {tier:'PLATINUM', div:3, top:23,jg:22,mid:22,bot:21,sup:22},
+  {tier:'PLATINUM', div:4, top:22,jg:20,mid:21,bot:19,sup:21},
+  {tier:'GOLD',     div:1, top:20,jg:17,mid:18,bot:16,sup:19},
+  {tier:'GOLD',     div:2, top:19,jg:14,mid:16,bot:13,sup:19},
+  // 골드3 ~ 아이언4 (처음엔 골드2와 같은 점수 = 예전 계산과 동일. 커뮤니티에서 수정)
+  {tier:'GOLD',     div:3, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'GOLD',     div:4, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'SILVER',   div:1, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'SILVER',   div:2, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'SILVER',   div:3, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'SILVER',   div:4, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'BRONZE',   div:1, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'BRONZE',   div:2, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'BRONZE',   div:3, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'BRONZE',   div:4, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'IRON',     div:1, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'IRON',     div:2, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'IRON',     div:3, top:19,jg:14,mid:16,bot:13,sup:19},
+  {tier:'IRON',     div:4, top:19,jg:14,mid:16,bot:13,sup:19},
+];
+  var LN = ['top', 'jg', 'mid', 'bot', 'sup'], LKO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
+  var TKO = { DIAMOND: '다이아', EMERALD: '에메랄드', PLATINUM: '플래티넘', GOLD: '골드', SILVER: '실버', BRONZE: '브론즈', IRON: '아이언' };
+  var TI = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];
+  var PAL = ['#5AB0FF', '#F0A04B', '#3FC7A6', '#E36BA8', '#B98AF2', '#D9C56A', '#FF7A6B', '#8FB3C9'];
+  var LAB = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/';
+  var SC = { loaded: false, loading: false, err: '', list: [], sel: [], mode: 'norm', base: 'avg', lane: 'all', fold: true, tip: null };
+
+  function rk(r) { return r.tier === 'MASTER+' ? 'M:' + Number(r.minLp) + '-' + Number(r.maxLp) : String(r.tier).toUpperCase() + ':' + Number(r.div); }
+  function rowLabel(r) {
+    if (r.tier === 'MASTER+') return '마스터+ ' + (Number(r.maxLp) >= 9999 ? r.minLp + '+' : r.minLp + '~' + r.maxLp);
+    return (TKO[r.tier] || r.tier) + ' ' + r.div;
+  }
+  function rowScale(r) { if (r.tier === 'MASTER+') return 28; var i = TI.indexOf(r.tier); return i < 0 ? null : i * 4 + (4 - r.div); }
+  function splitTop(t) {
+    var hasNew = t.some(function (r) { return r && r.tier === 'MASTER+' && Number(r.minLp) >= 1800 && Number(r.maxLp) >= 9999; });
+    var old = t.find(function (r) { return r && r.tier === 'MASTER+' && Number(r.minLp) === 1500 && Number(r.maxLp) >= 9999; });
+    if (hasNew || !old) return t;
+    var out = [];
+    t.forEach(function (r) { if (r === old) [[1800, 99999], [1700, 1799], [1600, 1699], [1500, 1599]].forEach(function (x) { out.push(Object.assign({}, old, { minLp: x[0], maxLp: x[1] })); }); else out.push(r); });
+    return out;
+  }
+  // 저장된 표를 기본표 순서로 맞추고, 빠진 구간은 골드2 점수(없으면 기본값)로 채워요 (index.html 의 _doomNormalize 와 같은 규칙)
+  function normalize(raw) {
+    var t = raw && !Array.isArray(raw) && typeof raw === 'object' ? Object.keys(raw).sort(function (a, b) { return a - b; }).map(function (k) { return raw[k]; }) : (raw || []);
+    t = splitTop(t.filter(Boolean)); var have = {};
+    t.forEach(function (r) { if (r && r.tier) have[rk(r)] = r; });
+    var g2 = have['GOLD:2'], BELOW = { GOLD: 1, SILVER: 1, BRONZE: 1, IRON: 1 };
+    return SC_DEFAULT.map(function (d) {
+      var r = have[rk(d)], base = r || (BELOW[d.tier] && g2 ? g2 : d), o = { k: rk(d), tier: d.tier, div: d.div, minLp: d.minLp, maxLp: d.maxLp, filled: !r };
+      LN.forEach(function (l) { o[l] = Number(base[l]) || 0; }); return o;
+    });
+  }
+  async function getJ(u) { var r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+  async function scLoad() {
+    if (SC.loading) return; SC.loading = true; SC.err = ''; scDraw();
+    try {
+      var ci = await dbRead('communities_info') || {};
+      var ids = Object.keys(ci).filter(function (c) { return /^c_\d+$/.test(c); });
+      var model = null; try { model = await getJ(LAB + 'latest.json?t=' + Math.floor(Date.now() / 3600000)); } catch (e) {}
+      var list = await Promise.all(ids.map(async function (cid) {
+        var raw = null; try { raw = await dbRead('communities/' + cid + '/doom_scores'); } catch (e) {}
+        var custom = !!(raw && (Array.isArray(raw) ? raw.filter(Boolean).length : Object.keys(raw).length));
+        var pop = null, mc = model && (model.communities || []).find(function (x) { return x.cid === cid; });
+        if (mc) { try { var pj = await getJ(LAB + mc.file + '?v=' + encodeURIComponent(model.version || '')); pop = popOf(pj.players || pj); } catch (e) {} }
+        return { cid: cid, name: (ci[cid] && ci[cid].name) || cid, custom: custom, rows: normalize(custom ? raw : SC_DEFAULT), pop: pop };
+      }));
+      list.sort(function (a, b) { return (b.custom - a.custom) || ((b.pop ? b.pop.n : 0) - (a.pop ? a.pop.n : 0)); });
+      list.forEach(function (c, i) { c.color = PAL[i % PAL.length]; });
+      SC.list = list;
+      if (!SC.sel.length) SC.sel = list.filter(function (c) { return c.custom; }).slice(0, 6).map(function (c) { return c.cid; });
+      if (!SC.sel.length) SC.sel = list.slice(0, 3).map(function (c) { return c.cid; });
+      SC.loaded = true;
+    } catch (e) { SC.err = e.message || '불러오지 못했어요'; }
+    SC.loading = false; scDraw();
+  }
+  // 내전 학습 데이터의 선수 티어 분포 (아이언4 = 0 … 다이아1 = 27 · 마스터 이상 28) + 주 라인
+  function popOf(P) {
+    var by = {}, role = { TOP: 0, JUNGLE: 0, MIDDLE: 0, BOTTOM: 0, UTILITY: 0 }, n = 0;
+    Object.keys(P || {}).forEach(function (k) { var p = P[k]; if (!p || p.tier == null || !(p.custom_games > 0)) return; var t = Math.max(0, Math.min(28, Math.round(p.tier))); by[t] = (by[t] || 0) + 1; n++; if (role[p.main_role] != null) role[p.main_role]++; });
+    return n ? { by: by, n: n, role: role } : null;
+  }
+
+  // ── 계산 ──
+  function selC() { return SC.sel.map(function (id) { return SC.list.find(function (c) { return c.cid === id; }); }).filter(Boolean); }
+  function rng(c) { var lo = Infinity, hi = -Infinity; c.rows.forEach(function (r) { LN.forEach(function (l) { lo = Math.min(lo, r[l]); hi = Math.max(hi, r[l]); }); }); return { lo: lo, hi: hi }; }
+  function val(c, i, l) { var v = c.rows[i][l]; if (SC.mode === 'raw') return v; var g = c._rg || (c._rg = rng(c)); return g.hi > g.lo ? (v - g.lo) / (g.hi - g.lo) * 100 : 0; }
+  var DEF_C = null;
+  function defC() { return DEF_C || (DEF_C = { cid: '_def', name: '기본표', rows: normalize(SC_DEFAULT) }); }
+  function baseVal(cs, i, l) {
+    if (SC.base === 'def') return val(defC(), i, l);
+    if (SC.base !== 'avg') { var b = SC.list.find(function (c) { return c.cid === SC.base; }); if (b) return val(b, i, l); }
+    return cs.reduce(function (a, c) { return a + val(c, i, l); }, 0) / cs.length;
+  }
+  function sd(a) { if (a.length < 2) return 0; var m = a.reduce(function (x, y) { return x + y; }, 0) / a.length; return Math.sqrt(a.reduce(function (x, y) { return x + (y - m) * (y - m); }, 0) / a.length); }
+  // 행(티어 구간)별 인원 비중: 선택한 커뮤니티 중 학습 데이터가 있는 곳을 합쳐서 · 마스터+ 는 한 덩어리
+  function popShare(cs) {
+    var by = {}, n = 0; cs.forEach(function (c) { if (!c.pop) return; Object.keys(c.pop.by).forEach(function (t) { by[t] = (by[t] || 0) + c.pop.by[t]; }); n += c.pop.n; });
+    return n ? { by: by, n: n } : null;
+  }
+  function rowW(ps, r) { if (!ps) return null; var s = rowScale(r); return s == null ? 0 : (ps.by[s] || 0) / ps.n; }
+  // 보이는 행: 골드3 이하가 모두 골드2와 같으면 접어요 (켜 둔 경우)
+  function visRows(cs) {
+    var g2 = SC_DEFAULT.findIndex(function (d) { return d.tier === 'GOLD' && d.div === 2; });
+    return SC_DEFAULT.map(function (d, i) { return i; }).filter(function (i) {
+      if (!SC.fold || i <= g2) return true;
+      return cs.some(function (c) { return LN.some(function (l) { return Math.abs(c.rows[i][l] - c.rows[g2][l]) > 1e-9; }); });
+    });
+  }
+  // 분석용 행 가중치: 인원 데이터가 있으면 그 티어 인원 비중(마스터+ 는 0~99 행에 몰아서), 없으면 골드2 ~ 마스터 진입까지 같게
+  function weights(ps) {
+    return SC_DEFAULT.map(function (r) {
+      if (r.tier === 'MASTER+' && r.minLp !== 0) return 0;
+      if (ps) return rowW(ps, r) || 0;
+      var sc = rowScale(r); return sc != null && sc >= 14 ? 1 : 0;
+    });
+  }
+  function lanes() { return SC.lane === 'all' ? LN : [SC.lane]; }
+  function fmt(v) { return SC.mode === 'raw' ? (Math.round(v * 10) / 10) : Math.round(v); }
+
+  // ── 색: 편차 = 두 색(낮음 파랑 · 높음 주황) + 가운데 투명 / 차이 크기 = 금색 한 색 ──
+  function divBg(d, m) { var a = Math.min(1, Math.abs(d) / m); if (a < 0.04) return 'transparent'; return d > 0 ? 'rgba(242,115,78,' + (0.12 + a * 0.68).toFixed(3) + ')' : 'rgba(61,139,253,' + (0.12 + a * 0.68).toFixed(3) + ')'; }
+  function seqBg(v, m) { var a = m > 0 ? Math.min(1, v / m) : 0; return 'rgba(200,170,110,' + (0.06 + a * 0.74).toFixed(3) + ')'; }
+
+  // ── 특징 분석 (커뮤니티 하나) ──
+  function analyze(c, cs, ps) {
+    var D = defC(), out = [], idx = SC_DEFAULT.map(function (d, i) { return i; });
+    var w = weights(ps);
+    var W = w.reduce(function (a, b) { return a + b; }, 0) || 1;
+    function n(cc, i, l) { var g = rng(cc); return g.hi > g.lo ? (cc.rows[i][l] - g.lo) / (g.hi - g.lo) * 100 : 0; }
+    function rowAvg(cc, i) { return LN.reduce(function (a, l) { return a + cc.rows[i][l]; }, 0) / 5; }
+    // ① 라인 우대: 행 평균 대비 라인 비율(%)을 인원 가중 평균 → 다른 선택 커뮤니티 평균과 비교
+    function laneBias(cc) { var o = {}; LN.forEach(function (l) { o[l] = idx.reduce(function (a, i) { var m = rowAvg(cc, i); return a + (m ? (cc.rows[i][l] / m - 1) * 100 : 0) * w[i]; }, 0) / W; }); return o; }
+    var lb = laneBias(c), others = cs.filter(function (x) { return x !== c; }), ob = {};
+    LN.forEach(function (l) { ob[l] = others.length ? others.reduce(function (a, x) { return a + laneBias(x)[l]; }, 0) / others.length : laneBias(D)[l]; });
+    var ld = LN.map(function (l) { return { l: l, own: lb[l], d: lb[l] - ob[l] }; }).sort(function (a, b) { return b.own - a.own; });
+    var top = ld[0], bot = ld[ld.length - 1];
+    out.push({ ic: '🎯', t: '가장 높게 쳐주는 라인은 <b>' + LKO[top.l] + '</b>(같은 티어 평균보다 ' + sign(top.own) + '%), 가장 낮게 쳐주는 라인은 <b>' + LKO[bot.l] + '</b>(' + sign(bot.own) + '%)예요.' });
+    var dd = ld.slice().sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); })[0];
+    if (Math.abs(dd.d) >= 1.5) out.push({ ic: dd.d > 0 ? '⬆️' : '⬇️', t: (others.length ? '다른 선택 커뮤니티' : '기본표') + '보다 <b>' + LKO[dd.l] + '</b>을 ' + (dd.d > 0 ? '더 높게' : '더 낮게') + ' 봐요 (' + sign(dd.d) + '%p).' });
+    // ② 고티어 가중: 골드2 → 마스터 0~99 사이 점수 비율
+    var iG = SC_DEFAULT.findIndex(function (d) { return d.tier === 'GOLD' && d.div === 2; }), iM = SC_DEFAULT.findIndex(function (d) { return d.tier === 'MASTER+' && d.minLp === 0; }), iT = 0;
+    var ratio = rowAvg(c, iG) ? rowAvg(c, iM) / rowAvg(c, iG) : 0, ratioO = others.length ? others.reduce(function (a, x) { return a + (rowAvg(x, iG) ? rowAvg(x, iM) / rowAvg(x, iG) : 0); }, 0) / others.length : rowAvg(D, iM) / rowAvg(D, iG);
+    var top2 = rowAvg(c, iM) ? rowAvg(c, iT) / rowAvg(c, iM) : 0;
+    out.push({ ic: '📐', t: '마스터 진입 점수가 골드2의 <b>' + ratio.toFixed(2) + '배</b>예요 · ' + (ratio > ratioO * 1.12 ? '고티어를 <b>강하게</b> 우대해요' : ratio < ratioO * 0.88 ? '티어 차이를 <b>완만하게</b> 봐요 (저티어도 점수가 높은 편)' : '비교 대상과 비슷한 기울기예요') + ' (비교 ' + ratioO.toFixed(2) + '배).' });
+    // ③ 마스터+ LP 구간
+    var mi = idx.filter(function (i) { return SC_DEFAULT[i].tier === 'MASTER+'; }), dist = {};
+    mi.forEach(function (i) { dist[LN.map(function (l) { return c.rows[i][l]; }).join(',')] = 1; });
+    var nd = Object.keys(dist).length;
+    out.push({ ic: '👑', t: '마스터 이상은 <b>' + nd + '단계</b>로 나눠요' + (nd < mi.length ? ' (LP 구간 ' + mi.length + '개 중 같은 점수로 묶은 곳이 있어요)' : '') + ' · 최상위(1800+)는 마스터 진입의 ' + top2.toFixed(2) + '배예요.' });
+    // ④ 바닥 구간 · 묶음 단계 (점수 범위의 0.6% 안이면 같은 점수로 봐요)
+    var g0 = rng(c), tol = (g0.hi - g0.lo) * 0.006, same = function (a, b) { return LN.every(function (l) { return Math.abs(c.rows[a][l] - c.rows[b][l]) <= tol; }); };
+    var last = idx.length - 1, f = last;
+    while (f > 0 && SC_DEFAULT[f - 1].tier !== 'MASTER+' && same(f - 1, last)) f--;
+    if (f >= last) out.push({ ic: '🪜', t: '아이언4까지 티어마다 점수를 낮춰요 · 바닥 구간이 없어요' });
+    else if (f <= iG) out.push({ ic: '🪜', t: '<b>' + rowLabel(SC_DEFAULT[f]) + ' 이하는 모두 같은 점수</b>(평균 ' + fmt1(rowAvg(c, last)) + ')예요 · 그 아래 티어끼리는 차등이 없어요' });
+    else out.push({ ic: '🪜', t: '골드3 아래로도 점수를 낮춰요 · <b>' + rowLabel(SC_DEFAULT[f]) + '</b>부터 바닥 점수(평균 ' + fmt1(rowAvg(c, last)) + ')예요' });
+    var mid = idx.filter(function (i) { return SC_DEFAULT[i].tier !== 'MASTER+' && i < f; }), steps = mid.filter(function (i, k) { return k === 0 || !same(mid[k - 1], i); }).length;
+    if (mid.length > 2 && steps < mid.length * 0.8) out.push({ ic: '🧱', t: '다이아1 ~ ' + rowLabel(SC_DEFAULT[f]) + ' 위 구간 ' + mid.length + '칸을 <b>' + steps + '단계</b>로 묶어서 점수를 매겨요 (두 구간씩 같은 점수인 곳이 많아요)' });
+    // ⑤ 점수 단위
+    var g = rng(c); out.push({ ic: '📏', t: '점수 범위 <b>' + fmt1(g.lo) + ' ~ ' + fmt1(g.hi) + '</b>' + (c.custom ? '' : ' · 따로 만든 점수표가 없어 <b>기본표</b>를 써요') });
+    // ⑥ 멤버 분포
+    if (c.pop) {
+      var by = c.pop.by, bands = [['아이언~실버', 0, 11], ['골드', 12, 15], ['플래티넘', 16, 19], ['에메랄드', 20, 23], ['다이아', 24, 27], ['마스터+', 28, 28]].map(function (b) { var s = 0; for (var t = b[1]; t <= b[2]; t++) s += by[t] || 0; return { n: b[0], s: s / c.pop.n }; }).sort(function (a, b) { return b.s - a.s; });
+      var rl = c.pop.role, rn = { TOP: '탑', JUNGLE: '정글', MIDDLE: '미드', BOTTOM: '원딜', UTILITY: '서폿' }, rt = Object.keys(rl).reduce(function (a, k) { return a + rl[k]; }, 0) || 1, rs = Object.keys(rl).sort(function (a, b) { return rl[b] - rl[a]; });
+      out.push({ ic: '👥', t: '내전 기록이 있는 ' + c.pop.n + '명 중 <b>' + bands[0].n + ' ' + Math.round(bands[0].s * 100) + '%</b> · ' + bands[1].n + ' ' + Math.round(bands[1].s * 100) + '% · 주 라인은 ' + rn[rs[0]] + '(' + Math.round(rl[rs[0]] / rt * 100) + '%)가 가장 많고 ' + rn[rs[4]] + '(' + Math.round(rl[rs[4]] / rt * 100) + '%)가 가장 적어요' });
+      // 사람이 적은 라인을 낮게 쳐주면 그 라인 구인이 어려워요
+      var lowRole = { TOP: 'top', JUNGLE: 'jg', MIDDLE: 'mid', BOTTOM: 'bot', UTILITY: 'sup' }[rs[4]];
+      if (lb[lowRole] < -1) out.push({ ic: '⚠️', t: '사람이 가장 적은 <b>' + rn[rs[4]] + '</b>을 점수표에서도 낮게 보고 있어요 (' + sign(lb[lowRole]) + '%) · 이 라인 지원자가 팀 짜기에서 유리해져요' });
+    } else out.push({ ic: '👥', t: '내전 학습 데이터가 없어 멤버 분포는 알 수 없어요' });
+    return out;
+  }
+  function sign(v) { v = Math.round(v * 10) / 10; return (v > 0 ? '+' : '') + v; }
+  function fmt1(v) { return Math.round(v * 10) / 10; }
+
+  // ── 화면 ──
+  function esc2(s) { return esc(String(s == null ? '' : s)); }
+  function scHtml() {
+    if (SC.err) return '<div class="sc-empty">불러오지 못했어요: ' + esc2(SC.err) + ' <button class="btn-sm btn-gold" onclick="scLoadForce()">다시 시도</button></div>';
+    if (!SC.loaded) return '<div class="sc-empty"><div class="spinner" style="margin:0 auto 10px"></div>커뮤니티 점수표와 내전 학습 데이터를 불러오는 중…</div>';
+    var cs = selC();
+    var chips = '<div class="sc-chips">' + SC.list.map(function (c) {
+      var on = SC.sel.indexOf(c.cid) >= 0;
+      return '<button type="button" class="sc-chip' + (on ? ' on' : '') + '" style="--c:' + c.color + '" onclick="scToggle(\'' + c.cid + '\')"><i></i>' + esc2(c.name) + (c.custom ? '' : '<small>기본표</small>') + (c.pop ? '<em>' + c.pop.n + '명</em>' : '') + '</button>';
+    }).join('') + '</div>';
+    var seg = function (k, opts) { return '<div class="sc-seg">' + opts.map(function (o) { return '<button type="button" class="' + (SC[k] === o[0] ? 'on' : '') + '" onclick="scSet(\'' + k + '\',\'' + o[0] + '\')">' + o[1] + '</button>'; }).join('') + '</div>'; };
+    var ctrl = '<div class="sc-ctrl"><div><label>점수</label>' + seg('mode', [['norm', '0~100 환산'], ['raw', '원점수']]) + '</div>' +
+      '<div><label>비교 기준</label><select class="form-input sc-sel" onchange="scSet(\'base\',this.value)"><option value="avg"' + (SC.base === 'avg' ? ' selected' : '') + '>선택 커뮤니티 평균</option><option value="def"' + (SC.base === 'def' ? ' selected' : '') + '>기본표</option>' +
+        cs.map(function (c) { return '<option value="' + c.cid + '"' + (SC.base === c.cid ? ' selected' : '') + '>' + esc2(c.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>라인</label>' + seg('lane', [['all', '전체']].concat(LN.map(function (l) { return [l, LKO[l]]; }))) + '</div>' +
+      '<label class="sc-chk"><input type="checkbox"' + (SC.fold ? ' checked' : '') + ' onchange="scSet(\'fold\',this.checked)"> 차등 없는 골드3 이하 접기</label></div>';
+    var head = '<div class="sc-intro"><b>커뮤니티 내전 점수표 비교</b><span>' + (SC.mode === 'norm' ? '커뮤니티마다 점수 단위가 달라서, 각 표의 가장 낮은 칸을 0 · 가장 높은 칸을 100으로 환산해 비교해요.' : '저장된 점수 그대로예요 · 커뮤니티마다 단위가 다르면 색 차이가 크게 보여요.') + ' 색은 비교 기준보다 <i class="sw up"></i>높음 · <i class="sw dn"></i>낮음이에요.</span></div>';
+    if (!cs.length) return head + chips + '<div class="sc-empty">비교할 커뮤니티를 골라 주세요</div>';
+    return head + chips + ctrl + insightHtml(cs) + heatHtml(cs) + curveHtml(cs) + cardsHtml(cs);
+  }
+  // 핵심 비교 포인트: 차이(표준편차) × 인원 비중이 큰 칸
+  function hotspots(cs) {
+    var ps = popShare(cs), out = [];
+    SC_DEFAULT.forEach(function (r, i) {
+      var w = rowW(ps, r); if (r.tier === 'MASTER+' && r.minLp !== 0) w = ps ? 0 : null;
+      LN.forEach(function (l) {
+        var vs = cs.map(function (c) { return val(c, i, l); }), s = sd(vs);
+        out.push({ i: i, l: l, s: s, w: w, sc: s * (w == null ? (r.tier === 'MASTER+' ? 0.3 : 1) : (0.15 + w * 6)), vs: vs });
+      });
+    });
+    return out.sort(function (a, b) { return b.sc - a.sc; });
+  }
+  function insightHtml(cs) {
+    if (cs.length < 2) return '<div class="sc-ins"><div class="sc-ins-h">💡 커뮤니티를 2개 이상 고르면 서로 크게 갈리는 구간을 찾아줘요</div></div>';
+    var hs = hotspots(cs).slice(0, 5), ps = popShare(cs);
+    return '<div class="sc-ins"><div class="sc-ins-h">🔥 가장 크게 갈리는 중요 구간 <small>' + (ps ? '커뮤니티 간 차이 × 그 티어 인원 비중 (학습 데이터 ' + ps.n + '명 기준)' : '커뮤니티 간 차이 기준 (인원 데이터 없음)') + '</small></div><div class="sc-hs">' +
+      hs.map(function (h, k) {
+        var mx = Math.max.apply(null, h.vs), mn = Math.min.apply(null, h.vs), cHi = cs[h.vs.indexOf(mx)], cLo = cs[h.vs.indexOf(mn)];
+        return '<div class="sc-h" style="--a:' + (1 - k * 0.15) + '"><span class="no">' + (k + 1) + '</span><b>' + rowLabel(SC_DEFAULT[h.i]) + ' · ' + LKO[h.l] + '</b>' +
+          '<span class="rng"><em style="color:' + cHi.color + '">' + esc2(cHi.name) + ' ' + fmt(mx) + '</em> ↔ <em style="color:' + cLo.color + '">' + esc2(cLo.name) + ' ' + fmt(mn) + '</em></span>' +
+          '<small>차이 ±' + fmt(h.s) + (h.w ? ' · 인원 ' + Math.round(h.w * 100) + '%' : '') + '</small></div>';
+      }).join('') + '</div></div>';
+  }
+  function heatHtml(cs) {
+    var L = lanes(), rows = visRows(cs), ps = popShare(cs);
+    var allD = [], allS = [];
+    rows.forEach(function (i) { L.forEach(function (l) { var b = baseVal(cs, i, l); cs.forEach(function (c) { allD.push(Math.abs(val(c, i, l) - b)); }); allS.push(sd(cs.map(function (c) { return val(c, i, l); }))); }); });
+    var mD = Math.max(1, pctl(allD, 0.95)), mS = Math.max(0.5, pctl(allS, 0.95));
+    var maxW = 0; if (ps) rows.forEach(function (i) { var w = rowW(ps, SC_DEFAULT[i]) || 0; if (SC_DEFAULT[i].tier !== 'MASTER+' || SC_DEFAULT[i].minLp === 0) maxW = Math.max(maxW, w); });
+    var g2 = SC_DEFAULT.findIndex(function (d) { return d.tier === 'GOLD' && d.div === 2; }), folded = SC.fold && rows.indexOf(g2 + 1) < 0;
+    var th1 = '<tr><th class="rl" rowspan="2">티어 구간</th><th class="pw" rowspan="2">인원 비중</th>' + L.map(function (l) { return '<th class="lg" colspan="' + (cs.length + 1) + '">' + LKO[l] + '</th>'; }).join('') + '</tr>';
+    var th2 = '<tr>' + L.map(function () { return cs.map(function (c) { return '<th class="cn" title="' + esc2(c.name) + '"><i style="background:' + c.color + '"></i>' + esc2(short(c.name)) + '</th>'; }).join('') + '<th class="sdh" title="커뮤니티 간 차이(표준편차)">차이</th>'; }).join('') + '</tr>';
+    var body = rows.map(function (i) {
+      var r = SC_DEFAULT[i], w = rowW(ps, r), showW = r.tier !== 'MASTER+' || r.minLp === 0;
+      var wc = ps && showW ? '<td class="pw"><span class="bar"><i style="width:' + (maxW ? (w / maxW * 100) : 0).toFixed(0) + '%"></i></span><b>' + Math.round((w || 0) * 100) + '%</b>' + (r.tier === 'MASTER+' ? '<small>마스터+ 전체</small>' : '') + '</td>' : '<td class="pw dim">' + (ps ? '' : '—') + '</td>';
+      var lab = rowLabel(r) + (folded && i === g2 ? '<small>이하 같음</small>' : '');
+      return '<tr class="' + (r.tier === 'MASTER+' ? 'm' : '') + (i === g2 ? ' g2' : '') + '"><td class="rl">' + lab + '</td>' + wc + L.map(function (l) {
+        var b = baseVal(cs, i, l), vs = cs.map(function (c) { return val(c, i, l); }), s = sd(vs);
+        return cs.map(function (c, k) {
+          var v = vs[k], d = v - b;
+          return '<td class="cv" style="background:' + divBg(d, mD) + '" data-t="' + esc2(c.name + ' · ' + rowLabel(r) + ' ' + LKO[l] + '|' + (SC.mode === 'norm' ? '환산 ' + fmt(v) + ' (원점수 ' + fmt1(c.rows[i][l]) + ')' : '점수 ' + fmt(v)) + '|기준 대비 ' + (d >= 0 ? '+' : '') + fmt(d)) + '">' + fmt(v) + '</td>';
+        }).join('') + '<td class="sd" style="background:' + seqBg(s, mS) + '" data-t="' + esc2(rowLabel(r) + ' ' + LKO[l] + '|커뮤니티 간 차이 ±' + fmt(s)) + '">' + (cs.length > 1 ? fmt(s) : '') + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    var leg = '<div class="sc-leg"><span>기준보다 낮음</span><i class="grad div"></i><span>높음</span><span class="gap"></span><span>차이 작음</span><i class="grad seq"></i><span>차이 큼</span></div>';
+    return '<div class="sc-card"><div class="sc-ch"><b>🌡️ 티어 × 라인 점수 히트맵</b>' + leg + '</div><div class="sc-hw"><table class="sc-heat">' + th1 + th2 + body + '</table></div></div>';
+  }
+  function pctl(a, p) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
+  function short(n) { n = String(n || ''); return n.length > 6 ? n.slice(0, 6) + '…' : n; }
+  // 점수 곡선: 티어(아이언4 → 마스터 1800+) 따라 라인 평균 점수
+  function curveHtml(cs) {
+    var L = lanes(), idx = SC_DEFAULT.map(function (d, i) { return i; }).reverse(), W = 920, Hh = 300, pl = 44, pr = 110, pt = 16, pb = 46;
+    var ser = cs.map(function (c) { return { c: c, v: idx.map(function (i) { return L.reduce(function (a, l) { return a + val(c, i, l); }, 0) / L.length; }) }; });
+    var all = []; ser.forEach(function (s) { all = all.concat(s.v); });
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); if (hi === lo) hi = lo + 1;
+    var X = function (k) { return pl + k / (idx.length - 1) * (W - pl - pr); }, Y = function (v) { return pt + (1 - (v - lo) / (hi - lo)) * (Hh - pt - pb); };
+    var grid = '', ticks = [0, 0.25, 0.5, 0.75, 1].map(function (f) { return lo + (hi - lo) * f; });
+    ticks.forEach(function (t) { grid += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" class="gl"/><text x="' + (pl - 6) + '" y="' + (Y(t) + 4).toFixed(1) + '" class="yt">' + fmt(t) + '</text>'; });
+    var xl = '';
+    idx.forEach(function (i, k) { var r = SC_DEFAULT[i]; if ((r.tier !== 'MASTER+' && r.div === 4) || (r.tier === 'MASTER+' && (r.minLp === 0 || r.minLp === 1800 || r.minLp === 1000))) xl += '<line x1="' + X(k).toFixed(1) + '" x2="' + X(k).toFixed(1) + '" y1="' + pt + '" y2="' + (Hh - pb) + '" class="vl"/><text x="' + X(k).toFixed(1) + '" y="' + (Hh - pb + 16) + '" class="xt">' + (r.tier === 'MASTER+' ? (r.minLp === 0 ? 'M' : r.minLp === 1800 ? '1800+' : '1000') : (TKO[r.tier] || '').slice(0, 2)) + '</text>'; });
+    // 오른쪽 끝 라벨이 겹치지 않게 아래로 밀어요
+    var ends = ser.map(function (s) { return { s: s, y: Y(s.v[s.v.length - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
+    var lines = ser.map(function (s) { return '<path d="' + s.v.map(function (v, k) { return (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1); }).join('') + '" stroke="' + s.c.color + '" class="ln"/>'; }).join('');
+    var labs = ends.map(function (e) { return '<text x="' + (W - pr + 8) + '" y="' + (e.y + 4).toFixed(1) + '" class="el" fill="' + e.s.c.color + '">' + esc2(short(e.s.c.name)) + '</text>'; }).join('');
+    var hit = idx.map(function (i, k) { return '<rect x="' + (X(k) - (W - pl - pr) / (idx.length - 1) / 2).toFixed(1) + '" y="' + pt + '" width="' + ((W - pl - pr) / (idx.length - 1)).toFixed(1) + '" height="' + (Hh - pt - pb) + '" class="hit" data-t="' + esc2(rowLabel(SC_DEFAULT[i]) + ' · ' + (L.length > 1 ? '라인 평균' : LKO[L[0]]) + '|' + ser.map(function (s) { return s.c.name + ' ' + fmt(s.v[k]); }).join('|')) + '"/>'; }).join('');
+    return '<div class="sc-card"><div class="sc-ch"><b>📈 티어별 점수 곡선</b><span class="sc-sub">' + (L.length > 1 ? '5개 라인 평균' : LKO[L[0]]) + ' · 아이언4 → 마스터 1800+ · 기울기가 가파를수록 고티어를 크게 우대해요</span></div>' +
+      '<svg class="sc-curve" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="xMidYMid meet">' + grid + xl + lines + labs + hit + '</svg>' +
+      '<div class="sc-lg">' + cs.map(function (c) { return '<span><i style="background:' + c.color + '"></i>' + esc2(c.name) + '</span>'; }).join('') + '</div></div>';
+  }
+  function cardsHtml(cs) {
+    var ps = popShare(cs);
+    return '<div class="sc-cards">' + cs.map(function (c) {
+      var a = analyze(c, cs, ps);
+      // 라인 바: 행 평균 대비 라인 우대(%)
+      var lb = {}, w = weights(ps), Wt = w.reduce(function (x, y) { return x + y; }, 0) || 1;
+      LN.forEach(function (l) { lb[l] = SC_DEFAULT.reduce(function (acc, r, i) { var m = LN.reduce(function (x, k) { return x + c.rows[i][k]; }, 0) / 5; return acc + (m ? (c.rows[i][l] / m - 1) * 100 : 0) * w[i]; }, 0) / Wt; });
+      var mx = Math.max(3, Math.max.apply(null, LN.map(function (l) { return Math.abs(lb[l]); })));
+      var bars = '<div class="sc-lb">' + LN.map(function (l) { var v = lb[l], p = Math.abs(v) / mx * 50; return '<div><span>' + LKO[l] + '</span><span class="tr"><i class="' + (v >= 0 ? 'up' : 'dn') + '" style="width:' + p.toFixed(1) + '%;' + (v >= 0 ? 'left:50%' : 'right:50%') + '"></i></span><b>' + sign(v) + '%</b></div>'; }).join('') + '</div>';
+      return '<div class="sc-cc" style="--c:' + c.color + '"><div class="sc-cch"><i></i><b>' + esc2(c.name) + '</b>' + (c.custom ? '<span class="tg">자체 점수표</span>' : '<span class="tg def">기본표</span>') + '</div>' +
+        '<div class="sc-ccs">라인 우대 <small>(같은 티어 5라인 평균 대비 · 인원 가중)</small></div>' + bars +
+        '<ul>' + a.map(function (x) { return '<li><span>' + x.ic + '</span><p>' + x.t + '</p></li>'; }).join('') + '</ul></div>';
+    }).join('') + '</div>';
+  }
+
+  // ── 그리기 · 이벤트 ──
+  function scDraw() { var el = document.getElementById('sc-root'); if (el) el.innerHTML = scHtml(); }
+  window.loadScoreCompare = function () { if (!SC.loaded && !SC.loading) scLoad(); else scDraw(); };
+  window.scLoadForce = function () { SC.loaded = false; scLoad(); };
+  window.scToggle = function (cid) { var i = SC.sel.indexOf(cid); if (i >= 0) SC.sel.splice(i, 1); else { if (SC.sel.length >= 8) { toast('한 번에 8개까지 비교할 수 있어요', 'err'); return; } SC.sel.push(cid); } if (SC.base !== 'avg' && SC.base !== 'def' && SC.sel.indexOf(SC.base) < 0) SC.base = 'avg'; scDraw(); };
+  window.scSet = function (k, v) { SC[k] = v; scDraw(); };
+  // 툴팁 (칸 · 곡선 위에 올리면)
+  document.addEventListener('mousemove', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#sc-root [data-t]') : null, tip = document.getElementById('sc-tip');
+    if (!t) { if (tip) tip.style.display = 'none'; return; }
+    if (!tip) { tip = document.createElement('div'); tip.id = 'sc-tip'; document.body.appendChild(tip); }
+    var p = t.getAttribute('data-t').split('|');
+    tip.innerHTML = '<b>' + esc2(p[0]) + '</b>' + p.slice(1).map(function (x) { return '<div>' + esc2(x) + '</div>'; }).join('');
+    tip.style.display = 'block';
+    var x = e.clientX + 14, y = e.clientY + 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  window._scTest = { normalize: normalize, SC: SC };
+})();
+</script>
 </body>
 </html>

@@ -355,6 +355,7 @@
       if (!u || !(t.captain.did === u.did || (t.coCaptains && t.coCaptains[u.did]))) err('팀장만 요청할 수 있어요'); if (b.agree !== true) err('주의사항에 동의해 주세요');
       t.entry = 'requested'; t.entryReqAt = Date.now(); t.entryNote = null; return {};
     },
+    'ad-save': function (b) { var L = (b.ad || []).slice(0, 8); st.dooms[b.doomId].ovAd = L.length ? L : null; return { ad: L }; },
     'og-save': function (b) { st.dooms[b.doomId].ogImage = b.ogImage || null; return { ogImage: b.ogImage || null }; },
     'info-save': function (b) { var d = st.dooms[b.doomId]; d.info = clone(b.info || {}); d.info.updatedAt = Date.now(); return { info: clone(d.info) }; },
     'entry-review': function (b) {
