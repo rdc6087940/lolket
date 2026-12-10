@@ -46,6 +46,7 @@
     ".pta-mm-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07)}.pta-mm-foot #pta-mm-need{font-size:12.5px;font-weight:700}.pta-mm-foot .pta-dim{flex:1;font-size:11.5px}",
     ".pta-mm-hl td{animation:ptaHl 2.6s ease-out}@keyframes ptaHl{0%,40%{background:rgba(255,213,74,.25)}100%{background:transparent}}",
     ".pta-mm-chip{display:inline-block;margin:3px 4px 3px 0;padding:3px 8px;border-radius:6px;font-size:11px;background:rgba(255,255,255,.04)}.pta-mm-chip.w{color:#7EE0AE}.pta-mm-chip.l{color:#FF9C94}",
+    ".pta-gbtn{border-color:rgba(90,176,255,.45)!important;color:#8CC8FF!important}.pta-gbtn.on{background:#5AB0FF!important;color:#061628!important;border-color:#5AB0FF!important}",
     ".pta-sec{margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06)}",
     ".pta-sec-h{font-size:12.5px;font-weight:800;color:#E8EDF3;margin-bottom:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pta-sec-h small{font-size:10.5px;font-weight:500;color:#7A8594}",
     ".pta-rws{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}",
@@ -155,17 +156,26 @@
   }
 
   // ── 화면 ──
+  // 🧭 가이드 튜토리얼 켜기 / 끄기 (points-guide.js 를 처음 누를 때 불러와요)
+  function gBtn() { return '<button class="pta-b pta-gbtn' + (window.PT_GUIDE_ON ? ' on' : '') + '" onclick="ptGuideToggle()" aria-pressed="' + (window.PT_GUIDE_ON ? 'true' : 'false') + '" title="기능 설명 가이드">🧭 가이드' + (window.PT_GUIDE_ON ? ' 끄기' : '') + '</button>'; }
+  window.ptGuideToggle = function () {
+    if (window.ptGuide) return window.ptGuide.toggle();
+    var sc = document.createElement('script'); sc.src = 'points-guide.js?v=1';
+    sc.onload = function () { window.ptGuide && window.ptGuide.toggle(); };
+    sc.onerror = function () { toast('가이드를 불러오지 못했어요. 새로고침해 주세요'); };
+    document.head.appendChild(sc);
+  };
   function render() {
     var ov = document.getElementById('pta-ov'); if (!ov) return;
-    if (!A.d) { ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제</h2><span class="sp"></span><button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div><div class="pta-note">' + (A.err ? esc(A.err) : '불러오는 중…') + '</div></div>'; return; }
+    if (!A.d) { ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제</h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div><div class="pta-note">' + (A.err ? esc(A.err) : '불러오는 중…') + '</div></div>'; return; }
     var tabsH = '<div class="pta-chips" style="gap:6px"><button class="' + (A.view === 'econ' ? 'on' : '') + '" onclick="ptAdminView(\'econ\')">📊 경제 · 로그</button><button class="' + (A.view === 'shop' ? 'on' : '') + '" onclick="ptAdminView(\'shop\')">🛍️ 상점 관리</button><button class="' + (A.view === 'match' ? 'on' : '') + '" onclick="ptAdminView(\'match\')">⚔️ 매치 보상 관리</button></div>';
     if (A.view === 'match') {
-      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span><button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-match"></div></div>';
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-match"></div></div>';
       mmOpen();
       return;
     }
     if (A.view === 'shop') {
-      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span><button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-shop"></div></div>';
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-shop"></div></div>';
       var el = document.getElementById('pta-shop');
       needShop(function () { window.ptShopAdmin(el, A.cid); });
       return;
@@ -182,7 +192,7 @@
       ['중간값 잔액', fmt(c.med) + ' ' + u, '평균 ' + fmt(c.n ? c.S / c.n : 0)]
     ];
     var top = A.d.wallets.slice().sort(function (a, b) { return b.bal - a.bal; }).slice(0, 10);
-    var h = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(cfg.name) + ' (' + u + ')</em></h2><span class="pta-note">' + new Date(A.d.at).toLocaleString('ko-KR') + ' 기준 · 5분 캐시</span><span class="sp"></span><button class="pta-b" onclick="ptAdminReload()">↻ 새로고침</button><button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' +
+    var h = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(cfg.name) + ' (' + u + ')</em></h2><span class="pta-note">' + new Date(A.d.at).toLocaleString('ko-KR') + ' 기준 · 5분 캐시</span><span class="sp"></span><button class="pta-b" onclick="ptAdminReload()">↻ 새로고침</button>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' +
       tabsH + '<div class="pta-kpi">' + kpi.map(function (k) { return '<div class="pta-k"><small>' + k[0] + '</small><b>' + k[1] + '</b><span>' + k[2] + '</span></div>'; }).join('') + '</div>' +
       '<div class="pta-c"><h3>🧭 경제 진단 · 조언</h3><p>최근 30일 발행 · 소각 · 송금 · 분배를 보고 자동으로 판단해요</p><div class="pta-adv">' + advice(c).map(function (a) { return '<div class="pta-a ' + a[0] + '"><i>' + a[1] + '</i><div><b>' + esc(a[2]) + '</b>' + esc(a[3]) + '</div></div>'; }).join('') + '</div></div>' +
       '<div class="pta-g">' +
