@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>포인트 경제 · 룽잉닷컴</title><meta name="robots" content="noindex"><meta name="theme-color" content="#070B10"><link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#070B10;color:#E8EDF3;font-family:'IBM Plex Sans KR',sans-serif}.pg-msg{max-width:420px;margin:80px auto;padding:24px;text-align:center;color:#8B95A3;font-size:14px;line-height:1.7}.pg-msg a{color:#FFE08A}</style>
+</head><body>
+<script>
+// 관리자 로그인은 홈(index)에서 한 것을 그대로 써요 · 권한은 서버가 확인해요
+var _sessionToken = ''; try { _sessionToken = localStorage.getItem('injeong_session_token') || ''; } catch (e) {}
+var _ptCid = new URLSearchParams(location.search).get('cid') || '';
+window._currentCommunityId = _ptCid; window.PT_ADMIN_PAGE = true;
+try { var _cn = localStorage.getItem('pt_cname_' + _ptCid); if (_cn) { window.PT_CNAME = _cn; document.title = '포인트 경제 · ' + _cn; } } catch (e) {}
+</script>
+<script src="points-admin.js?v=17"></script>
+<script>
+if (!/^[A-Za-z0-9_\-]{1,80}$/.test(_ptCid)) document.body.innerHTML = '<div class="pg-msg">커뮤니티 정보가 없어요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
+else if (!_sessionToken) document.body.innerHTML = '<div class="pg-msg">관리자 로그인이 필요해요.<br>홈에서 로그인한 뒤 다시 열어 주세요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
+else ptAdminOpen();
+</script>
+</body></html>

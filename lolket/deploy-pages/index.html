@@ -13647,13 +13647,52 @@ function _adminNickOpen(force) {
   ov.style.display = 'flex';
   setTimeout(function () { inp.focus(); }, 50);
 }
-// 💰 포인트 경제 (points-admin.js 를 처음 누를 때 불러와요)
+// 💰 포인트 경제 : /points 페이지 (PC는 새 탭 · 모바일은 페이지 이동)
+function _ptIsMobile() { try { return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches; } catch (e) { return false; } }
+function _ptGoEcon(cid, name) {
+  try { if (name) localStorage.setItem('pt_cname_' + cid, name); } catch (e) {}
+  var url = '/points?cid=' + encodeURIComponent(cid);
+  if (_ptIsMobile()) { location.href = url; return; }
+  var w = window.open(url, '_blank'); if (!w) location.href = url;
+}
 function openPtAdmin() {
-  if (window.ptAdminOpen) return window.ptAdminOpen();
-  var s = document.createElement('script'); s.src = 'points-admin.js?v=3';
-  s.onload = function () { window.ptAdminOpen(); };
-  s.onerror = function () { toast('포인트 경제 화면을 불러오지 못했어요', 'err'); };
-  document.head.appendChild(s);
+  if (isMaster) return _ptPickOpen();
+  var cid = (currentAdminData && currentAdminData.communityId) || window._currentCommunityId;
+  if (!cid) { toast('커뮤니티 정보를 찾지 못했어요. 다시 로그인해 주세요', 'err'); return; }
+  var c = (_allCommunities || []).find(function (x) { return x.id === cid; });
+  _ptGoEcon(cid, c && c.name);
+}
+// 마스터 : 어느 커뮤니티의 포인트 경제로 갈지 고르는 창
+function _ptPickOpen() {
+  var ov = document.getElementById('pt-pick-ov');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'pt-pick-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    ov.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="pt-pick-h" style="width:min(440px,100%);max-height:86vh;display:flex;flex-direction:column;gap:10px;background:#0E151D;border:1px solid rgba(255,213,74,.3);border-radius:14px;padding:18px;color:#E8EDF3;font-family:\'IBM Plex Sans KR\',sans-serif">' +
+      '<div style="display:flex;align-items:center;gap:8px"><h3 id="pt-pick-h" style="margin:0;font-size:16px;flex:1">🪙 어느 커뮤니티의 포인트 경제로 갈까요?</h3><button type="button" onclick="document.getElementById(\'pt-pick-ov\').remove()" aria-label="닫기" style="width:30px;height:30px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#C9D1DC;cursor:pointer">✕</button></div>' +
+      '<input id="pt-pick-q" type="search" placeholder="커뮤니티 이름으로 찾기" oninput="_ptPickDraw()" style="height:38px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:#0A1017;color:#E8EDF3;padding:0 12px;font-family:inherit;font-size:13px">' +
+      '<div id="pt-pick-list" style="overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:80px"></div>' +
+      '<div style="font-size:11px;color:#7A8594">' + (_ptIsMobile() ? '고르면 포인트 경제 페이지로 이동해요' : '고르면 새 탭에서 열려요') + '</div></div>';
+    document.body.appendChild(ov);
+  }
+  _ptPickDraw();
+  setTimeout(function () { var q = document.getElementById('pt-pick-q'); if (q && !_ptIsMobile()) q.focus(); }, 30);
+}
+function _ptPickDraw() {
+  var box = document.getElementById('pt-pick-list'); if (!box) return;
+  var q = ((document.getElementById('pt-pick-q') || {}).value || '').trim().toLowerCase();
+  var cur = window._currentCommunityId;
+  var L = (_allCommunities || []).filter(function (c) { return c && c.id && (!q || String(c.name || c.id).toLowerCase().indexOf(q) >= 0); })
+    .sort(function (a, b) { return (b.id === cur) - (a.id === cur) || String(a.name || a.id).localeCompare(String(b.name || b.id), 'ko'); });
+  var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); };
+  box.innerHTML = L.length ? L.map(function (c) {
+    return '<button type="button" data-cid="' + esc(c.id) + '" style="display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border-radius:9px;border:1px solid ' + (c.id === cur ? 'rgba(255,213,74,.5)' : 'rgba(255,255,255,.08)') + ';background:' + (c.id === cur ? 'rgba(255,213,74,.08)' : 'rgba(255,255,255,.03)') + ';color:#E8EDF3;font-family:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer">' +
+      '<span style="flex:1">' + esc(c.name || c.id) + '</span>' + (c.id === cur ? '<span style="font-size:10.5px;color:#FFE08A">지금 보는 커뮤니티</span>' : '') + '<span aria-hidden="true" style="color:#7A8594">→</span></button>';
+  }).join('') : '<div style="padding:20px;text-align:center;color:#8B95A3;font-size:12.5px">' + ((_allCommunities || []).length ? '찾는 커뮤니티가 없어요' : '커뮤니티 목록을 불러오지 못했어요. 홈을 새로고침해 주세요') + '</div>';
+  box.querySelectorAll('button[data-cid]').forEach(function (b) {
+    b.onclick = function () { var cid = b.getAttribute('data-cid'), c = (_allCommunities || []).find(function (x) { return x.id === cid; }); document.getElementById('pt-pick-ov').remove(); _ptGoEcon(cid, c && c.name); };
+  });
 }
 function _adminNickClose() { var ov = document.getElementById('admin-nick-ov'); if (ov && !ov.dataset.force) ov.style.display = 'none'; }
 async function _adminNickSave() {

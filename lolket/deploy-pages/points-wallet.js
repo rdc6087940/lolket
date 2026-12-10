@@ -27,11 +27,12 @@
     ".ptw-it .p{color:#5BE38B}.ptw-it .m{color:#FF8A8A}" +
     ".ptw-empty{padding:26px 10px;text-align:center;color:#8B95A3;font-size:13px;line-height:1.7}.ptw-empty b{display:block;color:#E8EDF3;font-size:15px;margin-bottom:4px}" +
     ".ptw-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid rgba(255,255,255,.06)}.ptw-tabs button{flex:1;height:32px;border:0;border-radius:8px 8px 0 0;background:transparent;color:#8B95A3;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.ptw-tabs button.on{background:rgba(255,213,74,.12);color:#FFE08A}" +
+    ".ptw-b > .ptw-btn{flex:none;min-height:42px;width:100%}" +
     ".ptw-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9900;padding:9px 16px;border-radius:9px;background:#0E151D;border:1px solid rgba(255,213,74,.45);color:#FFE08A;font-size:13px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif}";
   if (!document.getElementById('ptw-css')) { var st = document.createElement('style'); st.id = 'ptw-css'; st.textContent = CSS; document.head.appendChild(st); }
 
   var W = { cid: '', data: null, dir: null, to: null, busy: false, tab: 'w' };
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=1'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=8'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
@@ -48,7 +49,7 @@
     return j;
   }
   function toast(m) { var d = document.createElement('div'); d.className = 'ptw-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
-  var KIND = { create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'] };
+  var KIND = { create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
   function ago(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function shell() {
@@ -66,15 +67,20 @@
       h += '<div class="ptw-empty"><b>디스코드 로그인이 필요해요</b>' + (myId() ? '지갑을 쓰려면 디스코드에 한 번 다시 로그인해 주세요' : '오른쪽 위 디스코드 로그인 후 이용할 수 있어요') + '</div>';
     } else if (!d) {
       h += '<div class="ptw-empty">불러오는 중…</div>';
+    } else if (!d.wallet && d.linked === false) {
+      // 소환사 등록이 아직 없으면: 닉네임#태그로 라이엇 계정을 확인하고 바로 등록 + 지갑 만들기
+      h += '<div class="ptw-empty"><b>소환사 계정을 등록하고 지갑을 만들어요</b>이 커뮤니티의 ' + esc(cfg.name) + '(' + esc(cfg.unit) + ')를 받고 쓰려면 내 소환사 계정이 필요해요.<br><small>내전을 안 해 봤어도 라이엇 계정만 있으면 돼요 · 관리자가 미리 만들어 둔 같은 소환사 지갑이 있으면 자동으로 합쳐져요</small></div>' +
+        '<div class="ptw-send" style="display:flex"><input id="ptw-riot" placeholder="닉네임#태그 (예: Hide on bush#KR1)" maxlength="52" onkeydown="if(event.key===\'Enter\')ptWalletLink()"></div>' +
+        '<div class="ptw-err" id="ptw-err"></div><button class="ptw-btn ptw-pri" onclick="ptWalletLink()">등록하고 지갑 만들기</button>';
     } else if (!d.wallet) {
-      h += '<div class="ptw-empty"><b>아직 지갑이 없어요</b>이 커뮤니티의 ' + esc(cfg.name) + '(' + esc(cfg.unit) + ')를 받고 보내려면 지갑을 만들어 주세요.<br><small>소환사 계정을 등록한 디스코드 계정만 만들 수 있어요</small></div>' +
+      h += '<div class="ptw-empty"><b>아직 지갑이 없어요</b>이 커뮤니티의 ' + esc(cfg.name) + '(' + esc(cfg.unit) + ')를 받고 보내려면 지갑을 만들어 주세요.</div>' +
         '<div class="ptw-err" id="ptw-err"></div><button class="ptw-btn ptw-pri" onclick="ptWalletCreate()">지갑 만들기</button>';
     } else {
       var w = d.wallet, att = cfg.attend || {}, attDone = w.lastAtt === d.today;
       h += '<div class="ptw-card"><small>' + esc(cfg.name) + ' 잔액</small><div class="ptw-bal">' + fmt(w.bal) + '<em>' + esc(cfg.unit) + '</em></div>' +
         '<div class="ptw-sub">' + esc(w.ln || '') + ' · 받은 ' + fmt(w.inS) + ' · 쓴 ' + fmt(w.outS) + '</div></div>' +
         '<div class="ptw-acts">' + (att.on && att.amt > 0 ? '<button class="' + (attDone ? '' : 'ptw-pri') + '" onclick="ptWalletAttend()"' + (attDone ? ' disabled' : '') + '>' + (attDone ? '✓ 오늘 출석 완료' : '📅 출석 +' + fmt(att.amt)) + '</button>' : '') +
-        '<button onclick="ptWalletSendToggle()">💸 보내기</button></div>' +
+        (cfg.sendOn === false ? '<button disabled title="관리자가 유저 간 송금을 꺼 두었어요">💸 보내기 (꺼짐)</button>' : '<button onclick="ptWalletSendToggle()">💸 보내기</button>') + '</div>' +
         '<div class="ptw-send" id="ptw-send"><input id="ptw-q" placeholder="받는 사람 소환사 이름 검색" oninput="ptWalletFind(this.value)"><div class="ptw-sug" id="ptw-sug"></div><div class="ptw-to" id="ptw-to"></div>' +
           '<input id="ptw-amt" type="number" min="1" placeholder="보낼 금액 (' + esc(cfg.unit) + ')" oninput="ptWalletFee()"><input id="ptw-memo" maxlength="60" placeholder="메모 (선택)">' +
           '<div class="ptw-fee" id="ptw-fee">' + (cfg.feePct > 0 ? '송금 수수료 ' + cfg.feePct + '% (수수료는 사라져요)' : '수수료 없음') + '</div><div class="ptw-err" id="ptw-err"></div>' +
@@ -94,10 +100,21 @@
     if (!myId() || !dtoken()) return;
     try { W.data = await post({ op: 'me' }); } catch (e) { W.data = { cfg: null, wallet: null, hist: [] }; toast(e.message); }
     render();
+    if (W.data && W.data.merged) toast('🔗 관리자가 만들어 둔 소환사 지갑을 내 지갑에 합쳤어요 (+' + fmt(W.data.merged.amount) + ')');
   }
   window.ptWalletOpen = function (cid) { W.tab = 'w'; W.cid = cid || (typeof COMMUNITY_ID !== 'undefined' ? COMMUNITY_ID : ''); W.to = null; if (!W.cid) { alert('커뮤니티 정보가 없어요'); return; } load(); };
   window.ptWalletClose = close;
   window.ptWalletTab = function (t) { W.tab = t; if (t === 'w') load(); else render(); };
+  window.ptWalletLink = async function () {
+    var v = (document.getElementById('ptw-riot') || {}).value || '', i = v.lastIndexOf('#'), er = document.getElementById('ptw-err');
+    if (i <= 0 || !v.slice(i + 1).trim()) { if (er) er.textContent = '닉네임#태그 꼴로 넣어 주세요 (예: Hide on bush#KR1)'; return; }
+    if (er) er.textContent = '라이엇 계정을 확인하는 중…';
+    try {
+      var j = await post({ op: 'link-create', name: v.slice(0, i).trim(), tag: v.slice(i + 1).trim() });
+      toast(j.merged ? '등록 완료 · 관리자가 만들어 둔 지갑을 합쳤어요 (+' + fmt(j.merged.amount) + ')' : '등록하고 지갑을 만들었어요!');
+      await load();
+    } catch (e) { if (er) er.textContent = e.message; }
+  };
   window.ptWalletCreate = async function () {
     if (W.busy) return; W.busy = true;
     try { await post({ op: 'create' }); toast('지갑을 만들었어요!'); await load(); }

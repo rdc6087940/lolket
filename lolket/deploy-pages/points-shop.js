@@ -8,6 +8,16 @@
   var API = 'https://api.roonging.com/points';
   var GH_API = 'https://api.github.com/repos/rdc6087940/lolket/contents/lolket/image%20asset/';
   var GH_RAW = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/';
+  // 새 탭(PC) · 페이지 이동(모바일)
+  function ptIsMobile() { try { return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches; } catch (e) { return false; } }
+  function ptGo(url) { if (ptIsMobile()) { location.href = url; return; } var w = window.open(url, '_blank'); if (!w) location.href = url; }
+  function ptLeave(fallback) {
+    // 따로 연 탭이면 탭 닫기 · 페이지 이동으로 왔으면 뒤로 가기
+    if (window.opener && !ptIsMobile()) { window.close(); setTimeout(function () { location.href = fallback; }, 200); return; }
+    if (history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) { history.back(); return; }
+    location.href = fallback;
+  }
+  window.ptGo = ptGo; window.ptIsMobile = ptIsMobile;
   var CSS = [
     ".sh-ov{position:fixed;inset:0;z-index:9750;background:#070B10;overflow-y:auto;font-family:'IBM Plex Sans KR',sans-serif;color:#E8EDF3}",
     ".sh{max-width:1200px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:12px}",
@@ -19,7 +29,7 @@
     ".sh-fl .sh-tg{cursor:pointer;height:24px;opacity:.55}.sh-fl .sh-tg.on{opacity:1;box-shadow:0 0 0 1px currentColor inset}",
     ".sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}",
     ".sh-it{display:flex;flex-direction:column;border-radius:12px;background:#0E151D;border:1px solid rgba(255,255,255,.07);overflow:hidden;transition:transform .15s,border-color .15s}.sh-it:hover{transform:translateY(-2px);border-color:rgba(255,213,74,.35)}",
-    ".sh-it.no{opacity:.62}.sh-it.off{outline:2px dashed rgba(255,138,138,.4)}",
+    ".sh-it.no{filter:saturate(.55) brightness(.78)}.sh-it.off{outline:2px dashed rgba(255,138,138,.4)}",
     ".sh-im{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#141C26,#0B1017);display:grid;place-items:center;font-size:40px}.sh-im img{width:100%;height:100%;object-fit:cover}",
     ".sh-im .bd{position:absolute;left:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap}.sh-im .bd span{padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:800;background:rgba(0,0,0,.65)}",
     ".sh-bd-sale{color:#FF8A8A}.sh-bd-left{color:#FFE08A}.sh-bd-off{color:#FF8A8A}",
@@ -29,7 +39,7 @@
     ".sh-why{font-size:10.5px;color:#FF9C94}",
     ".sh-it .sh-b{width:100%;margin-top:6px;height:34px;font-size:12.5px}",
     ".sh-empty{padding:34px;text-align:center;color:#8B95A3;font-size:13px;border:1px dashed rgba(255,255,255,.12);border-radius:12px}",
-    ".sh-md{position:fixed;inset:0;z-index:9800;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px}",
+    ".sh-md{position:fixed;inset:0;z-index:9850;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px}",
     ".sh-mb{width:min(640px,100%);max-height:92vh;overflow-y:auto;background:#0E151D;border:1px solid rgba(255,213,74,.3);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;color:#E8EDF3;font-family:'IBM Plex Sans KR',sans-serif}",
     ".sh-mb h3{margin:0;font-size:16px}.sh-mb p{margin:0;font-size:12px;color:#8B95A3;line-height:1.6}",
     ".sh-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.sh-f label,.sh-lb{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#8B95A3;font-weight:700}",
@@ -42,6 +52,42 @@
     ".sh-st{padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:800}.sh-st.own{background:rgba(90,176,255,.15);color:#8CC8FF}.sh-st.req{background:rgba(255,181,71,.18);color:#FFC977}.sh-st.done{background:rgba(91,227,139,.15);color:#7EE0AE}.sh-st.refund{background:rgba(255,107,107,.15);color:#FF9C94}",
     ".sh-tabs{display:flex;gap:4px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:6px;flex-wrap:wrap}.sh-tabs button{height:30px;padding:0 13px;border-radius:7px 7px 0 0;border:0;background:transparent;color:#8B95A3;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.sh-tabs button.on{background:rgba(255,213,74,.12);color:#FFE08A}",
     ".sh-tw{overflow-x:auto}",
+    ".sh-bm{width:min(520px,100%)}",
+    ".sh-bm-it{display:flex;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}",
+    ".sh-bm-im{width:120px;height:90px;flex-shrink:0;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#141C26,#0B1017);display:grid;place-items:center;font-size:36px}.sh-bm-im img{width:100%;height:100%;object-fit:contain}",
+    ".sh-bm-in{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.sh-bm-in b{font-size:15px}.sh-bm-in small{font-size:11px;color:#8B95A3}.sh-bm-in .ds{font-size:12px;color:#A6B0BD;line-height:1.5;white-space:pre-wrap;max-height:90px;overflow-y:auto}.sh-bm-in .mt{font-size:11px;color:#7A8594}",
+    ".sh-bm-calc{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:#0A1017;border:1px solid rgba(255,255,255,.08)}.sh-bm-calc>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#A6B0BD}.sh-bm-calc b{font-variant-numeric:tabular-nums;color:#E8EDF3}.sh-bm-calc .mi{color:#FF9C94}.sh-bm-calc s{color:#6B7684;font-size:11px}.sh-bm-calc em{color:#FF8A8A;font-style:normal;font-size:11px;font-weight:800}",
+    ".sh-bm-calc .tot{border-top:1px dashed rgba(255,255,255,.12);padding-top:8px;margin-top:2px}.sh-bm-calc .tot b{font-size:18px;color:#FFE08A}.sh-bm-calc .tot b.mi{color:#FF8A8A}",
+    ".sh-bm-warn{padding:10px 12px;border-radius:10px;background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.35);color:#FFD9A0;font-size:12px;line-height:1.6}.sh-bm-warn b{color:#FFC977}",
+    ".sh-agree{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.03);color:#A6B0BD;font-family:inherit;font-size:13.5px;font-weight:800;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s}",
+    ".sh-agree .bx{width:26px;height:26px;flex-shrink:0;border-radius:7px;border:2px solid rgba(255,255,255,.3);display:grid;place-items:center;transition:all .15s}",
+    ".sh-agree.on{border-color:#5BE38B;background:rgba(91,227,139,.1);color:#CFF5DD}.sh-agree.on .bx{background:#5BE38B;border-color:#5BE38B}.sh-agree.on .bx::after{content:'✓';color:#06210F;font-size:16px;font-weight:900}",
+    ".sh-agree:disabled{opacity:.45;cursor:default}",
+    ".sh-agree{transition:background .2s,border-color .2s,color .2s,transform .12s cubic-bezier(.3,.7,.4,1.4),box-shadow .2s;-webkit-tap-highlight-color:transparent}",
+    ".sh-agree:not(:disabled):hover{border-color:rgba(255,255,255,.32)}.sh-agree.on:not(:disabled):hover{border-color:#7AF0A4}",
+    ".sh-agree:not(:disabled):active{transform:scale(.97) translateY(1px);box-shadow:inset 0 2px 8px rgba(0,0,0,.35)}",
+    ".sh-agree.on{box-shadow:0 0 0 4px rgba(91,227,139,.12)}",
+    ".sh-agree .bx{transition:background .18s,border-color .18s,transform .18s}.sh-agree:not(:disabled):active .bx{transform:scale(.85)}",
+    ".sh-agree.pop .bx{animation:shBxPop .36s cubic-bezier(.3,.7,.4,1.5)}.sh-agree.on .bx::after{display:inline-block;animation:shChk .3s cubic-bezier(.3,.7,.4,1.6) both}",
+    ".sh-agree.unpop .bx{animation:shBxOff .22s ease-out}",
+    "@keyframes shBxPop{0%{transform:scale(.75)}55%{transform:scale(1.18)}100%{transform:scale(1)}}",
+    "@keyframes shBxOff{0%{transform:scale(.85)}100%{transform:scale(1)}}",
+    "@keyframes shChk{0%{transform:scale(0) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}",
+    "#sh-buy-go{transition:filter .2s,transform .12s,box-shadow .25s,opacity .2s}#sh-buy-go:not(:disabled){box-shadow:0 6px 18px rgba(240,160,48,.35)}#sh-buy-go:not(:disabled):active{transform:scale(.97)}",
+    "#sh-buy-go.ready{animation:shGo .5s ease-out}@keyframes shGo{0%{box-shadow:0 0 0 0 rgba(255,211,77,.7)}100%{box-shadow:0 0 0 14px rgba(255,211,77,0),0 6px 18px rgba(240,160,48,.35)}}",
+    "@media (prefers-reduced-motion:reduce){.sh-agree,.sh-agree .bx,#sh-buy-go{transition:none!important;animation:none!important}.sh-agree.on .bx::after,.sh-agree.pop .bx,#sh-buy-go.ready{animation:none!important}}",
+    ".sh-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:#1A2030}",
+    ".sh-bg-img{position:absolute;inset:-3%;background:url('/shop-bg.webp') center 40%/cover no-repeat;animation:shKb 40s ease-in-out infinite alternate}",
+    "@keyframes shKb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.07) translate(-1.2%,-1%)}}",
+    ".sh-bg-ray{position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,236,190,.16) 45%,transparent 55%);animation:shRay 14s ease-in-out infinite;mix-blend-mode:screen}",
+    "@keyframes shRay{0%{transform:translateX(-35%)}60%,100%{transform:translateX(35%)}}",
+    ".sh-bg-dim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,16,.62) 0%,rgba(7,11,16,.72) 35%,rgba(7,11,16,.76) 70%,rgba(7,11,16,.66) 100%),radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(7,11,16,.45) 100%)}",
+    ".sh-bg-dust{position:absolute;inset:0}.sh-bg-dust i{position:absolute;border-radius:50%;background:#FFE9B0;box-shadow:0 0 8px 2px rgba(255,220,140,.6);opacity:0;animation:shDust 20s linear infinite}",
+    "@keyframes shDust{0%{transform:translate(0,0);opacity:0}12%{opacity:.85}55%{transform:translate(30px,-35vh);opacity:.6}90%{opacity:.25}100%{transform:translate(-20px,-70vh);opacity:0}}",
+    ".sh-main{position:relative;z-index:1}",
+    ".sh-main .sh-fl .sh-tg{background:rgba(7,11,16,.7);opacity:.8;backdrop-filter:blur(4px)}.sh-main .sh-fl .sh-tg.on{opacity:1;background:rgba(7,11,16,.85)}",
+    "@media (prefers-reduced-motion:reduce){.sh-bg-img,.sh-bg-ray,.sh-bg-dust i{animation:none!important}.sh-bg-ray,.sh-bg-dust{display:none}}",
+    ".sh-top h2,.sh-fl button,.sh-empty{text-shadow:0 1px 6px rgba(0,0,0,.5)}.sh-fl button:not(.on){background:rgba(7,11,16,.55);backdrop-filter:blur(4px)}.sh-empty{background:rgba(7,11,16,.6)}",
     ".sh-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9990;padding:9px 16px;border-radius:9px;background:#0E151D;border:1px solid rgba(255,213,74,.45);color:#FFE08A;font-size:13px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif}",
     ".sh-mini .sh-grid{grid-template-columns:repeat(2,1fr);gap:8px}.sh-mini .sh-im{aspect-ratio:16/9}.sh-mini .sh-bo b{font-size:12.5px}.sh-mini .sh-bo .ds{display:none}"
   ].join('\n');
@@ -84,6 +130,16 @@
     return '고정 ' + fmt(r.p);
   }
 
+  // ══ 상점 배경 : 장터 그림 (/shop-bg.webp) + 떠다니는 빛 가루 ══
+  function shopBg() {
+    var rnd = (function (seed) { return function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }; })(11);
+    var h = '<div class="sh-bg-img"></div><div class="sh-bg-ray"></div><div class="sh-bg-dim"></div><div class="sh-bg-dust">';
+    for (var i = 0; i < 26; i++) {
+      var sz = (rnd() * 4 + 2).toFixed(1);
+      h += '<i style="left:' + (rnd() * 100).toFixed(1) + '%;top:' + (40 + rnd() * 60).toFixed(1) + '%;width:' + sz + 'px;height:' + sz + 'px;animation-delay:-' + (rnd() * 20).toFixed(1) + 's;animation-duration:' + (14 + rnd() * 14).toFixed(1) + 's"></i>';
+    }
+    return h + '</div>';
+  }
   // ══ 유저 상점 ══
   var U = { cid: '', d: null, cat: '', tags: [], el: null, mini: false };
   function itemCard(it, d) {
@@ -112,29 +168,72 @@
     if (U.mini) { U.el.innerHTML = '<div class="sh-mini">' + shopHtml() + '<div style="margin-top:8px"><button class="sh-b" style="width:100%" onclick="ptShopOpen(\'' + U.cid + '\')">🛍️ 상점 크게 보기</button></div></div>'; return; }
     var d = U.d;
     U.el.innerHTML = '<div class="sh"><div class="sh-top"><h2>🛍️ ' + (d ? esc(d.cfg.name) : '') + ' 상점</h2>' + (d && d.wallet ? '<span class="sh-bal">🪙 ' + fmt(d.wallet.bal) + ' ' + esc(d.cfg.unit) + '</span>' : d && dtoken() ? '<span class="sh-bal" style="opacity:.6">지갑 없음</span>' : '') +
-      '<span class="sp"></span><button class="sh-b" onclick="ptShopInvOpen()">🎒 내 보관함</button><button class="sh-b" onclick="ptShopClose()">닫기</button></div>' +
+      '<span class="sp"></span><button class="sh-b" onclick="ptShopInvOpen()">🎒 내 보관함</button><button class="sh-b" onclick="ptShopClose()">' + (ptIsMobile() ? '← 돌아가기' : '닫기') + '</button></div>' +
       (!dtoken() ? '<div class="sh-empty" style="padding:12px">구경은 누구나 할 수 있어요 · 사려면 디스코드 로그인이 필요해요</div>' : '') + shopHtml() + '</div>';
   }
   async function loadShop() { U.d = null; drawShop(); try { U.d = await post(U.cid, { op: 'shop' }); } catch (e) { toast(e.message); U.d = { cfg: { unit: '', name: '' }, cats: {}, tags: {}, items: [] }; } drawShop(); }
   window.ptShopOpen = function (cid) {
-    U.cid = cid || U.cid || (typeof COMMUNITY_ID !== 'undefined' ? COMMUNITY_ID : ''); U.mini = false; U.cat = ''; U.tags = [];
-    var ov = document.getElementById('sh-ov'); if (!ov) { ov = document.createElement('div'); ov.id = 'sh-ov'; ov.className = 'sh-ov'; document.body.appendChild(ov); }
+    cid = cid || U.cid || (typeof COMMUNITY_ID !== 'undefined' ? COMMUNITY_ID : '');
+    // 상점은 /shop 페이지에서만 열어요 (다른 페이지에서 부르면 새 탭 · 모바일은 페이지 이동)
+    if (!window.PT_SHOP_PAGE) { if (window.ptWalletClose) window.ptWalletClose(); ptGo('/shop?cid=' + encodeURIComponent(cid)); return; }
+    U.cid = cid; U.mini = false; U.cat = ''; U.tags = [];
+    var ov = document.getElementById('sh-ov');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'sh-ov'; ov.className = 'sh-ov'; ov.innerHTML = '<div class="sh-bg" aria-hidden="true">' + shopBg() + '</div><div id="sh-main" class="sh-main"></div>'; document.body.appendChild(ov); }
     if (window.ptWalletClose) window.ptWalletClose();
-    U.el = ov; document.body.style.overflow = 'hidden'; loadShop();
+    U.el = document.getElementById('sh-main'); document.body.style.overflow = 'hidden'; loadShop();
   };
-  window.ptShopClose = function () { var ov = document.getElementById('sh-ov'); if (ov) ov.remove(); document.body.style.overflow = ''; };
+  window.ptShopClose = function () {
+    if (window.PT_SHOP_PAGE) return ptLeave('/stats?cid=' + encodeURIComponent(U.cid));
+    var ov = document.getElementById('sh-ov'); if (ov) ov.remove(); document.body.style.overflow = '';
+  };
   window.ptShopEmbed = function (el, cid) { U.cid = cid; U.el = el; U.mini = true; U.cat = ''; U.tags = []; loadShop(); };
   window.ptShopCat = function (c) { U.cat = c; drawShop(); };
   window.ptShopTag = function (t) { var i = U.tags.indexOf(t); if (i >= 0) U.tags.splice(i, 1); else U.tags.push(t); drawShop(); };
-  window.ptShopBuy = async function (id) {
+  // ── 구매 확인 창 : 동의 버튼을 켜야 구매 버튼이 켜져요 ──
+  window.ptShopBuy = function (id) {
     var it = U.d && U.d.items.find(function (x) { return x.id === id; }); if (!it) return;
     if (!dtoken()) return toast('디스코드 로그인이 필요해요');
-    if (!confirm('"' + it.name + '"을(를) ' + fmt(it.q.price) + ' ' + U.d.cfg.unit + '에 살까요?')) return;
-    try {
-      var j = await post(U.cid, { op: 'buy', item: id, price: it.q.price });
-      toast('구매했어요! 잔액 ' + fmt(j.bal) + ' ' + U.d.cfg.unit + (it.use === false ? '' : ' · 보관함에 들어갔어요'));
-      loadShop();
-    } catch (e) { toast(e.message); if (e.j && e.j.changed) loadShop(); }
+    var d = U.d, q = it.q || {}, unit = esc(d.cfg.unit), bal = d.wallet ? Number(d.wallet.bal) || 0 : null;
+    var after = bal == null ? null : bal - q.price, short = after != null && after < 0;
+    var tagHtml = (it.tags || []).map(function (t) { var g = d.tags[t]; return g ? '<span class="sh-tg" style="color:' + g.color + ';border-color:' + g.color + '66">#' + esc(g.name) + '</span>' : ''; }).join('');
+    var lim = it.limit && it.limit.n > 0 ? ({ all: '1인', day: '하루', week: '일주일', month: '한 달' }[it.limit.per] || '') + ' ' + it.limit.n + '개까지' + (q.limLeft != null ? ' (남은 ' + q.limLeft + '개)' : '') : '';
+    var old = document.getElementById('sh-buy'); if (old) old.remove();
+    var md = document.createElement('div'); md.className = 'sh-md'; md.id = 'sh-buy'; md.onclick = function (e) { if (e.target === md) md.remove(); };
+    md.innerHTML = '<div class="sh-mb sh-bm"><h3>🛍️ 구매 확인</h3>' +
+      '<div class="sh-bm-it"><div class="sh-bm-im">' + (it.img ? '<img src="' + esc(it.img) + '" alt="" onerror="this.remove()">' : '🎁') + '</div>' +
+        '<div class="sh-bm-in"><b>' + esc(it.name) + '</b>' + (d.cats[it.cat] ? '<small>' + esc(d.cats[it.cat].name) + '</small>' : '') + '<div>' + tagHtml + '</div>' +
+        (it.desc ? '<div class="ds">' + esc(it.desc) + '</div>' : '') +
+        '<div class="mt">' + (q.n ? (q.n + 1) + '번째 구매가 · ' : '') + (lim ? lim + ' · ' : '') + (q.left != null ? '남은 재고 ' + q.left + '개 · ' : '') + (it.use === false ? '산 뒤 바로 처리 완료' : '산 뒤 보관함 → 사용 요청 → 관리자 처리') + '</div></div></div>' +
+      '<div class="sh-bm-calc"><div><span>지금 잔액</span><b>' + (bal == null ? '-' : fmt(bal) + ' ' + unit) + '</b></div>' +
+        '<div><span>상품 가격' + (it.saleOn && q.base !== q.price ? ' <s>' + fmt(q.base) + '</s> <em>-' + it.sale.pct + '%</em>' : '') + '</span><b class="mi">- ' + fmt(q.price) + ' ' + unit + '</b></div>' +
+        '<div class="tot"><span>구매 후 잔액</span><b class="' + (short ? 'mi' : '') + '">' + (after == null ? '-' : fmt(after) + ' ' + unit) + '</b></div></div>' +
+      (short ? '<div class="sh-bm-warn" style="border-color:rgba(255,107,107,.5)">잔액이 부족해요.</div>' : '') +
+      '<div class="sh-bm-warn">⚠️ <b>구매한 상품은 교환·환불이 어려워요.</b><br>구매하면 바로 ' + unit + '가 빠지고 되돌릴 수 없어요. 문제가 있을 때만 관리자 확인 후 예외적으로 환불될 수 있어요.</div>' +
+      '<button type="button" class="sh-agree" id="sh-agree" aria-pressed="false"' + (short ? ' disabled' : '') + '><span class="bx"></span><span>위 내용을 확인했고, 교환·환불이 어렵다는 것에 동의해요</span></button>' +
+      '<div class="sh-row"><button class="sh-b" style="flex:1;height:44px" onclick="document.getElementById(\'sh-buy\').remove()">취소</button>' +
+      '<button class="sh-b pri" id="sh-buy-go" style="flex:2;height:44px;font-size:14px" disabled>' + fmt(q.price) + ' ' + unit + ' 구매하기</button></div></div>';
+    document.body.appendChild(md);
+    var ag = document.getElementById('sh-agree'), go = document.getElementById('sh-buy-go');
+    ag.onclick = function () {
+      var on = ag.getAttribute('aria-pressed') !== 'true';
+      ag.setAttribute('aria-pressed', on ? 'true' : 'false'); ag.classList.toggle('on', on);
+      ag.classList.remove('pop', 'unpop'); void ag.offsetWidth; ag.classList.add(on ? 'pop' : 'unpop');
+      go.disabled = !on || short;
+      go.classList.remove('ready'); if (on && !short) { void go.offsetWidth; go.classList.add('ready'); }
+    };
+    go.onclick = async function () {
+      if (ag.getAttribute('aria-pressed') !== 'true') return;
+      go.disabled = true; ag.disabled = true; go.textContent = '구매하는 중…';
+      try {
+        var j = await post(U.cid, { op: 'buy', item: id, price: q.price });
+        md.remove();
+        toast('구매했어요! 잔액 ' + fmt(j.bal) + ' ' + d.cfg.unit + (it.use === false ? '' : ' · 보관함에 들어갔어요'));
+        loadShop();
+      } catch (e) {
+        md.remove(); toast(e.message);
+        if (e.j && e.j.changed) { toast('가격이나 조건이 바뀌었어요. 새 가격을 확인하고 다시 눌러 주세요'); loadShop(); }
+      }
+    };
   };
   // ── 내 보관함 ──
   var ST = { own: '보관 중', req: '사용 요청함', done: '처리 완료', refund: '환불됨' };
@@ -232,15 +331,29 @@
   window.ptSmEdit = async function (id) {
     var it = id ? M.d.items.find(function (x) { return x.id === id; }) : null;
     E = JSON.parse(JSON.stringify(it || { name: '', desc: '', img: '', cat: '', tags: [], on: true, use: true, price: { t: 'fixed', p: 1000 }, conds: [], stock: null, limit: { n: 0, per: 'all' }, start: null, end: null, sale: null, order: 0 }));
-    E.id = id || ''; if (!E.price.list) E.price.list = [E.price.p || 0]; if (!E.limit) E.limit = { n: 0, per: 'all' };
+    // Firebase 는 빈 배열 · null 값을 저장하지 않아서 빠진 칸을 기본값으로 채워요
+    E.id = id || ''; E.name = E.name || ''; E.desc = E.desc || ''; E.img = E.img || ''; E.cat = E.cat || '';
+    if (!Array.isArray(E.tags)) E.tags = E.tags ? Object.values(E.tags) : [];
+    if (!Array.isArray(E.conds)) E.conds = E.conds ? Object.values(E.conds) : [];
+    if (!E.price) E.price = { t: 'fixed', p: 0 }; if (!E.price.list) E.price.list = [E.price.p || 0];
+    if (!E.limit) E.limit = { n: 0, per: 'all' }; if (E.stock === undefined) E.stock = null; if (!E.sale) E.sale = null;
+    delete E.q; delete E.sold; delete E.saleOn;
     if (!M.meta) { try { M.meta = await post(M.cid, { op: 'shop-meta' }); } catch (e) { M.meta = { channels: [], roles: [] }; } }
+    var old = document.getElementById('sm-edit'); if (old) old.remove();
     var md = document.createElement('div'); md.className = 'sh-md'; md.id = 'sm-edit'; document.body.appendChild(md);
     eDraw();
   };
   function eDraw() {
+    try { eDraw0(); } catch (e) {
+      console.error('[shop] 편집 창 오류', e);
+      var md = document.getElementById('sm-edit');
+      if (md) md.innerHTML = '<div class="sh-mb"><h3>편집 창을 열지 못했어요</h3><p>' + esc(e.message) + '</p><div class="sh-row"><span style="flex:1"></span><button class="sh-b" onclick="ptSeClose()">닫기</button></div></div>';
+    }
+  }
+  function eDraw0() {
     var md = document.getElementById('sm-edit'); if (!md || !E) return; var d = M.d, r = E.price;
     var cats = Object.keys(d.cats).map(function (k) { return Object.assign({ id: k }, d.cats[k]); });
-    var pv = []; for (var i = 0; i < 6; i++) { var p = priceN(r, i); pv.push('<span>' + (i + 1) + '번째: ' + (p == null ? '판매 끝' : fmt(p)) + '</span>'); }
+    var pv = pvList(r);
     var roles = (M.meta && M.meta.roles) || [];
     md.innerHTML = '<div class="sh-mb"><h3>' + (E.id ? '상품 수정' : '상품 등록') + '</h3>' +
       '<div class="sh-f"><label style="grid-column:1/-1">상품 이름<input id="e-name" maxlength="40" value="' + esc(E.name) + '"></label>' +
@@ -252,12 +365,12 @@
       '<div class="sh-sec"><b>🏷️ 태그</b><div>' + (Object.keys(d.tags).length ? Object.keys(d.tags).map(function (t) { var g = d.tags[t], on = E.tags.indexOf(t) >= 0; return '<span class="sh-tg" style="cursor:pointer;color:' + g.color + ';border-color:' + g.color + (on ? '' : '44') + ';opacity:' + (on ? 1 : .5) + '" onclick="ptSeTag(\'' + t + '\')">' + (on ? '✓ ' : '') + '#' + esc(g.name) + '</span>'; }).join('') : '<span style="font-size:11px;color:#7A8594">카테고리 · 태그 탭에서 태그를 먼저 만들어 주세요</span>') + '</div></div>' +
       '<div class="sh-sec"><b>🖼️ 이미지</b>' + (d.shop.folder ? '<p>GitHub image asset/' + esc(d.shop.folder) + ' 폴더의 이미지 중에서 골라요</p><div class="sh-imgs" id="e-imgs"><div style="font-size:11px;color:#7A8594">불러오는 중…</div></div><div class="sh-row"><button class="sh-b sm" onclick="ptSeImg(\'\')">이미지 없음</button></div>' : '<p>상점 이미지 폴더가 아직 없어요 · 마스터가 상점 설정에서 폴더를 정하면 고를 수 있어요</p>') + '</div>' +
       '<div class="sh-sec"><b>💰 가격 규칙</b><div class="sh-f"><label>규칙<select id="e-pt" onchange="ptSeRule()">' + [['fixed', '고정 가격'], ['mult', '살 때마다 배수 (예: ×2)'], ['add', '살 때마다 더하기'], ['steps', '횟수별 가격 직접']].map(function (o) { return '<option value="' + o[0] + '"' + (r.t === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-        (r.t !== 'steps' ? '<label>' + (r.t === 'fixed' ? '가격' : '처음 가격') + '<input id="e-pp" type="number" min="0" value="' + (r.p || 0) + '" oninput="ptSeRule()"></label>' : '') +
-        (r.t === 'mult' ? '<label>배수<input id="e-pk" type="number" min="1.01" max="10" step="0.1" value="' + (r.k || 2) + '" oninput="ptSeRule()"></label>' : '') +
-        (r.t === 'add' ? '<label>더할 금액<input id="e-pd" type="number" min="0" value="' + (r.d || 0) + '" oninput="ptSeRule()"></label>' : '') +
-        (r.t === 'steps' ? '<label style="grid-column:span 2">횟수별 가격 (쉼표로)<input id="e-pl" value="' + (r.list || []).join(', ') + '" placeholder="3000, 6000, 12000" oninput="ptSeRule()"></label><label>그 뒤<select id="e-pa" onchange="ptSeRule()"><option value="last">마지막 가격 유지</option><option value="stop"' + (r.after === 'stop' ? ' selected' : '') + '>더 못 삼</option></select></label>' : '') +
-        (r.t === 'mult' || r.t === 'add' ? '<label>최대 가격 (선택)<input id="e-pm" type="number" min="0" value="' + (r.max || '') + '" oninput="ptSeRule()"></label>' : '') +
-        '</div><div class="sh-pv">' + pv.join('') + '</div><p>가격은 사는 사람마다 그 상품을 몇 번 샀는지로 서버가 계산해요 (환불한 건 빼고)</p></div>' +
+        (r.t !== 'steps' ? '<label>' + (r.t === 'fixed' ? '가격' : '처음 가격') + '<input id="e-pp" type="number" min="0" value="' + (r.p || 0) + '" oninput="ptSePrev()"></label>' : '') +
+        (r.t === 'mult' ? '<label>배수<input id="e-pk" type="number" min="1.01" max="10" step="0.1" value="' + (r.k || 2) + '" oninput="ptSePrev()"></label>' : '') +
+        (r.t === 'add' ? '<label>더할 금액<input id="e-pd" type="number" min="0" value="' + (r.d || 0) + '" oninput="ptSePrev()"></label>' : '') +
+        (r.t === 'steps' ? '<label style="grid-column:span 2">횟수별 가격 (쉼표로)<input id="e-pl" value="' + (r.list || []).join(', ') + '" placeholder="3000, 6000, 12000" oninput="ptSePrev()"></label><label>그 뒤<select id="e-pa" onchange="ptSePrev()"><option value="last">마지막 가격 유지</option><option value="stop"' + (r.after === 'stop' ? ' selected' : '') + '>더 못 삼</option></select></label>' : '') +
+        (r.t === 'mult' || r.t === 'add' ? '<label>최대 가격 (선택)<input id="e-pm" type="number" min="0" value="' + (r.max || '') + '" oninput="ptSePrev()"></label>' : '') +
+        '</div><div class="sh-pv" id="e-pv">' + pv.join('') + '</div><p>가격은 사는 사람마다 그 상품을 몇 번 샀는지로 서버가 계산해요 (환불한 건 빼고)</p></div>' +
       '<div class="sh-sec"><b>📦 재고 · 구매 한도 · 기간 · 할인</b><div class="sh-f">' +
         '<label>전체 재고 (비우면 무제한)<input id="e-stock" type="number" min="0" value="' + (E.stock == null ? '' : E.stock) + '"></label>' +
         '<label>1인 한도 (0 = 없음)<input id="e-ln" type="number" min="0" value="' + (E.limit.n || 0) + '"></label>' +
@@ -302,7 +415,11 @@
     }
     box.innerHTML = _imgs.list.length ? _imgs.list.map(function (u) { return '<button type="button" class="' + (E.img === u ? 'on' : '') + '" onclick="ptSeImg(\'' + u.replace(/'/g, '%27') + '\')"><img src="' + esc(u) + '" loading="lazy"></button>'; }).join('') : '<div style="font-size:11px;color:#7A8594">폴더에 이미지가 없어요</div>';
   }
-  window.ptSeRule = function () { var prevT = E.price.t; eGrab(); if (E.price.t !== prevT || true) { var y = document.querySelector('#sm-edit .sh-mb').scrollTop; var focusId = document.activeElement && document.activeElement.id; var pos = document.activeElement && document.activeElement.selectionStart; eDraw(); document.querySelector('#sm-edit .sh-mb').scrollTop = y; if (focusId) { var f = document.getElementById(focusId); if (f) { f.focus(); try { if (pos != null) f.setSelectionRange(pos, pos); } catch (x) {} } } } };
+  function pvList(r) { var pv = []; for (var i = 0; i < 6; i++) { var p = priceN(r, i); pv.push('<span>' + (i + 1) + '번째: ' + (p == null ? '판매 끝' : fmt(p)) + '</span>'); } return pv; }
+  // 가격 칸에 입력할 때: 창을 다시 그리지 않고 미리보기만 바꿔요 (커서가 그대로 있어요)
+  window.ptSePrev = function () { eGrab(); var el = document.getElementById('e-pv'); if (el) el.innerHTML = pvList(E.price).join(''); };
+  // 규칙 종류를 바꿀 때만 칸 구성이 달라지니까 다시 그려요
+  window.ptSeRule = function () { eGrab(); keepScroll(eDraw); };
   window.ptSeTag = function (t) { eGrab(); var i = E.tags.indexOf(t); if (i >= 0) E.tags.splice(i, 1); else E.tags.push(t); keepScroll(eDraw); };
   window.ptSeImg = function (u) { eGrab(); E.img = u; keepScroll(eDraw); };
   window.ptSeCond = function (i, k, v) { eGrab(); E.conds[i][k] = k === 'min' ? (+v || 0) : v; if (k === 'id') { var ro = (M.meta.roles || []).find(function (x) { return x.id === v; }); E.conds[i].name = ro ? ro.name : ''; } if (k === 't') keepScroll(eDraw); };

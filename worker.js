@@ -221,6 +221,10 @@ const _WORKER = {
     if (request.method === 'GET' && /^\/m\/[^/]+\/?$/.test(path)) {
       return handleMatchShare(decodeURIComponent(path.split('/')[2]), env, url.searchParams.get('c'));
     }
+    // 전적 페이지 공유 링크 (미리보기 이미지 = 딥롤 커넥트 서버 배너) → roonging.com/stats 로 이동
+    if (request.method === 'GET' && /^\/s\/[^/]+\/?$/.test(path)) {
+      return handleStatsShare(decodeURIComponent(path.split('/')[2]), env, url.searchParams.get('server_id'));
+    }
     if (request.method === 'GET' && /^\/og-banner\/[^/]+$/.test(path)) {
       return handleOgBanner(decodeURIComponent(path.split('/')[2].replace(/\.(jpg|jpeg|png)$/i, '')), env);
     }
@@ -276,70 +280,6 @@ const _WORKER = {
       if (!cid || !matchId) return json({ok:false,error:'필수 파라미터 없음'},400);
       const r = await _moveForumPost(cid, matchId, env, ctx);
       return json(r, r.ok ? 200 : (r.status || 500));
-    }
-
-    // ── 경매 3단계: 출석 부르기 (참여자 전원에게 출석 체크 버튼 DM) ──
-    if (path === '/attendance-call' && request.method === 'POST') {
-      let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
-      const { cid, matchId } = body || {};
-      if (!cid || !matchId) return json({ok:false,error:'필수 파라미터 없음'},400);
-      const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-      const authQ = secret ? '?auth='+secret : '';
-      const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
-      const BOT = env.DISCORD_BOT_TOKEN;
-      if (!BOT) return json({ ok:false, error:'BOT_TOKEN 없음' }, 500);
-      const [mRes, nRes, aRes, tRes] = await Promise.all([
-        fetch(`${base}/_members.json${authQ}`), fetch(`${base}/name.json${authQ}`),
-        fetch(`${base}/admin.json${authQ}`), fetch(`${base}/time.json${authQ}`),
-      ]);
-      const membersD = _toList(mRes.ok ? await mRes.json() : null);
-      if (!membersD.length) return json({ ok:false, error:'참여자가 없습니다' }, 400);
-      const matchName = (nRes.ok ? await nRes.json() : '') || '내전';
-      const admin = (aRes.ok ? await aRes.json() : '') || '';
-      const mt = tRes.ok ? await tRes.json() : null;
-      let timeStr = '';
-      if (mt === 'mobasi') timeStr = '모바시'; else if (mt) { const d = new Date(mt); if (!isNaN(d)) timeStr = d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }); }
-      const calledAt = Date.now();
-      // 1) 출석 명단을 먼저 저장 (DM 받자마자 버튼을 눌러도 처리되도록)
-      const acMembers = {};
-      const keyOf = (m) => String(m.id).replace(/[.#$\[\]\/]/g, '_');
-      membersD.forEach(m => {
-        acMembers[keyOf(m)] = { name: (m.name || '?') + (m.tag ? '#' + m.tag : ''), discordId: m.discordId ? String(m.discordId) : null, dm: m.discordId ? 'sending' : 'nodiscord', checkedAt: null };
-      });
-      await fetch(`${base}/attendanceCall.json${authQ}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ calledAt, members: acMembers }),
-      });
-      // 2) 디스코드 참여자에게 출석 체크 버튼 DM
-      let sent = 0;
-      for (const m of membersD) {
-        if (!m.discordId) continue;
-        const key = keyOf(m), entry = acMembers[key];
-        let dm = 'failed';
-        try {
-          const ch = await fetch('https://discord.com/api/v10/users/@me/channels', {
-            method: 'POST', headers: { 'Authorization': 'Bot ' + BOT, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ recipient_id: String(m.discordId) }),
-          });
-          if (ch.ok) {
-            const chj = await ch.json();
-            const mr = await fetch(`https://discord.com/api/v10/channels/${chj.id}/messages`, {
-              method: 'POST', headers: { 'Authorization': 'Bot ' + BOT, 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                content: `📢 **출석 체크** — ${entry.name} 님\n\n📋 내전: **${matchName}**${timeStr ? '  ·  🕒 ' + timeStr : ''}\n` +
-                  (admin ? `👤 진행자: **${admin}**\n` : '') +
-                  `\n경매가 곧 시작됩니다. 아래 **출석 체크** 버튼을 눌러주세요!`,
-                components: [{ type: 1, components: [{ type: 2, style: 3, label: '✅ 출석 체크', custom_id: `attend__${cid}__${matchId}` }] }],
-              }),
-            });
-            if (mr.ok) { dm = 'sent'; sent++; }
-          }
-        } catch (e) {}
-        await fetch(`${base}/attendanceCall/members/${key}/dm.json${authQ}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dm),
-        }).catch(() => {});
-      }
-      return json({ ok: true, sent, total: membersD.length });
     }
 
     // ── 경매 3단계: 각 팀 팀장에게 팀장 코드 DM ──
@@ -478,7 +418,7 @@ const _WORKER = {
       const { cid, matchId, text, data, token } = body || {};
       if (!cid || !matchId || (!text && !data)) return json({ok:false,error:'필수 파라미터 없음'},400);
       const session = getSession(token);
-      if (!session || (session.role !== 'master' && session.role !== 'admin')) return json({ok:false,error:'관리자 로그인이 필요합니다'},403);
+      if (!session || (session.role !== 'master' && session.role !== 'admin' && !_amHostSession(session, cid, matchId))) return json({ok:false,error:'관리자 로그인이 필요합니다'},403);
       try { return json(await _postTeamInfo(cid, matchId, data && typeof data === 'object' ? data : String(text), env)); }
       catch (e) { return json({ ok:false, error: e.message }, 500); }
     }
@@ -497,15 +437,24 @@ const _WORKER = {
       const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
       const r = await fetch(`${env.FB_DATABASE_URL}/communities/${cid}/discord_profiles.json${authQ}`).catch(() => null);
       const all = r && r.ok ? (await r.json().catch(() => null) || {}) : {};
-      const list = [];
+      const list = [], mains = [];
       for (const p of Object.values(all)) {
-        if (!p || !p.riotName || !p.subAccounts) continue;
-        const subs = Object.values(p.subAccounts).filter(a => a && a.riotName).map(a => ({ name: a.riotName, tag: a.riotTag || '', riotPuuid: a.riotPuuid || '' }));
+        if (!p || !p.riotName) continue;
+        // 본계정으로 고를 수 있는 계정 목록 (관리자 수동 연동용 · 디스코드 소환사 계정 등록한 사람)
+        mains.push({ name: p.riotName, tag: p.riotTag || '', dlPuuid: p.dlPuuid || '' });
+        if (!p.subAccounts) continue;
+        const subs = Object.values(p.subAccounts).filter(a => a && a.riotName).map(a => ({ name: a.riotName, tag: a.riotTag || '', riotPuuid: a.riotPuuid || '', manual: !!a.manual }));
         if (!subs.length) continue;
         list.push({ name: p.riotName, tag: p.riotTag || '', riotPuuid: p.riotPuuid || '', dlPuuid: p.dlPuuid || '', subs });
       }
-      return new Response(JSON.stringify({ ok: true, list }), { status: 200, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+      return new Response(JSON.stringify({ ok: true, list, mains }), { status: 200, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': url.searchParams.get('fresh') ? 'no-store' : 'public, max-age=60' } });
     }
+    // 내전 디스코드 음성방 (대기실 · 대진 확정 · 정리) / 토너먼트 코드 목록
+    if (path === '/match-discord' && request.method === 'POST') return handleMatchDiscord(request, env);
+    if (path === '/auto-match' && request.method === 'POST') return handleAutoMatch(request, env, ctx);   // 자율 내전
+    if (path === '/tcodes' && request.method === 'POST') return handleTcodes(request, env);
+    // 관리자: 부계정 수동 연동 · 해제 (전적 페이지)
+    if (path === '/sub-accounts-edit' && request.method === 'POST') return handleSubAccountsEdit(request, env);
     // 게임 상세 분석 (타임라인·빌드 요약본)
     if (path === '/match-detail' && request.method === 'GET') return handleMatchDetail(url, env);
     // 출석 확인: 참여자들이 어느 음성 채널에 있는지
@@ -717,6 +666,7 @@ const _WORKER = {
     if (path === '/system-connect-write' && request.method === 'POST') return handleConnectWrite(request, env);
     if (path === '/system-connect-cache-write' && request.method === 'POST') return handleConnectCacheWrite(request, env);
     if (path === '/admin-list' && request.method === 'POST') return handleAdminList(request, env);
+    if (path === '/admin-nickname' && request.method === 'POST') return handleAdminNickname(request, env);
     if (path === '/admin-add' && request.method === 'POST') return handleAdminAdd(request, env);
     if (path === '/admin-remove' && request.method === 'POST') return handleAdminRemove(request, env);
     if (path === '/admin-change-pw' && request.method === 'POST') return handleAdminChangePw(request, env);
@@ -1038,6 +988,37 @@ const _WORKER = {
     if (path === '/discord-oauth-callback' && request.method === 'POST') {
       return handleDiscordOAuthCallback(request, env);
     }
+    // 메인(앱) 디스코드 로그인: 다른 창(아이폰 앱의 사파리 화면 등)에서 끝난 로그인을 원래 앱이 받아 가요
+    if (path === '/discord-login-relay' && request.method === 'POST') {
+      return handleDiscordLoginRelay(request, env);
+    }
+    // 내가 등록된(디스코드 연동) 커뮤니티 목록 + 로그인 토큰 연장
+    // 메인 페이지 홍보: 모든 커뮤니티에서 '종료'가 아닌 멸망전 목록 (5분 캐시)
+    // OBS 방송 오버레이: 커뮤니티에서 지금 진행 중인 내전(4·5단계)의 현재 대진 · 팀 · 멤버
+    if (path === '/overlay-state' && request.method === 'GET') {
+      return handleOverlayState(request, env);
+    }
+    if (path === '/overlay-wait-state' && request.method === 'GET') {
+      return handleOverlayWaitState(request, env);
+    }
+    if (path === '/overlay-ad-state' && request.method === 'GET') {
+      return handleOverlayAdState(request, env);
+    }
+    if (path === '/overlay-next-state' && request.method === 'GET') {
+      return handleOverlayNextState(request, env);
+    }
+    if (path === '/overlay-highlight-state' && request.method === 'GET') {
+      return handleOverlayHighlightState(request, env);
+    }
+    if (path === '/chzzk-clip-src' && request.method === 'GET') {
+      return handleChzzkClipSrc(request, env);
+    }
+    if (path === '/dooms-live' && (request.method === 'GET' || request.method === 'POST')) {
+      return handleDoomsLive(request, env);
+    }
+    if (path === '/my-communities' && request.method === 'POST') {
+      return handleMyCommunities(request, env);
+    }
     // 코멘트
     if (path === '/comment-write' && request.method === 'POST') {
       return handleCommentWrite(request, env);
@@ -1051,6 +1032,18 @@ const _WORKER = {
     // ── 소환사 연동 ──
     if (path === '/discord-link-set' && request.method === 'POST') {
       return handleDiscordLinkSet(request, env);
+    }
+    // 🔗 본인 소환사 계정 등록 (stats 페이지 · 디스코드 로그인 토큰으로 본인 확인)
+    if (path === '/summoner-link' && request.method === 'POST') {
+      return handleSummonerLink(request, env);
+    }
+    // 💰 포인트 (커뮤니티 화폐)
+    if (path === '/points' && request.method === 'POST') {
+      return handlePoints(request, env);
+    }
+    // ♟️ 롤토체스 랭킹 (롤 전적과 따로)
+    if (path === '/tft' && request.method === 'POST') {
+      return handleTft(request, env);
     }
     if (path === '/discord-link-get' && request.method === 'POST') {
       return handleDiscordLinkGet(request, env);
@@ -1071,6 +1064,10 @@ const _WORKER = {
     // 밸투라고소: 진행자(시작·재전송·강제 집행·초기화) / 참여자(상태·동의·출석·투표·후보 제출·최종 확정)
     if (path === '/doom' && request.method === 'POST') {
       return handleDoom(request, env);
+    }
+    // 내전 진행 중 이상 상황 자동 기록 (팀 정보 사라짐 · 빈 대진표 등) → diag_logs/{cid}/{matchId}/{시각}
+    if (path === '/diag-log' && request.method === 'POST') {
+      return handleDiagLog(request, env);
     }
     // 멸망전 링크 미리보기: 봇에게는 OG, 사람은 멸망전 페이지로 바로 이동
     if (path === '/doom-og' && (request.method === 'GET' || request.method === 'HEAD')) {
@@ -1204,7 +1201,7 @@ const _WORKER = {
       let body; try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
       const { communityId, seasonId, name, token } = body;
       if (!communityId || !seasonId || !name) return json({ ok: false, error: '필수 파라미터 누락' }, 400);
-      const session = await verifySession(token, env);
+      const session = getSession(token);
       if (!session || (session.role !== 'master' && session.role !== 'admin')) return json({ ok: false, error: '권한 없음' }, 403);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth=' + secret : '';
@@ -1242,6 +1239,7 @@ const _WORKER = {
     if (cron === '*/15 * * * *' || cron === '*/5 * * * *') {
       ctx.waitUntil(runAlarmCheck(env));
       ctx.waitUntil(runAutoResultCheck(env).catch(e => console.error('[auto-result]', e.message)));   // 내전 결과 자동 저장
+      ctx.waitUntil(runAutoMatchExpire(env).catch(e => console.error('[auto-match]', e.message)));   // 자율 내전 1시간 지나면 쫑
     } else if (cron === '0 */6 * * *') {
       ctx.waitUntil(runScheduledRatingCalc(env));
     } else if (cron === '0 15 * * *') {
@@ -1763,7 +1761,8 @@ async function _autoResultForMatch(cid, matchId, env, opts) {
       if (um.length === 1 && up.length === 1) {
         const x = um[0], p = up[0];
         const known = knownPuus.has(p.puuid) || knownNames.has(_arKey(p.riotIdGameName, p.riotIdTagline));
-        if (!known && x._prof && p.puuid && p.puuid !== x._prof.p.riotPuuid) subAdds.push({ did: x._prof.did, p, matchId: g.mid });
+        const blocked = x._prof && x._prof.p && x._prof.p.subBlock && x._prof.p.subBlock[_subKey(p.puuid)];   // 관리자가 해제한 부계정
+        if (!known && !blocked && x._prof && p.puuid && p.puuid !== x._prof.p.riotPuuid) subAdds.push({ did: x._prof.did, p, matchId: g.mid });
       }
     });
     const win = (g.data.info.teams || []).find(t => t.win);
@@ -1817,6 +1816,9 @@ async function _autoResultForMatch(cid, matchId, env, opts) {
     _version: (m._version || 0) + 1,
     _updatedAt: now,
   });
+  if (w.ok) await mdClean(env, cid, matchId, 'auto-result').catch(() => {});   // 자동 결과 저장으로 내전 종료 → 음성방 정리 · 코드 반납
+  // ⚔️ 내전 보상: 여기선 호출 한도(50개)가 빠듯해서 '보상 대기'만 적어 두고, 다음 포인트 요청 때 처리해요
+  if (w.ok) { B.used++; await fetch(`${dbUrl}/points/${cid}/mrq/${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Date.now()) }).catch(() => {}); }
   // 포럼 포스트에 결과 카드 댓글 달기/수정
   const card = w.ok ? await postCard({ ...m, _resultMatches: merged, status: '내전 종료' }) : null;
   // 새 경기 상세 분석 요약본 미리 저장 — 남는 예산으로만 (못 하면 처음 열 때 만들어짐)
@@ -2023,7 +2025,7 @@ function _teamPostMessages(d) {
   const people = teams.reduce((n, t) => n + (d.lane ? (t.slots || []).filter(x => x && x.m).length : (t.members || []).length), 0);
   const head = [
     `## ⚔️ ${_tpClip(d.name || '내전', 60)}`,
-    `-# ${[d.admin ? '🎙️ 진행자 ' + _tpClip(d.admin, 40) : '', d.type || '', `${teams.length}팀 · ${people}명`].filter(Boolean).join('  ·  ')}`,
+    `-# ${[d.admin ? '🎙️ 진행자 ' + _tpClip(d.admin, 40) : '', d.type || '', d.aram ? `${people}명` : `${teams.length}팀 · ${people}명`].filter(Boolean).join('  ·  ')}`,
   ].join('\n');
   // 색 코드 블록(ansi): 라인 = 밝은 회색, 티어 = 티어색 굵게, 닉네임#태그 = 흰색 굵게, 칸 맞춤
   const TIER_C = { IRON: '1;30', BRONZE: '1;31', SILVER: '1;37', GOLD: '1;33', PLATINUM: '1;36', EMERALD: '1;32', DIAMOND: '1;34', MASTER: '1;35', GRANDMASTER: '1;31', CHALLENGER: '1;33', UNRANKED: '1;30' };
@@ -2032,7 +2034,7 @@ function _teamPostMessages(d) {
   const tierC = (m) => TIER_C[m.tk] || '1;37';
   const crown = (m) => m.cap ? ' 👑' : '';
   const embeds = teams.map((t, ti) => {
-    const [emo, color] = _TP_TEAM[ti % _TP_TEAM.length];
+    const [emo, color] = d.aram ? ['👥', 0x7DD3FC] : _TP_TEAM[ti % _TP_TEAM.length];   // 칼바람 내전: 팀 구분 없는 멤버 리스트 한 장
     let lines;
     if (d.lane) {
       const rows = (t.slots || []).map(sl => sl || {});
@@ -2089,8 +2091,13 @@ async function _postTeamInfo(cid, matchId, text, env) {
   const hash = _simpleHash(String(channelId) + '|' + JSON.stringify(chunks));
   const sameCh = old.channelId && String(old.channelId) === String(channelId);
   let ids = sameCh ? _rcArr(old.msgIds).map(String) : [];
-  if (sameCh && old.hash === hash && ids.length === chunks.length) return { ok: true, skipped: '변경 없음' };
   const H = { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken };
+  if (sameCh && old.hash === hash && ids.length === chunks.length) {
+    // 내용이 같아도, 디스코드에서 메시지가 지워졌으면 다시 올려요
+    const chk = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages/${ids[0]}`, { headers: H }).catch(() => null);
+    if (!chk || chk.ok || chk.status !== 404) return { ok: true, skipped: '변경 없음' };
+    ids = [];
+  }
   // 채널이 바뀌었으면 예전 채널의 메시지는 지움
   if (!sameCh && old.channelId) {
     for (const id of _rcArr(old.msgIds)) await fetch(`https://discord.com/api/v10/channels/${old.channelId}/messages/${id}`, { method: 'DELETE', headers: H }).catch(() => {});
@@ -2789,8 +2796,9 @@ async function handleDbWrite(request, env, ctx) {
     const httpMethod = isMatchRoot ? 'PATCH' : 'PUT';
     // discordForumThread(포럼 포스트/참가자 현황 댓글 정보)는 서버만 관리 → 웹 스냅샷의 오래된 값으로 덮어쓰지 않음
     let writeData = data;
-    if (isMatchRoot && data && typeof data === 'object' && !Array.isArray(data) && ('discordForumThread' in data || 'discordTeamPost' in data || 'fullNotified' in data || 'attendanceCall' in data || 'balVote' in data)) {
+    if (isMatchRoot && data && typeof data === 'object' && !Array.isArray(data) && ('discordForumThread' in data || 'discordTeamPost' in data || 'fullNotified' in data || 'attendanceCall' in data || 'balVote' in data || 'discordRooms' in data)) {
       writeData = Object.assign({}, data);
+      delete writeData.discordRooms; // 내전 음성방 정보도 서버만 관리
       delete writeData.discordForumThread;
       delete writeData.discordTeamPost; // 4단계 팀 정보 메시지 정보도 서버만 관리
       delete writeData.attendanceCall; // 출석 현황도 서버(디스코드 버튼)만 관리
@@ -2813,8 +2821,20 @@ async function handleDbWrite(request, env, ctx) {
     });
     const resText = await res.text();
     if (!res.ok) return json({ ok: false, error: 'DB 쓰기 실패: ' + res.status + ' ' + resText.slice(0,200) }, 500);
-    if (resText === 'null') return json({ ok: false, error: 'Firebase Rules에 의해 거부됨' }, 403);
+    // 값을 지우는 쓰기(null)는 Firebase가 정상적으로 'null'을 돌려줘요 → 그때는 거부가 아니에요
+    //   (예: 방송 오버레이 설정을 다 비우고 저장 · 다음 내전 예고 비우기)
+    if (resText === 'null' && writeData !== null && writeData !== undefined) return json({ ok: false, error: 'Firebase Rules에 의해 거부됨' }, 403);
     if (isMatchRoot) {
+      // 내전 종료 · 쫑 → 음성방 정리 · 토너먼트 코드 반납 (방이 없으면 아무 일도 안 해요)
+      if (writeData && (writeData.status === '내전 종료' || writeData.status === '내전 쫑')) {
+        const _mm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/);
+        if (_mm) { const _p = mdClean(env, _mm[1], _mm[2], 'end').catch(() => {}); if (ctx) ctx.waitUntil(_p); }
+      }
+      // ⚔️ 내전 보상 (포인트 경제에서 켠 커뮤니티 · 승자가 정해진 판이 있을 때만)
+      if (writeData && _arArr(writeData._resultMatches).some(rm => rm && (rm.winner === 'a' || rm.winner === 'b'))) {
+        const _mr = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/);
+        if (_mr) { const _pr = _ptMatchReward(env, _mr[1], _mr[2]).catch(e => console.warn('[pt-match]', e.message)); if (ctx) ctx.waitUntil(_pr); }
+      }
       // 클라이언트가 "내가 본 최신 상태"를 알 수 있게 저장된 _updatedAt을 돌려줘요
       const _upAt = writeData && writeData._updatedAt || null;
       if (_guarded) return json({ ok: true, guarded: true, updatedAt: _upAt });
@@ -3028,10 +3048,12 @@ async function handleDbDelete(request, env, ctx) {
     console.log('[matchDelete]', dbPath, 'DB에서 찾은 포스트:', [..._threadIds].join(',') || '없음');
   }
 
+  const _delRooms = _matchDelM ? await _mdJ(`${dbUrl}/${dbPath}/discordRooms.json${authQ}`) : null;
   try {
     // DB 삭제를 먼저 함 — 포스트 검색이 호출 한도(50회)를 다 써도 내전 삭제는 되도록
     const res = await fetch(`${dbUrl}/${dbPath}.json${authQ}`, { method: 'DELETE' });
     if (!res.ok) return json({ ok: false, error: 'DB 삭제 실패: ' + res.status }, 500);
+    if (_matchDelM) { const _p = mdClean(env, _matchDelM[1], _matchDelM[2], 'delete', _delRooms || {}).catch(() => {}); if (ctx) ctx.waitUntil(_p); else await _p; }
     // 저장된 스레드 ID가 없으면 포럼 채널에서 이 내전의 포스트를 찾아봄 (버튼 custom_id에 matchId가 들어 있음)
     if (_matchDelM && !_threadIds.size && env.DISCORD_BOT_TOKEN) {
       const found = await _findForumThreadForMatch(env, _matchDelM[1], _matchDelM[2]).catch(e => { console.log('[matchDelete] 포스트 검색 오류', e.message); return null; });
@@ -3106,6 +3128,8 @@ function checkPermission(session, dbPath, requireRole) {
 
   // 이하 모두 로그인 필요
   if (!session) return false;
+  // 자율 내전 진행자 세션: 자기 내전 데이터만 (경매 로그 포함) · 기록/레이팅/커뮤니티 설정 등은 안 돼요
+  if (session.role === 'host') return new RegExp('^communities/' + String(session.communityId).replace(/[^A-Za-z0-9_-]/g, '') + '/matches/' + String(session.matchId).replace(/[^A-Za-z0-9_-]/g, '') + '(/|$)').test(dbPath);
 
   // 일반 관리자도 자신의 커뮤니티 정보 및 하위 경로 수정 가능 (discordChannelId, devApis 등)
   if (/^communities_info\/[^/]+(\/.*)?$/.test(dbPath) && session.role === 'admin') {
@@ -3249,7 +3273,7 @@ async function handleSummoner(url, key) {
         soloLP: solo?.leaguePoints || 0, soloTier: solo?.tier || 'UNRANKED', soloDivision: solo?.rank || '',
         highTier: await (async () => {
           try {
-            const dlRes = await fetch(`https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=${platform}&puu_id=${encodeURIComponent(puuidParam)}`);
+            const dlRes = await fetch(`https://b2c-api-cdn.deeplol.gg/summoner/summoner-realtime?platform_id=KR&puu_id=${encodeURIComponent(puuidParam)}`);
             if (!dlRes.ok) return null;
             const dlData = await dlRes.json();
             const dlSolo = dlData?.tier_info?.ranked_solo_5x5;
@@ -4560,9 +4584,10 @@ async function _dmTable(env, cid) {
 // 연동된 사람들 + 점수 계산용 티어 (임시 → 최고 → 현재)
 async function _dmLoadPool(env, cid) {
   const { C, authQ } = _dmBase(env, cid);
-  const [profiles, temps, peaks, cur, tbl, nicks, dlc] = await Promise.all([
+  const [profiles, temps, peaks, cur, tbl, nicks, dlc, extra] = await Promise.all([
     _dmRd(`${C}/discord_profiles.json${authQ}`), _dmRd(`${C}/temp_tiers.json${authQ}`), _dmRd(`${C}/peak_tiers_cache.json${authQ}`),
     _dmRd(`${C}/doom_tier_cache.json${authQ}`), _dmTable(env, cid), _dmRd(`${C}/nickname_current.json${authQ}`), _dmRd(`${C}/doom_tier_cache_dl.json${authQ}`),
+    _dmRd(`${C}/doom_extra_members.json${authQ}`),
   ]);
   const key = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase();
   // 닉네임#태그 → 딥롤 puuid (디스코드 프로필에 딥롤 puuid 가 없어도 같은 사람으로 묶으려고)
@@ -4606,6 +4631,17 @@ async function _dmLoadPool(env, cid) {
     list.push({ did: 'dl:' + dl, dc: false, name: nt.slice(0, ix), tag: nt.slice(ix + 1), dlPuuid: dl, riotPuuid: null, mainLane: '', subLanes: [], icon: null,
       discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dlc && dlc[dl]) });
   });
+  // 관리자가 멸망전에 직접 추가한 소환사 (디스코드 연동 · 전적 페이지 명단에 없는 사람) — doom_extra_members/{딥롤 puuid} = { name, tag, at }
+  Object.entries(extra || {}).forEach(([dl, x]) => {
+    if (!dl || !x || !x.name) return;
+    const nk = key(x.name, x.tag);
+    if (usedDl[dl] || usedName[nk]) return;
+    usedDl[dl] = 1; usedName[nk] = 1;
+    const { ti, src } = tierOf(dl, null, null);
+    const scores = {}; _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
+    list.push({ did: 'dl:' + dl, dc: false, manual: true, name: String(x.name), tag: String(x.tag || ''), dlPuuid: dl, riotPuuid: null, mainLane: '', subLanes: [], icon: null,
+      discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dlc && dlc[dl]) });
+  });
   return list;
 }
 
@@ -4616,6 +4652,346 @@ async function _dmLoadPool(env, cid) {
 const _SC_KO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
 const _SC_EN = { top: 'TOP', jg: 'JGL', mid: 'MID', bot: 'BOT', sup: 'SUP' };
 function _scSite(env) { return String(env.SITE_URL || 'https://roonging.com').replace(/\/$/, ''); }
+// ══════════════════════════════════════════════════════════════
+// 내전 디스코드 음성방 자동 세팅 + 토너먼트 코드 돌려쓰기
+//  · 내전 생성 → 지정 카테고리에 "구분선(잠금 음성 채널)" + "전체 대기실" + 대기실 채팅에 "🧹 내전 정리" 버튼
+//  · 4단계 "대진 확정(디스코드 세팅)" → 팀 음성방 생성 + 대진마다 코드 3개를 두 팀 방 채팅에 올림 (다시 누르면 지우고 다시 세팅 · 30초 쿨타임)
+//  · 내전 정리 버튼 / 내전 종료 · 쫑 · 삭제 → 만든 방 전부 삭제 + 코드 "사용 가능"으로 반납
+//  · 코드 목록: tcodes/{cid}/{키} = { code, status: 'free'|'used', matchId, matchName, label, since, addedAt }
+//    6시간 넘게 "사용 중"인 코드는 정리를 깜빡한 걸로 보고 자동으로 다시 씀
+// 저장: communities/{cid}/matches/{id}/discordRooms = { sep, lobby, lobbyMsg, teams: [{ id, teamId, name }], setupAt, short }
+// ══════════════════════════════════════════════════════════════
+const _MD_STALE = 6 * 3600 * 1000, _MD_COOL = 30 * 1000;
+function _mdArr(v) { return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []); }
+function _mdEnv(env, cid) {
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const db = env.FB_DATABASE_URL;
+  return { authQ, db, ci: `${db}/communities_info/${cid}`, mt: (id) => `${db}/communities/${cid}/matches/${id}`, tc: `${db}/tcodes/${cid}` };
+}
+async function _mdJ(url) { try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+async function _dcApi(env, method, path, body) {
+  try {
+    const r = await fetch('https://discord.com/api/v10' + path, { method, headers: Object.assign({ Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    return { ok: r.ok, status: r.status, j };
+  } catch (e) { return { ok: false, status: 0, j: null }; }
+}
+async function _mdSaveRooms(env, cid, matchId, rooms) {
+  const E = _mdEnv(env, cid);
+  await fetch(`${E.mt(matchId)}/discordRooms.json${E.authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rooms || null) }).catch(() => {});
+}
+// ── 토너먼트 코드 (ETag로 동시에 두 내전이 같은 코드를 가져가지 않게) ──
+function _tcKey(code) { return String(code).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120); }
+async function _tcMutate(env, cid, fn) {
+  const E = _mdEnv(env, cid);
+  for (let i = 0; i < 5; i++) {
+    const g = await fetch(`${E.tc}.json${E.authQ}`, { headers: { 'X-Firebase-ETag': 'true' } });
+    const etag = g.headers.get('ETag'); const cur = (g.ok ? await g.json() : null) || {};
+    const res = fn(cur);
+    if (res === false) return { ok: true, data: cur };
+    const p = await fetch(`${E.tc}.json${E.authQ}`, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, etag ? { 'if-match': etag } : {}), body: JSON.stringify(cur) });
+    if (p.ok) return { ok: true, data: cur, res };
+    if (p.status !== 412) return { ok: false, error: '코드 목록 저장 실패 (' + p.status + ')' };
+  }
+  return { ok: false, error: '코드 목록이 동시에 바뀌고 있어요. 잠시 후 다시 시도해 주세요' };
+}
+const _tcFree = (c, now) => c && typeof c === 'object' && c.code && (c.status !== 'used' || !c.since || now - c.since > _MD_STALE);
+// 코드 순서: 등록한 순서 고정 (커서는 tcodes/{cid}/_cursor 에 마지막으로 내준 코드 키)
+const _tcOrdered = (cur) => Object.entries(cur).filter(([k, c]) => k !== '_cursor' && c && typeof c === 'object' && c.code).sort((a, b) => ((a[1].addedAt || 0) - (b[1].addedAt || 0)) || (a[0] < b[0] ? -1 : 1));
+async function _tcRelease(env, cid, matchId) {
+  return _tcMutate(env, cid, (cur) => {
+    let n = 0;
+    _tcOrdered(cur).forEach(([, c]) => { if (c.status === 'used' && c.matchId === matchId) { c.status = 'free'; c.matchId = null; c.matchName = null; c.label = null; c.since = null; n++; } });
+    return n ? n : false;
+  });
+}
+async function _tcAlloc(env, cid, matchId, matchName, labels) {
+  const now = Date.now();
+  return _tcMutate(env, cid, (cur) => {
+    // 이 내전이 쓰던 코드는 먼저 반납
+    const all = _tcOrdered(cur);
+    all.forEach(([, c]) => { if (c.status === 'used' && c.matchId === matchId) { c.status = 'free'; c.matchId = null; c.matchName = null; c.label = null; c.since = null; } });
+    // 돌려쓰기: 마지막으로 내준 코드 다음부터 순서대로 (중간에 반납된 앞쪽 코드는 한 바퀴 돌고 나서 다시 써요)
+    //   예) 1·2·3 사용 → 다른 내전 4·5·6 → 첫 내전 정리로 1·2·3 반납 → 다음 내전은 7·8·9
+    const n = all.length, ci = all.findIndex(([k]) => k === cur._cursor);
+    const out = []; let taken = 0, last = cur._cursor || null;
+    for (let i = 0; i < n && taken < labels.length; i++) {
+      const [k, c] = all[(ci + 1 + i) % n];
+      if (!_tcFree(c, now)) continue;
+      c.status = 'used'; c.matchId = matchId; c.matchName = matchName; c.label = labels[taken]; c.since = now; c.lastUsed = now;
+      out.push(c.code); taken++; last = k;
+    }
+    while (out.length < labels.length) out.push(null);
+    if (last) cur._cursor = last;
+    return out;
+  });
+}
+// ── 채널 ──
+async function _mdGuild(env, cid) {
+  const E = _mdEnv(env, cid); const ci = await _mdJ(`${E.ci}.json${E.authQ}`) || {};
+  return { ci, gid: ci.discordGuildId || ci.discordServerId || null, cat: ci.discordMatchVoiceCategoryId || null, cname: ci.name || '커뮤니티' };
+}
+// 잠긴 구분선(음성 채널 · @everyone 연결 금지): 봇도 연결 권한이 없으면 디스코드가 그 채널을 못 지우게 해요(Missing Access)
+//   → 만들 때 봇에게 보기 · 연결 · 채널 관리를 따로 열어 두고, 지울 때 403 이면 봇 권한을 열고 다시 지워요
+const _DC_BOT_CH_ALLOW = String((1 << 10) | (1 << 20) | (1 << 4));
+function _dcBotId(env) { return String(env.DISCORD_APP_ID || '1500717088984010883'); }
+function _dcLockOw(env, gid) { return [{ id: gid, type: 0, deny: String(1 << 20), allow: '0' }, { id: _dcBotId(env), type: 1, allow: _DC_BOT_CH_ALLOW, deny: '0' }]; }
+async function _dcDelChan(env, id) {
+  let r = await _dcApi(env, 'DELETE', `/channels/${id}`);
+  if (r.ok || r.status === 404) return r;
+  if (r.status === 403) {
+    await _dcApi(env, 'PUT', `/channels/${id}/permissions/${_dcBotId(env)}`, { type: 1, allow: _DC_BOT_CH_ALLOW, deny: '0' });
+    r = await _dcApi(env, 'DELETE', `/channels/${id}`);
+    if (!r.ok && r.status !== 404) console.error('[channel delete]', id, r.status, JSON.stringify(r.j || {}).slice(0, 200));
+  }
+  return r;
+}
+async function _mdDel(env, ids) { await Promise.all(ids.filter(Boolean).map(id => _dcDelChan(env, id))); }
+async function _mdVoice(env, gid, cat, name, overwrites) {
+  const r = await _dcApi(env, 'POST', `/guilds/${gid}/channels`, Object.assign({ name: String(name).slice(0, 100), type: 2, parent_id: cat }, overwrites ? { permission_overwrites: overwrites } : {}));
+  return r.ok && r.j ? r.j.id : null;
+}
+// 구분선 → 대기실 → 팀방 순서로 붙여 놓기 (같은 카테고리의 다른 내전 방들과 섞이지 않게)
+async function _mdReorder(env, gid, cat, rooms) {
+  const all = await _dcApi(env, 'GET', `/guilds/${gid}/channels`);
+  if (!all.ok || !Array.isArray(all.j)) return;
+  const mine = [rooms.sep, rooms.lobby].concat(_mdArr(rooms.teams).map(t => t.id)).filter(Boolean);
+  const inCat = all.j.filter(c => c.parent_id === cat && c.type === 2).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
+  const ids = inCat.map(c => c.id), at = ids.indexOf(rooms.sep);
+  const others = ids.filter(id => mine.indexOf(id) < 0);
+  const head = at >= 0 ? others.filter(id => ids.indexOf(id) < at) : others;
+  const tail = at >= 0 ? others.filter(id => ids.indexOf(id) > at) : [];
+  const order = head.concat(mine.filter(id => ids.indexOf(id) >= 0)).concat(tail);
+  const base = inCat.length ? Math.min.apply(null, inCat.map(c => c.position)) : 0;
+  await _dcApi(env, 'PATCH', `/guilds/${gid}/channels`, order.map((id, i) => ({ id, position: base + i })));
+}
+async function _mdEnsureBase(env, cid, matchId, G, m, rooms) {
+  rooms = rooms || {};
+  const name = m && m.name || '내전';
+  const alive = async (id) => id && (await _dcApi(env, 'GET', `/channels/${id}`)).ok;
+  if (!(await alive(rooms.sep))) rooms.sep = await _mdVoice(env, G.gid, G.cat, `══════ ${name} ══════`, _dcLockOw(env, G.gid));
+  if (!(await alive(rooms.lobby))) {
+    rooms.lobby = await _mdVoice(env, G.gid, G.cat, `🔊 ${name} 대기실`);
+    if (rooms.lobby) {
+      const msg = await _dcApi(env, 'POST', `/channels/${rooms.lobby}/messages`, {
+        content: `🎙️ **${name}** 내전 대기실이에요.\n내전 시작 전에 여기로 모여 주세요. 대진이 확정되면 팀별 음성방이 생기고, 각 팀 음성방 채팅에 토너먼트 코드가 올라와요.\n\n🧹 내전이 끝나면 관리자가 아래 버튼으로 이 내전의 음성방을 정리해요.`,
+        components: [{ type: 1, components: [{ type: 2, style: 4, label: '🧹 내전 정리', custom_id: `mdclean__${cid}__${matchId}` }] }],
+      });
+      rooms.lobbyMsg = msg.ok && msg.j ? msg.j.id : null;
+    }
+  }
+  return rooms;
+}
+// 내전 생성 시: 구분선 + 대기실
+async function mdLobby(env, cid, matchId) {
+  if (!env.DISCORD_BOT_TOKEN) return { ok: false, error: '봇 없음' };
+  const G = await _mdGuild(env, cid); if (!G.gid || !G.cat) return { ok: false, skip: true };
+  const E = _mdEnv(env, cid); const m = await _mdJ(`${E.mt(matchId)}.json${E.authQ}`);
+  if (!m) return { ok: false, error: '없는 내전' };
+  if (m.discordRooms && m.discordRooms.cleaned) return { ok: true, skip: 'cleaned' };
+  const rooms = await _mdEnsureBase(env, cid, matchId, G, m, m.discordRooms || {});
+  await _mdSaveRooms(env, cid, matchId, rooms);
+  await _mdReorder(env, G.gid, G.cat, rooms);
+  return { ok: !!(rooms.sep && rooms.lobby), rooms };
+}
+// 4단계 대진 확정: 팀방 + 코드
+async function mdSetup(env, cid, matchId) {
+  if (!env.DISCORD_BOT_TOKEN) return { ok: false, error: '디스코드 봇이 설정돼 있지 않아요' };
+  const G = await _mdGuild(env, cid);
+  if (!G.gid) return { ok: false, error: '커뮤니티 설정에 디스코드 서버 ID가 없어요' };
+  if (!G.cat) return { ok: false, error: '커뮤니티 설정 → 디스코드 봇 · 포럼에서 "내전 음성방 카테고리 ID"를 먼저 넣어 주세요' };
+  const E = _mdEnv(env, cid); const m = await _mdJ(`${E.mt(matchId)}.json${E.authQ}`);
+  if (!m) return { ok: false, error: '없는 내전이에요' };
+  let rooms = Object.assign({}, m.discordRooms || {});
+  if (rooms.setupAt && Date.now() - rooms.setupAt < _MD_COOL) return { ok: false, error: `방금 세팅했어요. ${Math.ceil((_MD_COOL - (Date.now() - rooms.setupAt)) / 1000)}초 뒤에 다시 눌러 주세요`, cool: true };
+  // 대진: 양쪽 팀이 다 정해졌고 아직 승자가 없는 경기
+  const teams = _mdArr(m._teams).filter(t => _mdArr(t.members).length);
+  if (teams.length < 2) return { ok: false, error: '팀이 2팀 이상 있어야 해요' };
+  const tname = (t) => (t && (t.name || ('팀 ' + t.id))) || '';
+  const tidOf = (t) => t && (t.id != null ? String(t.id) : tname(t));
+  const games = [];
+  _mdArr(m._bracketRounds).forEach((r, ri) => _mdArr(r).forEach((g) => { if (g && g.a && g.b && !g.winner) games.push({ a: g.a, b: g.b, ri }); }));
+  if (!games.length) return { ok: false, error: '지금 진행할 대진이 없어요 (양쪽 팀이 정해지고 승자가 없는 대진)' };
+  // 기존 팀방 지우기 → 이 내전 코드 반납은 배정 때 같이 처리
+  await _mdDel(env, _mdArr(rooms.teams).map(t => t.id));
+  rooms.teams = [];
+  rooms = await _mdEnsureBase(env, cid, matchId, G, m, rooms);
+  // 코드 배정 (대진 수 × 3)
+  const labels = []; games.forEach((g, gi) => [1, 2, 3].forEach(n => labels.push(`${tname(g.a)} vs ${tname(g.b)} · ${n}세트`)));
+  const al = await _tcAlloc(env, cid, matchId, m.name || '내전', labels);
+  if (!al.ok) return { ok: false, error: al.error };
+  const codes = al.res || [];
+  const short = codes.filter(c => !c).length;
+  // 팀방 만들기 (대진표 순서)
+  const order = []; games.forEach(g => [g.a, g.b].forEach(t => { if (order.indexOf(tidOf(t)) < 0) order.push(tidOf(t)); }));
+  teams.forEach(t => { if (order.indexOf(tidOf(t)) < 0) order.push(tidOf(t)); });
+  const byId = {}; teams.forEach(t => { byId[tidOf(t)] = t; });
+  games.forEach(g => { if (!byId[tidOf(g.a)]) byId[tidOf(g.a)] = g.a; if (!byId[tidOf(g.b)]) byId[tidOf(g.b)] = g.b; });
+  for (const tid of order) {
+    const t = byId[tid]; const id = await _mdVoice(env, G.gid, G.cat, `🎮 ${tname(t)}`);
+    if (id) rooms.teams.push({ id, teamId: tid, name: tname(t) });
+  }
+  // 코드 메시지
+  const head = `⚔️ **[${G.cname}] 내전** · ${m.name || ''}`;
+  for (const r of rooms.teams) {
+    const mine = games.map((g, gi) => ({ g, gi })).filter(x => tidOf(x.g.a) === r.teamId || tidOf(x.g.b) === r.teamId);
+    let content;
+    if (!mine.length) content = `${head}\n**${r.name}** — 이번 라운드는 대기(부전승)예요. 다음 대진이 정해지면 관리자가 "대진 확정"을 다시 눌러 코드를 보내 줘요.`;
+    else content = head + '\n' + mine.map(({ g, gi }) => {
+      const cs = [0, 1, 2].map(k => codes[gi * 3 + k]);
+      return `**${tname(g.a)} vs ${tname(g.b)}**\n` + cs.map((c, k) => `${k + 1}세트  ` + (c ? '`' + c + '`' : '⚠️ 코드 부족 — 관리자에게 알려 주세요')).join('\n');
+    }).join('\n\n') + '\n\n롤 클라이언트 → 플레이 → 🏆 아이콘(토너먼트 코드 입력)에 위 코드를 넣어 주세요.';
+    await _dcApi(env, 'POST', `/channels/${r.id}/messages`, { content: content.slice(0, 1990) });
+  }
+  if (short && rooms.lobby) await _dcApi(env, 'POST', `/channels/${rooms.lobby}/messages`, { content: `⚠️ 토너먼트 코드가 **${short}개** 부족해요. 룽잉닷컴 커뮤니티 설정 → 토너먼트 코드에서 코드를 추가한 뒤 "대진 확정"을 다시 눌러 주세요.` });
+  rooms.setupAt = Date.now(); rooms.short = short; rooms.cleaned = null;
+  await _mdSaveRooms(env, cid, matchId, rooms);
+  await _mdReorder(env, G.gid, G.cat, rooms);
+  return { ok: true, rooms: rooms.teams.length, games: games.length, codes: codes.filter(Boolean).length, short };
+}
+// 정리: 방 전부 삭제 + 코드 반납 (rooms 를 넘기면 그걸로 — 내전 삭제 때)
+async function mdClean(env, cid, matchId, reason, roomsGiven) {
+  const E = _mdEnv(env, cid);
+  const rooms = roomsGiven || (await _mdJ(`${E.mt(matchId)}/discordRooms.json${E.authQ}`));
+  const ids = rooms ? [rooms.sep, rooms.lobby].concat(_mdArr(rooms.teams).map(t => t.id)).filter(Boolean) : [];
+  if (ids.length && env.DISCORD_BOT_TOKEN) await _mdDel(env, ids);
+  const rel = await _tcRelease(env, cid, matchId).catch(() => null);
+  if (!roomsGiven && rooms && ids.length) await _mdSaveRooms(env, cid, matchId, { cleaned: Date.now(), reason: reason || '' });
+  return { ok: true, deleted: ids.length, released: rel && typeof rel.res === 'number' ? rel.res : 0 };
+}
+function _mdAdminOk(session, cid) { return !!session && (session.role === 'master' || (session.role === 'admin' && (!session.communityId || session.communityId === cid))); }
+// 웹: POST /match-discord  { cid, matchId, op: 'lobby' | 'setup' | 'clean' }
+async function handleMatchDiscord(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || ''), matchId = String(b.matchId || '');
+  if (!/^[A-Za-z0-9_-]+$/.test(cid) || !/^[A-Za-z0-9_-]+$/.test(matchId)) return json({ ok: false, error: 'cid · matchId 필요' }, 400);
+  if (b.op === 'lobby') return json(await mdLobby(env, cid, matchId));   // 내전 생성 직후 (있으면 그대로)
+  const session = getSession(request.headers.get('X-Session-Token') || '');
+  if (!_mdAdminOk(session, cid) && !_amHostSession(session, cid, matchId)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  if (b.op === 'setup') { const r = await mdSetup(env, cid, matchId); return json(r, r.ok ? 200 : (r.cool ? 429 : 400)); }
+  if (b.op === 'clean') return json(await mdClean(env, cid, matchId, 'web'));
+  return json({ ok: false, error: 'op 없음' }, 400);
+}
+// 웹(커뮤니티 설정): POST /tcodes { cid, op: 'list' | 'add' | 'remove' | 'release', codes: [...] }
+async function handleTcodes(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || '');
+  if (!/^[A-Za-z0-9_-]+$/.test(cid)) return json({ ok: false, error: 'cid 필요' }, 400);
+  const session = getSession(request.headers.get('X-Session-Token') || '');
+  if (!_mdAdminOk(session, cid)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  const E = _mdEnv(env, cid), now = Date.now();
+  const view = (cur) => Object.entries(cur || {}).filter(([, c]) => c && c.code).map(([k, c]) => ({ key: k, code: c.code, status: c.status === 'used' ? (now - (c.since || 0) > _MD_STALE ? 'stale' : 'used') : 'free', matchId: c.matchId || null, matchName: c.matchName || '', label: c.label || '', since: c.since || null, addedAt: c.addedAt || 0 }))
+    .sort((a, b) => (a.addedAt - b.addedAt) || (a.key < b.key ? -1 : 1));
+  if (b.op === 'list') return json({ ok: true, codes: view(await _mdJ(`${E.tc}.json${E.authQ}`)) });
+  const list = (Array.isArray(b.codes) ? b.codes : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 500);
+  let info = {};
+  const r = await _tcMutate(env, cid, (cur) => {
+    if (b.op === 'add') {
+      let add = 0, dup = 0, bad = 0;
+      list.forEach(code => {
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]{5,119}$/.test(code)) { bad++; return; }
+        const k = _tcKey(code); if (cur[k]) { dup++; return; }
+        cur[k] = { code, status: 'free', addedAt: now + add }; add++;
+      });
+      info = { add, dup, bad }; return add ? add : false;
+    }
+    if (b.op === 'remove') { let n = 0; list.forEach(k => { if (cur[k]) { delete cur[k]; n++; } }); info = { removed: n }; return n ? n : false; }
+    if (b.op === 'release') { let n = 0; list.forEach(k => { const c = cur[k]; if (c && c.status === 'used') { c.status = 'free'; c.matchId = null; c.matchName = null; c.label = null; c.since = null; n++; } }); info = { released: n }; return n ? n : false; }
+    return false;
+  });
+  if (!r.ok) return json({ ok: false, error: r.error }, 500);
+  return json(Object.assign({ ok: true, codes: view(r.data) }, info));
+}
+
+// ── 부계정 수동 연동 · 해제 (관리자) ──
+// body: { cid, op: 'link' | 'unlink', main: { name, tag }, sub: { name, tag } }
+//   link  : 본계정(디스코드 소환사 계정 등록한 사람)의 부계정 목록에 추가. 다른 본계정에 연결돼 있었으면 옮겨요
+//   unlink: 부계정 목록에서 빼고, 5단계 자동 기록이 다시 붙이지 않게 막아 둬요(subBlock)
+function _subKey(puu) { return encodeURIComponent(String(puu || '')).replace(/[.#$\[\]]/g, '_'); }
+async function handleSubAccountsEdit(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || '');
+  if (!/^[A-Za-z0-9_-]+$/.test(cid)) return json({ ok: false, error: 'cid 없음' }, 400);
+  const session = getSession(request.headers.get('X-Session-Token') || '');
+  if (!session || !(session.role === 'master' || (session.role === 'admin' && (!session.communityId || session.communityId === cid)))) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  const op = b.op === 'unlink' ? 'unlink' : b.op === 'link' ? 'link' : '';
+  if (!op) return json({ ok: false, error: 'op 없음' }, 400);
+  const K = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase();
+  const main = b.main || {}, sub = b.sub || {};
+  const mk = K(main.name, main.tag), sk = K(sub.name, sub.tag);
+  if (!main.name || !sub.name) return json({ ok: false, error: '본계정과 부계정을 모두 골라 주세요' }, 400);
+  if (mk === sk) return json({ ok: false, error: '같은 계정은 연동할 수 없어요' }, 400);
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const base = `${env.FB_DATABASE_URL}/communities/${cid}/discord_profiles`;
+  const all = await fetch(`${base}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  const ents = Object.entries(all).filter(([, p]) => p && p.riotName);
+  const mainEnt = ents.find(([, p]) => K(p.riotName, p.riotTag) === mk);
+  if (!mainEnt) return json({ ok: false, error: `"${main.name}#${main.tag || ''}"은(는) 디스코드 소환사 계정 등록이 안 된 계정이라 본계정으로 쓸 수 없어요` }, 400);
+  const [mainDid, mainP] = mainEnt;
+  const subsOf = (p) => Object.entries((p && p.subAccounts) || {}).filter(([, a]) => a && a.riotName);
+  const who = (session.id || '') + '(' + (session.role || '') + ')';
+  if (op === 'unlink') {
+    const hit = subsOf(mainP).filter(([, a]) => K(a.riotName, a.riotTag) === sk);
+    if (!hit.length) return json({ ok: false, error: '이 본계정에 연동된 부계정이 아니에요' }, 400);
+    for (const [k, a] of hit) {
+      await fetch(`${base}/${mainDid}/subAccounts/${k}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+      const bk = a.riotPuuid ? _subKey(a.riotPuuid) : k;
+      await fetch(`${base}/${mainDid}/subBlock/${bk}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: a.riotName, tag: a.riotTag || '', at: Date.now(), by: who }) }).catch(() => {});
+    }
+    return json({ ok: true });
+  }
+  // link
+  if (ents.some(([, p]) => K(p.riotName, p.riotTag) === sk)) return json({ ok: false, error: `"${sub.name}#${sub.tag || ''}"은(는) 다른 사람이 디스코드 본계정으로 등록한 계정이라 부계정으로 연동할 수 없어요` }, 400);
+  let puu = '';
+  try {
+    const r = await fetch(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(String(sub.name).trim())}/${encodeURIComponent(String(sub.tag || 'KR1').trim())}`, { headers: { 'X-Riot-Token': env.RIOT_API_KEY || '' } });
+    if (r.status === 404) return json({ ok: false, error: `"${sub.name}#${sub.tag || ''}" 라이엇 계정을 찾지 못했어요. 소환사명 · 태그를 확인해 주세요` }, 400);
+    if (r.ok) { const j = await r.json(); puu = j && j.puuid || ''; }
+  } catch (e) {}
+  if (!puu) return json({ ok: false, error: '라이엇 계정 확인에 실패했어요. 잠시 후 다시 시도해 주세요' }, 502);
+  if (mainP.riotPuuid && mainP.riotPuuid === puu) return json({ ok: false, error: '본계정과 같은 계정이에요' }, 400);
+  // 다른 본계정에 연결돼 있으면 거기서 빼요
+  let moved = '';
+  for (const [did, p] of ents) {
+    if (did === mainDid) continue;
+    for (const [k, a] of subsOf(p)) if (a.riotPuuid === puu || K(a.riotName, a.riotTag) === sk) {
+      await fetch(`${base}/${did}/subAccounts/${k}.json${authQ}`, { method: 'DELETE' }).catch(() => {}); moved = p.riotName + '#' + (p.riotTag || '');
+    }
+  }
+  const key = _subKey(puu);
+  await fetch(`${base}/${mainDid}/subAccounts/${key}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ riotName: String(sub.name).trim(), riotTag: String(sub.tag || '').trim(), riotPuuid: puu, addedAt: Date.now(), manual: true, by: who }) });
+  await fetch(`${base}/${mainDid}/subBlock/${key}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+  return json({ ok: true, moved });
+}
+// ── 내전 이상 상황 자동 기록 ──
+// 진행자 화면에서 팀이 비거나 대진표가 비는 등 이상한 상황이 생기면 그 순간의 상태와 최근 동기화 기록을 남겨요.
+// 저장: diag_logs/{커뮤니티}/{내전ID}/{시각_랜덤} (기록 하나 최대 30KB, 내전 하나에 최근 기록 위주로 보면 돼요)
+async function handleDiagLog(request, env) {
+  let body = {}; try { body = await request.json(); } catch (e) { return json({ ok: false }, 400); }
+  const cid = String(body.cid || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+  const mid = String(body.matchId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+  const kind = String(body.kind || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  if (!cid || !mid || !kind) return json({ ok: false, error: 'cid · matchId · kind 필요' }, 400);
+  const session = getSession(request.headers.get('X-Session-Token') || '');
+  const rec = {
+    at: Date.now(), kind,
+    msg: String(body.msg || '').slice(0, 300),
+    who: session ? (session.id || '') + '(' + (session.role || '') + ')' : '',
+    ua: String(request.headers.get('User-Agent') || '').slice(0, 200),
+    ver: String(body.ver || '').slice(0, 40),
+    state: body.state && typeof body.state === 'object' ? body.state : null,
+    events: Array.isArray(body.events) ? body.events.slice(-40) : null,
+  };
+  let txt = JSON.stringify(rec);
+  if (txt.length > 30000) { rec.events = rec.events ? rec.events.slice(-10) : null; txt = JSON.stringify(rec); }
+  if (txt.length > 30000) { rec.state = { cut: true }; txt = JSON.stringify(rec); }
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const key = rec.at + '_' + Math.random().toString(36).slice(2, 6);
+  try { await fetch(`${env.FB_DATABASE_URL}/diag_logs/${cid}/${mid}/${key}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: txt }); } catch (e) {}
+  console.warn('[diag]', cid, mid, kind, rec.msg);
+  return json({ ok: true });
+}
 // ── 멸망전 링크 미리보기 ── https://api.roonging.com/doom-og?cid=커뮤니티&d=멸망전ID
 // 디스코드 · 카톡 미리보기 봇은 이 주소의 OG(멸망전 이름 · 설명 · 설정한 이미지)를 읽고, 사람은 바로 멸망전 페이지로 넘어가요
 async function handleDoomOg(request, env) {
@@ -4713,6 +5089,7 @@ function _scClosedWhy(s) {
   const now = Date.now();
   if (s.status === 'matched') return '이미 성사된 스크림이에요';
   if (s.status === 'ended') return '끝난 스크림이에요';
+  if (s.status === 'canceled') return '모집이 취소된 스크림이에요';
   if (s.status !== 'open') return '모집이 끝난 스크림이에요';
   if (s.recruitStart && now < s.recruitStart) return '아직 모집 기간이 아니에요';
   if (s.recruitEnd && now > s.recruitEnd) return '모집 기간이 끝났어요';
@@ -4724,7 +5101,7 @@ function _scLine(l, m) {
 }
 function _scPostContent(doom, s) {
   const L = [];
-  const st = s.status === 'ended' ? '🏁 종료' : s.status === 'matched' ? '✅ 성사' : (_scClosedWhy(s) ? '⏸ 모집 마감' : '🟢 모집 중');
+  const st = s.status === 'ended' ? '🏁 종료' : s.status === 'matched' ? '✅ 성사' : s.status === 'canceled' ? '🚫 모집 취소' : (_scClosedWhy(s) ? '⏸ 모집 마감' : '🟢 모집 중');
   L.push(`⚔️ **${s.name}**  ·  ${doom.name || '멸망전'}  ·  **${st}**`);
   L.push(`🛡️ **${s.teamName}** (${s.total}점) · 팀장 ${s.captain && s.captain.name || '-'}`);
   L.push(`⏰ 시작: **${_scFmt(s.startAt)}**`);
@@ -4873,11 +5250,23 @@ async function _scSoloLeave(env, cid, doomId, scrimId, did) {
   for (const l of ls) await _dmPut(`${P}/apps/solo/${l}/${did}.json${authQ}`, null);
   return { ok: true, scrim: s };
 }
+// 팀장 여러 명: captain(대표 팀장) + coCaptains{did:{did,name}}(관리자가 더 지정한 팀장) — 권한은 모두 같아요
+function _dmCaps(t) {
+  const out = [];
+  if (t && t.captain && t.captain.did) out.push({ did: String(t.captain.did), name: t.captain.name || '' });
+  Object.values((t && t.coCaptains) || {}).forEach(c => { if (c && c.did && !out.some(x => x.did === String(c.did))) out.push({ did: String(c.did), name: c.name || '' }); });
+  return out;
+}
+function _dmIsCap(t, did) { return !!did && _dmCaps(t).some(c => c.did === String(did)); }
 // 스크림 만들기 · 팀 신청 자격: 디스코드 서버 역할(설정의 스크림 개설 역할) + 이 멸망전에서 수락된 팀의 팀장
-async function _scCaptainOf(env, cid, doom, did, roles) {
+//   한 사람이 여러 팀의 팀장일 수 있어요 → teamId 로 고르고(없으면 첫 팀) · 내 팀 목록(teams)도 같이 돌려줘요
+async function _scCaptainOf(env, cid, doom, did, roles, teamId) {
   const { C, authQ } = _dmBase(env, cid);
-  const teams = Object.values(await _dmRd(`${C}/doom_teams/${doom.id}.json${authQ}`) || {}).filter(Boolean);
-  const team = teams.find(t => (t.status || 'approved') === 'approved' && t.captain && String(t.captain.did) === String(did)) || null;
+  const all = Object.values(await _dmRd(`${C}/doom_teams/${doom.id}.json${authQ}`) || {}).filter(Boolean);
+  const mineT = all.filter(t => (t.status || 'approved') === 'approved' && _dmIsCap(t, did)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const team = (teamId ? mineT.find(t => t.id === String(teamId)) : mineT[0]) || null;
+  const teams = mineT;
+  if (teamId && !team && mineT.length) return { ok: false, team: null, teams, reason: '내가 팀장인 팀이 아니에요' };
   const need = (doom.scrimRoleIds || []).map(String);
   let roleOk = true;
   if (need.length) {
@@ -4895,9 +5284,9 @@ async function _scCaptainOf(env, cid, doom, did, roles) {
     }
     roleOk = need.some(r => roles.map(String).indexOf(r) >= 0);
   }
-  if (!roleOk) return { ok: false, team, reason: '팀장만 가능합니다' };
-  if (!team) return { ok: false, team, reason: '팀장만 가능합니다 (이 멸망전에 수락된 내 팀이 없어요)' };
-  return { ok: true, team, reason: '' };
+  if (!roleOk) return { ok: false, team, teams, reason: '팀장만 가능합니다' };
+  if (!team) return { ok: false, team, teams, reason: '팀장만 가능합니다 (이 멸망전에 수락된 내 팀이 없어요)' };
+  return { ok: true, team, teams, reason: '' };
 }
 // 성사: 비공개 스레드(설정한 텍스트 채널) + 참가자 초대
 async function _scMatchThread(env, doom, s, match) {
@@ -4983,7 +5372,7 @@ async function handleDoom(request, env) {
   if (action === 'get') {
     const d = await doomOf(body.doomId);
     if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
-    const mine = (t) => dUser && t.captain && String(t.captain.did) === String(dUser.did);
+    const mine = (t) => !!dUser && _dmIsCap(t, dUser.did);
     // 신청 메모는 관리자와 그 팀 팀장만 봐요
     const teams = (await teamsOf(d.id)).filter(t => t.status !== 'rejected' || isAdmin || mine(t)).map(t => (isAdmin || mine(t)) ? t : Object.assign({}, t, { memo: undefined }));
     await capSumm(teams.map(t => t.captain), teams).catch(() => {});
@@ -5001,14 +5390,502 @@ async function handleDoom(request, env) {
     // 스크림 만들기 · 팀 단위 신청 자격 (디스코드 스크림 개설 역할 + 수락된 팀의 팀장)
     let scrim = null;
     const dd = body.doomId ? await doomOf(body.doomId) : null;
-    if (dd) { const cap = await _scCaptainOf(env, cid, dd, dUser.did); scrim = { ok: cap.ok, teamId: cap.team ? cap.team.id : null, reason: cap.reason }; }
+    if (dd) { const cap = await _scCaptainOf(env, cid, dd, dUser.did); scrim = { ok: cap.ok, teamId: cap.team ? cap.team.id : null, teamIds: (cap.teams || []).map(t => t.id), reason: cap.reason }; }
     return json({ ok: true, user: { did: dUser.did, name: dUser.name, avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null },
-      profile: prof && prof.riotName ? { name: prof.riotName, tag: prof.riotTag || '' } : null, canCreate, reason, isAdmin, scrim });
+      profile: prof && prof.riotName ? { name: prof.riotName, tag: prof.riotTag || '' } : null, canCreate, reason, isAdmin, scrim,
+      vip: dd ? !!(await rd(`${C}/doom_vip/${dd.id}/${dUser.did}.json${authQ}`)) : false });
+  }
+  // ══ VIP 룸: 마스터 관리자 + 마스터가 권한을 준 디스코드 계정만 ══
+  //   communities/{cid}/doom_vip/{doomId}/{did}          = { name, at }
+  //   communities/{cid}/doom_vip_memo/{doomId}/{teamId}  = { text, bans:[챔피언 ID], by, at }   (상대 팀별 작전 메모 · VIP끼리 공유)
+  // 🕵️ 부캐 · 티어 검증: 보고서는 모두 볼 수 있고, 분석 · 저장은 마스터 관리자만 (doom_smurf/{doomId})
+  if (action === 'smurf-get' || action === 'smurf-save') {
+    const d = body.doomId && idOk(String(body.doomId)) ? await doomOf(body.doomId) : null;
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    if (action === 'smurf-save') {
+      if (!isMaster) return json({ ok: false, error: '마스터 관리자만 분석할 수 있어요' }, 403);
+      const rep = body.report;
+      if (!rep || !Array.isArray(rep.rows) || rep.rows.length > 400) return json({ ok: false, error: '보고서 형식이 맞지 않아요' }, 400);
+      const raw = JSON.stringify(rep);
+      if (raw.length > 600000) return json({ ok: false, error: '보고서가 너무 커요' }, 400);
+      await put(`${C}/doom_smurf/${d.id}.json${authQ}`, { at: Date.now(), scope: rep.scope === 'approved' ? 'approved' : 'lineup', rows: rep.rows });
+      return json({ ok: true });
+    }
+    return json({ ok: true, report: await rd(`${C}/doom_smurf/${d.id}.json${authQ}`) || null });
+  }
+  if (action === 'smurf-code') {
+    return new Response(JSON.stringify({ ok: true, js: SMURF_JS, css: SMURF_CSS }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'Access-Control-Allow-Origin': '*' } });
+  }
+  if (action === 'vip-list' || action === 'vip-set' || action === 'vip-memo' || action === 'vip-memo-save' || action === 'vip-draft' || action === 'vip-draft-save' || action === 'vip-draft-del' || action === 'vip-code') {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const V = `${C}/doom_vip/${d.id}`;
+    if (action === 'vip-list' || action === 'vip-set') {
+      if (!isMaster) return json({ ok: false, error: '마스터 관리자만 VIP 권한을 줄 수 있어요' }, 403);
+      if (action === 'vip-set') {
+        const did = String(body.did || '');
+        if (!/^\d{5,25}$/.test(did)) return json({ ok: false, error: '디스코드 계정을 확인해 주세요' }, 400);
+        let nm = String(body.name || '').trim().slice(0, 40);
+        if (body.on && !nm) {   // 디스코드 ID로만 넣었으면 이름을 찾아서 (연동 프로필 → 디스코드 서버 닉네임 → 디스코드 계정 이름)
+          const pf = await rd(`${C}/discord_profiles/${did}.json${authQ}`);
+          if (pf && pf.riotName) nm = pf.riotName + (pf.riotTag ? '#' + pf.riotTag : '');
+          else if (pf && pf.discordName) nm = String(pf.discordName);
+          if (!nm && BOT) {
+            try {
+              const gid = await guildId();
+              let r = gid ? await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${did}`, { headers: { Authorization: 'Bot ' + BOT } }) : null;
+              if (r && r.ok) { const j = await r.json(); nm = j.nick || (j.user && (j.user.global_name || j.user.username)) || ''; }
+              if (!nm) { r = await fetch(`https://discord.com/api/v10/users/${did}`, { headers: { Authorization: 'Bot ' + BOT } }); if (r.ok) { const j = await r.json(); nm = j.global_name || j.username || ''; } else if (r.status === 404) return json({ ok: false, error: '없는 디스코드 계정이에요. ID를 다시 확인해 주세요' }, 400); }
+            } catch (e) {}
+          }
+          nm = String(nm || '').slice(0, 40);
+        }
+        await put(`${V}/${did}.json${authQ}`, body.on ? { name: nm, at: Date.now() } : null);
+      }
+      const v = await rd(`${V}.json${authQ}`) || {};
+      return json({ ok: true, vips: Object.entries(v).filter(([, x]) => x).map(([did, x]) => ({ did, name: x.name || '', at: x.at || 0 })).sort((a, b) => a.at - b.at) });
+    }
+    const ok = isMaster || (dUser && await rd(`${V}/${dUser.did}.json${authQ}`));
+    if (!ok) return json({ ok: false, error: 'VIP 룸 권한이 없어요' }, 403);
+    // 화면 코드는 권한이 확인된 사람에게만 (doom.html 에는 들어 있지 않아요)
+    if (action === 'vip-code') return new Response(JSON.stringify({ ok: true, js: VIP_ROOM_JS, css: VIP_ROOM_CSS }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'Access-Control-Allow-Origin': '*' } });
+    // 밴픽 시뮬레이션: communities/{cid}/doom_vip_draft/{doomId}/{상대 팀ID}/{시나리오ID}
+    //   = { name, side:'B'|'R'(우리 진영), seq:'챔피언ID 20칸을 , 로 이은 글자'(토너먼트 드래프트 순서), memo, by, at }
+    if (action === 'vip-draft' || action === 'vip-draft-save' || action === 'vip-draft-del') {
+      const DR = `${C}/doom_vip_draft/${d.id}`;
+      const tid = String(body.teamId || ''), sid = String(body.sid || '');
+      if (action !== 'vip-draft') {
+        if (!idOk(tid) || !/^[A-Za-z0-9_-]{4,40}$/.test(sid)) return json({ ok: false, error: '시나리오를 확인해 주세요' }, 400);
+        if (action === 'vip-draft-del') await put(`${DR}/${tid}/${sid}.json${authQ}`, null);
+        else {
+          const seq = (Array.isArray(body.seq) ? body.seq : []).slice(0, 20).map(x => String(x || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30));
+          while (seq.length < 20) seq.push('');
+          if (!seq.some(Boolean)) return json({ ok: false, error: '챔피언을 하나 이상 넣어 주세요' }, 400);
+          const cur = await rd(`${DR}/${tid}.json${authQ}${authQ ? '&' : '?'}shallow=true`) || {};
+          if (!cur[sid] && Object.keys(cur).length >= 40) return json({ ok: false, error: '상대 팀마다 시나리오는 40개까지 저장할 수 있어요' }, 400);
+          await put(`${DR}/${tid}/${sid}.json${authQ}`, { name: String(body.name || '').trim().slice(0, 40) || '이름 없는 시나리오', side: body.side === 'R' ? 'R' : 'B', seq: seq.join(','), memo: String(body.memo || '').slice(0, 1500), by: dUser ? (dUser.name || '') : '마스터', at: Date.now() });
+        }
+      }
+      return json({ ok: true, drafts: await rd(`${DR}.json${authQ}`) || {} });
+    }
+    const M = `${C}/doom_vip_memo/${d.id}`;
+    if (action === 'vip-memo-save') {
+      const tid = String(body.teamId || ''); if (!idOk(tid)) return json({ ok: false, error: '팀을 확인해 주세요' }, 400);
+      const text = String(body.text || '').slice(0, 3000);
+      const bans = (Array.isArray(body.bans) ? body.bans : []).map(x => String(x || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10);
+      const by = dUser ? (dUser.name || '') : '마스터';
+      await put(`${M}/${tid}.json${authQ}`, (text.trim() || bans.length) ? { text, bans, by, at: Date.now() } : null);
+    }
+    return json({ ok: true, memos: await rd(`${M}.json${authQ}`) || {} });
+  }
+  // ══ 팀 확정 이후: 대진표 · 관전 라운지 (배팅 · 응원 · 우승 팀 예측) ══
+  //   communities/{cid}/doom_bracket/{doomId}            = { stages:[{ id, name, type:'tournament'|'group'|'list', size, rounds:[[match]], groups:[{name,teams:[tid|null]}], matches:[match] }], updatedAt }
+  //     match = { id, a: 팀ID|null, b: 팀ID|null, at: 시작 시각(ms)|null, bo: 1|3|5, label, winner: 'a'|'b'|null, score }
+  //   communities/{cid}/doom_wallets/{doomId}/{did}      = { name, bal, joinedAt, won, lost, adj }
+  //   communities/{cid}/doom_bets/{doomId}/{matchId}     = { {did}: { side, amt, name, at }, _settled: { at, winner, pa, pb } }
+  //   communities/{cid}/doom_cheers/{doomId}/{push}      = { did, name, team, msg, at }   (응원 채팅)
+  //   communities/{cid}/doom_cheer_pick/{doomId}/{did}   = 팀ID                           (내가 응원하는 팀)
+  //   communities/{cid}/doom_predict/{doomId}/{did}      = 팀ID                           (우승 팀 예측 = 우승팀 투표)
+  const LOUNGE_ST = ['confirmed', 'running', 'ended'];
+  const BET_LOCK = 3 * 3600 * 1000;   // 경기 시작 3시간 전 배팅 마감
+  const profOf = async (did) => { const p = did ? await rd(`${C}/discord_profiles/${did}.json${authQ}`) : null; return p && p.riotName ? p : null; };
+  const bracketOf = async (doomId) => (await rd(`${C}/doom_bracket/${doomId}.json${authQ}`)) || { stages: [] };
+  const allMatches = (br) => {
+    const out = [];
+    ((br && br.stages) || []).forEach(st => {
+      if (!st) return;
+      (st.rounds || []).forEach((r, ri) => (r || []).forEach((m, mi) => { if (m && m.id) out.push({ m, st, ri, mi }); }));
+      (st.matches || []).forEach((m, mi) => { if (m && m.id) out.push({ m, st, ri: -1, mi }); });
+    });
+    return out;
+  };
+  // 자유 배치(flow) 대진: 칸마다 "어디서 오는 팀인지"(src)를 적어 두면 결과에 따라 실제 팀을 채워요
+  //   src = { t:'team', id } 팀 직접 · { t:'win'|'lose', m: 경기ID } 그 경기 승자/패자 · { t:'box', b: 박스ID, k: 칸 번호 } · { t:'none' } 미정
+  //   결과가 이미 나온 경기의 팀은 건드리지 않아요 (배팅 정산 보호)
+  function flowResolve(br) {
+    var M = {}, B = {};
+    ((br && br.stages) || []).forEach(function (st) {
+      if (!st) return;
+      (st.rounds || []).forEach(function (r) { (r || []).forEach(function (m) { if (m && m.id) M[m.id] = m; }); });
+      (st.matches || []).forEach(function (m) { if (m && m.id) M[m.id] = m; });
+      (st.boxes || []).forEach(function (b) { if (b && b.id) B[b.id] = b; });
+    });
+    var val = function (s, d) {
+      if (!s || d > 40) return null;
+      if (s.t === 'team') return s.id || null;
+      if (s.t === 'win' || s.t === 'lose') {
+        var m = M[s.m]; if (!m || (m.winner !== 'a' && m.winner !== 'b')) return null;
+        return m[s.t === 'win' ? m.winner : (m.winner === 'a' ? 'b' : 'a')] || null;
+      }
+      if (s.t === 'box') { var b = B[s.b]; return b ? val((b.slots || [])[s.k], d + 1) : null; }
+      return null;
+    };
+    for (var pass = 0; pass < 16; pass++) {
+      var ch = false;
+      Object.keys(M).forEach(function (id) {
+        var m = M[id]; if (!m.src || m.winner) return;
+        ['a', 'b'].forEach(function (k) { var v = val(m.src[k], 0); if ((m[k] || null) !== v) { m[k] = v; ch = true; } });
+      });
+      if (!ch) break;
+    }
+    Object.keys(B).forEach(function (id) { var b = B[id]; b.teams = (b.slots || []).map(function (s) { return val(s, 0) || 0; }); });
+    return br;
+  }
+  const sanBracket = (x, prev) => {
+    const tid = (v) => (typeof v === 'string' && idOk(v)) ? v : null;
+    const old = {}; allMatches(prev).forEach(e => { old[e.m.id] = e.m; });
+    const mt = (m) => {
+      if (!m || !idOk(String(m.id || ''))) return null;
+      const o = old[m.id] || {};
+      const at = Number(m.at); const bo = [1, 3, 5, 7].indexOf(+m.bo) >= 0 ? +m.bo : 1;
+      // 결과(승자 · 점수)는 'match-result' 로만 바꿔요 (배팅 정산과 함께)
+      return { id: m.id, a: tid(m.a), b: tid(m.b), at: isFinite(at) && at > 1e12 ? at : null, bo, label: String(m.label || '').slice(0, 24),
+        winner: o.winner === 'a' || o.winner === 'b' ? o.winner : null, score: String(o.score || '').slice(0, 12) };
+    };
+    const stages = (Array.isArray(x && x.stages) ? x.stages : []).slice(0, 12).map(st => {
+      if (!st || !idOk(String(st.id || ''))) return null;
+      const type = ['tournament', 'group', 'list', 'flow'].indexOf(st.type) >= 0 ? st.type : 'list';
+      const s = { id: st.id, name: String(st.name || '').trim().slice(0, 30) || '스테이지', type };
+      if (type === 'tournament') {
+        s.size = [2, 4, 8, 16, 32].indexOf(+st.size) >= 0 ? +st.size : 4;
+        s.third = !!st.third;
+        s.rounds = (Array.isArray(st.rounds) ? st.rounds : []).slice(0, 6).map(r => (Array.isArray(r) ? r : []).slice(0, 16).map(mt).filter(Boolean));
+        s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 2).map(mt).filter(Boolean);   // 3위 결정전
+      } else if (type === 'group') {
+        s.groups = (Array.isArray(st.groups) ? st.groups : []).slice(0, 8).map(g => ({ name: String((g && g.name) || '').slice(0, 12) || '조', teams: (Array.isArray(g && g.teams) ? g.teams : []).slice(0, 8).map(tid) }));
+        s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 80).map(mt).filter(Boolean);
+      } else if (type === 'flow') {
+        // 자유 배치: 캔버스 위 좌표(x, y, 너비) · 경기 / 팀 박스 / 글 / 구역(DAY 띠)
+        const arr = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((p, q) => p - q).map(k => v[k]) : []);
+        const num = (v, lo, hi, dft) => { v = Math.round(Number(v)); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dft; };
+        const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+        const pos = (n) => ({ x: num(n.x, 0, 4000, 0), y: num(n.y, 0, 3000, 0), w: num(n.w, 100, 480, 220) });
+        const src = (v) => {
+          if (!v || typeof v !== 'object') return { t: 'none' };
+          if (v.t === 'team' && tid(v.id)) return { t: 'team', id: v.id };
+          if ((v.t === 'win' || v.t === 'lose') && idOk(String(v.m || ''))) return { t: v.t, m: v.m };
+          if (v.t === 'box' && idOk(String(v.b || ''))) return { t: 'box', b: v.b, k: num(v.k, 0, 15, 0) };
+          return { t: 'none' };
+        };
+        s.matches = arr(st.matches).slice(0, 80).map(m => { const o = mt(m); if (!o) return null; Object.assign(o, pos(m)); o.src = { a: src(m.src && m.src.a), b: src(m.src && m.src.b) }; return o; }).filter(Boolean);
+        s.boxes = arr(st.boxes).slice(0, 60).map(b => (b && idOk(String(b.id || ''))) ? Object.assign({ id: b.id }, pos(b), { label: str(b.label, 30), sub: str(b.sub, 30), style: ['', 'gold', 'dim', 'navy', 'blue', 'orange'].indexOf(b.style) >= 0 ? b.style : '', slots: arr(b.slots).slice(0, 16).map(src) }) : null).filter(Boolean);
+        s.texts = arr(st.texts).slice(0, 40).map(t => (t && idOk(String(t.id || ''))) ? Object.assign({ id: t.id }, pos(t), { text: str(t.text, 40), size: ['s', 'm', 'l'].indexOf(t.size) >= 0 ? t.size : 'm', color: ['', 'blue', 'orange', 'gold', 'purple', 'red'].indexOf(t.color) >= 0 ? t.color : '' }) : null).filter(Boolean);
+        s.zones = arr(st.zones).slice(0, 12).map(z => (z && idOk(String(z.id || ''))) ? { id: z.id, x: num(z.x, 0, 4000, 0), w: num(z.w, 80, 4000, 300), title: str(z.title, 20) } : null).filter(Boolean);
+        s.h = num(st.h, 300, 3000, 760);
+      } else {
+        s.matches = (Array.isArray(st.matches) ? st.matches : []).slice(0, 40).map(mt).filter(Boolean);
+      }
+      return s;
+    }).filter(Boolean);
+    return flowResolve({ stages, updatedAt: Date.now() });
+  };
+  // 배팅 정산: 마감 시점 양 팀 총액으로 배율 (판돈을 이긴 쪽이 나눠 가져요)
+  //   이긴 쪽에 건 사람이 없으면 모두 돌려줘요 · 진 쪽에 건 사람이 없으면 건 금액만 돌려받아요
+  const settle = async (doomId, mid, winner) => {
+    const bets = await rd(`${C}/doom_bets/${doomId}/${mid}.json${authQ}`) || {};
+    if (bets._settled) return bets._settled;
+    const list = Object.entries(bets).filter(([k, v]) => k !== '_settled' && v && (v.side === 'a' || v.side === 'b') && v.amt > 0);
+    const pa = list.reduce((s, [, v]) => s + (v.side === 'a' ? v.amt : 0), 0), pb = list.reduce((s, [, v]) => s + (v.side === 'b' ? v.amt : 0), 0);
+    const T = pa + pb, pw = winner === 'a' ? pa : pb;
+    const res = { at: Date.now(), winner, pa, pb, odds: pw > 0 ? Math.round(T / pw * 100) / 100 : null };
+    if (list.length) {
+      const wallets = await rd(`${C}/doom_wallets/${doomId}.json${authQ}`) || {};
+      const chg = {};
+      list.forEach(([did, v]) => {
+        const w = wallets[did]; if (!w) return;
+        let pay = 0;
+        if (pw === 0) pay = v.amt;                                  // 이긴 쪽에 아무도 안 걸었으면 환불
+        else if (v.side === winner) pay = Math.floor(v.amt * T / pw);
+        w.bal = Math.max(0, Math.round((Number(w.bal) || 0) + pay));
+        if (pay > v.amt) w.won = (w.won || 0) + (pay - v.amt);
+        if (pay === 0) w.lost = (w.lost || 0) + v.amt;
+        chg[did] = w;
+      });
+      await Promise.all(Object.entries(chg).map(([did, w]) => put(`${C}/doom_wallets/${doomId}/${did}.json${authQ}`, w)));
+    }
+    await put(`${C}/doom_bets/${doomId}/${mid}/_settled.json${authQ}`, res);
+    return res;
+  };
+
+  // 웹에서 바로 소환사 계정 등록 (디스코드 로그인한 본인 · 이 커뮤니티)
+  if (action === 'link-summoner') {
+    if (!dUser) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
+    const name = String(body.name || '').trim().slice(0, 40), tag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 10);
+    const LN = ['top', 'jg', 'mid', 'bot', 'sup'];
+    const main = LN.indexOf(body.mainLane) >= 0 ? body.mainLane : '';
+    const subs = (Array.isArray(body.subLanes) ? body.subLanes : []).filter(l => LN.indexOf(l) >= 0 && l !== main).slice(0, 4);
+    if (!name || !tag) return json({ ok: false, error: '닉네임#태그를 입력해 주세요' }, 400);
+    if (!main) return json({ ok: false, error: '주 라인을 골라 주세요' }, 400);
+    const cur = await profOf(dUser.did);
+    if (cur) return json({ ok: false, error: `이미 ${cur.riotName}#${cur.riotTag || ''} 계정이 등록돼 있어요` }, 400);
+    const all = await rd(`${C}/discord_profiles.json${authQ}`) || {};
+    const K = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase().replace(/\s+/g, '');
+    if (Object.entries(all).some(([did, p]) => did !== dUser.did && p && p.riotName && K(p.riotName, p.riotTag) === K(name, tag)))
+      return json({ ok: false, error: '다른 디스코드 계정이 이미 등록한 소환사예요. 운영진에게 문의해 주세요' }, 400);
+    const rp = await _riotPuuidByRiotId(env, name, tag);
+    if (rp && rp.notFound) return json({ ok: false, error: `"${name}#${tag}" 라이엇 계정을 찾지 못했어요. 닉네임 · 태그를 확인해 주세요` }, 400);
+    if (!rp || !rp.ok) return json({ ok: false, error: '라이엇 계정 확인에 실패했어요. 잠시 후 다시 시도해 주세요' }, 502);
+    const dl = await _dlPuuidByRiotId(env, name, tag);
+    const prof = { riotName: name, riotTag: tag, riotPuuid: rp.puuid, highTier: '', mainLane: main, subLanes: subs, icon: '0',
+      discordId: dUser.did, discordName: dUser.name || '', updatedAt: Date.now(), via: 'doom-web' };
+    if (dl) prof.dlPuuid = dl;
+    await put(`${C}/discord_profiles/${dUser.did}.json${authQ}`, prof);
+    return json({ ok: true, profile: { name, tag } });
+  }
+
+  // 대진표 (누구나 보기)
+  if (action === 'bracket-get') {
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    return json({ ok: true, bracket: await bracketOf(d.id) });
+  }
+  if (action === 'bracket-save') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 대진표를 편집할 수 있어요' }, 403);
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const prev = await bracketOf(d.id);
+    const br = sanBracket(body.bracket || {}, prev);
+    await put(`${C}/doom_bracket/${d.id}.json${authQ}`, br);
+    return json({ ok: true, bracket: br });
+  }
+  // 경기 결과 (관리자) → 배팅 자동 정산 · 토너먼트는 다음 경기에 승자 자동 배치
+  if (action === 'match-result') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 결과를 입력할 수 있어요' }, 403);
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const br = await bracketOf(d.id);
+    const hit = allMatches(br).find(e => e.m.id === body.matchId);
+    if (!hit) return json({ ok: false, error: '없는 경기예요' }, 404);
+    const m = hit.m, w = body.winner === 'a' || body.winner === 'b' ? body.winner : null;
+    const settled = await rd(`${C}/doom_bets/${d.id}/${m.id}/_settled.json${authQ}`);
+    if (settled && w !== settled.winner) return json({ ok: false, error: '이미 배팅 정산이 끝난 경기라 승자를 바꿀 수 없어요' }, 400);
+    if (w && (!m.a || !m.b)) return json({ ok: false, error: '두 팀이 모두 정해진 경기만 결과를 넣을 수 있어요' }, 400);
+    const prevWinTeam = m.winner ? m[m.winner] : null;
+    m.winner = w; m.score = String(body.score || '').slice(0, 12);
+    // 토너먼트: 다음 라운드 자리에 승자 넣기 (3위전은 4강 패자)
+    if (hit.st.type === 'tournament' && hit.ri >= 0) {
+      const nr = hit.st.rounds[hit.ri + 1];
+      if (nr && nr[Math.floor(hit.mi / 2)]) {
+        const nx = nr[Math.floor(hit.mi / 2)], slot = hit.mi % 2 ? 'b' : 'a';
+        if (!nx.winner && (!nx[slot] || nx[slot] === prevWinTeam)) nx[slot] = w ? m[w] : null;
+      }
+      if (hit.st.third && hit.ri === hit.st.rounds.length - 2 && hit.st.matches && hit.st.matches[0]) {
+        const tm = hit.st.matches[0], slot = hit.mi % 2 ? 'b' : 'a', lose = w ? m[w === 'a' ? 'b' : 'a'] : null;
+        if (!tm.winner) tm[slot] = lose;
+      }
+    }
+    flowResolve(br);   // 자유 배치 대진: 승자 · 패자가 다음 칸으로
+    br.updatedAt = Date.now();
+    await put(`${C}/doom_bracket/${d.id}.json${authQ}`, br);
+    const st = w ? await settle(d.id, m.id, w) : null;
+    return json({ ok: true, bracket: br, settled: st });
+  }
+
+  // 관전 라운지: 디스코드 로그인 + 소환사 계정 등록한 사람만 (관리자는 둘러보기 가능)
+  if (action === 'lounge' || action === 'bet-log' || action === 'bet-join' || action === 'bet-place' || action === 'cheer-pick' || action === 'cheer-send' || action === 'predict' || action === 'wallet-adjust') {
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    if (LOUNGE_ST.indexOf(d.status) < 0 && !isAdmin) return json({ ok: false, error: '팀 확정 단계부터 열려요' }, 400);
+    const prof = dUser ? await profOf(dUser.did) : null;
+    const W = `${C}/doom_wallets/${d.id}`;
+    if (action === 'wallet-adjust') {
+      if (!isMaster) return json({ ok: false, error: '마스터 관리자만 조정할 수 있어요' }, 403);
+      const did = String(body.did || ''); if (!/^\d{5,25}$/.test(did)) return json({ ok: false, error: '대상이 없어요' }, 400);
+      const w = await rd(`${W}/${did}.json${authQ}`); if (!w) return json({ ok: false, error: '배팅에 참여하지 않은 사람이에요' }, 404);
+      const bal = Math.round(Number(body.bal));
+      if (!isFinite(bal) || bal < 0 || bal > 1e9) return json({ ok: false, error: '0 이상 금액을 입력해 주세요' }, 400);
+      w.adj = (w.adj || 0) + (bal - (Number(w.bal) || 0)); w.bal = bal;
+      await put(`${W}/${did}.json${authQ}`, w);
+      return json({ ok: true, wallet: w });
+    }
+    // 경기별 배팅 로그 (최근 60건) + 지금 걸려 있는 사람들
+    if (action === 'bet-log') {
+      if (!prof && !isAdmin) return json({ ok: false, error: '디스코드 로그인과 소환사 계정 등록이 필요해요' }, 403);
+      const mid = String(body.matchId || ''); if (!idOk(mid)) return json({ ok: false, error: '없는 경기예요' }, 400);
+      const [lg, bs] = await Promise.all([
+        rd(`${C}/doom_bet_log/${d.id}/${mid}.json${authQ}${authQ ? '&' : '?'}orderBy=%22%24key%22&limitToLast=60`),
+        rd(`${C}/doom_bets/${d.id}/${mid}.json${authQ}`),
+      ]);
+      const me = dUser ? String(dUser.did) : '';
+      const log = Object.values(lg || {}).filter(x => x && (x.side === 'a' || x.side === 'b')).map(x => ({ name: String(x.name || ''), side: x.side, amt: Number(x.amt) || 0, at: Number(x.at) || 0, me: x.did === me })).sort((a, b) => b.at - a.at);
+      const bettors = Object.entries(bs || {}).filter(([k, v]) => k !== '_settled' && v && (v.side === 'a' || v.side === 'b')).map(([k, v]) => ({ name: String(v.name || ''), side: v.side, amt: Number(v.amt) || 0, at: Number(v.at) || 0, me: k === me })).sort((a, b) => b.amt - a.amt);
+      return json({ ok: true, log, bettors });
+    }
+    if (action !== 'lounge' && (!dUser || !prof)) return json({ ok: false, error: '디스코드 로그인과 소환사 계정 등록이 필요해요' }, 403);
+    if (action !== 'lounge' && d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
+    const myName = prof ? prof.riotName : '';
+    if (action === 'bet-join') {
+      const cur = await rd(`${W}/${dUser.did}.json${authQ}`);
+      if (cur) return json({ ok: true, wallet: cur, already: true });
+      const start = Math.max(0, Math.min(1e9, Math.round(Number(d.betStart) || 10000)));
+      const w = { name: myName, tag: prof.riotTag || '', bal: start, joinedAt: Date.now(), won: 0, lost: 0 };
+      await put(`${W}/${dUser.did}.json${authQ}`, w);
+      return json({ ok: true, wallet: w });
+    }
+    if (action === 'bet-place') {
+      const amt = Math.floor(Number(body.amt)), side = body.side === 'a' || body.side === 'b' ? body.side : '';
+      if (!side || !isFinite(amt) || amt < 1) return json({ ok: false, error: '배팅 금액을 확인해 주세요' }, 400);
+      const [w, br] = await Promise.all([rd(`${W}/${dUser.did}.json${authQ}`), bracketOf(d.id)]);
+      if (!w) return json({ ok: false, error: '먼저 "배팅 참여하기"를 눌러 주세요' }, 400);
+      const hit = allMatches(br).find(e => e.m.id === body.matchId); if (!hit) return json({ ok: false, error: '없는 경기예요' }, 404);
+      const m = hit.m;
+      if (!m.a || !m.b) return json({ ok: false, error: '두 팀이 정해진 경기만 배팅할 수 있어요' }, 400);
+      if (m.winner) return json({ ok: false, error: '이미 끝난 경기예요' }, 400);
+      if (!m.at) return json({ ok: false, error: '경기 시작 시간이 정해지면 배팅할 수 있어요' }, 400);
+      if (Date.now() > m.at - BET_LOCK) return json({ ok: false, error: '배팅은 경기 시작 3시간 전까지만 할 수 있어요' }, 400);
+      if (amt > (Number(w.bal) || 0)) return json({ ok: false, error: '보유 금액보다 많이 걸 수 없어요' }, 400);
+      const prevBet = await rd(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`);
+      if (prevBet && prevBet.side !== side) return json({ ok: false, error: '이미 다른 팀에 걸었어요. 같은 팀에만 더 걸 수 있어요' }, 400);
+      const bet = { side, amt: (prevBet ? prevBet.amt : 0) + amt, name: myName, at: Date.now() };
+      w.bal = (Number(w.bal) || 0) - amt;
+      await put(`${W}/${dUser.did}.json${authQ}`, w);
+      await put(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`, bet);
+      try { await fetch(`${C}/doom_bet_log/${d.id}/${m.id}.json${authQ}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: dUser.did, name: myName, side, amt, at: Date.now() }) }); } catch (e) {}
+      return json({ ok: true, wallet: w, bet });
+    }
+    if (action === 'cheer-pick') {
+      const ts = await teamsOf(d.id); const t = ts.find(x => x.id === body.teamId && (x.status || 'approved') === 'approved' && x.entry === 'confirmed');   // 최종 출전 확정 팀만
+      if (!t) return json({ ok: false, error: '없는 팀이에요' }, 400);
+      await put(`${C}/doom_cheer_pick/${d.id}/${dUser.did}.json${authQ}`, t.id);
+      return json({ ok: true, teamId: t.id });
+    }
+    if (action === 'cheer-send') {
+      const pick = await rd(`${C}/doom_cheer_pick/${d.id}/${dUser.did}.json${authQ}`);
+      if (!pick) return json({ ok: false, error: '먼저 "팀 응원하기"로 응원할 팀을 골라 주세요' }, 400);
+      const msg = String(body.msg || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!msg) return json({ ok: false, error: '응원 메시지를 입력해 주세요' }, 400);
+      const last = await rd(`${C}/doom_cheer_last/${d.id}/${dUser.did}.json${authQ}`);
+      if (last && Date.now() - last < 5000) return json({ ok: false, error: '조금 천천히 보내 주세요' }, 429);
+      await put(`${C}/doom_cheer_last/${d.id}/${dUser.did}.json${authQ}`, Date.now());
+      await fetch(`${C}/doom_cheers/${d.id}.json${authQ}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: dUser.did, name: myName, team: pick, msg, at: Date.now() }) });
+      return json({ ok: true });
+    }
+    if (action === 'predict') {
+      const br = await bracketOf(d.id);
+      const started = allMatches(br).some(e => e.m.at && e.m.at <= Date.now());
+      if (started || d.status === 'running') return json({ ok: false, error: '첫 경기가 시작돼서 우승 팀 예측이 마감됐어요' }, 400);
+      const ts = await teamsOf(d.id); const t = ts.find(x => x.id === body.teamId && (x.status || 'approved') === 'approved' && x.entry === 'confirmed');   // 최종 출전 확정 팀만
+      if (!t) return json({ ok: false, error: '없는 팀이에요' }, 400);
+      await put(`${C}/doom_predict/${d.id}/${dUser.did}.json${authQ}`, t.id);
+      return json({ ok: true, teamId: t.id });
+    }
+    // lounge: 한 번에 읽기
+    const [wallets, bets, cheers, picks, preds, br] = await Promise.all([
+      rd(`${W}.json${authQ}`), rd(`${C}/doom_bets/${d.id}.json${authQ}`),
+      rd(`${C}/doom_cheers/${d.id}.json${authQ}${authQ ? '&' : '?'}orderBy=%22%24key%22&limitToLast=80`),
+      rd(`${C}/doom_cheer_pick/${d.id}.json${authQ}`), rd(`${C}/doom_predict/${d.id}.json${authQ}`), bracketOf(d.id),
+    ]);
+    const me = dUser ? String(dUser.did) : '';
+    const wl = Object.entries(wallets || {}).filter(([, w]) => w).map(([did, w]) => ({ did, name: w.name, tag: w.tag || '', bal: Number(w.bal) || 0, won: w.won || 0, lost: w.lost || 0 }));
+    const rank = wl.slice().sort((a, b) => b.bal - a.bal).slice(0, 5).map(x => ({ name: x.name, bal: x.bal, me: x.did === me }));
+    const pools = {};
+    Object.entries(bets || {}).forEach(([mid, bs]) => {
+      let pa = 0, pb = 0, na = 0, nb = 0, mine = null;
+      Object.entries(bs || {}).forEach(([did, v]) => { if (did === '_settled' || !v) return; if (v.side === 'a') { pa += v.amt; na++; } else if (v.side === 'b') { pb += v.amt; nb++; } if (did === me) mine = { side: v.side, amt: v.amt }; });
+      pools[mid] = { pa, pb, na, nb, mine, settled: (bs || {})._settled || null };
+    });
+    const myW = me && wallets && wallets[me] ? wallets[me] : null;
+    let staked = 0; Object.values(pools).forEach(p => { if (p.mine && !p.settled) staked += p.mine.amt; });
+    const tally = {}; Object.values(preds || {}).forEach(t => { if (t) tally[t] = (tally[t] || 0) + 1; });
+    const started = allMatches(br).some(e => e.m.at && e.m.at <= Date.now());
+    return json({ ok: true, linked: !!prof, user: dUser ? { did: dUser.did, name: dUser.name } : null, profile: prof ? { name: prof.riotName, tag: prof.riotTag || '' } : null,
+      betStart: Math.round(Number(d.betStart) || 10000), wallet: myW ? { bal: Number(myW.bal) || 0, won: myW.won || 0, lost: myW.lost || 0, staked } : null,
+      rank, pools, bracket: br, cheers: Object.values(cheers || {}).filter(Boolean).sort((a, b) => a.at - b.at).slice(-80).map(c => ({ name: c.name, team: c.team, msg: c.msg, at: c.at, me: c.did === me })),
+      myCheer: (picks || {})[me] || null, cheerCount: (function () { const c = {}; Object.values(picks || {}).forEach(t => { if (t) c[t] = (c[t] || 0) + 1; }); return c; })(),
+      predict: { mine: (preds || {})[me] || null, tally, total: Object.values(preds || {}).filter(Boolean).length, locked: started || d.status !== 'confirmed' },
+      wallets: isMaster ? wl.sort((a, b) => b.bal - a.bal) : undefined, isMaster, isAdmin });
   }
   if (action === 'pool') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const [pool, tbl] = await Promise.all([loadPool(), table()]);
     return json({ ok: true, pool, table: tbl });
+  }
+  // 관리자: 디스코드 연동이 없는 소환사를 멸망전 소환사 목록에 직접 추가 (닉네임#태그 → 딥롤 puuid 는 화면에서 찾아서 보내요)
+  if (action === 'pool-add') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 추가할 수 있어요' }, 403);
+    const name = String(body.name || '').trim().slice(0, 40), tag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 10);
+    const dl = String(body.dlPuuid || '').trim();
+    if (!name || !tag) return json({ ok: false, error: '닉네임#태그를 입력해 주세요' }, 400);
+    if (!/^[A-Za-z0-9_-]{3,100}$/.test(dl)) return json({ ok: false, error: '딥롤에서 소환사를 찾지 못했어요' }, 400);
+    const pool0 = await loadPool();
+    const same = pool0.find(p => p.dlPuuid === dl || (String(p.name).toLowerCase() === name.toLowerCase() && String(p.tag || '').toLowerCase() === tag.toLowerCase()));
+    if (same) return json({ ok: true, member: same, existed: true });
+    await put(`${C}/doom_extra_members/${dl}.json${authQ}`, { name, tag, at: Date.now() });
+    const pool1 = await loadPool();
+    return json({ ok: true, member: pool1.find(p => p.dlPuuid === dl) || { did: 'dl:' + dl, name, tag, dlPuuid: dl } });
+  }
+  // ── 멸망전 참가 신청서 (팀원 구하기) ──
+  //   communities/{cid}/doom_apps/{doomId}/{did} = { did, name, tag, dlPuuid, dcName, avatar, tier(최고 티어), lanes[], comment, adv(어드밴티지), at, upAt }
+  //   찜: communities/{cid}/doom_app_favs/{doomId}/{내 did}/{상대 did} = true (본인만 봐요)
+  //   목록은 누구나 볼 수 있고, 라인별 점수(어드밴티지 빼기 전)는 서버 점수표로 계산해서 같이 줘요
+  if (action === 'apps-list') {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const [apps, tbl, favs] = await Promise.all([rd(`${C}/doom_apps/${d.id}.json${authQ}`), table(), dUser ? rd(`${C}/doom_app_favs/${d.id}/${dUser.did}.json${authQ}`) : null]);
+    const list = Object.values(apps || {}).filter(a => a && a.did).map(a => {
+      const ti = _dmParseTier(a.tier), scores = {};
+      _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
+      return Object.assign({}, a, { tier: ti ? _dmTierLabel(ti) : String(a.tier || ''), scores });
+    }).sort((x, y) => (y.upAt || y.at || 0) - (x.upAt || x.at || 0));
+    return json({ ok: true, apps: list, favs: Object.keys(favs || {}) });
+  }
+  if (action === 'app-save' || action === 'app-delete' || action === 'app-fav') {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const P = `${C}/doom_apps/${d.id}`;
+    // 신청서 키: 디스코드 ID 또는 디스코드 연동 없는 소환사(dl:딥롤puuid · 관리자 등록)
+    const keyOk = (v) => /^[0-9]{5,25}$/.test(v) || /^dl:[A-Za-z0-9_-]{3,100}$/.test(v);
+    const keyOf = (v) => String(v).replace(/[.#$\[\]\/]/g, '_');
+    // 관리자는 다른 사람 신청서도 지울 수 있어요
+    if (action === 'app-delete' && isAdmin && body.did && String(body.did) !== String(dUser && dUser.did)) {
+      if (!keyOk(String(body.did))) return json({ ok: false, error: '잘못된 신청서예요' }, 400);
+      await put(`${P}/${keyOf(body.did)}.json${authQ}`, null);
+      return json({ ok: true });
+    }
+    // 관리자가 다른 소환사를 신청자로 등록 · 수정 (참가 조건 동의 확인은 생략)
+    const proxy = action === 'app-save' && isAdmin && body.forDid && String(body.forDid) !== String(dUser && dUser.did);
+    if (!dUser && !proxy) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
+    if (action === 'app-fav') {
+      const t = String(body.did || '');
+      if (!keyOk(t) || t === String(dUser.did)) return json({ ok: false, error: '찜할 수 없는 사람이에요' }, 400);
+      await put(`${C}/doom_app_favs/${d.id}/${dUser.did}/${keyOf(t)}.json${authQ}`, body.on ? true : null);
+      return json({ ok: true });
+    }
+    if (action === 'app-delete') { await put(`${P}/${dUser.did}.json${authQ}`, null); return json({ ok: true }); }
+    if (d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
+    // 신청자: 본인(디스코드 프로필) 또는 관리자가 고른 소환사(커뮤니티 소환사 목록)
+    let who;
+    if (proxy) {
+      const fd = String(body.forDid);
+      if (!keyOk(fd)) return json({ ok: false, error: '잘못된 소환사예요' }, 400);
+      const p = (await loadPool()).find(x => String(x.did) === fd);
+      if (!p) return json({ ok: false, error: '커뮤니티에 등록된 소환사가 아니에요' }, 400);
+      who = { did: fd, name: p.name, tag: p.tag || '', dlPuuid: p.dlPuuid || null, dcName: p.discordName || '', avatar: null };
+    } else {
+      const prof = await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`);
+      if (!prof || !prof.riotName) return json({ ok: false, error: '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)' }, 400);
+      who = { did: String(dUser.did), name: prof.riotName, tag: prof.riotTag || '', dlPuuid: prof.dlPuuid || null, dcName: String(prof.discordName || dUser.name || ''), avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null };
+    }
+    // 참가 조건 동의: 조항마다 모두 확인해야 신청돼요 (관리자 대신 등록은 생략)
+    const terms = (Array.isArray(d.appTerms) ? d.appTerms : []).filter(Boolean);
+    if (!proxy && terms.length) {
+      const ag = Array.isArray(body.agreed) ? body.agreed : [];
+      if (ag.length !== terms.length || !ag.every(v => v === true)) return json({ ok: false, error: '참가 조건을 모두 확인해 주세요' }, 400);
+    }
+    const ti = _dmParseTier(body.tier);
+    if (!ti) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+    const lanes = _DM_LANES.filter(l => Array.isArray(body.lanes) && body.lanes.indexOf(l) >= 0);
+    if (!lanes.length) return json({ ok: false, error: '희망 라인을 하나 이상 골라 주세요' }, 400);
+    // 어드밴티지: 라인 점수에서 빼요 · 마이너스면 패널티(점수가 올라가요) · -50 ~ 50
+    let adv = Number(body.adv); if (!isFinite(adv)) adv = 0;
+    adv = Math.max(-50, Math.min(50, Math.round(adv * 100) / 100));
+    const prev = await rd(`${P}/${keyOf(who.did)}.json${authQ}`);
+    const a = {
+      did: who.did, name: String(who.name).slice(0, 40), tag: String(who.tag || '').slice(0, 10), dlPuuid: who.dlPuuid,
+      dcName: String(who.dcName || '').slice(0, 40), avatar: who.avatar || (prev && prev.avatar) || null,
+      tier: _dmTierLabel(ti), lanes, comment: String(body.comment || '').trim().slice(0, 300), adv,
+      agreedTerms: proxy ? ((prev && prev.agreedTerms) || null) : (terms.length ? terms : null), agreedAt: proxy ? ((prev && prev.agreedAt) || null) : (terms.length ? Date.now() : null),
+      byAdmin: proxy ? true : ((prev && prev.byAdmin && !dUser) || null),
+      at: (prev && prev.at) || Date.now(), upAt: Date.now(),
+    };
+    await put(`${P}/${keyOf(who.did)}.json${authQ}`, a);
+    return json({ ok: true, app: a });
   }
   // 현재 솔랭 티어 불러오기 (임시 · 최고티어가 없는 사람용, 한 번에 5명까지)
   if (action === 'refresh-cur') {
@@ -5082,7 +5959,8 @@ async function handleDoom(request, env) {
     const dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
     const d = Object.assign({}, prev || {}, {
       id, name, desc: String(x.desc || '').slice(0, 500), startDate: dt(x.startDate), endDate: dt(x.endDate),
-      status: ['ready', 'open', 'running', 'ended'].indexOf(x.status) >= 0 ? x.status : 'open',
+      status: ['ready', 'open', 'confirmed', 'running', 'ended'].indexOf(x.status) >= 0 ? x.status : 'open',
+      betStart: Math.max(0, Math.min(1e9, Math.round(Number(x.betStart)) || 10000)),   // 관전 라운지 배팅 시작 자금
       roleIds: (Array.isArray(x.roleIds) ? x.roleIds : []).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 10),
       roleNames: (Array.isArray(x.roleNames) ? x.roleNames : []).map(v => String(v).slice(0, 40)).slice(0, 10),
       scrimRoleIds: (Array.isArray(x.scrimRoleIds) ? x.scrimRoleIds : []).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 20),
@@ -5093,9 +5971,13 @@ async function handleDoom(request, env) {
       matchChannelName: String(x.matchChannelName || '').slice(0, 60),
       voiceCategoryId: /^\d{5,25}$/.test(String(x.voiceCategoryId || '')) ? String(x.voiceCategoryId) : '',   // 팀 음성 채팅방을 만들 카테고리
       voiceCategoryName: String(x.voiceCategoryName || '').slice(0, 60),
+      voiceAdminRoleIds: (Array.isArray(x.voiceAdminRoleIds) ? x.voiceAdminRoleIds : []).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 20),   // 모든 팀방에 들어갈 수 있는 관리자 역할
+      voiceAdminRoleNames: (Array.isArray(x.voiceAdminRoleNames) ? x.voiceAdminRoleNames : []).map(v => String(v).slice(0, 40)).slice(0, 20),
       scrimVoiceCategoryId: /^\d{5,25}$/.test(String(x.scrimVoiceCategoryId || '')) ? String(x.scrimVoiceCategoryId) : '',   // 스크림 방(음성 3개)을 만들 카테고리
       scrimVoiceCategoryName: String(x.scrimVoiceCategoryName || '').slice(0, 60),
       entryTerms: String(x.entryTerms || '').slice(0, 4000),   // 최종 출전 확정 주의사항 · 조건
+      appTerms: (Array.isArray(x.appTerms) ? x.appTerms : []).map(v => String(v || '').trim().slice(0, 300)).filter(Boolean).slice(0, 20),   // 참가 신청서 동의 조항 (조항마다 "참가 조건에 해당합니다" 확인)
+      lineupSlots: Math.max(0, Math.min(64, parseInt(x.lineupSlots, 10) || 0)),   // 최종 라인업 전체 팀 수 (빈 자리는 ? 로 보여요)
       createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
     });
     await put(`${C}/dooms/${id}.json${authQ}`, d);
@@ -5135,6 +6017,30 @@ async function handleDoom(request, env) {
     await put(`${C}/dooms/${d.id}/ogImage.json${authQ}`, img || null);
     return json({ ok: true, ogImage: img || null });
   }
+  // 유튜브 홍보 대기 화면 (관리자): 멸망전마다 · 그 멸망전의 모든 스크림 공용 (dooms/{id}/ovAd = [{ url, msg }] · 최대 8개)
+  if (action === 'ad-save') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 유튜브 홍보 링크를 바꿀 수 있어요' }, 403);
+    const d = body.doomId && idOk(String(body.doomId)) ? await doomOf(body.doomId) : null;
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const list = (Array.isArray(body.ad) ? body.ad : []).slice(0, 8).map(x => { const p = _ytParse(x && x.url); return p ? { url: p.url, msg: String((x && x.msg) == null ? '' : x.msg).trim().slice(0, 200) } : null; }).filter(Boolean);
+    await put(`${C}/dooms/${d.id}/ovAd.json${authQ}`, list.length ? list : null);
+    return json({ ok: true, ad: list });
+  }
+  // 팀 로고 (관리자): GitHub doom_logos 폴더 이미지 · 최종 라인업에 보여요
+  if (action === 'team-logo') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 팀 로고를 설정할 수 있어요' }, 403);
+    const d = body.doomId && idOk(String(body.doomId)) ? await doomOf(body.doomId) : null;
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const tid = String(body.teamId || '');
+    if (!idOk(tid)) return json({ ok: false, error: '팀을 골라 주세요' }, 400);
+    const t = await rd(`${C}/doom_teams/${d.id}/${tid}.json${authQ}`);
+    if (!t) return json({ ok: false, error: '없는 팀이에요' }, 404);
+    const LGI = /^https:\/\/raw\.githubusercontent\.com\/rdc6087940\/lolket\/main\/lolket\/image%20asset\/doom_logos\/[^?#\s]+$/;
+    const img = String(body.logo || '').trim();
+    if (img && !LGI.test(img)) return json({ ok: false, error: 'GitHub doom_logos 폴더의 이미지만 쓸 수 있어요' }, 400);
+    await put(`${C}/doom_teams/${d.id}/${tid}/logo.json${authQ}`, img || null);
+    return json({ ok: true, logo: img || null });
+  }
   if (action === 'banners-save') {
     if (!isMaster) return json({ ok: false, error: '마스터 관리자만 배너를 설정할 수 있어요' }, 403);
     const d = body.doomId && idOk(String(body.doomId)) ? await doomOf(body.doomId) : null;
@@ -5165,7 +6071,7 @@ async function handleDoom(request, env) {
     const P = `${C}/doom_teams/${d.id}/${t.id}`;
     const patch = (v) => fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
     if (action === 'entry-request') {
-      if (!dUser || !t.captain || String(t.captain.did) !== String(dUser.did)) return json({ ok: false, error: '팀장만 요청할 수 있어요' }, 403);
+      if (!dUser || !_dmIsCap(t, dUser.did)) return json({ ok: false, error: '팀장만 요청할 수 있어요' }, 403);
       if ((t.status || 'approved') !== 'approved') return json({ ok: false, error: '수락된 팀만 출전 확정을 요청할 수 있어요' }, 400);
       if (d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
       if (t.entry === 'confirmed') return json({ ok: false, error: '이미 최종 출전이 확정된 팀이에요' }, 400);
@@ -5180,14 +6086,14 @@ async function handleDoom(request, env) {
     else if (dec === 'revoke') await patch({ entry: null, entryAt: null, entryNote: null });
     else return json({ ok: false, error: 'bad decision' }, 400);
     let dm = false;
-    if (dec !== 'revoke' && BOT && t.captain && /^\d+$/.test(String(t.captain.did))) {
-      dm = await _scDm(env, t.captain.did, dec === 'approve'
+    for (const cp of (dec !== 'revoke' && BOT ? _dmCaps(t).filter(c => /^\d+$/.test(c.did)) : [])) {
+      dm = (await _scDm(env, cp.did, dec === 'approve'
         ? `🏆 **${d.name}** — **${t.name}** 팀의 **최종 출전이 확정**됐어요!`
-        : `❌ **${d.name}** — **${t.name}** 팀의 최종 출전 확정 요청이 반려됐어요.` + (body.reason ? `\n📝 사유: ${String(body.reason).slice(0, 300)}` : '') + `\n조건을 확인한 뒤 다시 요청할 수 있어요.`);
+        : `❌ **${d.name}** — **${t.name}** 팀의 최종 출전 확정 요청이 반려됐어요.` + (body.reason ? `\n📝 사유: ${String(body.reason).slice(0, 300)}` : '') + `\n조건을 확인한 뒤 다시 요청할 수 있어요.`)) || dm;
     }
     return json({ ok: true, dm });
   }
-  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice') {
+  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice' || action === 'team-transfer' || action === 'team-caps') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const d = await doomOf(body.doomId);
     if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
@@ -5196,13 +6102,13 @@ async function handleDoom(request, env) {
     const t = body.team || {};
     const prev = t.id ? teams.find(x => x.id === t.id) : null;
     if (t.id && !prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
-    const isCaptain = prev && dUser && prev.captain && String(prev.captain.did) === String(dUser.did);
+    const isCaptain = !!(prev && dUser && _dmIsCap(prev, dUser.did));
     const stOf = (x) => x.status || 'approved';
     // 수락된 팀의 팀장에게 "스크림 개설 가능 역할"을 디스코드에서 붙이거나 빼요
     //   봇에 "역할 관리" 권한이 있고, 서버 역할 목록에서 봇 역할이 그 역할보다 위에 있어야 해요
-    const capRoles = async (team, add) => {
+    const capRoles = async (team, add, didArg) => {
       const rids = (Array.isArray(d.scrimRoleIds) ? d.scrimRoleIds : Object.values(d.scrimRoleIds || {})).map(String).filter(v => /^\d{5,25}$/.test(v));
-      const did = String(team && team.captain && team.captain.did || '');
+      const did = String(didArg || (team && team.captain && team.captain.did) || '');
       if (!rids.length) return { skip: 'norole' };
       if (!BOT || !/^\d{5,25}$/.test(did)) return { skip: 'nodc' };
       const gid = await guildId(); if (!gid) return { skip: 'noguild' };
@@ -5214,10 +6120,12 @@ async function handleDoom(request, env) {
           Object.entries(allT || {}).forEach(([did2, ts]) => {
             if (did2 === d.id) return;
             const dd = (allD || {})[did2]; if (!dd || dd.status === 'ended') return;
-            const still = Object.values(ts || {}).some(x => x && (x.status || 'approved') === 'approved' && x.captain && String(x.captain.did) === did);
+            const still = Object.values(ts || {}).some(x => x && (x.status || 'approved') === 'approved' && _dmIsCap(x, did));
             if (still) keep = keep.concat((Array.isArray(dd.scrimRoleIds) ? dd.scrimRoleIds : Object.values(dd.scrimRoleIds || {})).map(String));
           });
         } catch (e) {}
+        // 같은 멸망전에서 다른 수락된 팀의 팀장도 겸하고 있으면 빼지 않아요
+        if (teams.some(x => x && x.id !== team.id && stOf(x) === 'approved' && _dmIsCap(x, did))) keep = keep.concat(rids);
       }
       const targets = rids.filter(r => keep.indexOf(r) < 0);
       let why = '';
@@ -5233,6 +6141,78 @@ async function handleDoom(request, env) {
       const names = (Array.isArray(d.scrimRoleNames) ? d.scrimRoleNames : Object.values(d.scrimRoleNames || {}));
       return { done: res.filter(Boolean).length, fail: res.filter(x => !x).length, kept: rids.length - targets.length, names, why };
     };
+    // 팀의 모든 팀장(대표 + 추가)에게 역할 붙이기/빼기 → 결과 하나로 합쳐요
+    const capRolesAll = async (team, add) => {
+      const cs = _dmCaps(team); if (!cs.length) return capRoles(team, add);
+      const rs = []; for (const c of cs) rs.push(await capRoles(team, add, c.did).catch(() => null));
+      const ok = rs.filter(Boolean);
+      if (!ok.length) return null;
+      if (ok.every(x => x.skip)) return ok[0];
+      const a = ok.filter(x => !x.skip);
+      return { done: a.reduce((n, x) => n + (x.done || 0), 0), fail: a.reduce((n, x) => n + (x.fail || 0), 0), kept: a.reduce((n, x) => n + (x.kept || 0), 0), names: a[0].names, why: (a.find(x => x.why) || {}).why || '', people: cs.length, nodc: ok.filter(x => x.skip === 'nodc').length };
+    };
+    // 관리자: 팀장 더 지정하기 · 빼기 (대표 팀장 말고) — 디스코드 연동된 팀원 중에서 · 수락된 팀이면 스크림 개설 역할도 같이
+    if (action === 'team-caps') {
+      if (!isAdmin) return json({ ok: false, error: '관리자만 팀장을 지정할 수 있어요' }, 403);
+      if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
+      const to = String(body.did || '');
+      if (!/^\d{5,25}$/.test(to)) return json({ ok: false, error: '디스코드 연동된 사람만 팀장이 될 수 있어요' }, 400);
+      if (prev.captain && String(prev.captain.did) === to) return json({ ok: false, error: '대표 팀장이에요 · 대표 팀장은 "팀장 넘기기"로 바꿔 주세요' }, 400);
+      const co = Object.assign({}, prev.coCaptains || {});
+      let role = null;
+      if (body.on) {
+        if (co[to]) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
+        if (Object.keys(co).length >= 9) return json({ ok: false, error: '팀장은 대표 포함 10명까지 지정할 수 있어요' }, 400);
+        const mem = Object.values(prev.members || {}).find(m => m && String(m.did) === to);
+        const prof = await rd(`${C}/discord_profiles/${to}.json${authQ}`);
+        if (!mem && !prof) return json({ ok: false, error: '디스코드 연동된 팀원 중에서 골라 주세요' }, 400);
+        co[to] = { did: to, name: String((prof && prof.riotName) || (mem && mem.name) || body.name || '팀장').slice(0, 40), at: Date.now() };
+      } else {
+        if (!co[to]) return json({ ok: false, error: '이 팀의 추가 팀장이 아니에요' }, 400);
+        delete co[to];
+      }
+      const team = Object.assign({}, prev, { coCaptains: Object.keys(co).length ? co : null, updatedAt: Date.now() });
+      await fetch(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ coCaptains: team.coCaptains, updatedAt: team.updatedAt }) });
+      const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams[ti] = team;   // 역할 회수 판단은 바뀐 팀 기준
+      if (stOf(prev) === 'approved') { try { role = await capRoles(team, !!body.on, to); } catch (e) { role = { error: e.message }; } }
+      return json({ ok: true, team, role });
+    }
+    // 팀장 넘기기 (팀장 또는 관리자): 디스코드 연동된 팀원에게 · 수락된 팀이면 스크림 개설 역할도 옮겨요
+    //   이 팀이 연 스크림 · 신청한 스크림의 팀장 정보도 새 팀장으로 바꿔요
+    if (action === 'team-transfer') {
+      if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
+      if (!isAdmin && !isCaptain) return json({ ok: false, error: '팀장 또는 관리자만 팀장을 넘길 수 있어요' }, 403);
+      const to = String(body.toDid || '');
+      const mem = Object.values(prev.members || {}).find(m => m && String(m.did) === to);
+      if (!mem) return json({ ok: false, error: '이 팀의 팀원 중에서 골라 주세요' }, 400);
+      if (!/^\d{5,25}$/.test(to) || mem.dc === false) return json({ ok: false, error: '디스코드 연동된 팀원에게만 넘길 수 있어요' }, 400);
+      if (prev.captain && String(prev.captain.did) === to) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
+      const prof = await rd(`${C}/discord_profiles/${to}.json${authQ}`);
+      const newCap = { did: to, name: (prof && prof.riotName) || mem.name || '팀장' };
+      const co2 = Object.assign({}, prev.coCaptains || {}); delete co2[to];   // 추가 팀장이 대표가 되면 추가 목록에서 빼요
+      const oldTeam = prev, newTeam = Object.assign({}, prev, { captain: newCap, coCaptains: Object.keys(co2).length ? co2 : null, updatedAt: Date.now() });
+      await fetch(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ captain: newCap, coCaptains: newTeam.coCaptains, updatedAt: newTeam.updatedAt }) });
+      { const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams[ti] = newTeam; }
+      // 스크림의 팀장 정보 (끝난 스크림은 그대로)
+      try {
+        const SPx = `${C}/doom_scrims/${d.id}`;
+        const all = await rd(`${SPx}.json${authQ}`) || {};
+        const ups = {};
+        Object.values(all).forEach(sc => {
+          if (!sc || !sc.id || sc.status === 'ended') return;
+          if (sc.teamId === prev.id) ups[`${sc.id}/captain`] = newCap;
+          if (sc.match && sc.match.teamId === prev.id) ups[`${sc.id}/match/captain`] = newCap;
+          if (sc.apps && sc.apps.teams && sc.apps.teams[prev.id]) ups[`${sc.id}/apps/teams/${prev.id}/captain`] = newCap;
+        });
+        if (Object.keys(ups).length) await fetch(`${SPx}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ups) });
+      } catch (e) {}
+      // 디스코드 스크림 개설 역할: 새 팀장에게 붙이고 · 전 팀장은 (다른 팀 팀장을 겸하지 않으면) 빼요
+      let role = null;
+      if (stOf(prev) === 'approved') {
+        try { const add = await capRoles(newTeam, true, to), rm = await capRoles(oldTeam, false, prev.captain && prev.captain.did); role = { add, rm }; } catch (e) { role = { error: e.message }; }
+      }
+      return json({ ok: true, team: newTeam, role });
+    }
     // 관리자: 수락된 팀의 팀장에게 역할 다시 부여 (봇 권한 · 역할 순서를 고친 뒤 재시도용)
     // 팀 음성 채팅방: 설정한 카테고리 안에 팀원만 들어갈 수 있는 음성 채널을 만들거나(이미 있으면 권한을 다시 맞춰요)
     if (action === 'team-voice') {
@@ -5246,7 +6226,7 @@ async function handleDoom(request, env) {
       // 팀원 (+ 멤버가 아닌 팀장) 중 디스코드 연동된 사람만 권한을 줄 수 있어요
       const people = [], seen = {};
       _DM_LANES.forEach(l => { const m = prev.members && prev.members[l]; if (m) people.push({ did: String(m.did || ''), name: m.name + (m.tag ? '#' + m.tag : ''), lane: l }); });
-      if (prev.captain && prev.captain.did && !people.some(p => p.did === String(prev.captain.did))) people.push({ did: String(prev.captain.did), name: prev.captain.name || '팀장', lane: 'cap' });
+      _dmCaps(prev).forEach(c => { if (!people.some(p => p.did === c.did)) people.push({ did: c.did, name: c.name || '팀장', lane: 'cap' }); });   // 멤버가 아닌 팀장들도
       const ok = [], missing = [];
       for (const p of people) {
         if (seen[p.did]) continue; seen[p.did] = 1;
@@ -5257,7 +6237,10 @@ async function handleDoom(request, env) {
       const ALLOW = String((1 << 10) | (1 << 20) | (1 << 21) | (1 << 9) | (1 << 25));   // 채널 보기 · 연결 · 말하기 · 화면 공유 · 음성 감지
       const BOT_ALLOW = String((1 << 10) | (1 << 20) | (1 << 4));                        // 봇: 보기 · 연결 · 채널 관리 (나중에 지우고 고치려고)
       const appId = String(env.DISCORD_APP_ID || '1500717088984010883');
-      const ow = [{ id: gid, type: 0, deny: String((1 << 10) | (1 << 20)), allow: '0' }, { id: appId, type: 1, allow: BOT_ALLOW, deny: '0' }]
+      // 모든 사람: 채널은 보이지만 들어갈 수는 없어요 · 팀원(+팀장)과 멸망전 설정의 관리자 역할만 들어갈 수 있어요
+      const adminRoles = (Array.isArray(d.voiceAdminRoleIds) ? d.voiceAdminRoleIds : Object.values(d.voiceAdminRoleIds || {})).map(String).filter(v => /^\d{5,25}$/.test(v) && v !== String(gid));
+      const ow = [{ id: gid, type: 0, allow: String(1 << 10), deny: String(1 << 20) }, { id: appId, type: 1, allow: BOT_ALLOW, deny: '0' }]
+        .concat(adminRoles.map(rid => ({ id: rid, type: 0, allow: ALLOW, deny: '0' })))
         .concat(ok.map(p => ({ id: p.did, type: 1, allow: ALLOW, deny: '0' })));
       const chName = ('🔊 ' + String(prev.name || '팀')).slice(0, 90);
       let ch = null, created = false;
@@ -5279,7 +6262,7 @@ async function handleDoom(request, env) {
       if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
       if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
       if (stOf(prev) !== 'approved') return json({ ok: false, error: '수락된 팀만 역할을 부여할 수 있어요' }, 400);
-      const role = await capRoles(prev, true).catch(() => null);
+      const role = await capRolesAll(prev, true).catch(() => null);
       return json({ ok: true, role });
     }
     if (action === 'team-delete') {
@@ -5287,7 +6270,8 @@ async function handleDoom(request, env) {
       if (!isAdmin && !(isCaptain && stOf(prev) !== 'approved')) return json({ ok: false, error: isCaptain ? '수락된 팀은 관리자만 삭제할 수 있어요' : '팀장 또는 관리자만 삭제할 수 있어요' }, 403);
       await put(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, null);
       // 수락됐던 팀이면 팀장 역할 회수
-      const role = stOf(prev) === 'approved' ? await capRoles(prev, false).catch(() => null) : null;
+      { const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams.splice(ti, 1); }   // 지운 팀은 '다른 팀 팀장' 판단에서 빼요
+      const role = stOf(prev) === 'approved' ? await capRolesAll(prev, false).catch(() => null) : null;
       // 팀 음성 채팅방도 같이 지워요
       if (prev.voice && prev.voice.id && BOT) { try { await fetch(`https://discord.com/api/v10/channels/${prev.voice.id}`, { method: 'DELETE', headers: { Authorization: 'Bot ' + BOT } }); } catch (e) {} }
       return json({ ok: true, role });
@@ -5303,7 +6287,7 @@ async function handleDoom(request, env) {
       const upd = Object.assign({}, prev, { status: ok ? 'approved' : 'rejected', reviewedAt: Date.now(), rejectReason: reason || null, updatedAt: Date.now() });
       await put(`${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`, upd);
       // 수락하면 팀장에게 스크림 개설 가능 역할을 자동으로 붙여요
-      const role = ok ? await capRoles(prev, true).catch(() => null) : null;
+      const role = ok ? await capRolesAll(prev, true).catch(() => null) : null;
       let dm = false;
       if (BOT && prev.captain && prev.captain.did) {
         try {
@@ -5330,7 +6314,7 @@ async function handleDoom(request, env) {
       // 신청 자격: 디스코드 로그인 + 소환사 등록 (역할 조건 없음, 관리자가 수락해야 확정)
       const prof = await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`);
       if (!prof || !prof.riotName) return json({ ok: false, error: '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)' }, 403);
-      if (teams.some(x => x.captain && String(x.captain.did) === String(dUser.did))) return json({ ok: false, error: '이 멸망전에 이미 내가 신청한 팀이 있어요' }, 400);
+      // 한 사람이 여러 팀의 팀장을 겸할 수 있어요 (같은 이름의 팀만 막아요)
     }
     const name = String(t.name || '').trim().slice(0, 24);
     if (!name) return json({ ok: false, error: '팀 이름을 입력해 주세요' }, 400);
@@ -5350,8 +6334,7 @@ async function handleDoom(request, env) {
       seen[did] = 1;
       // 같은 사람이 디스코드 연동 전(dl:)/후(디스코드 ID)로 따로 들어가지 않게 딥롤 puuid 로도 비교해요
       if (p.dlPuuid && Object.values(members).some(m => m && m.dlPuuid === p.dlPuuid)) return json({ ok: false, error: p.name + ' 님이 두 라인에 들어가 있어요' }, 400);
-      const other = teams.find(x => x.id !== (prev && prev.id) && stOf(x) !== 'rejected' && Object.values(x.members || {}).some(m => m && (String(m.did) === did || (p.dlPuuid && m.dlPuuid === p.dlPuuid))));
-      if (other) return json({ ok: false, error: p.name + ' 님은 이미 ' + other.name + ' 팀이에요' }, 400);
+      // 다른 팀에 이미 있는 멤버도 넣을 수 있어요 (스크림에서 같은 사람이 양쪽에 서는 것만 막아요)
       const base = { did, dc: p.dc !== false, name: p.name, tag: p.tag, dlPuuid: p.dlPuuid, riotPuuid: p.riotPuuid, tier: p.tier, src: p.src, score: p.scores[l] };
       let adj = null;
       if (isAdmin) {
@@ -5374,12 +6357,14 @@ async function handleDoom(request, env) {
     const team = {
       id, name, color: COLORS.indexOf(t.color) >= 0 ? t.color : (prev && prev.color) || COLORS[teams.length % COLORS.length],
       captain: prev ? prev.captain : (dUser ? { did: dUser.did, name: (_capProf && _capProf.riotName) || dUser.name } : { did: '', name: '관리자' }),
+      coCaptains: prev ? prev.coCaptains || null : null,   // 관리자가 더 지정한 팀장들
       members, base: base5, bonus: bonus || 0, bonusNote: bonus ? bonusNote : '', memo, total, createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
       // 관리자가 만들거나 고치면 바로 수락 · 신청자가 신청 / 대기 · 거절된 팀을 고치면 대기
       status: isAdmin ? (prev ? stOf(prev) : 'approved') : 'pending',
       rejectReason: isAdmin && prev ? (prev.rejectReason || null) : null,
       // 최종 출전 확정 상태는 팀을 고쳐도 그대로 둬요
       voice: prev ? prev.voice || null : null,
+      logo: prev ? prev.logo || null : null,   // 팀 로고 (관리자가 GitHub doom_logos 폴더 이미지로 설정)
       entry: prev ? prev.entry || null : null, entryReqAt: prev ? prev.entryReqAt || null : null, entryAt: prev ? prev.entryAt || null : null, entryNote: prev ? prev.entryNote || null : null,
     };
     await put(`${C}/doom_teams/${d.id}/${id}.json${authQ}`, team);
@@ -5407,15 +6392,51 @@ async function handleDoom(request, env) {
     const s = sid ? (idOk(sid) ? await rd(`${SP}/${sid}.json${authQ}`) : null) : null;
     if (sid && !s) return bad('없는 스크림이에요', 404);
     if (!sid && action !== 'scrim-save') return bad('스크림을 골라 주세요');
-    const isHost = !!(s && dUser && s.captain && String(s.captain.did) === String(dUser.did));
+    const isHost = !!(s && dUser && ((s.captain && String(s.captain.did) === String(dUser.did)) || (s.teamId && idOk(String(s.teamId)) && _dmIsCap(await rd(`${C}/doom_teams/${d.id}/${s.teamId}.json${authQ}`), dUser.did))));
     const sync = async () => { const f = await rd(`${SP}/${s.id}.json${authQ}`); if (f && f.threadId) await _scPost(env, cid, d, f); return f; };
     const byDidOf = async () => { const pool = await loadPool(), m = {}; pool.forEach(p => { m[p.did] = p; }); return m; };
     // 스크림 방(음성 채널) 지우기 → 지운 개수
+    // 스크림 방(구분선 · 대기실 · 두 팀 방) 지우기
+    //   한꺼번에 지우면 디스코드가 일부를 거절(429)할 수 있어서 하나씩, 거절되면 기다렸다 다시 지워요
+    //   저장된 목록에서 빠진 구분선 · 대기실(두 번 눌러 생긴 것 등)도 카테고리에서 이름으로 찾아 같이 지워요
+    //   → { n: 지운 개수, left: 못 지운 방 }
     const delRooms = async (sc) => {
       const rs = (Array.isArray(sc && sc.rooms) ? sc.rooms : Object.values((sc && sc.rooms) || {})).filter(r => r && r.id);
-      if (!BOT || !rs.length) return 0;
-      const res = await Promise.all(rs.map(r => fetch(`https://discord.com/api/v10/channels/${r.id}`, { method: 'DELETE', headers: { Authorization: 'Bot ' + BOT } }).then(x => x.ok || x.status === 404).catch(() => false)));
-      return res.filter(Boolean).length;
+      if (!BOT) return { n: 0, left: rs };
+      const H = { Authorization: 'Bot ' + BOT };
+      const del1 = async (id) => {
+        for (let i = 0; i < 4; i++) {
+          const x = await fetch(`https://discord.com/api/v10/channels/${id}`, { method: 'DELETE', headers: H }).catch(() => null);
+          if (x && (x.ok || x.status === 404)) return true;
+          if (x && x.status === 403) { const y = await _dcDelChan(env, id); return !!(y.ok || y.status === 404); }
+          if (x && x.status === 429) { let w = 1; try { w = Number((await x.json()).retry_after) || 1; } catch (e) {} await new Promise(r => setTimeout(r, Math.min(5000, w * 1000 + 150))); continue; }
+          if (i < 1) { await new Promise(r => setTimeout(r, 400)); continue; }
+          return false;
+        }
+        return false;
+      };
+      let n = 0; const left = [], done = {};
+      for (const r of rs) { if (await del1(r.id)) { n++; done[r.id] = 1; } else left.push(r); }
+      // 남은 구분선 · 대기실 찾기 (다른 스크림이 쓰는 방은 건드리지 않아요)
+      try {
+        const cat = d.scrimVoiceCategoryId, gid = cat ? await guildId() : null;
+        if (gid && sc && sc.match) {
+          const A = String(sc.teamName || '팀'), B = String(sc.match.name || '상대 팀');
+          const names = [`══════ [스크림] ${A} vs ${B} ══════`, `[스크림] ${A} vs ${B} 대기실`].map(x => x.slice(0, 100));
+          const others = {};
+          // 이 커뮤니티 모든 멸망전의 스크림이 쓰는 방 (같은 카테고리를 다른 멸망전이 같이 써도 안전하게)
+          Object.values(await rd(`${C}/doom_scrims.json${authQ}`) || {}).forEach(ds => Object.values(ds || {}).forEach(o => { if (o && o.id !== sc.id) (Array.isArray(o.rooms) ? o.rooms : Object.values(o.rooms || {})).forEach(r => { if (r && r.id) others[r.id] = 1; }); }));
+          const ch = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: H }).catch(() => null);
+          const all = ch && ch.ok ? await ch.json() : [];
+          for (const c of (Array.isArray(all) ? all : [])) {
+            // 이 스크림 이름의 구분선 · 대기실 + 어느 스크림에도 안 쓰이는 [스크림] 구분선(예전에 못 지우고 남은 것)
+            const orphanSep = /^═+\s*\[스크림\]/.test(String(c.name || ''));
+            if (c.parent_id !== cat || done[c.id] || others[c.id] || (names.indexOf(c.name) < 0 && !orphanSep)) continue;
+            if (await del1(c.id)) n++;
+          }
+        }
+      } catch (e) {}
+      return { n, left };
     };
 
     if (action === 'scrim-save') {
@@ -5424,14 +6445,14 @@ async function handleDoom(request, env) {
       let team;
       if (s) {
         if (!isAdmin && !isHost) return bad('스크림을 만든 팀장 또는 관리자만 고칠 수 있어요', 403);
-        if (s.status !== 'open') return bad('성사된 스크림은 고칠 수 없어요');
+        if (s.status !== 'open' && !(isAdmin && s.status === 'matched')) return bad(isAdmin ? '종료된 스크림은 고칠 수 없어요' : '성사된 스크림은 관리자만 고칠 수 있어요');
         team = await rd(`${C}/doom_teams/${d.id}/${s.teamId}.json${authQ}`);
       } else if (isAdmin && x.teamId) {
         team = idOk(String(x.teamId)) ? await rd(`${C}/doom_teams/${d.id}/${x.teamId}.json${authQ}`) : null;
         if (!team || (team.status || 'approved') !== 'approved') return bad('수락된 팀을 골라 주세요');
       } else {
         if (!dUser) return bad('디스코드 로그인이 필요해요', 401);
-        const cap = await _scCaptainOf(env, cid, d, dUser.did);
+        const cap = await _scCaptainOf(env, cid, d, dUser.did, null, x.teamId ? String(x.teamId) : '');
         if (!cap.ok) return bad(cap.reason, 403);
         team = cap.team;
       }
@@ -5447,6 +6468,8 @@ async function handleDoom(request, env) {
       if (minScore !== '' && maxScore !== '' && minScore > maxScore) return bad('최소 점수가 최대 점수보다 커요');
       const subs = {}; _DM_LANES.forEach(l => { const v = x.subs && x.subs[l]; if (v) subs[l] = String(v); });
       const R = _scBuildRoster(team, subs, await byDidOf()); if (R.error) return bad(R.error);
+      // 성사된 스크림을 관리자가 고칠 때: 바꾼 우리 팀 로스터에 상대 쪽 사람이 겹치면 막아요
+      if (s && s.match) { const ov = _scOverlap(R.roster, s.match.roster); if (ov) return bad(`${ov.name || '같은 사람'}님이 상대 쪽에도 들어가 있어요`); }
       const id = s ? s.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       const fields = {
         id, doomId: d.id, name, desc: String(x.desc || '').trim().slice(0, 600), note: String(x.note || '').trim().slice(0, 400),
@@ -5461,6 +6484,41 @@ async function handleDoom(request, env) {
       const tid = await _scPost(env, cid, d, cur);
       if (tid && !cur.threadId) { cur.threadId = tid; await put(`${SP}/${id}/threadId.json${authQ}`, tid); }
       return json({ ok: true, scrim: cur, posted: !!tid, noChannel: !d.scrimChannelId });
+    }
+    // 스크림 방송 (OBS 오버레이 · 관리자): doom_scrims/{멸망전}/{스크림}/_ovCfg · _ovSwap · _ovScore · _highlights
+    //   op: get | cfg(names · corner · top) | swap | score(h · o) | hl-add(uid · url · label) | hl-del(hid)
+    if (action === 'scrim-ov') {
+      if (!isAdmin) return bad('스크림 방송 설정은 관리자만 할 수 있어요', 403);
+      if (!s.match) return bad('성사된 스크림에서만 방송 설정을 할 수 있어요');
+      const op = String(body.op || 'get'), P = `${SP}/${s.id}`;
+      const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+      if (op === 'cfg') {
+        const c = body.cfg || {}, names = {};
+        ['h', 'o'].forEach(k => { const v = clean(c.names && c.names[k], 24); if (v) names[k] = v; });
+        const corner = clean(c.corner, 40), top = Math.max(0, Math.min(300, parseInt(c.top, 10) || 0));
+        const cfg = {}; if (Object.keys(names).length) cfg.names = names; if (corner) cfg.corner = corner; if (top) cfg.top = top;
+        await put(`${P}/_ovCfg.json${authQ}`, Object.keys(cfg).length ? cfg : null);
+      } else if (op === 'swap') {
+        await put(`${P}/_ovSwap.json${authQ}`, s._ovSwap ? null : true);
+      } else if (op === 'score') {
+        const n = v => Math.max(0, Math.min(9, parseInt(v, 10) || 0));
+        const sc = { h: n(body.score && body.score.h), o: n(body.score && body.score.o) };
+        await put(`${P}/_ovScore.json${authQ}`, sc.h || sc.o ? sc : null);
+      } else if (op === 'hl-add') {
+        const uid = clean(body.uid, 40);
+        if (!/^[A-Za-z0-9]{4,40}$/.test(uid)) return bad('치지직 클립 주소가 아니에요');
+        const hid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        await put(`${P}/_highlights/${hid}.json${authQ}`, { uid, url: clean(body.url, 200), label: clean(body.label, 40), at: Date.now() });
+      } else if (op === 'hl-del') {
+        const hid = clean(body.hid, 40); if (!idOk(hid)) return bad('없는 클립이에요');
+        await put(`${P}/_highlights/${hid}.json${authQ}`, null);
+      } else if (op === 'next') {
+        // 다음 내전 예고 (커뮤니티 공통 · communities_info/{cid}/ovNext)
+        const n = body.next || {}, nx = { title: clean(n.title, 60), at: Number(n.at) > 0 ? Math.round(Number(n.at)) : 0, desc: String(n.desc == null ? '' : n.desc).trim().slice(0, 400) };
+        await put(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`, nx.title || nx.at || nx.desc ? nx : null);
+      } else if (op !== 'get') return bad('알 수 없는 요청');
+      const [f, nxt, adl] = await Promise.all([rd(`${P}.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovAd.json${authQ}`)]);
+      return json({ ok: true, ov: { cfg: (f || {})._ovCfg || {}, swap: !!(f || {})._ovSwap, score: (f || {})._ovScore || { h: 0, o: 0 }, highlights: (f || {})._highlights || {}, next: nxt || {}, ad: Array.isArray(adl) ? adl : (adl ? Object.values(adl) : []) } });
     }
     if (action === 'scrim-delete') {
       if (!isAdmin) return bad('스크림 삭제는 관리자만 할 수 있어요', 403);
@@ -5478,7 +6536,8 @@ async function handleDoom(request, env) {
       const gid = await guildId(); if (!gid) return bad('커뮤니티에 디스코드 서버가 연결돼 있지 않아요');
       const H = { Authorization: 'Bot ' + BOT, 'Content-Type': 'application/json' };
       const A = String(s.teamName || '팀'), B = String(s.match.name || '상대 팀');
-      const want = [{ key: 'lobby', name: `[스크림] ${A} vs ${B} 대기실` }, { key: 'host', name: A }, { key: 'opp', name: B }];
+      // 구분선(잠긴 음성 채널) → 대기실 → 두 팀 방
+      const want = [{ key: 'sep', name: `══════ [스크림] ${A} vs ${B} ══════`, lock: true }, { key: 'lobby', name: `[스크림] ${A} vs ${B} 대기실` }, { key: 'host', name: A }, { key: 'opp', name: B }];
       const have = Array.isArray(s.rooms) ? s.rooms : Object.values(s.rooms || {});
       const rooms = [];
       for (const w of want) {
@@ -5487,7 +6546,7 @@ async function handleDoom(request, env) {
           const r = await fetch(`https://discord.com/api/v10/channels/${ex.id}`, { headers: H }).catch(() => null);
           if (r && r.ok) { rooms.push(ex); continue; }
         }
-        const r = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { method: 'POST', headers: H, body: JSON.stringify({ name: w.name.slice(0, 100), type: 2, parent_id: d.scrimVoiceCategoryId }) }).catch(() => null);
+        const r = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { method: 'POST', headers: H, body: JSON.stringify(Object.assign({ name: w.name.slice(0, 100), type: 2, parent_id: d.scrimVoiceCategoryId }, w.lock ? { permission_overwrites: _dcLockOw(env, gid) } : {})) }).catch(() => null);
         if (!r || !r.ok) {
           let m = ''; try { m = (await r.json()).message || ''; } catch (e) {}
           if (rooms.length) await put(`${SP}/${s.id}/rooms.json${authQ}`, rooms);
@@ -5496,16 +6555,36 @@ async function handleDoom(request, env) {
         const c = await r.json(); rooms.push({ key: w.key, id: c.id, name: c.name || w.name, url: `https://discord.com/channels/${gid}/${c.id}` });
       }
       await put(`${SP}/${s.id}/rooms.json${authQ}`, rooms);
+      // 같은 카테고리의 다른 스크림 방과 섞이지 않게 구분선 아래로 모아요
+      const _rk = k => (rooms.find(x => x.key === k) || {}).id;
+      try { await _mdReorder(env, gid, d.scrimVoiceCategoryId, { sep: _rk('sep'), lobby: _rk('lobby'), teams: [{ id: _rk('host') }, { id: _rk('opp') }] }); } catch (e) {}
       return json({ ok: true, rooms });
     }
     // 스크림 종료: 상태를 "종료"로 바꾸고 스크림 방 3개를 지워요
+    // 모집 취소: 스크림을 연 팀장(또는 관리자)이 모집 중인 스크림을 "모집 취소" 상태로 바꿔요 (신청 목록은 그대로 남아요)
+    if (action === 'scrim-cancel') {
+      if (!isHost && !isAdmin) return bad('스크림을 연 팀장 또는 관리자만 모집을 취소할 수 있어요', 403);
+      if (s.status !== 'open' || _scClosedWhy(s)) return bad(s.status === 'canceled' ? '이미 모집이 취소된 스크림이에요' : '모집 중인 스크림만 취소할 수 있어요');
+      await patch(`${SP}/${s.id}.json${authQ}`, { status: 'canceled', canceledAt: Date.now(), updatedAt: Date.now() });
+      await sync();
+      return json({ ok: true });
+    }
+    // 다시 모집: 취소한 스크림을 "모집 중"으로 되돌려요 (모집 기간이 지났으면 수정에서 기간을 바꾸면 돼요)
+    if (action === 'scrim-reopen') {
+      if (!isHost && !isAdmin) return bad('스크림을 연 팀장 또는 관리자만 다시 모집할 수 있어요', 403);
+      if (s.status !== 'canceled') return bad('모집이 취소된 스크림만 다시 모집할 수 있어요');
+      await patch(`${SP}/${s.id}.json${authQ}`, { status: 'open', canceledAt: null, updatedAt: Date.now() });
+      await sync();
+      return json({ ok: true, closedWhy: _scClosedWhy(Object.assign({}, s, { status: 'open' })) });
+    }
     if (action === 'scrim-end') {
       if (!isAdmin && !isHost) return bad('스크림을 연 팀장 또는 관리자만 종료할 수 있어요', 403);
       if (s.status !== 'matched') return bad(s.status === 'ended' ? '이미 끝난 스크림이에요' : '성사된 스크림만 종료할 수 있어요');
-      const n = await delRooms(s);
-      await patch(`${SP}/${s.id}.json${authQ}`, { status: 'ended', endedAt: Date.now(), rooms: null, updatedAt: Date.now() });
+      const dr = await delRooms(s);
+      // 못 지운 방은 목록에 남겨 둬서 나중에 다시 지울 수 있게 해요
+      await patch(`${SP}/${s.id}.json${authQ}`, { status: 'ended', endedAt: Date.now(), rooms: dr.left.length ? dr.left : null, updatedAt: Date.now() });
       await sync();
-      return json({ ok: true, deleted: n });
+      return json({ ok: true, deleted: dr.n, left: dr.left.length });
     }
     if (action === 'scrim-solo' || action === 'scrim-solo-leave') {
       if (!dUser) return bad('디스코드 로그인이 필요해요', 401);
@@ -5516,7 +6595,12 @@ async function handleDoom(request, env) {
     }
     if (action === 'scrim-team-apply' || action === 'scrim-team-cancel') {
       if (!dUser) return bad('디스코드 로그인이 필요해요', 401);
-      const cap = await _scCaptainOf(env, cid, d, dUser.did);
+      // 여러 팀의 팀장이면 신청할 팀(teamId)을 골라요 (없으면 이 스크림을 연 팀이 아닌 첫 팀)
+      let cap = await _scCaptainOf(env, cid, d, dUser.did, null, body.teamId ? String(body.teamId) : '');
+      if (cap.ok && !body.teamId && cap.team.id === s.teamId) {
+        const other = (cap.teams || []).find(t => t.id !== s.teamId);
+        if (other) cap = Object.assign({}, cap, { team: other });
+      }
       if (!cap.ok) return bad(cap.reason, 403);
       if (cap.team.id === s.teamId) return bad('내 팀이 연 스크림이에요');
       if (action === 'scrim-team-cancel') {
@@ -5589,10 +6673,12 @@ async function handleDoom(request, env) {
 // Discord OAuth URL 생성
 async function handleDiscordOAuthUrl(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
-  const { communityId, puuId, redirectUri } = body;
+  const { communityId, puuId, redirectUri, nonce } = body;
   if (!env.DISCORD_CLIENT_ID) return json({ok:false,error:'DISCORD_CLIENT_ID 없음'},500);
 
-  const state = btoa(JSON.stringify({ communityId, puuId, ts: Date.now() }));
+  const st = { communityId, puuId, ts: Date.now() };
+  if (_dlNonceOk(nonce)) st.nonce = nonce;   // 메인(앱) 로그인 — 돌아온 창이 원래 앱이 아니어도 이어 받게
+  const state = btoa(JSON.stringify(st));
   const params = new URLSearchParams({
     client_id: env.DISCORD_CLIENT_ID,
     redirect_uri: redirectUri,
@@ -5661,7 +6747,427 @@ async function handleDiscordOAuthCallback(request, env) {
   }
 
   // 텍스트 없이 인증만 한 경우 - 유저 정보만 반환
-  return json({ ok: true, dtoken: _dtoken, user: { id: user.id, username: user.username, displayName: user.global_name || user.username, avatar: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` : null, banner: user.banner || null } });
+  const _u = { id: user.id, username: user.username, displayName: user.global_name || user.username, avatar: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` : null, banner: user.banner || null };
+  // 메인(앱) 로그인: 원래 앱이 받아 갈 수 있게 잠깐(15분) 맡겨 둬요
+  if (_dlNonceOk(body.nonce) && _dtoken && env.FB_DATABASE_URL) {
+    const aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+    try { await fetch(`${env.FB_DATABASE_URL}/discord_login_relay/${body.nonce}.json${aq}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dtoken: _dtoken, user: _u, at: Date.now() }) }); } catch (e) {}
+  }
+  return json({ ok: true, dtoken: _dtoken, user: _u });
+}
+
+// ── 메인 페이지 멸망전 홍보 캐러셀 ──
+async function handleDoomsLive(request, env) {
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const sep = aq ? '&' : '?';
+  const rd = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('dooms-live-v2', async () => {
+    const keys = Object.keys(await rd(`${dbUrl}/communities_info.json${aq}${sep}shallow=true`) || {}).filter(c => /^[A-Za-z0-9_-]{1,80}$/.test(c)).slice(0, 300);
+    const out = [];
+    for (let i = 0; i < keys.length; i += 25) {
+      await Promise.all(keys.slice(i, i + 25).map(async cid => {
+        const ds = await rd(`${dbUrl}/communities/${cid}/dooms.json${aq}`);
+        const live = Object.values(ds || {}).filter(d => d && d.id && (d.status || 'open') !== 'ended');
+        if (!live.length) return;
+        const [name, teams] = await Promise.all([rd(`${dbUrl}/communities_info/${cid}/name.json${aq}`), Promise.all(live.map(d => rd(`${dbUrl}/communities/${cid}/doom_teams/${d.id}.json${aq}${sep}shallow=true`)))]);
+        live.forEach((d, k) => out.push({
+          cid, community: String(name || ''), id: d.id, name: String(d.name || '멸망전').slice(0, 40), desc: String(d.desc || '').slice(0, 120),
+          status: d.status || 'open', startDate: d.startDate || '', endDate: d.endDate || '', ogImage: d.ogImage || '',
+          teams: Object.keys(teams[k] || {}).length, updatedAt: d.updatedAt || d.createdAt || 0, createdAt: d.createdAt || d.updatedAt || 0,
+        }));
+      }));
+    }
+    return { list: out, at: Date.now() };
+  }, 300);
+  // 순서: 마스터 관리자가 정한 순서(system/doom_order = ['cid/doomId', …])가 먼저, 나머지는 먼저 열린 멸망전이 앞 (나중에 열린 건 뒤로)
+  //   순서는 캐시 밖에서 읽어서 저장하자마자 반영돼요
+  const order = await rd(`${dbUrl}/system/doom_order.json${aq}`);
+  const pos = {};
+  (Array.isArray(order) ? order : []).forEach((k, i) => { if (typeof k === 'string' && pos[k] == null) pos[k] = i; });
+  const list = ((data && data.list) || []).slice();
+  list.sort((a, b) => {
+    const pa = pos[a.cid + '/' + a.id], pb = pos[b.cid + '/' + b.id];
+    if (pa != null || pb != null) return pa == null ? 1 : pb == null ? -1 : pa - pb;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+  return json({ ok: true, dooms: list.slice(0, 30) });
+}
+
+// ── OBS 방송 오버레이 (overlay.html 이 5초마다 읽음 · 5초 캐시) ──
+//   ?cid=커뮤니티  (&match=내전ID 로 고정 가능)
+//   지금 진행 중인 내전 = 최근 내전 중 4단계(대진표)·5단계(결과)에 있고 12시간 안에 바뀐 것 중 가장 최근
+//   블루·레드 = 5단계는 결과 카드 순서(⇄로 바꿈) · 4단계는 대진표 순서 + _ovSwap('A팀id|B팀id': true 면 바꿈)
+//   현재 대진 = 5단계 결과 목록에서 승자가 안 정해진 첫 대진 (없으면 마지막) → 결과가 없으면 대진표의 첫 미완료 대진
+// 멸망전 스크림 방송: ?cid=…&doom=멸망전ID&scrim=스크림ID (match 대신)
+function _ovScrimParam(u) {
+  const dm = u.searchParams.get('doom') || '', sc = u.searchParams.get('scrim') || '';
+  if (!dm || !sc) return null;
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(dm) || !/^[A-Za-z0-9_-]{1,80}$/.test(sc)) return false;
+  return { doom: dm, scrim: sc };
+}
+async function handleOverlayState(request, env) {
+  const u = new URL(request.url);
+  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '', sc = _ovScrimParam(u);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed)) || sc === false) return json({ ok: false, error: 'cid' }, 400);
+  const data = await _overlayData(cid, fixed, env, sc);
+  return json({ ok: true, ...(data || { idle: true }) });
+}
+async function _overlayData(cid, fixed, env, sc) {
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const sep = aq ? '&' : '?';
+  const rd = async (path, shallow) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}${shallow ? sep + 'shallow=true' : ''}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-v1-' + cid + '-' + (sc ? 'sc-' + sc.doom + '-' + sc.scrim : fixed), async () => {
+    if (sc) return await _overlayScrimData(cid, sc, rd);
+    const base = `communities/${cid}/matches`;
+    let mid = fixed;
+    if (!mid) {
+      const keys = Object.keys(await rd(base, true) || {}).sort().reverse().slice(0, 6);
+      const info = await Promise.all(keys.map(async k => {
+        const [scr, at] = await Promise.all([rd(`${base}/${k}/_currentScreen`), rd(`${base}/${k}/_updatedAt`)]);
+        return { k, scr, at: +at || 0 };
+      }));
+      const live = info.filter(x => (x.scr === 'screen-4' || x.scr === 'screen-5') && Date.now() - x.at < 12 * 3600 * 1000).sort((a, b) => b.at - a.at)[0];
+      if (!live) return { idle: true };
+      mid = live.k;
+    }
+    const [name, results, bracket, aram, community, ovSwap, ovCfg] = await Promise.all([
+      rd(`${base}/${mid}/name`), rd(`${base}/${mid}/_resultMatches`), rd(`${base}/${mid}/_bracketRounds`), rd(`${base}/${mid}/aramTeam`), rd(`communities_info/${cid}/name`),
+      rd(`${base}/${mid}/_ovSwap`), rd(`${base}/${mid}/_ovCfg`),
+    ]);
+    const ovNames = (ovCfg && ovCfg.names) || {}, ovCorner = String((ovCfg && ovCfg.corner) || '').slice(0, 40);
+    if (name == null) return { idle: true };
+    const arr = (o) => Array.isArray(o) ? o : Object.keys(o || {}).sort((a, b) => a - b).map(k => o[k]);
+    const LANE = { top: 'top', TOP: 'top', jg: 'jg', JUNGLE: 'jg', JG: 'jg', mid: 'mid', MID: 'mid', MIDDLE: 'mid', bot: 'bot', ADC: 'bot', BOTTOM: 'bot', BOT: 'bot', sup: 'sup', SUPPORT: 'sup', UTILITY: 'sup', SUP: 'sup' };
+    const ORD = { top: 0, jg: 1, mid: 2, bot: 3, sup: 4 };
+    const tierText = _ovTierText;
+    const teamOut = (t, wins) => {
+      if (!t) return null;
+      const mem = arr(t.members).filter(Boolean);
+      const cap = t.captainId != null ? mem.find(m => m.id === t.captainId) : null;
+      // 4단계 '방송 오버레이' 설정에서 정한 팀 이름이 있으면 그걸로
+      const tname = (ovNames[t.id] && String(ovNames[t.id]).trim()) || (cap ? cap.name + '팀' : (t.name || ('팀 ' + (t.id ?? ''))));
+      let list = mem.map((m, i) => ({ i, lane: LANE[m.mainLane] || '', name: String(m.name || '?').slice(0, 24), tag: String(m.tag || '').slice(0, 10), tier: tierText(m), cap: !!(cap && m.id === cap.id) }));
+      if (!aram) list.sort((a, b) => ((ORD[a.lane] ?? 9) - (ORD[b.lane] ?? 9)) || (a.i - b.i));
+      return { id: t.id ?? null, name: String(tname).slice(0, 30), wins: wins[t.id] || 0, members: list.slice(0, 5).map(({ i, ...r }) => r) };
+    };
+    const wins = {};
+    const rms = arr(results).filter(r => r && r.teamA && r.teamB);
+    let cur = null, label = '';
+    if (rms.length) {
+      rms.forEach(r => { const w = r.winner === 'a' ? r.teamA : r.winner === 'b' ? r.teamB : null; if (w) wins[w.id] = (wins[w.id] || 0) + 1; });
+      cur = rms.find(r => !r.winner) || rms[rms.length - 1];
+      label = cur.label || '';
+      cur = { a: cur.teamA, b: cur.teamB };
+    } else {
+      const rounds = arr(bracket).map(arr);
+      const R = rounds.length;
+      rounds.forEach(rd2 => rd2.forEach(m => { if (m && m.winner && m[m.winner]) { const w = m[m.winner]; wins[w.id] = (wins[w.id] || 0) + 1; } }));
+      outer: for (let r = 0; r < R; r++) for (let i = 0; i < rounds[r].length; i++) {
+        const m = rounds[r][i];
+        // 4단계 '오버레이 좌우 바꾸기'로 바꾼 대진이면 블루·레드를 바꿔서 (5단계는 결과 카드의 ⇄ 를 따름)
+        if (m && m.a && m.b && !m.winner) { cur = (ovSwap && ovSwap[m.a.id + '|' + m.b.id]) ? { a: m.b, b: m.a } : m; const s = R - 1 - r; label = (s === 0 ? '결승' : Math.pow(2, s + 1) + '강') + (s === 0 ? '' : ' ' + (i + 1) + '경기'); break outer; }
+      }
+    }
+    return {
+      top: Math.max(0, Math.min(300, parseInt(ovCfg && ovCfg.top, 10) || 0)),
+      community: String(community || ''), match: String(name || '내전').slice(0, 60), matchId: mid, label: ovCorner || String(label).slice(0, 40), aram: aram === true,
+      blue: cur ? teamOut(cur.a, wins) : null, red: cur ? teamOut(cur.b, wins) : null, at: Date.now(),
+    };
+  }, 5);
+  return data;
+}
+
+// 오버레이 티어 표기 (M62 · GM1305 · D3 · U)
+function _ovTierText(m) {
+  const tf = String(m.tierFull || m.tier || 'UNRANKED').trim().toUpperCase();
+  const HIGH = { GRANDMASTER: 'GM', CHALLENGER: 'C', MASTER: 'M' }, MID = { DIAMOND: 'D', EMERALD: 'E', PLATINUM: 'P', GOLD: 'G', SILVER: 'S', BRONZE: 'B', IRON: 'I' };
+  const lp = tf.match(/^(GRANDMASTER|CHALLENGER|MASTER|GM|C|M)\s*(\d+)(?:LP)?/);
+  if (lp) return (HIGH[lp[1]] || lp[1]) + lp[2];
+  if (!tf || tf === 'UNRANKED') return 'U';
+  const p = tf.split(/\s+/), dv = { I: '1', II: '2', III: '3', IV: '4' };
+  const d = p[1] ? p[1].replace(/^([IVX1-4]+).*/, '$1') : '';
+  return (HIGH[p[0]] || MID[p[0]] || p[0][0]) + (dv[d] || d || '');
+}
+// 스크림 오버레이 데이터: 연 팀(h) vs 상대(o) · 팀 이름은 스크림의 팀 이름 그대로(방송 설정에서 바꿀 수 있음)
+//   세트 스코어 = 방송 설정의 +/- (_ovScore) · ⇄ 좌우 = _ovSwap
+async function _overlayScrimData(cid, sc, rd) {
+  const P = `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}`;
+  const [s, community, doomName] = await Promise.all([rd(P), rd(`communities_info/${cid}/name`), rd(`communities/${cid}/dooms/${sc.doom}/name`)]);
+  if (!s || !s.match || !s.roster) return { idle: true };
+  // 팀 로고 (멸망전 팀 로고 · GitHub doom_logos 이미지만) — 개인 연합팀은 없음
+  const okImg = v => /^https:\/\/raw\.githubusercontent\.com\/[^?#\s]+$/.test(String(v || '')) ? String(v) : null;
+  const tidOf = x => /^[A-Za-z0-9_-]{1,80}$/.test(String(x || '')) ? String(x) : '';
+  const hT = tidOf(s.teamId), oT = s.match.type === 'team' ? tidOf(s.match.teamId || s.match.appId) : '';
+  const [hLogo, oLogo] = await Promise.all([hT ? rd(`communities/${cid}/doom_teams/${sc.doom}/${hT}/logo`) : null, oT ? rd(`communities/${cid}/doom_teams/${sc.doom}/${oT}/logo`) : null]);
+  const cfg = s._ovCfg || {}, names = cfg.names || {}, score = s._ovScore || {};
+  const LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
+  const side = (k, name, roster, cap) => ({
+    id: k, name: String((names[k] && String(names[k]).trim()) || name || (k === 'h' ? '블루' : '레드')).slice(0, 30), wins: Math.max(0, parseInt(score[k], 10) || 0),
+    members: LANES.map(l => { const m = (roster || {})[l]; return m ? { lane: l, name: String(m.name || '?').slice(0, 24), tag: String(m.tag || '').slice(0, 10), tier: _ovTierText(m), cap: !!(cap && cap.did && String(m.did) === String(cap.did)) } : null; }).filter(Boolean),
+  });
+  const h = side('h', s.teamName, s.roster, s.captain), o = side('o', s.match.name, s.match.roster, s.match.captain);
+  h.logo = okImg(hLogo); o.logo = okImg(oLogo);
+  const sw = !!s._ovSwap;
+  return {
+    top: Math.max(0, Math.min(300, parseInt(cfg.top, 10) || 0)),
+    community: String(community || ''), match: String(doomName || '멸망전').slice(0, 60), matchId: sc.scrim, scrim: true,
+    label: String(cfg.corner || s.name || '스크림').slice(0, 40), aram: false,
+    blue: sw ? o : h, red: sw ? h : o, at: Date.now(),
+  };
+}
+
+// ── OBS 다음 내전 예고 화면 (overlay-next.html 이 15초마다 읽음 · 10초 캐시) ──
+//   communities_info/{cid}/ovNext = { title, at(시작 시각 ms), desc } · 내전 방송 설정 · 스크림 방송 설정 팝업에서 저장
+async function handleOverlayNextState(request, env) {
+  const cid = new URL(request.url).searchParams.get('cid') || '';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-next-v1-' + cid, async () => {
+    const [name, nx] = await Promise.all([rd(`communities_info/${cid}/name`), rd(`communities_info/${cid}/ovNext`)]);
+    const n = nx || {};
+    return { community: String(name || ''), next: { title: String(n.title || '').slice(0, 60), at: Number(n.at) > 0 ? Number(n.at) : 0, desc: String(n.desc || '').slice(0, 400) } };
+  }, 10);
+  return json({ ok: true, ...(data || { next: {} }) });
+}
+
+// ── OBS 유튜브 홍보 대기 화면 (overlay-ad.html 이 30초마다 읽음 · 30초 캐시) ──
+//   communities_info/{cid}/ovAd = [{ url, msg }] (최대 8개 · 커뮤니티 공통) · 내전 방송 설정 · 스크림 방송 설정 팝업에서 저장
+//   영상 링크는 유튜브 oEmbed 로 제목 · 채널 이름을 받아요 (영상마다 6시간 캐시) · 채널 링크(@핸들 · /channel/)는 핸들만
+function _ytParse(raw) {
+  let u = String(raw || '').trim(); try { u = decodeURI(u); } catch (e) {}
+  let m = u.match(/^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return { kind: 'video', vid: m[1], url: 'https://youtu.be/' + m[1] };
+  m = u.match(/^https?:\/\/(?:www\.|m\.)?youtube\.com\/(@[A-Za-z0-9._\-ㄱ-힝]{1,60}|channel\/UC[A-Za-z0-9_-]{22})/);
+  if (m) return { kind: 'channel', vid: '', url: 'https://www.youtube.com/' + m[1], channel: m[1].startsWith('@') ? m[1] : '' };
+  return null;
+}
+async function handleOverlayAdState(request, env) {
+  const uq = new URL(request.url).searchParams, cid = uq.get('cid') || '', doom = uq.get('doom') || '';
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (doom && !/^[A-Za-z0-9_-]{1,80}$/.test(doom))) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  // ?doom= 이면 그 멸망전 설정의 링크 (멸망전 스크림 공용) · 아니면 커뮤니티 공통 (내전 방송 설정)
+  const data = await cachedFetch('overlay-ad-v1-' + cid + (doom ? '-d-' + doom : ''), async () => {
+    const [name, ad] = doom
+      ? await Promise.all([rd(`communities/${cid}/dooms/${doom}/name`), rd(`communities/${cid}/dooms/${doom}/ovAd`)])
+      : await Promise.all([rd(`communities_info/${cid}/name`), rd(`communities_info/${cid}/ovAd`)]);
+    const raw = Array.isArray(ad) ? ad : (ad && typeof ad === 'object' ? Object.values(ad) : []);
+    const items = [];
+    for (const x of raw.slice(0, 8)) {
+      const p = _ytParse(x && x.url); if (!p) continue;
+      const it = { kind: p.kind, vid: p.vid, url: p.url, title: '', channel: p.channel || '', msg: String((x && x.msg) || '').trim().slice(0, 200) };
+      if (p.kind === 'video') {
+        const oe = await cachedFetch('yt-oe-v1-' + p.vid, async () => {
+          try {
+            const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + p.vid));
+            if (!r.ok) return { t: '', a: '' };
+            const j = await r.json();
+            return { t: String(j.title || '').slice(0, 120), a: String(j.author_name || '').slice(0, 60) };
+          } catch (e) { return { t: '', a: '' }; }
+        }, 21600);
+        it.title = (oe && oe.t) || ''; it.channel = (oe && oe.a) || '';
+      }
+      items.push(it);
+    }
+    return { community: String(name || ''), items };
+  }, 30);
+  return json({ ok: true, ...(data || { items: [] }) });
+}
+
+// ── OBS 하이라이트 재생 화면 (overlay-highlight.html 이 10초마다 읽음) ──
+//   운영진이 4·5단계 '방송 오버레이' 설정에 넣은 치지직 클립 (matches/{id}/_highlights · 넣을 때의 대진명이 같이 저장돼요)
+//   ?game=all 이 아니면 마지막으로 클립을 넣은 대진의 클립만 (방금 끝난 경기 하이라이트)
+//   클립 길이 · 제목 · 썸네일은 치지직 클립 정보에서 (못 받으면 길이 60초로)
+async function handleOverlayHighlightState(request, env) {
+  const u = new URL(request.url);
+  const cid = u.searchParams.get('cid') || '', mid = u.searchParams.get('match') || '', all = u.searchParams.get('game') === 'all', sc = _ovScrimParam(u);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || sc === false || (!sc && !/^[A-Za-z0-9_-]{1,80}$/.test(mid))) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const data = await cachedFetch('overlay-hl-v1-' + cid + '-' + (sc ? 'sc-' + sc.doom + '-' + sc.scrim : mid) + (all ? '-all' : ''), async () => {
+    const base = sc ? `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}` : `communities/${cid}/matches/${mid}`;
+    const [name, hl, community] = await Promise.all([rd(sc ? `communities/${cid}/dooms/${sc.doom}/name` : `${base}/name`), rd(`${base}/_highlights`), rd(`communities_info/${cid}/name`)]);
+    let list = (Array.isArray(hl) ? hl : Object.values(hl || {})).filter(c => c && /^[A-Za-z0-9]{4,40}$/.test(String(c.uid || '')));
+    list.sort((a, b) => (a.at || 0) - (b.at || 0));
+    let label = '';
+    if (!all && list.length) { label = String(list[list.length - 1].label || ''); list = list.filter(c => String(c.label || '') === label); }
+    const clips = await Promise.all(list.slice(-30).map(async c => {
+      const info = await cachedFetch('chzzk-clip-' + c.uid, async () => {
+        try {
+          const r = await fetch(`https://api.chzzk.naver.com/service/v1/clips/${c.uid}/detail`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Accept': 'application/json' } });
+          const j = r.ok ? await r.json() : null; const ct = j && j.content;
+          return ct ? { title: ct.clipTitle || '', thumb: ct.thumbnailImageUrl || '', duration: Number(ct.duration) || 0, channel: (ct.optionalProperty && ct.optionalProperty.ownerChannel && ct.optionalProperty.ownerChannel.channelName) || '' } : { duration: 0 };
+        } catch (e) { return { duration: 0 }; }
+      }, 86400);
+      return { uid: c.uid, label: String(c.label || ''), memo: String(c.memo || '').slice(0, 60), title: (info && info.title) || '', thumb: (info && info.thumb) || '', duration: Math.min(180, (info && info.duration) || 60) };
+    }));
+    return { community: String(community || ''), match: String(name || '내전').slice(0, 60), label, clips };
+  }, 10);
+  return json({ ok: true, ...(data || { clips: [] }) });
+}
+
+// ── 치지직 클립 영상 파일 주소 (하이라이트 화면이 <video> 로 바로 자동 재생하려고) ──
+//   퍼가기 플레이어는 자동 재생이 안 돼서: play-info/clip/{클립ID} → videoId · inKey → neonplayer 재생 정보에서 mp4 주소
+//   (치지직 비공식 주소라 바뀔 수 있어요 · 못 찾으면 mp4: null → 화면은 퍼가기 플레이어로 돌아가요) · 10분 캐시(주소에 만료가 있어서)
+async function handleChzzkClipSrc(request, env) {
+  const uid = new URL(request.url).searchParams.get('uid') || '';
+  if (!/^[A-Za-z0-9]{4,40}$/.test(uid)) return json({ ok: false, error: 'uid' }, 400);
+  const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const data = await cachedFetch('chzzk-clip-src-v1-' + uid, async () => {
+    const out = { mp4: null, title: '', duration: 0, why: '' };
+    try {
+      const r = await fetch(`https://api.chzzk.naver.com/service/v1/play-info/clip/${uid}`, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Referer': 'https://chzzk.naver.com/', 'Origin': 'https://chzzk.naver.com' } });
+      const j = r.ok ? await r.json() : null, ct = j && j.content;
+      if (!ct || !ct.videoId || !ct.inKey) { out.why = 'play-info ' + (r && r.status) + (ct && ct.adult ? ' (성인 클립)' : ''); return out; }
+      out.title = ct.contentTitle || '';
+      const pb = `https://apis.naver.com/neonplayer/vodplay/v2/playback/${ct.videoId}?key=${encodeURIComponent(ct.inKey)}`;
+      const reps = [];
+      // 1) JSON 형태
+      try {
+        const rj = await fetch(pb, { headers: { 'User-Agent': UA, 'Accept': 'application/json', 'Referer': 'https://chzzk.naver.com/' } });
+        if (rj.ok) {
+          const t = await rj.text();
+          let pj = null; try { pj = JSON.parse(t); } catch (e) {}
+          if (pj) {
+            const per = [].concat(pj.period || (pj.MPD && pj.MPD.Period) || []);
+            per.forEach(p => [].concat(p.adaptationSet || p.AdaptationSet || []).forEach(a => {
+              const am = String(a.mimeType || '');
+              [].concat(a.representation || a.Representation || []).forEach(rp => {
+                const mt = String(rp.mimeType || am);
+                const bu = [].concat(rp.baseURL || rp.BaseURL || []).map(b => typeof b === 'string' ? b : (b && (b.value || b['#text']))).filter(Boolean)[0];
+                if (bu && /mp4/.test(mt)) reps.push({ url: bu, h: Number(rp.height) || 0, bw: Number(rp.bandwidth) || 0 });
+              });
+            }));
+            const dur = per[0] && (per[0].duration || pj.mediaPresentationDuration);
+            if (dur) out.duration = _isoDurSec(dur);
+          } else _mpdReps(t, reps, out);
+        }
+      } catch (e) {}
+      // 2) DASH(XML) 형태
+      if (!reps.length) {
+        try {
+          const rx = await fetch(pb, { headers: { 'User-Agent': UA, 'Accept': 'application/dash+xml', 'Referer': 'https://chzzk.naver.com/' } });
+          if (rx.ok) _mpdReps(await rx.text(), reps, out);
+        } catch (e) {}
+      }
+      const ok = reps.filter(x => /^https:\/\//.test(x.url)).sort((a, b) => ((b.h <= 1080) - (a.h <= 1080)) || (b.h - a.h) || (b.bw - a.bw));
+      out.mp4 = ok.length ? ok[0].url : null;
+      if (!out.mp4) out.why = 'mp4 없음';
+    } catch (e) { out.why = String(e && e.message || e); }
+    return out;
+  }, 600);
+  return json({ ok: true, uid, ...(data || {}) });
+}
+function _isoDurSec(v) {
+  if (typeof v === 'number') return v > 1000 ? Math.round(v / 1000) : Math.round(v);
+  const m = String(v || '').match(/PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?/);
+  return m ? Math.round((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) : 0;
+}
+function _mpdReps(xml, reps, out) {
+  const d = String(xml || '').match(/mediaPresentationDuration="([^"]+)"/); if (d) out.duration = _isoDurSec(d[1]);
+  (String(xml || '').match(/<AdaptationSet[\s\S]*?<\/AdaptationSet>/g) || []).forEach(a => {
+    const am = (a.match(/<AdaptationSet[^>]*mimeType="([^"]+)"/) || [])[1] || '';
+    (a.match(/<Representation[\s\S]*?<\/Representation>/g) || []).forEach(rp => {
+      const mt = (rp.match(/^<Representation[^>]*mimeType="([^"]+)"/) || [])[1] || am;
+      const bu = (rp.match(/<BaseURL>([^<]+)<\/BaseURL>/) || [])[1];
+      if (bu && /mp4/.test(mt)) reps.push({ url: bu.replace(/&amp;/g, '&'), h: +((rp.match(/height="(\d+)"/) || [])[1] || 0), bw: +((rp.match(/bandwidth="(\d+)"/) || [])[1] || 0) });
+    });
+  });
+}
+
+// ── OBS 경기 대기 화면 (overlay-wait.html 이 1분마다 읽음 · 1분 캐시) ──
+//   지금 대진(블루·레드 10명) + 멤버별 deeplol 내전 기록(판수·승·KDA·모스트) · 커뮤니티 레이팅 · 최근 레이팅 기록
+//   + 이 커뮤니티에서 진행 중인 멸망전의 후원 배너
+async function handleOverlayWaitState(request, env) {
+  const u = new URL(request.url);
+  const cid = u.searchParams.get('cid') || '', fixed = u.searchParams.get('match') || '', sc = _ovScrimParam(u);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || (fixed && !/^[A-Za-z0-9_-]{1,80}$/.test(fixed)) || sc === false) return json({ ok: false, error: 'cid' }, 400);
+  const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const sep = aq ? '&' : '?';
+  const rd = async (path, q) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}${q ? sep + q : ''}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const base = await _overlayData(cid, fixed, env, sc);
+  const extra = await cachedFetch('overlay-wait-v1-' + cid, async () => {
+    const [serverId, ratings, hist, dooms] = await Promise.all([
+      rd(`communities_info/${cid}/deeplolServerId`),
+      cachedFetch(`ratings-${cid}-default`, async () => (await rd(`communities/${cid}/ratings/default`)) || {}, 21600),
+      rd(`communities/${cid}/rating_history`, 'orderBy=%22%24key%22&limitToLast=40'),
+      rd(`communities/${cid}/dooms`),
+    ]);
+    // deeplol 커뮤니티 멤버 (닉네임#태그 → deeplol puu_id · 내전 판수·승·KDA·모스트)
+    let list = [];
+    if (serverId) {
+      const si = await cachedFetch(`server-info-${serverId}`, async () => {
+        const r = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${serverId}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Referer': 'https://www.deeplol.gg/', 'Origin': 'https://www.deeplol.gg', 'Accept': 'application/json, text/plain, */*', 'Accept-Language': 'ko-KR,ko;q=0.9' } }).catch(() => null);
+        return r && r.ok ? await r.json() : null;
+      }, 3600);
+      list = (si && si.tournament_stats && si.tournament_stats.tournament_stats_all_list) || [];
+    }
+    const byKey = {};
+    list.forEach(m => { if (m && m.puu_id) byKey[(String(m.riot_name || '') + '#' + String(m.riot_tag || '')).toLowerCase().replace(/\s+/g, '')] = m; });
+    // 진행 중인 멸망전 후원 배너
+    const banners = [];
+    Object.values(dooms || {}).forEach(d => {
+      if (!d || !d.id || (d.status || 'open') === 'ended') return;
+      (Array.isArray(d.banners) ? d.banners : Object.values(d.banners || {})).forEach(b => { if (b && /^https:\/\/raw\.githubusercontent\.com\//.test(String(b.img || ''))) banners.push({ img: String(b.img), name: String(b.name || '').slice(0, 80), doom: String(d.name || '멸망전').slice(0, 40) }); });
+    });
+    return { byKey, ratings: ratings || {}, hist: hist || {}, banners: banners.slice(0, 40) };
+  }, 60);
+  const ex = extra || { byKey: {}, ratings: {}, hist: {}, banners: [] };
+  const histKeys = Object.keys(ex.hist || {}).sort();
+  const enrich = (t) => {
+    if (!t) return t;
+    return Object.assign({}, t, { members: (t.members || []).map(m => {
+      const dm = ex.byKey[(String(m.name || '') + '#' + String(m.tag || '')).toLowerCase().replace(/\s+/g, '')] || null;
+      const pu = dm ? dm.puu_id : null;
+      const r = pu ? ex.ratings[pu] : null;
+      const log = pu ? histKeys.map(k => { const e = ex.hist[k] && ex.hist[k][pu]; return e && typeof e.rating === 'number' ? { k, rating: Math.round(e.rating), delta: Math.round(e.delta || 0), ts: e.timestamp || 0 } : null; }).filter(Boolean).slice(-15) : [];
+      return Object.assign({}, m, {
+        puu: pu, games: dm ? (dm.cnt || 0) : null, wins: dm ? (dm.win || 0) : null, kda: dm && dm.kda ? Math.round(dm.kda * 100) / 100 : null,
+        most3: dm ? (dm.most_three_champ || []).slice(0, 3) : [], mostPos: dm ? (dm.most_position || '') : '',
+        rating: r ? { current: Math.round(r.current || 0), games: r.games || 0, delta: Math.round(r.delta || 0) } : null, log,
+      });
+    }) });
+  };
+  const d = base || { idle: true };
+  return json({ ok: true, ...d, blue: enrich(d.blue), red: enrich(d.red), banners: ex.banners });
+}
+
+// ── 메인(앱) 디스코드 로그인 ──
+function _dlNonceOk(n) { return typeof n === 'string' && /^[A-Za-z0-9_-]{24,64}$/.test(n); }
+// 맡겨 둔 로그인 결과 받아 가기 (한 번 받으면 지워요)
+async function handleDiscordLoginRelay(request, env) {
+  let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
+  if (!_dlNonceOk(body.nonce)) return json({ ok: false, error: 'nonce' }, 400);
+  const aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const url = `${env.FB_DATABASE_URL}/discord_login_relay/${body.nonce}.json${aq}`;
+  const r = await fetch(url); const v = r.ok ? await r.json() : null;
+  if (!v) return json({ ok: true, pending: true });
+  await fetch(url, { method: 'DELETE' }).catch(() => {});
+  if (!v.at || Date.now() - v.at > 15 * 60 * 1000 || !_dmVerifyDiscord(v.dtoken)) return json({ ok: false, error: '로그인이 만료됐어요. 다시 로그인해 주세요' });
+  return json({ ok: true, dtoken: v.dtoken, user: v.user });
+}
+// 내가 등록된 커뮤니티: communities/{cid}/discord_profiles/{did} 에 소환사가 등록돼 있으면 소속
+//   요청할 때마다 로그인 토큰을 30일 새로 늘려 줘요 (앱을 계속 쓰면 로그인이 안 풀려요)
+async function handleMyCommunities(request, env) {
+  let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
+  _setSignKey(env);
+  const d = _dmVerifyDiscord(body.dtoken);
+  if (!d) return json({ ok: false, expired: true, error: '디스코드 로그인이 만료됐어요' });
+  const cids = (Array.isArray(body.cids) ? body.cids : []).map(String).filter(c => /^[A-Za-z0-9_-]{1,80}$/.test(c)).slice(0, 300);
+  const aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const mine = [];
+  for (let i = 0; i < cids.length; i += 25) {
+    await Promise.all(cids.slice(i, i + 25).map(async cid => {
+      try {
+        const r = await fetch(`${env.FB_DATABASE_URL}/communities/${cid}/discord_profiles/${d.did}/riotName.json${aq}`);
+        const v = r.ok ? await r.json() : null;
+        if (v) mine.push(cid);
+      } catch (e) {}
+    }));
+  }
+  const dtoken = _dmSignDiscord({ id: d.did, displayName: d.name, avatar: d.av });
+  return json({ ok: true, cids: mine, dtoken, user: { id: d.did, displayName: d.name } });
 }
 
 // 코멘트 읽기
@@ -7029,6 +8535,54 @@ async function handleDiscordInteraction(request, env, ctx) {
   if (interaction.type === 3) {
     const customId = interaction.data.custom_id || '';
 
+    // ── 자율 내전: [내전 생성하기] → 종류 고르기 → 생성 ──
+    if (customId.startsWith('am_create__')) {
+      const cid = customId.slice('am_create__'.length);
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const appId = env.DISCORD_APP_ID || '1500717088984010883', token = interaction.token;
+      ctx.waitUntil((async () => {
+        try {
+          const chk = await _amCheck(env, cid, did);
+          if (!chk.ok) return discordFollowup(appId, token, chk.msg, env);
+          await discordFollowup(appId, token, '🎮 **어떤 내전으로 열까요?**\n고르면 바로 내전 포스트가 만들어지고, 내가 진행자가 돼요.\n-# 10명 고정 · 만든 뒤 1시간이 지나면 자동으로 쫑 처리돼요', env, _amModeButtons(cid));
+        } catch (e) { await discordFollowup(appId, token, '❌ 오류: ' + e.message, env); }
+      })());
+      return discordDefer(true);
+    }
+    // 포스트의 [생성자 전용 진행 링크] — 만든 사람에게만 본인 화면으로 링크를 줘요
+    if (customId.startsWith('am_host__')) {
+      const { cid, matchId } = _splitCidMatch(customId, 'am_host__');
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const m = await _amRd(env, `communities/${cid}/matches/${matchId}`);
+      if (!m || !m.autoMatch) return discordReply('❌ 자율 내전 정보를 찾을 수 없어요.', true);
+      if (String(m.autoMatch.by) !== did) return discordReply(`🔒 이 버튼은 내전을 만든 **${m.autoMatch.byName || '진행자'}** 님만 쓸 수 있어요.`, true);
+      if (_isJjong(m) || Date.now() >= (m.autoMatch.expiresAt || 0)) return discordReply('🛑 이미 끝난(쫑 처리된) 자율 내전이에요.', true);
+      const L = _amLinks(cid, matchId), endK = _amKst(m.autoMatch.expiresAt);
+      return _ephemeralComponents(`🎙️ **${m.name}** 진행자 페이지예요.\n나만 보이는 링크예요 · 들어가면 디스코드 로그인으로 진행자인지 한 번 더 확인해요.\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요.`,
+        [{ type: 1, components: [{ type: 2, style: 5, label: '🎙️ 진행자 페이지 열기', url: L.host }, { type: 2, style: 5, label: '👀 관전 링크', url: L.watch }] }]);
+    }
+    if (customId.startsWith('am_mode__')) {
+      const [cid, mode] = customId.slice('am_mode__'.length).split('__');
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const appId = env.DISCORD_APP_ID || '1500717088984010883', token = interaction.token;
+      ctx.waitUntil((async () => {
+        const edit = (content, components) => fetch(`https://discord.com/api/v10/webhooks/${appId}/${token}/messages/@original`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': `Bot ${env.DISCORD_BOT_TOKEN}` }, body: JSON.stringify({ content, components: components || [] }) }).catch(() => {});
+        try {
+          const r = await _amCreate(env, ctx, cid, mode, interaction);
+          if (!r.ok) return edit(r.msg);
+          const md = _AM_MODES[r.mode], endK = _amKst(Date.now() + _AM_TTL);
+          const btns = [{ type: 2, style: 5, label: '🎙️ 진행자 페이지', url: r.links.host }, { type: 2, style: 5, label: '👀 관전 링크', url: r.links.watch }];
+          if (r.post && r.post.threadId && r.guild) btns.push({ type: 2, style: 5, label: '📋 내전 포스트', url: `https://discord.com/channels/${r.guild}/${r.post.threadId}` });
+          const txt = `✅ **${r.name}** 을(를) 열었어요!\n\n${md.emo} 종류: **${md.label}**\n👥 정원: **10명**\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요\n\n🎙️ 진행자 페이지는 **나만** 들어갈 수 있어요 (디스코드 로그인으로 확인해요). 언제든 거기서 쫑을 칠 수 있어요.` +
+            (r.post && !r.post.ok ? '\n⚠️ 포럼 포스트를 만들지 못했어요: ' + (r.post.error || '').slice(0, 120) : (!r.post ? '\n⚠️ 커뮤니티에 내전 포럼 채널이 설정돼 있지 않아 포스트는 만들지 않았어요.' : ''));
+          await edit(txt, [{ type: 1, components: btns }]);
+          await _scDm(env, did, txt, [{ type: 1, components: btns }]).catch(() => {});   // 이 안내는 나만 보이고 사라지니까 DM 으로도
+        } catch (e) { await edit('❌ 오류: ' + e.message); }
+      })());
+      return _updateComponentMsg('⏳ 자율 내전을 만드는 중이에요…', []);
+    }
+
     // ── 업적 수락 버튼 ──
     if (customId.startsWith('ach_approve__') || customId.startsWith('ach_reject__')) {
       const isApprove = customId.startsWith('ach_approve__');
@@ -7319,7 +8873,9 @@ async function handleDiscordInteraction(request, env, ctx) {
     if (customId.startsWith('admin_menu__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'admin_menu__');
       const chk = await _adminRoleCheck(interaction, cid, env);
-      if (!chk.ok) return discordReply(chk.msg, true);
+      // 자율 내전은 만든 사람(진행자)도 쫑을 칠 수 있어요
+      const _amH = !chk.ok && await _amIsHost(env, cid, matchId, interaction.member?.user?.id || interaction.user?.id);
+      if (!chk.ok && !_amH) return discordReply(chk.msg, true);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth='+secret : '';
       const mr = await fetch(`${dbUrl}/communities/${cid}/matches/${matchId}.json${authQ}`);
@@ -7329,14 +8885,13 @@ async function handleDiscordInteraction(request, env, ctx) {
       return _ephemeralComponents(`🔧 **${m.name || '내전'}** 관리 메뉴` + (done ? '\n이미 쫑 처리된 내전입니다.' : ''), [
         { type: 1, components: [
           { type: 2, style: 4, label: done ? '🛑 쫑 처리됨' : '🛑 내전 쫑', custom_id: `jjong_ask__${cid}__${matchId}`, disabled: done },
-          { type: 2, style: 2, label: '🗑 내전 삭제', custom_id: `mdel_ask__${cid}__${matchId}` },
-        ] },
+        ].concat(_amH ? [] : [{ type: 2, style: 2, label: '🗑 내전 삭제', custom_id: `mdel_ask__${cid}__${matchId}` }]) },
       ]);
     }
     if (customId.startsWith('jjong_ask__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'jjong_ask__');
       const chk = await _adminRoleCheck(interaction, cid, env);
-      if (!chk.ok) return _updateComponentMsg(chk.msg, []);
+      if (!chk.ok && !(await _amIsHost(env, cid, matchId, interaction.member?.user?.id || interaction.user?.id))) return _updateComponentMsg(chk.msg, []);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth='+secret : '';
       const mr = await fetch(`${dbUrl}/communities/${cid}/matches/${matchId}.json${authQ}`);
@@ -7375,6 +8930,23 @@ async function handleDiscordInteraction(request, env, ctx) {
     if (customId.startsWith('mdel_no__')) {
       return _updateComponentMsg('내전 삭제를 취소했습니다.', []);
     }
+    // ── 대기실 "🧹 내전 정리" 버튼 (관리 메뉴 역할만) ──
+    if (customId.startsWith('mdclean__')) {
+      const { cid, matchId } = _splitCidMatch(customId, 'mdclean__');
+      const chk = await _adminRoleCheck(interaction, cid, env);
+      if (!chk.ok) return discordReply(chk.msg, true);
+      return _ephemeralComponents('🧹 이 내전의 음성방(구분선 · 대기실 · 팀방)을 모두 지우고 토너먼트 코드를 반납할까요?\n방에 있는 사람은 연결이 끊겨요.', [
+        { type: 1, components: [{ type: 2, style: 4, label: '정리하기', custom_id: `mdclean_yes__${cid}__${matchId}` }, { type: 2, style: 2, label: '취소', custom_id: `mdclean_no__${cid}__${matchId}` }] },
+      ]);
+    }
+    if (customId.startsWith('mdclean_no__')) return _updateComponentMsg('정리를 취소했어요.', []);
+    if (customId.startsWith('mdclean_yes__')) {
+      const { cid, matchId } = _splitCidMatch(customId, 'mdclean_yes__');
+      const chk = await _adminRoleCheck(interaction, cid, env);
+      if (!chk.ok) return _updateComponentMsg(chk.msg, []);
+      ctx.waitUntil(mdClean(env, cid, matchId, 'button').catch(e => console.log('[mdclean]', e.message)));
+      return _updateComponentMsg('🧹 음성방을 정리하고 토너먼트 코드를 반납하는 중이에요. (이 방도 곧 지워져요)', []);
+    }
     if (customId.startsWith('mdel_yes__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'mdel_yes__');
       const chk = await _adminRoleCheck(interaction, cid, env);
@@ -7389,7 +8961,7 @@ async function handleDiscordInteraction(request, env, ctx) {
     if (customId.startsWith('jjong_yes__')) {
       const { cid, matchId } = _splitCidMatch(customId, 'jjong_yes__');
       const chk = await _adminRoleCheck(interaction, cid, env);
-      if (!chk.ok) return _updateComponentMsg(chk.msg, []);
+      if (!chk.ok && !(await _amIsHost(env, cid, matchId, interaction.member?.user?.id || interaction.user?.id))) return _updateComponentMsg(chk.msg, []);
       const appId = env.DISCORD_APP_ID || '1500717088984010883';
       const token = interaction.token;
       ctx.waitUntil((async () => {
@@ -7500,33 +9072,9 @@ async function handleDiscordInteraction(request, env, ctx) {
 
     // ── 라인 고정 모집: 라인 참여 버튼 (join_lane__{cid}__{matchId}__{lane}) ──
     // ── 경매 출석 체크 버튼 (DM): attend__{cid}__{matchId} ──
+    // 예전 '출석 부르기' DM 버튼 (기능 종료) — 눌러도 오류 대신 안내만
     if (customId.startsWith('attend__')) {
-      const parts = customId.slice('attend__'.length).split('__');
-      const cid = parts.shift();
-      const matchId = parts.join('__');
-      const discordUserId = interaction.user?.id || interaction.member?.user?.id;
-      const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-      const authQ = secret ? '?auth='+secret : '';
-      const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
-      const upd = (content) => new Response(JSON.stringify({
-        type: 7, // 원래 DM 메시지를 수정해서 버튼 비활성화
-        data: { content, components: [{ type: 1, components: [{ type: 2, style: 3, label: '✅ 출석 완료', custom_id: 'attend_done', disabled: true }] }] }
-      }), { headers: { 'Content-Type': 'application/json' } });
-      try {
-        const acRes = await fetch(`${base}/attendanceCall/members.json${authQ}`);
-        const acMembers = acRes.ok ? (await acRes.json() || {}) : {};
-        const entry = Object.entries(acMembers).find(([k, v]) => v && String(v.discordId) === String(discordUserId));
-        if (!entry) return discordReply('❌ 이 내전의 출석 대상이 아니거나 출석 부르기가 종료되었습니다.');
-        const [memberKey, info] = entry;
-        if (info.checkedAt) return upd(`✅ 이미 출석 체크되었습니다. (${new Date(info.checkedAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' })})`);
-        const now = Date.now();
-        await fetch(`${base}/attendanceCall/members/${memberKey}/checkedAt.json${authQ}`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now),
-        });
-        return upd(`✅ **${info.name || ''}** 님 출석 체크 완료! 경매 시작까지 조금만 기다려주세요.`);
-      } catch (e) {
-        return discordReply('❌ 출석 처리 중 오류가 발생했습니다. 다시 눌러주세요.');
-      }
+      return discordReply('ℹ️ 디스코드 출석 체크 기능은 종료되었어요. 진행자 안내에 따라 주세요.');
     }
 
     // ── 멸망전 스크림 버튼: sc_solo__{cid}__{doomId}__{scrimId}__{lane} · sc_leave__… · sc_team__… ──
@@ -7556,8 +9104,12 @@ async function handleDiscordInteraction(request, env, ctx) {
             if (!doom || !s) return say('❌ 없는 스크림이에요');
             const cap = await _scCaptainOf(env, cid, doom, did, roles);
             if (!cap.ok) return say('❌ ' + cap.reason);
-            if (cap.team.id === s.teamId) return say('❌ 내 팀이 연 스크림이에요');
+            const can = (cap.teams || []).filter(t => t.id !== s.teamId);
+            if (!can.length) return say('❌ 내 팀이 연 스크림이에요');
             const why = _scClosedWhy(s); if (why) return say('❌ ' + why);
+            if (can.length > 1) return say(`👑 팀장인 팀이 ${can.length}개예요 (${can.map(t => '**' + t.name + '**').join(', ')}).\n페이지에서 신청할 팀과 교체 인원을 고른 뒤 **스크림 신청하기**를 눌러 주세요. (웹에서 디스코드 로그인이 필요해요)`,
+              [{ type: 1, components: [{ type: 2, style: 5, label: '팀 스크림 신청 열기', url: _scUrl(env, cid, doomId, scrimId, 'apply') }] }]);
+            cap.team = can[0];
             return say(`👑 **${cap.team.name}** 팀으로 신청하는 페이지예요.\n교체할 인원을 정한 뒤 **스크림 신청하기**를 눌러 주세요. (웹에서 디스코드 로그인이 필요해요)`,
               [{ type: 1, components: [{ type: 2, style: 5, label: '팀 스크림 신청 열기', url: _scUrl(env, cid, doomId, scrimId, 'apply') }] }]);
           }
@@ -7718,13 +9270,17 @@ async function handleDiscordInteraction(request, env, ctx) {
           return _regErr(`❌ **${riotName}#${_tagClean}** 은(는) 존재하지 않는 계정입니다.\n소환사명과 태그를 다시 확인해주세요.`);
         }
         if (!accRes.ok) {
-          console.error('[save_profile] Riot account check', accRes.status);
-          return _regErr('❌ 계정 확인에 실패했습니다. 잠시 후 다시 시도해주세요.');
+          // 401/403 = 라이엇 API 키가 만료됐거나 잘못됨 · 429/5xx = 라이엇이 바쁨 → 딥롤로 계정이 있는지만 확인하고 등록은 계속해요
+          console.error('[save_profile] Riot account check', accRes.status, accRes.status === 401 || accRes.status === 403 ? '(RIOT_API_KEY 만료 또는 잘못됨)' : '');
+          const _dl = await _dlPuuidByRiotId(env, riotName, _tagClean).catch(() => null);
+          if (!_dl) return _regErr('❌ 계정 확인에 실패했습니다. 소환사명과 태그를 다시 확인하거나 잠시 후 다시 시도해주세요.');
+        } else {
+          try { const accJ = await accRes.json(); _regPuuid = accJ && accJ.puuid || null; } catch (e) {}
         }
-        try { const accJ = await accRes.json(); _regPuuid = accJ && accJ.puuid || null; } catch (e) {}
       } catch (e) {
         console.error('[save_profile] Riot account check error', e.message);
-        return _regErr('❌ 계정 확인에 실패했습니다. 잠시 후 다시 시도해주세요.');
+        const _dl2 = await _dlPuuidByRiotId(env, riotName, _tagClean).catch(() => null);
+        if (!_dl2) return _regErr('❌ 계정 확인에 실패했습니다. 잠시 후 다시 시도해주세요.');
       }
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth='+secret : '';
@@ -8508,7 +10064,7 @@ async function handleJoinMatch(riotName, riotTag, laneInput, subLanesInput, matc
   // 저장 직전 최신 값으로 중복·정원을 다시 확인하며 안전하게 추가 (동시 요청 대비)
   let _addRes;
   try {
-    _addRes = await _txAddMember(`${dbUrl}/communities/${targetCid}/matches/${targetMatchId}`, authQ, newMember, maxMembersVal, { riotName, riotTag });
+    _addRes = await _txAddMember(`${dbUrl}/communities/${targetCid}/matches/${targetMatchId}`, authQ, newMember, maxMembersVal, { riotName, riotTag }, !!matchData.laneFixedRecruit);
   } catch (eTx) {
     return discordFollowup(appId, token, '❌ 참가 처리 중 오류가 발생했습니다. ' + eTx.message, env);
   }
@@ -8780,7 +10336,7 @@ async function handleJoinMatchDirect(riotName, riotTag, laneInput, subLanesInput
   // 저장 직전 최신 값으로 중복·정원을 다시 확인하며 안전하게 추가 (동시 요청 대비)
   let _addResD;
   try {
-    _addResD = await _txAddMember(`${dbUrl}/communities/${cid}/matches/${matchId}`, authQ, newMember, maxMembers ? parseInt(maxMembers) : null, { riotName: name, riotTag: tag });
+    _addResD = await _txAddMember(`${dbUrl}/communities/${cid}/matches/${matchId}`, authQ, newMember, maxMembers ? parseInt(maxMembers) : null, { riotName: name, riotTag: tag }, !!(matchData && matchData.laneFixedRecruit));
   } catch (eTx) {
     return discordFollowup(appId, token, '❌ 참가 처리 중 오류가 발생했습니다. ' + eTx.message, env);
   }
@@ -8861,7 +10417,7 @@ async function handleLeaveMatch(cid, matchId, discordUserId, appId, token, env) 
   // 빈 자리만큼 대기자 자동 참가 (한 명씩 안전하게) + DM
   const maxMembers = matchData.maxMembers ? parseInt(matchData.maxMembers) : null;
   try {
-    const promoted = await _txPromoteWaitlist(_base, authQ, maxMembers);
+    const promoted = await _txPromoteWaitlist(_base, authQ, maxMembers, undefined, !!matchData.laneFixedRecruit);
     if (promoted.length) {
       updatedMembers = updatedMembers.concat(promoted.map(p => p.member));
       await _dmPromoted(env, promoted, matchData, maxMembers);
@@ -8958,12 +10514,23 @@ async function _fbTx(url, mutate, maxTry = 8) {
 }
 // 멤버 추가 (정원 차면 대기열로) — 중복·정원 확인을 저장 직전 최신 값으로 다시 함
 // 반환: { status:'joined', members } | { status:'waitlist', waitNum } | { status:'dup' } | { status:'dupwait', waitNum }
-async function _txAddMember(base, authQ, newMember, maxMembers, waitExtra) {
+// 정원 확인: 라인고정이면 라인 정원(인원 ÷ 5)을 따로 봐요
+//   그 라인 인원이 라인 정원보다 적으면 전체 인원이 차 있어도 들어갈 수 있어요
+//   라인 정원이 찬 라인은 지금처럼 전체 정원 안이면 '예비'로 들어가고, 전체도 차 있으면 대기자로 가요
+function _isFullFor(list, maxMembers, laneFixed, lane) {
+  if (!maxMembers) return false;
+  if (laneFixed && lane) {
+    const cap = Math.floor(maxMembers / 5);
+    if (cap > 0 && list.filter(m => m && m.mainLane === lane).length < cap) return false;
+  }
+  return list.length >= maxMembers;
+}
+async function _txAddMember(base, authQ, newMember, maxMembers, waitExtra, laneFixed) {
   const isDup = (m) => (newMember.discordId && m.discordId === newMember.discordId) || (m.name === newMember.name && m.tag === newMember.tag);
   const mtx = await _fbTx(`${base}/_members.json${authQ}`, cur => {
     const list = _toList(cur);
     if (list.some(isDup)) return { abort: 'dup' };
-    if (maxMembers && list.length >= maxMembers) return { abort: 'full' };
+    if (_isFullFor(list, maxMembers, laneFixed, newMember.mainLane)) return { abort: 'full' };
     const next = list.concat([newMember]);
     return { value: next, result: next };
   });
@@ -8981,19 +10548,23 @@ async function _txAddMember(base, authQ, newMember, maxMembers, waitExtra) {
   return { status: 'waitlist', waitNum: wtx.result };
 }
 // 대기자 → 멤버 승격 (빈 자리만큼, 한 명씩 안전하게). 승격된 [{ waiter, member, count }] 반환
-async function _txPromoteWaitlist(base, authQ, maxMembers, limit) {
+async function _txPromoteWaitlist(base, authQ, maxMembers, limit, laneFixed) {
   const promoted = [];
   for (let n = 0; n < (limit || 50); n++) {
     // 1) 자리가 있는지 먼저 확인
     const cntRes = await fetch(`${base}/_members.json${authQ}`);
     const curMembers = _toList(cntRes.ok ? await cntRes.json() : null);
-    if (maxMembers && curMembers.length >= maxMembers) break;
-    // 2) 대기열 맨 앞 1명 꺼내기
+    if (!laneFixed && maxMembers && curMembers.length >= maxMembers) break;
+    // 2) 대기열 앞에서부터 들어갈 수 있는 1명 꺼내기 (라인고정이면 자리가 남은 라인의 대기자)
+    let _wi = -1;
     const wtx = await _fbTx(`${base}/_waitlist.json${authQ}`, cur => {
       const wl = _toList(cur);
       if (!wl.length) return { abort: null };
-      const [first, ...rest] = wl;
-      return { value: rest.length ? rest : null, result: first };
+      const k = wl.findIndex(w => !_isFullFor(curMembers, maxMembers, laneFixed, w && w.mainLane));
+      if (k < 0) return { abort: null };
+      _wi = k;
+      const rest = wl.slice(0, k).concat(wl.slice(k + 1));
+      return { value: rest.length ? rest : null, result: wl[k] };
     });
     if (wtx.aborted || !wtx.result) break;
     const waiter = wtx.result;
@@ -9014,12 +10585,12 @@ async function _txPromoteWaitlist(base, authQ, maxMembers, limit) {
     const mtx = await _fbTx(`${base}/_members.json${authQ}`, cur => {
       const list = _toList(cur);
       if (list.some(m => (member.discordId && m.discordId === member.discordId))) return { abort: 'dup' };
-      if (maxMembers && list.length >= maxMembers) return { abort: 'full' };
+      if (_isFullFor(list, maxMembers, laneFixed, member.mainLane)) return { abort: 'full' };
       const next = list.concat([member]);
       return { value: next, result: next.length };
     });
     if (mtx.aborted && mtx.result === 'full') {
-      await _fbTx(`${base}/_waitlist.json${authQ}`, cur => ({ value: [waiter].concat(_toList(cur)), result: true }));
+      await _fbTx(`${base}/_waitlist.json${authQ}`, cur => { const wl = _toList(cur); wl.splice(Math.max(0, Math.min(_wi, wl.length)), 0, waiter); return { value: wl, result: true }; });
       break;
     }
     if (mtx.aborted) continue; // 이미 멤버 → 대기열에서만 빠짐
@@ -9084,7 +10655,9 @@ const _NOT_STAGE1_MSG = '❌ 이미 멤버 모집(1단계)이 끝난 내전이�
 
 // ── 포럼 포스트 원문 버튼 ──
 const _FIXED_LANES = [['top','탑'],['jg','정글'],['mid','미드'],['bot','원딜'],['sup','서폿']];
-function _forumPostComponents(cid, matchId, laneFixed) {
+function _forumPostComponents(cid, matchId, laneFixed, auto) {
+  // 자율 내전: 만든 사람만 쓸 수 있는 진행 링크 (DM 을 막아 둔 사람도 여기서 받을 수 있게)
+  const hostBtn = auto ? [{ type: 2, style: 3, label: '🎙️ 생성자 전용 진행 링크', custom_id: `am_host__${cid}__${matchId}` }] : [];
   const registerBtn = { type: 2, style: 2, label: '🎮 소환사 계정 등록', custom_id: `register_account__${cid}` };
   const leaveBtn = { type: 2, style: 4, label: '❌ 참가 취소', custom_id: `leave_match__${cid}__${matchId}` };
   // 관리 메뉴: 누구에게나 보이지만, 커뮤니티 설정의 '관리 메뉴 역할'이 있는 사람만 본인 화면에 실제 버튼이 열림
@@ -9092,7 +10665,7 @@ function _forumPostComponents(cid, matchId, laneFixed) {
   if (laneFixed) {
     return [
       { type: 1, components: _FIXED_LANES.map(([code, ko]) => ({ type: 2, style: 1, label: `${ko} 참여`, custom_id: `join_lane__${cid}__${matchId}__${code}` })) },
-      { type: 1, components: [registerBtn, leaveBtn, adminBtn] },
+      { type: 1, components: [registerBtn, leaveBtn, adminBtn].concat(hostBtn) },
     ];
   }
   return [{ type: 1, components: [
@@ -9100,7 +10673,7 @@ function _forumPostComponents(cid, matchId, laneFixed) {
     registerBtn,
     leaveBtn,
     adminBtn,
-  ] }];
+  ].concat(hostBtn) }];
 }
 
 // 소환사 계정 등록의 최고/임시 티어 형식 확인
@@ -9181,8 +10754,10 @@ async function _doMatchDelete(cid, matchId, env) {
     const found = await _findForumThreadForMatch(env, cid, matchId).catch(() => null);
     if (found) tids.add(String(found));
   }
+  const _rooms = await _mdJ(`${base}/discordRooms.json${authQ}`);
   const del = await fetch(`${base}.json${authQ}`, { method: 'DELETE' });
   if (!del.ok) return { ok:false, error:'DB 삭제 실패: ' + del.status };
+  await mdClean(env, cid, matchId, 'delete', _rooms || {}).catch(() => {});   // 삭제 → 음성방 정리 · 코드 반납
   await Promise.all([
     fetch(`${dbUrl}/match_alarms/${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {}),
     fetch(`${dbUrl}/match_index/${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {}),
@@ -9211,11 +10786,209 @@ async function _doJjong(cid, matchId, env) {
     body: JSON.stringify({ jjong: true, jjongAt: now, status: '내전 쫑', _version: (m._version || 0) + 1, _updatedAt: now }),
   });
   if (!pr.ok) return { ok:false, msg:'❌ 저장 실패 (' + pr.status + ')' };
+  await mdClean(env, cid, matchId, 'jjong').catch(() => {});   // 쫑 → 음성방 정리 · 코드 반납
+  if (m.autoMatch) await fetch(`${dbUrl}/auto_match_active/${cid}/${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {});   // 자율 내전 진행 목록에서 빼기
   if (!m.communityId) m.communityId = cid;
   const text = await _jjongMentionText(m, env);
   const r = await _mentionInForumPost(cid, matchId, text, env);
   return { ok:true, posted: r.ok, error: r.error };
 }
+
+// ══════════════════════════════════════════════════
+// 자율 내전 (커뮤니티 관리자가 정한 시간대에만 · 일반 유저가 디스코드 봇 채널에서 직접 생성)
+//   설정: communities_info/{cid}/autoMatch = {
+//     enabled, channelId(봇 채널), windows:[{ days:[0~6(일~토)], start:'HH:MM', end:'HH:MM' }](end ≤ start 면 다음날까지),
+//     maxActive(동시 진행 최대 · 기본 1), guides:{ normal, lane, wish, aram }(가이드/룰 ID), warnings:[경고 문구], panel:{ channelId, msgId } }
+//   진행 중 목록: auto_match_active/{cid}/{matchId} = { by, exp }
+//   내전: communities/{cid}/matches/{matchId}.autoMatch = { by, byName, mode, createdAt, expiresAt, warnings }
+//   · 무조건 10명 · 생성 1시간 뒤 자동 쫑 (15분 Cron + 진행자/관전 페이지에서 확인) · 진행자는 언제든 쫑
+//   · 진행자 = 만든 사람(디스코드) → /auto-match {op:'host'} 로 이 내전 전용 진행자 세션을 받아요 (기록 저장은 관리자만)
+// ══════════════════════════════════════════════════
+const _AM_MODES = {
+  normal: { label: '일반 내전', emo: '⚔️', desc: '자유롭게 참가 신청' },
+  lane: { label: '라인고정', emo: '🎯', desc: '주라인 · 부라인으로만 참여' },
+  wish: { label: '희망라인고정', emo: '🙋', desc: '원하는 라인으로 참여 (주라인 · 부라인 상관없음)' },
+  aram: { label: '칼바람 내전', emo: '❄️', desc: '칼바람 나락' },
+};
+const _AM_TTL = 60 * 60 * 1000;
+const _AM_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const _AM_SITE = 'https://roonging.com';
+function _amP2(n) { return String(n).padStart(2, '0'); }
+function _amKst(ms) { const d = new Date((ms || Date.now()) + 9 * 3600 * 1000); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), dow: d.getUTCDay(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; }
+function _amHm(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); if (!m) return null; const v = +m[1] * 60 + +m[2]; return v >= 0 && v <= 1440 ? v : null; }
+function _amList(v) { return Array.isArray(v) ? v.filter(x => x != null) : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]).filter(x => x != null) : []); }
+function _amOpenNow(cfg, ms) {
+  const k = _amKst(ms), now = k.h * 60 + k.mi, today = k.dow, yday = (today + 6) % 7;
+  return _amList(cfg && cfg.windows).some(w => {
+    const s = _amHm(w && w.start), e = _amHm(w && w.end); if (s == null || e == null) return false;
+    const days = _amList(w.days).map(Number);
+    if (e === s) return days.includes(today);                       // 하루 종일
+    if (e > s) return days.includes(today) && now >= s && now < e;
+    return (days.includes(today) && now >= s) || (days.includes(yday) && now < e);   // 자정을 넘는 구간
+  });
+}
+function _amWinText(cfg) {
+  const ws = _amList(cfg && cfg.windows).filter(w => _amHm(w.start) != null && _amHm(w.end) != null && _amList(w.days).length);
+  if (!ws.length) return '정해진 시간대가 없어요';
+  return ws.map(w => {
+    const days = _amList(w.days).map(Number).sort((a, b) => a - b).map(d => _AM_DOW[d]).join('·');
+    const s = _amHm(w.start), e = _amHm(w.end);
+    return e === s ? `${days} 하루 종일` : `${days} ${w.start} ~ ${(e < s ? '다음날 ' : '') + w.end}`;
+  }).join('\n');
+}
+function _amBase(env) { const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET; return { dbUrl, authQ: secret ? '?auth=' + secret : '' }; }
+async function _amRd(env, path) { const { dbUrl, authQ } = _amBase(env); try { const r = await fetch(`${dbUrl}/${path}.json${authQ}`); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+async function _amPut(env, path, v) { const { dbUrl, authQ } = _amBase(env); return fetch(`${dbUrl}/${path}.json${authQ}`, { method: v === null ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: v === null ? undefined : JSON.stringify(v) }); }
+// 지금 진행 중인 자율 내전 (끝났거나 지워진 건 정리)
+async function _amActive(env, cid) {
+  const a = await _amRd(env, `auto_match_active/${cid}`) || {}, now = Date.now(), out = [];
+  for (const [mid, v] of Object.entries(a)) {
+    if (!v) continue;
+    const m = (v.exp > now) ? await _amRd(env, `communities/${cid}/matches/${mid}`) : null;
+    if (!m || _isJjong(m) || v.exp <= now) { if (v.exp <= now && m && !_isJjong(m)) await _doJjong(cid, mid, env).catch(() => {}); await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {}); continue; }
+    out.push({ mid, by: v.by, exp: v.exp, name: m.name });
+  }
+  return out;
+}
+// 버튼을 누른 사람이 지금 만들 수 있는지
+async function _amCheck(env, cid, did) {
+  const ci = await _amRd(env, `communities_info/${cid}`) || {}, cfg = ci.autoMatch || {};
+  if (!cfg.enabled) return { ok: false, msg: '❌ 지금은 자율 내전을 쓰지 않는 커뮤니티예요.' };
+  if (!_amOpenNow(cfg)) return { ok: false, msg: '⏰ 지금은 자율 내전을 열 수 있는 시간이 아니에요.\n\n**자율 내전 가능 시간 (한국 시간)**\n' + _amWinText(cfg) };
+  const act = await _amActive(env, cid), max = Math.max(1, Math.min(20, parseInt(cfg.maxActive) || 1));
+  const mine = act.find(a => String(a.by) === String(did));
+  if (mine) return { ok: false, msg: `❌ 이미 진행 중인 자율 내전이 있어요: **${mine.name}**\n진행자 페이지에서 쫑을 치거나 끝날 때까지 기다려 주세요.` };
+  if (act.length >= max) return { ok: false, msg: `❌ 자율 내전은 동시에 ${max}개까지만 열 수 있어요. 지금 ${act.length}개가 진행 중이에요.` };
+  return { ok: true, ci, cfg };
+}
+function _amLinks(cid, mid) { return { host: `${_AM_SITE}/?host=${cid}__${mid}`, watch: `${_AM_SITE}/?match=${cid}__${mid}` }; }
+async function _amCreate(env, ctx, cid, mode, interaction) {
+  const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+  if (!_AM_MODES[mode]) return { ok: false, msg: '❌ 내전 종류를 다시 골라 주세요.' };
+  const chk = await _amCheck(env, cid, did); if (!chk.ok) return chk;
+  const { ci, cfg } = chk;
+  const prof = await _amRd(env, `communities/${cid}/discord_profiles/${did}`) || {};
+  const u = interaction.member?.user || interaction.user || {};
+  const byName = String(prof.riotName || interaction.member?.nick || u.global_name || u.username || '진행자').slice(0, 30);
+  const now = Date.now(), k = _amKst(now), mid = 'match_' + now;
+  const name = `${k.y}.${_amP2(k.mo)}.${_amP2(k.d)}(${_AM_DOW[k.dow]}) ${byName} 자율내전`;
+  const guides = cfg.guides || {}, gid = guides[mode] ? String(guides[mode]) : '';
+  const warnings = _amList(cfg.warnings).map(x => String(x || '').trim()).filter(Boolean).slice(0, 20);
+  const m = {
+    id: mid, name, time: `${k.y}-${_amP2(k.mo)}-${_amP2(k.d)}T${_amP2(k.h)}:${_amP2(k.mi)}`, admin: byName,
+    status: '내전 대기', createdAt: now, communityId: cid, communityName: ci.name || '',
+    isAram: mode === 'aram', maxMembers: 10, matchType: null, discordJoinable: true,
+    laneFixedRecruit: mode === 'lane' || mode === 'wish', laneRestrictOff: mode === 'wish',
+    _appliedGuides: gid ? [gid] : [], _members: [],
+    autoMatch: { by: did, byName, mode, createdAt: now, expiresAt: now + _AM_TTL, warnings },
+  };
+  const w = await _amPut(env, `communities/${cid}/matches/${mid}`, m);
+  if (!w.ok) return { ok: false, msg: '❌ 내전을 만들지 못했어요 (' + w.status + ')' };
+  await _amPut(env, `auto_match_active/${cid}/${mid}`, { by: did, exp: now + _AM_TTL });
+  // 디스코드 포럼 포스트 (관리자가 만든 내전과 같은 내용 · 버튼) + 대기실 음성방
+  const fch = (m.isAram && ci.discordAramForumChannelId) ? ci.discordAramForumChannelId : ci.discordForumChannelId;
+  let post = null;
+  if (fch) { try { post = await _createForumPost(cid, mid, fch, name, m.time, byName, m.laneFixedRecruit, env, ctx); } catch (e) { post = { ok: false, error: e.message }; } }
+  try { await mdLobby(env, cid, mid); } catch (e) {}
+  return { ok: true, mid, name, mode, post, links: _amLinks(cid, mid), guild: interaction.guild_id || '' };
+}
+function _amModeButtons(cid) {
+  return [{ type: 1, components: Object.keys(_AM_MODES).map(k => ({ type: 2, style: k === 'aram' ? 2 : 1, label: `${_AM_MODES[k].emo} ${_AM_MODES[k].label}`, custom_id: `am_mode__${cid}__${k}` })) }];
+}
+// 봇 채널에 상주하는 "내전 생성하기" 메시지
+function _amPanelMsg(cid, cfg) {
+  const max = Math.max(1, Math.min(20, parseInt(cfg.maxActive) || 1));
+  return {
+    embeds: [{
+      title: '🎮 자율 내전',
+      description: '관리자 없이 직접 내전을 열 수 있어요.\n아래 **내전 생성하기**를 누르고 내전 종류를 고르면 내전 포스트가 만들어지고, 만든 사람이 진행자가 돼요.',
+      color: 0xC8AA6E,
+      fields: [
+        { name: '⏰ 열 수 있는 시간 (한국 시간)', value: _amWinText(cfg).slice(0, 1000) },
+        { name: '📋 규칙', value: `• 무조건 **10명** 내전\n• 만든 뒤 **1시간**이 지나면 자동으로 쫑 처리돼요\n• 동시에 **${max}개**까지 · 한 사람은 한 번에 1개만` },
+        { name: '🎯 내전 종류', value: Object.keys(_AM_MODES).map(k => `${_AM_MODES[k].emo} **${_AM_MODES[k].label}** — ${_AM_MODES[k].desc}`).join('\n') },
+      ],
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 3, label: '➕ 내전 생성하기', custom_id: `am_create__${cid}` }] }],
+    allowed_mentions: { parse: [] },
+  };
+}
+async function _amIsHost(env, cid, mid, did) {
+  if (!did) return false;
+  const by = await _amRd(env, `communities/${cid}/matches/${mid}/autoMatch/by`);
+  return !!by && String(by) === String(did);
+}
+// 1시간 지난 자율 내전 쫑 (15분 Cron)
+async function runAutoMatchExpire(env) {
+  const all = await _amRd(env, 'auto_match_active') || {}, now = Date.now();
+  for (const [cid, ms] of Object.entries(all)) {
+    for (const [mid, v] of Object.entries(ms || {})) {
+      if (!v || v.exp > now) continue;
+      try { await _doJjong(cid, mid, env); } catch (e) {}
+      await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {});
+    }
+  }
+}
+function _amAdminSession(request, body, cid) {
+  const s = getSession(request.headers.get('X-Session-Token') || body.token || '');
+  return !!s && (s.role === 'master' || (s.role === 'admin' && (!s.communityId || String(s.communityId) === String(cid))));
+}
+// POST /auto-match { op, cid, ... }
+//   panel(관리자): 봇 채널에 "내전 생성하기" 메시지 올리기/고치기
+//   host(누구나 · dtoken 있으면 진행자 확인): 가이드 · 경고 · 남은 시간 + 진행자면 이 내전 전용 진행자 세션
+//   end(진행자 · 관리자): 쫑 · tick: 1시간 지났으면 쫑
+async function handleAutoMatch(request, env, ctx) {
+  let b = {}; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || ''), mid = String(b.matchId || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '커뮤니티 정보가 없어요' }, 400);
+  if (b.op === 'panel') {
+    if (!_amAdminSession(request, b, cid)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+    const BOT = env.DISCORD_BOT_TOKEN; if (!BOT) return json({ ok: false, error: '봇 토큰이 없어요' }, 500);
+    const cfg = await _amRd(env, `communities_info/${cid}/autoMatch`) || {};
+    const ch = String(cfg.channelId || '').trim();
+    if (!/^\d{5,25}$/.test(ch)) return json({ ok: false, error: '봇 채널 ID를 먼저 저장해 주세요' }, 400);
+    const H = { Authorization: 'Bot ' + BOT, 'Content-Type': 'application/json' }, msg = _amPanelMsg(cid, cfg), pn = cfg.panel || {};
+    if (pn.msgId && String(pn.channelId) === ch) {
+      const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages/${pn.msgId}`, { method: 'PATCH', headers: H, body: JSON.stringify(msg) });
+      if (r.ok) return json({ ok: true, updated: true });
+    }
+    const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages`, { method: 'POST', headers: H, body: JSON.stringify(msg) });
+    if (!r.ok) return json({ ok: false, error: '디스코드에 올리지 못했어요 (' + r.status + ') — 봇이 그 채널에 글을 쓸 수 있는지 확인해 주세요' }, 400);
+    const j = await r.json();
+    await _amPut(env, `communities_info/${cid}/autoMatch/panel`, { channelId: ch, msgId: j.id });
+    return json({ ok: true, created: true });
+  }
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(mid)) return json({ ok: false, error: '내전 정보가 없어요' }, 400);
+  const m = await _amRd(env, `communities/${cid}/matches/${mid}`);
+  if (!m || !m.autoMatch) return json({ ok: false, error: '자율 내전이 아니에요' }, 404);
+  const am = m.autoMatch, now = Date.now();
+  let ended = _isJjong(m);
+  if (!ended && now >= (am.expiresAt || 0)) {   // 1시간 지남 → 쫑
+    try { await _doJjong(cid, mid, env); } catch (e) {}
+    await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {});
+    ended = true;
+  }
+  const d = b.dtoken ? _dmVerifyDiscord(b.dtoken) : null;
+  const isHost = !!(d && String(d.did) === String(am.by));
+  if (b.op === 'end') {
+    if (!isHost && !_amAdminSession(request, b, cid)) return json({ ok: false, error: '진행자만 쫑을 칠 수 있어요' }, 403);
+    if (!ended) { const r = await _doJjong(cid, mid, env); if (!r.ok) return json({ ok: false, error: r.msg || '쫑 처리 실패' }, 400); }
+    await _amPut(env, `auto_match_active/${cid}/${mid}`, null).catch(() => {});
+    return json({ ok: true, ended: true });
+  }
+  // host / tick: 화면에 필요한 정보
+  let guide = null;
+  const gid = _amList(m._appliedGuides)[0];
+  if (gid) { const g = await _amRd(env, `communities/${cid}/rules/${gid}`); if (g) guide = { title: g.title || '가이드', contentHtml: g.contentHtml || '' }; }
+  const out = { ok: true, name: m.name, mode: am.mode, modeLabel: (_AM_MODES[am.mode] || {}).label || '', byName: am.byName, expiresAt: am.expiresAt, ended, isHost, guide, warnings: _amList(am.warnings), status: m.status };
+  if (b.op === 'host' && isHost && !ended) {
+    // 이 내전만 다룰 수 있는 진행자 세션 (관리자 권한 아님 · 기록 저장 불가)
+    out.token = issueSession(`amhost:${d.did}:${mid}`, { role: 'host', communityId: cid, matchId: mid, did: String(d.did) }).token;
+  }
+  return json(out);
+}
+function _amHostSession(session, cid, mid) { return !!session && session.role === 'host' && String(session.communityId) === String(cid) && String(session.matchId) === String(mid); }
+
 // ── 포럼 포스트 작성 (내전 생성 / 칼바람 이동 공용) ──
 async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTime, matchAdmin, laneFixed, env, ctx) {
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
@@ -9228,7 +11001,7 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
     body: JSON.stringify({
       name: _forumPostTitle(matchName),
       auto_archive_duration: 10080,
-      message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin), components: _forumPostComponents(cid, matchId, laneFixed) },
+      message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin), components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) },
     }),
   });
   if (!discordRes.ok) return { ok:false, error:'Discord API '+discordRes.status+': '+(await discordRes.text()).slice(0, 300) };
@@ -9496,6 +11269,58 @@ async function handleMatchShare(matchId, env, cidHint) {
   try { const l = await _forumPostLink(cid, matchId, env); if (l && l.ok) target = l.url; } catch (e) {}
   return page(title, parts.join(' · '), image, target);
 }
+// 전적 페이지 공유 링크: https://api.roonging.com/s/{cid}
+//   미리보기 이미지 = 딥롤 커넥트 서버 이미지(커뮤니티 카드 배경과 같은 것) → 커뮤니티 배너 → 기본 이미지
+//   기존 roonging.com/stats?cid= 링크의 미리보기(COMMUNITY_OG)는 그대로예요
+async function handleStatsShare(cid, env, sidParam) {
+  const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
+  const authQ = secret ? '?auth=' + secret : '';
+  const fallbackImg = 'https://roonging.com/og-image-v2.png';
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(cid || '')) return Response.redirect('https://roonging.com', 302);
+  const [ci, dlSid, hasBanner] = await Promise.all([
+    fetch(`${dbUrl}/communities_info/${cid}/name.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${dbUrl}/communities_info/${cid}/deeplolServerId.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${dbUrl}/communities_info/${cid}/bannerImage.json${authQ}${authQ ? '&' : '?'}shallow=true`).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  const sid = String(dlSid || (/^[0-9]{1,30}$/.test(sidParam || '') ? sidParam : '') || '');
+  let image = null;
+  if (sid) {
+    try {
+      const sr = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${encodeURIComponent(sid)}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                   'Accept': 'application/json', 'Referer': 'https://www.deeplol.gg/', 'Origin': 'https://www.deeplol.gg' },
+        cf: { cacheTtl: 3600, cacheEverything: true },
+      });
+      const sj = sr.ok ? await sr.json() : null;
+      if (sj && /^https?:\/\//.test(sj.profile_image_url || '')) image = sj.profile_image_url;
+    } catch (e) {}
+  }
+  if (!image) image = hasBanner ? `https://api.roonging.com/og-banner/${encodeURIComponent(cid)}.jpg` : fallbackImg;
+  const title = (ci ? ci + ' ' : '') + '내전 전적';
+  const desc = '내전 전적 | 통계 | 분석 · 룽잉닷컴';
+  const target = 'https://roonging.com/stats?server_id=' + encodeURIComponent(sid) + '&cid=' + encodeURIComponent(cid);
+  const selfUrl = 'https://api.roonging.com/s/' + encodeURIComponent(cid);
+  return new Response(`<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${_escAttr(title)}</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="룽잉닷컴">
+<meta property="og:title" content="${_escAttr(title)}">
+<meta property="og:description" content="${_escAttr(desc)}">
+<meta property="og:image" content="${_escAttr(image)}">
+<meta property="og:url" content="${_escAttr(selfUrl)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${_escAttr(title)}">
+<meta name="twitter:description" content="${_escAttr(desc)}">
+<meta name="twitter:image" content="${_escAttr(image)}">
+<meta http-equiv="refresh" content="0;url=${_escAttr(target)}">
+<style>body{margin:0;background:#0A1628;color:#cfd8e3;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}a{color:#0AC8B9}</style>
+</head><body><div><div style="font-size:18px;font-weight:700;margin-bottom:8px">${_escAttr(title)}</div>
+<p style="font-size:13px">전적 페이지로 이동합니다… <a href="${_escAttr(target)}">바로 가기</a></p></div>
+<script>location.replace(${JSON.stringify(target)});</script></body></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+}
 // 커뮤니티 배너(설정에 data URL 로 저장) → 이미지 파일로 응답
 async function handleOgBanner(cid, env) {
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
@@ -9674,7 +11499,7 @@ async function _refreshForumPostButtons(cid, matchId, env) {
   const res = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}/messages/${ft.threadId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken },
-    body: JSON.stringify({ components: _forumPostComponents(cid, matchId, laneFixed) }),
+    body: JSON.stringify({ components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) }),
   });
   if (!res.ok) return { ok:false, error:'Discord API ' + res.status + ': ' + (await res.text()).slice(0, 200), status:500 };
   return { ok:true, laneFixed };
@@ -9747,6 +11572,9 @@ async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName
     } catch (eTx) {
       return discordFollowup(appId, token, '❌ 라인 변경 중 오류가 발생했습니다. ' + eTx.message, env);
     }
+    // 라인을 옮겨서 원래 라인에 자리가 났으면 그 라인 대기자를 참가시켜요
+    const _mxL = parseInt(matchData.maxMembers) || 0;
+    if (_mxL) { try { const _pr = await _txPromoteWaitlist(base, authQ, _mxL, 10, true); if (_pr.length) await _dmPromoted(env, _pr, matchData, _mxL); } catch (eP) {} }
     await updateForumPostMembers(cid, matchId, env);
     const _ord = _laneChangeResult ? _orderInfoText(_laneChangeResult.list, _laneChangeResult.moved, true, parseInt(matchData.maxMembers) || 0) : '';
     return discordFollowup(appId, token, `🔄 **${mine.name}#${mine.tag}** 라인이 **${laneKo}**(으)로 변경되었습니다.\n⚠️ 라인을 바꾸면 참가 순서가 맨 뒤로 이동합니다.${_ord ? '\n' + _ord : ''}`, env);
@@ -9774,6 +11602,18 @@ async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName
       _newWaitNum = wtx2 && wtx2.result;
     } catch (eTx) {
       return discordFollowup(appId, token, '❌ 라인 변경 중 오류가 발생했습니다. ' + eTx.message, env);
+    }
+    // 바꾼 라인에 자리가 있으면 바로 참가
+    const _mxW = parseInt(matchData.maxMembers) || 0;
+    if (_mxW) {
+      try {
+        const _prW = await _txPromoteWaitlist(base, authQ, _mxW, 10, true);
+        const _meP = _prW.find(x => x.waiter && x.waiter.discordId === discordUserId);
+        const _othersP = _prW.filter(x => x !== _meP);
+        if (_othersP.length) await _dmPromoted(env, _othersP, matchData, _mxW);
+        if (_prW.length) await updateForumPostMembers(cid, matchId, env);
+        if (_meP) return discordFollowup(appId, token, `🔄 라인을 **${laneKo}**(으)로 바꿨고, 이 라인에 자리가 있어 **바로 참가**되었습니다! (${_meP.count}${_mxW ? '/' + _mxW : ''}명)`, env);
+      } catch (eP) {}
     }
     return discordFollowup(appId, token, `🔄 대기 라인이 **${laneKo}**(으)로 변경되었습니다.\n⚠️ 라인을 바꾸면 대기 순서가 맨 뒤로 이동합니다. (새 대기번호 **${_newWaitNum || myWait.waitNum}번**)`, env);
   }
@@ -10214,7 +12054,7 @@ async function handleAdminList(request, env) {
   const data = await res.json() || {};
   // id, role, communityId만 반환 (pw 제외)
   const list = Object.entries(data).map(([id, info]) => ({
-    id, role: info.role || 'admin', communityId: info.communityId || null, lastLogin: info.lastLogin || null
+    id, role: info.role || 'admin', communityId: info.communityId || null, lastLogin: info.lastLogin || null, nickname: info.nickname || ''
   }));
   return json({ ok: true, data: list });
 }
@@ -10440,14 +12280,14 @@ async function handleNotifyWaitlist(request, env) {
   let waitlist = Array.isArray(matchData._waitlist) ? [...matchData._waitlist] : [];
 
   console.log('[notify-waitlist] maxMembers:', maxMembers, 'members:', members.length, 'waitlist:', waitlist.length, 'keys:', Object.keys(matchData));
-  if (!maxMembers || !waitlist.length || members.length >= maxMembers) {
+  if (!maxMembers || !waitlist.length || (!matchData.laneFixedRecruit && members.length >= maxMembers)) {
     return json({ ok: true, skipped: true, debug: { maxMembers, memberCount: members.length, waitlistCount: waitlist.length } });
   }
 
   // 빈 자리만큼 대기자 차례로 참가 처리 (한 명씩 안전하게)
   const _baseN = `${dbUrl}/communities/${communityId}/matches/${matchId}`;
   let promotedN = [];
-  try { promotedN = await _txPromoteWaitlist(_baseN, authQ, maxMembers, maxMembers - members.length); }
+  try { promotedN = await _txPromoteWaitlist(_baseN, authQ, maxMembers, matchData.laneFixedRecruit ? 10 : maxMembers - members.length, !!matchData.laneFixedRecruit); }
   catch (eP) { console.error('[notify-waitlist] 승격 오류', eP.message); }
 
   // 포럼 포스트 참가자 현황 댓글 갱신
@@ -10476,6 +12316,7 @@ async function handleNotifyWaitlistBatch(request, env) {
 
   const matchRes = await fetch(`${dbUrl}/communities/${communityId}/matches/${matchId}/name.json${authQ}`);
   const matchName = await matchRes.json() || '내전';
+  const matchData = { admin: await fetch(`${dbUrl}/communities/${communityId}/matches/${matchId}/admin.json${authQ}`).then(x => x.ok ? x.json() : null).catch(() => null) };
 
   // openSlots만큼 앞에서 알림 (최신 대기열 기준으로 안전하게 꺼냄)
   let toNotify = [];
@@ -10643,6 +12484,47 @@ function _profileAsLink(cid, discordId, p) {
 }
 
 // stats 페이지 연동(더 이상 사용 안 함)
+// ══ 🔗 본인 소환사 계정 등록 (디스코드 로그인한 본인 · 닉네임#태그만 · 내전 기록이 없어도 돼요) ══
+//   stats 페이지 · 지갑 창에서 써요 · 한 번 등록하면 바꾸기는 관리자만
+//   막는 것: 이미 등록한 사람 · 다른 디스코드가 등록한 소환사 · 다른 사람 부계정으로 연결된 소환사 · 없는 라이엇 계정
+//   등록하면 같은 소환사의 소환사 지갑(디스코드 미연동)이 있으면 바로 합쳐요
+async function _linkSummonerSelf(env, cid, du, name, tag, via) {
+  name = String(name || '').trim().slice(0, 40); tag = String(tag || '').trim().replace(/^#/, '').slice(0, 10);
+  if (!name || !tag) return { error: '닉네임#태그를 넣어 주세요' };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const did = String(du.did);
+  const cur = await _getSummonerProfile(env, cid, did, false);
+  if (cur && !cur.error) return { error: `이미 ${cur.riotName}#${cur.riotTag || ''} 계정이 등록돼 있어요 · 바꾸려면 운영진에게 문의해 주세요`, current: cur };
+  const all = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  const K = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase().replace(/\s+/g, '');
+  const taken = () => '다른 디스코드 계정이 이미 등록한 소환사예요. 운영진에게 문의해 주세요';
+  if (Object.entries(all).some(([k, p]) => k !== did && p && p.riotName && K(p.riotName, p.riotTag) === K(name, tag))) return { error: taken() };
+  const [rp, dl] = await Promise.all([_riotPuuidByRiotId(env, name, tag), _dlPuuidByRiotId(env, name, tag)]);
+  if (rp && rp.notFound) return { error: `"${name}#${tag}" 라이엇 계정을 찾지 못했어요. 닉네임 · 태그를 확인해 주세요` };
+  if ((!rp || !rp.ok) && !dl) return { error: '라이엇 계정 확인에 실패했어요. 잠시 후 다시 시도해 주세요' };   // 라이엇 키 문제면 딥롤로 확인되면 통과
+  const puu = rp && rp.ok ? rp.puuid : null;
+  if (puu) {
+    if (Object.entries(all).some(([k, p]) => k !== did && p && p.riotPuuid === puu)) return { error: taken() };
+    const subOwner = Object.entries(all).find(([k, p]) => k !== did && p && Object.values(p.subAccounts || {}).some(a => a && a.riotPuuid === puu));
+    if (subOwner) return { error: '다른 사람의 부계정으로 연결된 소환사예요. 본인 계정이면 운영진에게 연결 해제를 요청해 주세요' };
+  }
+  const prof = { riotName: name, riotTag: tag, riotPuuid: puu, highTier: '', mainLane: '', subLanes: [], icon: '0', discordId: did, discordName: String(du.name || '').slice(0, 40), updatedAt: Date.now(), via: via || 'web' };
+  if (dl) prof.dlPuuid = dl;
+  if (!prof.riotPuuid) delete prof.riotPuuid;
+  await fetch(`${dbUrl}/communities/${cid}/discord_profiles/${did}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prof) });
+  const merged = puu ? await _ptSwMerge(env, cid, did, prof).catch(() => null) : null;
+  return { ok: true, prof, merged };
+}
+async function handleSummonerLink(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(body.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+  const r0 = await _linkSummonerSelf(env, cid, du, body.name, body.tag, 'stats');
+  if (r0.error) return json({ ok: false, error: r0.error }, 400);
+  return json({ ok: true, data: _profileAsLink(cid, String(du.did), r0.prof), merged: r0.merged });
+}
 async function handleDiscordLinkSet(request, env) {
   return json({ ok:false, error:'stats 페이지 연동은 없어졌습니다. 디스코드 내전 포스트의 🎮 소환사 계정 등록 버튼으로 등록해주세요.' }, 410);
 }
@@ -11258,3 +13140,1140 @@ async function handleSoloRankStatsRead(request, env) {
     return json({ok:false,error:e.message},500);
   }
 }
+
+// ══ VIP 룸 화면 코드 (권한 확인 뒤 vip-code 로만 내려가요 · doom.html 에 없어요) ══
+const VIP_ROOM_JS = "var $ = H[\"$\"], CID = H[\"CID\"], DEMO = H[\"DEMO\"], LANES = H[\"LANES\"], S = H[\"S\"], api = H[\"api\"], canVip = H[\"canVip\"], esc = H[\"esc\"], fmtAt = H[\"fmtAt\"], stOf = H[\"stOf\"], toast = H[\"toast\"], vrLockHtml = H[\"vrLockHtml\"], vsLogo = H[\"vsLogo\"];\n  // ══ VIP 룸: 마스터 관리자 + 마스터가 권한을 준 디스코드 계정만 ══\n  //   내전 학습 데이터(GitHub model: latest.json · 커뮤니티 players.json · champions.json) + 딥롤 솔랭 챔피언 통계로\n  //   상대 팀 스카우팅 · 라인별 맞대결 · 카운터/연습 챔피언 추천 · 밴 추천 · 작전 메모(상대 팀별 저장)\n  var VR = { doom: null, our: '', opp: '', lab: null, labErr: '', labBusy: false, dd: null, solo: {}, soloBusy: false, memos: null, vips: null, pool: null, memoDirty: false };\n  var VR_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/';\n  var VR_L = { top: 'TOP', jg: 'JUNGLE', mid: 'MIDDLE', bot: 'BOTTOM', sup: 'UTILITY' };\n  var VR_DL = { top: 'Top', jg: 'Jungle', mid: 'Middle', bot: 'Bot', sup: 'Supporter' };\n  var VR_KO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };\n  var VR_PART = { elo: '내전 레이팅', role_elo: '라인 레이팅', wr: '승률', role_wr: '라인 승률', form: '최근 폼', ai: 'AI 평가', lane_ai: '라인 AI 평가', kda: 'KDA', kp: '킬 관여', cspm: 'CS 수급', dpm: '딜량', gpm: '골드 수급', dtpm: '받아내는 피해', vision: '시야 장악', vspm: '시야 점수', dmg_share: '팀 내 딜 비중', gold_share: '골드 비중', early_death: '초반 생존', solo_kill: '솔로킬', obj: '오브젝트 관여', ccpm: 'CC 기여', dead_pct: '생존 시간' };\n  var VR_SKIP = { games: 1, role_share: 1, gold_share: 1 };\n  function vrKey(n, t) { return (String(n || '') + '#' + String(t || '')).toLowerCase().replace(/\\s+/g, ''); }\n  function vrLs(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('doom_vr_' + k) || 'null'); localStorage.setItem('doom_vr_' + k, JSON.stringify(v)); } catch (e) { return null; } }\n  function vrTeams() { return (S.teams || []).filter(function (t) { return stOf(t) === 'approved'; }); }\n  // ── 데이터 불러오기 ──\n  async function vrLoadLab() {\n    if (VR.lab || VR.labBusy) return; VR.labBusy = true; VR.labErr = '';\n    try {\n      var bust = Math.floor(Date.now() / 3600000);\n      var model = await (await fetch(VR_BASE + 'latest.json?t=' + bust)).json();\n      var com = (model.communities || []).find(function (c) { return c.cid === CID; }) || (DEMO ? (model.communities || [])[0] : null);\n      var pf = com ? com.file : (model.players_file || 'players.json');\n      var rs = await Promise.all([fetch(VR_BASE + pf + '?v=' + encodeURIComponent(model.version || bust)).then(function (r) { if (!r.ok) throw new Error('선수 데이터 ' + r.status); return r.json(); }),\n        fetch(VR_BASE + (model.champions_file || 'champions.json') + '?v=' + encodeURIComponent(model.version || bust)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),\n        vrLoadDD()]);\n      var P = rs[0].players || rs[0], byKey = {}, byPuu = {};\n      Object.keys(P).forEach(function (k) { var p = P[k]; if (!p) return; p._k = k; byKey[vrKey.apply(null, String(p.name || k).split('#'))] = p; if (p.puuid) byPuu[p.puuid] = p; });\n      VR.lab = { model: model, com: com, P: P, byKey: byKey, byPuu: byPuu, champs: rs[1] || { champs: {}, vs: {} } };\n    } catch (e) { VR.labErr = e.message || '불러오지 못했어요'; }\n    VR.labBusy = false;\n    if (S.tab === 'vip') vrRender();\n  }\n  async function vrLoadDD() {\n    if (VR.dd) return VR.dd;\n    var ver = '15.1.1';\n    try { var vs = await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json(); if (vs && vs[0]) ver = vs[0]; } catch (e) {}\n    var byKey = {}, byId = {};\n    try { var cj = await (await fetch('https://ddragon.leagueoflegends.com/cdn/' + ver + '/data/ko_KR/champion.json')).json(); Object.keys(cj.data || {}).forEach(function (id) { var c = cj.data[id]; byKey[String(c.key)] = id; byId[id] = c.name; }); } catch (e) {}\n    VR.dd = { ver: ver, byKey: byKey, byId: byId }; return VR.dd;\n  }\n  // 딥롤 솔랭 챔피언 통계 (이번 시즌 · 라인별) — stats 대진 분석과 같은 방법\n  async function vrSoloOne(puu) {\n    if (!puu) return;\n    try {\n      var r = await fetch('https://b2c-api-cdn.deeplol.gg/summoner/champion-stat?puu_id=' + encodeURIComponent(puu) + '&season=27&platform_id=KR');\n      if (!r.ok) throw 0;\n      var j = await r.json(), tot = j && j.counter_champion_stats && j.counter_champion_stats.total && j.counter_champion_stats.total.enemy_champion_stats;\n      if (!tot) throw 0;\n      var out = {};\n      Object.keys(VR_DL).forEach(function (l) {\n        var mp = {};\n        (tot[VR_DL[l]] || []).forEach(function (row) { if (row.champion_id && (row.games || 0) > 0) { var k = String(row.champion_id); mp[k] = mp[k] || { cid: k, g: 0, w: 0 }; mp[k].g += row.games || 0; mp[k].w += row.wins || 0; } });\n        out[l] = Object.keys(mp).map(function (k) { return mp[k]; }).sort(function (a, b) { return b.g - a.g; });\n      });\n      VR.solo[puu] = out;\n    } catch (e) { VR.solo[puu] = null; }\n  }\n  async function vrLoadSolo(force) {\n    var ms = [vrTeam(VR.our), vrTeam(VR.opp)].filter(Boolean).reduce(function (a, t) { return a.concat(LANES.map(function (l) { return (t.members || {})[l]; }).filter(Boolean)); }, []);\n    if (force) ms.forEach(function (m) { if (m.dlPuuid) delete VR.solo[m.dlPuuid]; });\n    var todo = ms.filter(function (m) { return m.dlPuuid && VR.solo[m.dlPuuid] === undefined; });\n    if (!todo.length) return;\n    todo.forEach(function (m) { VR.solo[m.dlPuuid] = 'loading'; });\n    VR.soloBusy = true; setTimeout(vrRender, 0);\n    for (var i = 0; i < todo.length; i += 5) await Promise.all(todo.slice(i, i + 5).map(function (m) { return vrSoloOne(m.dlPuuid); }));\n    VR.soloBusy = false; if (S.tab === 'vip') vrRender();\n  }\n  async function vrLoadMemos() { try { var j = await api('vip-memo', { doomId: S.doom.id }); VR.memos = j.memos || {}; } catch (e) { VR.memos = VR.memos || {}; } if (S.tab === 'vip' && !VR.memoDirty) vrRender(); }\n  // ── 계산 ──\n  function vrTeam(id) { return id ? vrTeams().find(function (t) { return t.id === id; }) : null; }\n  function vrPlayer(m, lane, idx) {\n    var L = VR.lab; if (!L || !m) return null;\n    var p = (m.dlPuuid && L.byPuu[m.dlPuuid]) || L.byKey[vrKey(m.name, m.tag)] || null;\n    if (!p && DEMO) {   // 체험: 이름이 가짜라 내전 기록이 많은 선수를 순서대로 붙여요\n      if (!L.demoList) L.demoList = Object.keys(L.P).map(function (k) { return L.P[k]; }).filter(function (x) { return (x.custom_games || 0) > 60; }).sort(function (a, b) { return b.custom_games - a.custom_games; });\n      var want = VR_L[lane], pool = L.demoList.filter(function (x) { return x.main_role === want; });\n      p = pool[idx % Math.max(1, pool.length)] || null;\n    }\n    return p;\n  }\n  function vrSm(w, g, k) { k = k || 3; return (w + k) / (g + 2 * k); }\n  function vrCustomPool(p, lane) {\n    if (!p || !p.champs) return [];\n    var L = VR_L[lane], xs = p.champs.filter(function (c) { return c[6] === L; });\n    if (xs.length < 2) xs = p.champs.slice();\n    return xs.map(function (c) { return { id: c[0], g: c[1] || 0, w: c[2] || 0, kda: ((c[3] || 0) + (c[5] || 0)) / Math.max(1, c[4] || 0) }; }).sort(function (a, b) { return b.g - a.g; });\n  }\n  function vrSoloPool(m, lane) {\n    var s = m && m.dlPuuid ? VR.solo[m.dlPuuid] : null; if (!s || s === 'loading') return null;\n    var dd = VR.dd || { byKey: {} };\n    var xs = (s[lane] || []); if (xs.reduce(function (a, x) { return a + x.g; }, 0) < 5) { var all = {}; Object.keys(s).forEach(function (l) { (s[l] || []).forEach(function (x) { all[x.cid] = all[x.cid] || { cid: x.cid, g: 0, w: 0 }; all[x.cid].g += x.g; all[x.cid].w += x.w; }); }); xs = Object.keys(all).map(function (k) { return all[k]; }).sort(function (a, b) { return b.g - a.g; }); }\n    return xs.map(function (x) { return { id: dd.byKey[x.cid] || ('#' + x.cid), g: x.g, w: x.w }; }).filter(function (x) { return x.id.charAt(0) !== '#'; });\n  }\n  // 한 선수의 무서운 챔피언 (내전 기록에 가중치 2배 · 승률 보정)\n  function vrThreats(m, p, lane) {\n    var mp = {};\n    vrCustomPool(p, lane).forEach(function (c) { mp[c.id] = mp[c.id] || { id: c.id, cg: 0, cw: 0, sg: 0, sw: 0 }; mp[c.id].cg += c.g; mp[c.id].cw += c.w; });\n    (vrSoloPool(m, lane) || []).forEach(function (c) { mp[c.id] = mp[c.id] || { id: c.id, cg: 0, cw: 0, sg: 0, sw: 0 }; mp[c.id].sg += c.g; mp[c.id].sw += c.w; });\n    return Object.keys(mp).map(function (k) {\n      var x = mp[k], g = x.cg * 2 + x.sg, w = x.cw * 2 + x.sw;\n      x.t = Math.log(1 + g) * (vrSm(w, g, 4) - 0.38); x.g = x.cg + x.sg; return x;\n    }).filter(function (x) { return x.g >= 2; }).sort(function (a, b) { return b.t - a.t; });\n  }\n  function vrParts(p, lane) {\n    var r = p && p.roles && p.roles[VR_L[lane]]; if (!r || !r.parts) return { good: [], bad: [] };\n    var xs = Object.keys(r.parts).filter(function (k) { return !VR_SKIP[k] && VR_PART[k]; }).map(function (k) { return { k: k, v: r.parts[k] }; });\n    return { good: xs.filter(function (x) { return x.v > 0.04; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 3), bad: xs.filter(function (x) { return x.v < -0.04; }).sort(function (a, b) { return a.v - b.v; }).slice(0, 3) };\n  }\n  function vrScore(p, lane) { var r = p && p.roles && p.roles[VR_L[lane]]; return r && typeof r.score === 'number' ? r.score : null; }\n  function vrForm(p) { var r = (p && p.recent) || []; r = r.slice(0, 10); return { n: r.length, w: r.filter(function (x) { return x[3]; }).length, list: r }; }\n  // 라인 상대 챔피언들에 강한 챔피언 (champions.json vs: [내 챔프, 상대 챔프, 판수, 내 승수])\n  function vrCounters(lane, enemies, ourPool) {\n    var V = (VR.lab && VR.lab.champs.vs && VR.lab.champs.vs[VR_L[lane]]) || [], agg = {};\n    var wsum = enemies.reduce(function (a, e) { return a + e.wt; }, 0) || 1;\n    enemies.forEach(function (e) {\n      V.forEach(function (r) {\n        if (r[1] !== e.id || (r[2] || 0) < 6) return;\n        var a = agg[r[0]] = agg[r[0]] || { id: r[0], s: 0, wt: 0, g: 0, vs: [] };\n        var wr = vrSm(r[3] || 0, r[2], 3);\n        a.s += wr * e.wt; a.wt += e.wt; a.g += r[2]; a.vs.push({ e: e.id, g: r[2], wr: (r[3] || 0) / r[2] });\n      });\n    });\n    var own = {}; (ourPool || []).forEach(function (c) { own[c.id] = c; });\n    return Object.keys(agg).map(function (k) { var a = agg[k]; a.wr = a.s / a.wt; a.cov = a.wt / wsum; a.sc = (a.wr - 0.5) * (0.5 + a.cov); a.own = own[k] || null; return a; })\n      .filter(function (a) { return a.wr > 0.52; }).sort(function (a, b) { return b.sc - a.sc; });\n  }\n  function vrAvoid(lane, enemies, ourPool) {\n    var V = (VR.lab && VR.lab.champs.vs && VR.lab.champs.vs[VR_L[lane]]) || [], out = [];\n    (ourPool || []).slice(0, 6).forEach(function (c) {\n      var bad = enemies.map(function (e) { var r = V.find(function (x) { return x[0] === c.id && x[1] === e.id; }); return r && r[2] >= 6 ? { e: e.id, g: r[2], wr: (r[3] || 0) / r[2] } : null; }).filter(function (x) { return x && x.wr < 0.45; });\n      if (bad.length) out.push({ id: c.id, bad: bad });\n    });\n    return out;\n  }\n  function vrH2H(p, q) { if (!p || !q || !p.vs) return null; var k = vrKey.apply(null, String(q.name || q._k).split('#')); var r = p.vs.find(function (x) { return vrKey.apply(null, String(x[0]).split('#')) === k; }); return r ? { g: r[1], w: r[2] } : null; }\n  function vrDuos(rows) {\n    var out = [];\n    rows.forEach(function (a, i) { rows.forEach(function (b, j) { if (j <= i || !a.p || !b.p || !a.p.duo) return; var k = vrKey.apply(null, String(b.p.name || b.p._k).split('#')); var r = a.p.duo.find(function (x) { return vrKey.apply(null, String(x[0]).split('#')) === k; }); if (r && r[1] >= 3) out.push({ a: a, b: b, g: r[1], w: r[2] }); }); });\n    return out.sort(function (x, y) { return y.g - x.g; });\n  }\n  function vrRows(t) { return LANES.map(function (l, i) { var m = (t.members || {})[l] || null; return { lane: l, m: m, p: vrPlayer(m, l, i + (t.id === VR.opp ? 5 : 0)) }; }); }\n  // ── 그리기 ──\n  function vrIcon(id, cls) { var dd = VR.dd; return '<img class=\"vr-ci ' + (cls || '') + '\" src=\"https://ddragon.leagueoflegends.com/cdn/' + (dd ? dd.ver : '15.1.1') + '/img/champion/' + esc(id) + '.png\" alt=\"\" loading=\"lazy\" onerror=\"this.style.visibility=\\'hidden\\'\">'; }\n  function vrCn(id) { return (VR.dd && VR.dd.byId[id]) || id; }\n  function vrPct(w, g) { return g ? Math.round(w / g * 100) : 0; }\n  function vrWrCls(w, g) { var r = g ? w / g : .5; return r >= .58 ? 'hi' : r <= .45 ? 'lo' : ''; }\n  function vrChamp(c, sub) { return '<span class=\"vr-ch\" title=\"' + esc(vrCn(c.id)) + '\">' + vrIcon(c.id) + '<b>' + esc(vrCn(c.id)) + '</b><small class=\"' + vrWrCls(c.w, c.g) + '\">' + (sub != null ? sub : c.g + '판 · ' + vrPct(c.w, c.g) + '%') + '</small></span>'; }\n  function vrReport(row, side) {\n    var m = row.m, p = row.p, lane = row.lane;\n    if (!m) return '<div class=\"vr-rep empty\"><span class=\"vr-ln\">' + VR_KO[lane] + '</span><div class=\"note\">빈 자리</div></div>';\n    var pr = vrParts(p, lane), fm = vrForm(p), cp = vrCustomPool(p, lane).slice(0, 5), sp = vrSoloPool(m, lane), sc = vrScore(p, lane);\n    var solo = !m.dlPuuid ? '<div class=\"vr-none\">딥롤 계정이 연결되지 않았어요</div>' : VR.solo[m.dlPuuid] === 'loading' || VR.solo[m.dlPuuid] === undefined ? '<div class=\"vr-none\">솔랭 기록 불러오는 중…</div>' : !sp ? '<div class=\"vr-none\">솔랭 기록을 불러오지 못했어요</div>' : !sp.length ? '<div class=\"vr-none\">이번 시즌 솔랭 기록이 없어요</div>' : '<div class=\"vr-chs\">' + sp.slice(0, 5).map(function (c) { return vrChamp(c); }).join('') + '</div>';\n    return '<div class=\"vr-rep ' + side + '\"><div class=\"vr-rh\"><span class=\"vr-ln\">' + VR_KO[lane] + '</span><div class=\"vr-who\"><b>' + esc(m.name) + '</b><small>#' + esc(m.tag || '') + (m.tier ? ' · ' + esc(m.tier) : '') + '</small></div>' +\n      (p ? '<div class=\"vr-elo\"><b>' + Math.round(p.custom_elo || 0) + '</b><small>내전 레이팅</small></div>' : '') + '</div>' +\n      (p ? '<div class=\"vr-kv\"><span><small>내전</small><b>' + (p.custom_games || 0) + '판 · ' + vrPct(p.custom_wins || 0, p.custom_games || 0) + '%</b></span><span><small>' + VR_KO[lane] + ' 전력</small><b class=\"' + (sc > 0.3 ? 'up' : sc < -0.3 ? 'down' : '') + '\">' + (sc == null ? '—' : (sc > 0 ? '+' : '') + sc.toFixed(2)) + '</b></span><span><small>최근 ' + fm.n + '판</small><b>' + fm.w + '승 ' + (fm.n - fm.w) + '패</b></span></div>' +\n        '<div class=\"vr-form\">' + fm.list.map(function (x) { return '<i class=\"' + (x[3] ? 'w' : 'l') + '\" title=\"' + esc(vrCn(x[2])) + ' ' + x[4] + '/' + x[5] + '/' + x[6] + '\"></i>'; }).join('') + '</div>' +\n        '<div class=\"vr-sw\">' + pr.good.map(function (x) { return '<span class=\"g\">▲ ' + VR_PART[x.k] + '</span>'; }).join('') + pr.bad.map(function (x) { return '<span class=\"b\">▼ ' + VR_PART[x.k] + '</span>'; }).join('') + (!pr.good.length && !pr.bad.length ? '<span class=\"n\">뚜렷한 강점 · 약점이 없어요</span>' : '') + '</div>'\n        : '<div class=\"vr-none\">내전 학습 데이터에 없는 선수예요 (내전 기록이 적거나 닉네임이 바뀌었어요)</div>') +\n      '<div class=\"vr-sub\">🛡️ 내전 주력</div>' + (cp.length ? '<div class=\"vr-chs\">' + cp.map(function (c) { return vrChamp(c); }).join('') + '</div>' : '<div class=\"vr-none\">내전 챔피언 기록이 없어요</div>') +\n      '<div class=\"vr-sub\">⚔️ 솔랭 주력 <span>이번 시즌</span></div>' + solo + '</div>';\n  }\n  function vrRecs(o, e) {\n    var lane = o.lane, eth = e.m ? vrThreats(e.m, e.p, lane).slice(0, 3) : [];\n    var ourPool = (function () { var mp = {}; vrCustomPool(o.p, lane).forEach(function (c) { mp[c.id] = { id: c.id, g: c.g, w: c.w }; }); (vrSoloPool(o.m, lane) || []).forEach(function (c) { if (mp[c.id]) { mp[c.id].g += c.g; mp[c.id].w += c.w; } else mp[c.id] = { id: c.id, g: c.g, w: c.w }; }); return Object.keys(mp).map(function (k) { return mp[k]; }).sort(function (a, b) { return b.g - a.g; }); })();\n    var tot = eth.reduce(function (a, x) { return a + x.g; }, 0) || 1;\n    var cnt = eth.length ? vrCounters(lane, eth.map(function (x) { return { id: x.id, wt: x.g / tot }; }), ourPool) : [];\n    return { eth: eth, ourPool: ourPool, weap: cnt.filter(function (c) { return c.own; }).slice(0, 3), prac: cnt.filter(function (c) { return !c.own; }).slice(0, 3),\n      avoid: eth.length ? vrAvoid(lane, eth.map(function (x) { return { id: x.id }; }), ourPool).slice(0, 2) : [] };\n  }\n  function vrLaneRow(o, e) {\n    var lane = o.lane, so = vrScore(o.p, lane), se = vrScore(e.p, lane), d = (so || 0) - (se || 0), known = so != null && se != null;\n    var R = vrRecs(o, e), eth = R.eth, weap = R.weap, prac = R.prac, avoid = R.avoid;\n    var h2h = vrH2H(o.p, e.p);\n    var pct = known ? Math.max(8, Math.min(92, 50 + d * 10)) : 50;\n    var vd = !known ? ['', '데이터 부족'] : d > 0.25 ? ['up', '우세 +' + d.toFixed(1)] : d < -0.25 ? ['down', '열세 ' + d.toFixed(1)] : ['', '비슷'];\n    var who = function (r, sc, side) {\n      if (!r.m) return '<div class=\"vr-lpl ' + side + '\"><b class=\"vr-dim\">빈 자리</b></div>';\n      return '<div class=\"vr-lpl ' + side + '\"><b>' + esc(r.m.name) + '</b><small>' + (r.m.tier ? esc(r.m.tier) + ' · ' : '') + VR_KO[lane] + ' 전력 ' + (sc == null ? '—' : '<em class=\"' + (sc > 0.3 ? 'up' : sc < -0.3 ? 'down' : '') + '\">' + (sc > 0 ? '+' : '') + sc.toFixed(2) + '</em>') + '</small></div>';\n    };\n    var row = function (id, val, wr, cls) {\n      return '<div class=\"vr-row ' + (cls || '') + '\">' + vrIcon(id) + '<b>' + esc(vrCn(id)) + '</b><span class=\"vr-rv\">' + val + '</span><i class=\"vr-mini\"><u style=\"width:' + Math.round(Math.max(0, Math.min(1, wr)) * 100) + '%\"></u></i></div>';\n    };\n    var col = function (cls, title, sub, rows, empty) { return '<div class=\"vr-col ' + cls + '\"><div class=\"vr-ct\">' + title + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (rows.length ? rows.join('') : '<div class=\"vr-none\">' + empty + '</div>') + '</div>'; };\n    var cRow = function (c) { return row(c.id, '상대 주력에게 <b>' + Math.round(c.wr * 100) + '%</b>', c.wr, c.wr >= 0.56 ? 'hi' : ''); };\n    return '<div class=\"vr-lane\">' +\n      '<div class=\"vr-lt\">' + who(o, so, 'a') + '<div class=\"vr-lc\"><span class=\"vr-ln\">' + VR_KO[lane] + '</span><span class=\"vr-vd ' + vd[0] + '\">' + vd[1] + '</span></div>' + who(e, se, 'b') + '</div>' +\n      '<div class=\"vr-bar\"><i style=\"width:' + pct + '%\"></i><em></em></div>' +\n      (h2h ? '<div class=\"vr-h2h\">🤺 내전 맞대결 <b>' + h2h.g + '판 ' + h2h.w + '승 ' + (h2h.g - h2h.w) + '패</b> <span>(' + esc(o.m.name) + ' 기준)</span></div>' : '') +\n      '<div class=\"vr-lb\">' +\n        col('thr', '🎯 상대 주력', esc(e.m ? e.m.name : ''), eth.map(function (x) { var w = x.cw + x.sw; return row(x.id, x.g + '판 · <b>' + vrPct(w, x.g) + '%</b>', x.g ? w / x.g : 0, vrWrCls(w, x.g)); }), '기록이 없어요') +\n        col('wpn', '🗡️ 바로 쓸 무기', '이미 하는 챔피언', weap.map(cRow), '챔프 폭 안에 뚜렷한 카운터가 없어요') +\n        col('prc', '📚 연습 추천', '새로 익히면 좋은 챔피언', prac.map(cRow), '추천할 만큼 기록이 없어요') +\n      '</div>' +\n      (avoid.length ? '<div class=\"vr-avoid\"><b>⚠️ 피하면 좋은 픽</b>' + avoid.map(function (a) { return '<span>' + vrIcon(a.id) + '<b>' + esc(vrCn(a.id)) + '</b><small>' + a.bad.map(function (x) { return esc(vrCn(x.e)) + '에게 ' + Math.round(x.wr * 100) + '%'; }).join(' · ') + '</small></span>'; }).join('') + '</div>' : '') +\n    '</div>';\n  }\n  function vrInsights(our, opp, prob) {\n    var xs = [];\n    var diffs = LANES.map(function (l, i) { return { l: l, d: (vrScore(our[i].p, l) || 0) - (vrScore(opp[i].p, l) || 0), ok: vrScore(our[i].p, l) != null && vrScore(opp[i].p, l) != null }; }).filter(function (x) { return x.ok; });\n    var best = diffs.slice().sort(function (a, b) { return b.d - a.d; })[0], worst = diffs.slice().sort(function (a, b) { return a.d - b.d; })[0];\n    if (best && best.d > 0.3) xs.push('💪 <b>' + VR_KO[best.l] + '</b>에서 가장 앞서요 (+' + best.d.toFixed(1) + ') — 이 라인을 키우는 운영이 좋아요');\n    if (worst && worst.d < -0.3) xs.push('🧯 <b>' + VR_KO[worst.l] + '</b>가 가장 불리해요 (' + worst.d.toFixed(1) + ') — 정글 개입 · 안정적인 픽으로 버티기');\n    opp.forEach(function (r) { if (!r.p) return; var f = vrForm(r.p); if (f.n >= 6 && f.w / f.n >= 0.7) xs.push('🔥 상대 ' + VR_KO[r.lane] + ' <b>' + esc(r.m.name) + '</b> 최근 ' + f.n + '판 ' + f.w + '승 — 폼이 좋아요'); else if (f.n >= 6 && f.w / f.n <= 0.3) xs.push('🥶 상대 ' + VR_KO[r.lane] + ' <b>' + esc(r.m.name) + '</b> 최근 ' + f.n + '판 ' + f.w + '승 — 흔들리는 중'); });\n    opp.forEach(function (r) { if (!r.m) return; var t = vrThreats(r.m, r.p, r.lane)[0]; if (t && t.g >= 8 && vrSm(t.cw * 2 + t.sw, t.cg * 2 + t.sg, 4) >= 0.58) xs.push('🎯 상대 ' + VR_KO[r.lane] + ' <b>' + esc(r.m.name) + '</b>의 <b>' + esc(vrCn(t.id)) + '</b> (' + t.g + '판 · ' + vrPct(t.cw + t.sw, t.g) + '%) — 밴 1순위 후보'); });\n    var du = vrDuos(opp)[0]; if (du) xs.push('🤝 상대 <b>' + esc(du.a.m.name) + '</b>·<b>' + esc(du.b.m.name) + '</b>는 내전에서 같은 팀으로 ' + du.g + '판 ' + du.w + '승 — 호흡이 맞는 조합');\n    if (prob != null) xs.unshift(prob >= 0.55 ? '📈 내전 학습 모델은 우리 팀을 <b>유리</b>하게 봐요' : prob <= 0.45 ? '📉 내전 학습 모델은 상대 팀을 <b>유리</b>하게 봐요 — 밴픽으로 뒤집어 봐요' : '⚖️ 내전 학습 모델은 <b>박빙</b>으로 봐요');\n    return xs.slice(0, 7);\n  }\n  function vrBans(opp) {\n    var all = [];\n    opp.forEach(function (r) { if (!r.m) return; vrThreats(r.m, r.p, r.lane).slice(0, 4).forEach(function (t) { all.push({ id: t.id, t: t.t, g: t.g, w: t.cw + t.sw, who: r.m.name, lane: r.lane }); }); });\n    var seen = {}; return all.sort(function (a, b) { return b.t - a.t; }).filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; }).slice(0, 8);\n  }\n  function vrBansAll(opp) {   // 밴 추천 후보 전부 (라이브 추천용 · 상대 선수마다 6개까지)\n    var all = [];\n    opp.forEach(function (r) { if (!r.m) return; vrThreats(r.m, r.p, r.lane).slice(0, 6).forEach(function (t) { all.push({ id: t.id, t: t.t, g: t.g, w: t.cw + t.sw, who: r.m.name, lane: r.lane }); }); });\n    var seen = {}; return all.sort(function (a, b) { return b.t - a.t; }).filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; });\n  }\n  function vrVipAdmin() {\n    if (!S.isMaster) return '';\n    var vs = VR.vips;\n    return '<details class=\"vr-card vr-adm\"' + (vs && !vs.length ? ' open' : '') + '><summary>🔑 VIP 권한 관리 <span>마스터 전용 · ' + (vs ? vs.length + '명' : '…') + '</span></summary>' +\n      '<div class=\"vr-vips\">' + (vs ? (vs.length ? vs.map(function (v) { return '<span class=\"vr-vip\" title=\"디스코드 ID ' + esc(v.did) + '\">' + esc(v.name || ('ID ' + v.did)) + (v.name ? '<small>' + esc(String(v.did).slice(-4)) + '</small>' : '') + '<button type=\"button\" onclick=\"vrVip(\\'' + esc(v.did) + '\\',\\'\\',0)\" title=\"권한 빼기\">✕</button></span>'; }).join('') : '<span class=\"vr-none\">아직 VIP가 없어요</span>') : '<span class=\"vr-none\">불러오는 중…</span>') + '</div>' +\n      '<input class=\"in\" id=\"vr-q\" placeholder=\"소환사 이름 · 디스코드 이름 검색, 또는 디스코드 사용자 ID 입력\" oninput=\"vrSearch(this.value)\" autocomplete=\"off\"><div class=\"vr-hint\">디스코드 사용자 ID: 디스코드 설정 → 고급 → 개발자 모드를 켜고, 프로필을 우클릭(길게 누르기) → \"사용자 ID 복사\"</div><div id=\"vr-res\" class=\"vr-res\"></div></details>';\n  }\n  function vrRender() {\n    var p = $('panel'); if (!p || S.tab !== 'vip') return;\n    // 다시 그려도 쓰던 메모 · 검색어 · 펼친 칸은 그대로\n    var ta = $('vr-memo'), tv = ta && VR.memoDirty ? ta.value : null, tf = ta && document.activeElement === ta, q = $('vr-q'), qv = q ? q.value : '', qf = q && document.activeElement === q, op = {};\n    document.querySelectorAll('.vr details').forEach(function (d) { op[d.className] = d.open; });\n    var y = window.scrollY; p.innerHTML = vipHtml();\n    document.querySelectorAll('.vr details').forEach(function (d) { if (op[d.className] !== undefined) d.open = op[d.className]; });\n    if (tv != null) { var t2 = $('vr-memo'); if (t2) { t2.value = tv; if (tf) t2.focus(); } }\n    var q2 = $('vr-q'); if (q2 && qv) { q2.value = qv; vrSearch(qv); if (qf) q2.focus(); }\n    window.scrollTo(0, y);\n  }\n  function vipHtml() {\n    if (!canVip()) return vrLockHtml();\n    if (VR.doom !== S.doom.id) { VR.doom = S.doom.id; VR.memos = null; VR.vips = null; var sv = vrLs(S.doom.id) || {}; VR.our = sv.our || ''; VR.opp = sv.opp || ''; }\n    if (!VR.lab && !VR.labBusy && !VR.labErr) vrLoadLab();\n    if (VR.memos === null) { VR.memos = {}; vrLoadMemos(); }\n    if (S.isMaster && VR.vips === null) { VR.vips = undefined; api('vip-list', { doomId: S.doom.id }).then(function (j) { VR.vips = j.vips || []; vrRender(); }).catch(function () { VR.vips = []; }); }\n    var ts = vrTeams(), opt = function (cur, other) { return '<option value=\"\">팀 고르기</option>' + ts.map(function (t) { return '<option value=\"' + esc(t.id) + '\"' + (t.id === cur ? ' selected' : '') + (t.id === other ? ' disabled' : '') + '>' + esc(t.name) + '</option>'; }).join(''); };\n    var h = '<div class=\"vr\">' + '<div class=\"vr-hero\"><div class=\"vr-crown\">👑</div><div><h2>VIP 룸</h2><p>내전 학습 데이터로 상대 팀을 분석하고 멸망전 무기를 챙겨요</p></div>' +\n      (VR.lab ? '<span class=\"vr-ver\">학습 ' + esc(String(VR.lab.model.version || '').slice(0, 8).replace(/(\\d{4})(\\d{2})(\\d{2})/, '$1.$2.$3')) + ' · ' + (VR.lab.com ? esc(VR.lab.com.name) + ' ' + VR.lab.com.games : VR.lab.model.games) + '경기</span>' : '') + '</div>' +\n      vrVipAdmin() +\n      '<div class=\"vr-card vr-pick\"><label><small>우리 팀</small><select class=\"in\" onchange=\"vrSet(\\'our\\',this.value)\">' + opt(VR.our, VR.opp) + '</select></label>' +\n      '<button type=\"button\" class=\"vr-swap\" onclick=\"vrSwap()\" title=\"바꾸기\">⇄</button>' +\n      '<label><small>상대 팀</small><select class=\"in\" onchange=\"vrSet(\\'opp\\',this.value)\">' + opt(VR.opp, VR.our) + '</select></label></div>';\n    var to = vrTeam(VR.our), te = vrTeam(VR.opp);\n    if (VR.labErr) return h + '<div class=\"empty\"><b>내전 학습 데이터를 불러오지 못했어요</b>' + esc(VR.labErr) + '<br><button class=\"btn sm\" onclick=\"vrRetry()\">다시 시도</button></div></div>';\n    if (!VR.lab) return h + '<div class=\"empty\"><b>내전 학습 데이터 불러오는 중…</b>처음 한 번은 조금 걸려요</div></div>';\n    if (!to || !te) return h + '<div class=\"empty\"><b>우리 팀과 상대 팀을 골라 주세요</b>고른 팀은 이 기기에 기억해 둬요</div></div>';\n    vrLoadSolo(false);\n    var our = vrRows(to), opp = vrRows(te);\n    var sa = 0, sb = 0, miss = 0; LANES.forEach(function (l, i) { var a = vrScore(our[i].p, l), b = vrScore(opp[i].p, l); if (a == null || b == null) miss++; sa += a || 0; sb += b || 0; });\n    var prob = 1 / (1 + Math.exp(-(sa - sb) / 5)), pc = Math.round(prob * 100);\n    var bans = vrBans(opp), memo = (VR.memos || {})[te.id] || {}, mb = memo.bans || [];\n    h += '<div class=\"vr-card vr-sum\" style=\"--ca:' + esc(to.color || '#4FA8FF') + ';--cb:' + esc(te.color || '#FF5A6A') + '\"><div class=\"vr-st\"><div class=\"vr-tm\">' + vsLogo(to.id) + '<b>' + esc(to.name) + '</b></div>' +\n      '<div class=\"vr-prob\"><small>내전 학습 모델 예상 승률</small><div class=\"vr-pn\"><b>' + pc + '%</b><i>:</i><b>' + (100 - pc) + '%</b></div><div class=\"vr-pb\"><i style=\"width:' + pc + '%\"></i></div>' + (miss ? '<em>' + miss + '개 라인은 데이터가 부족해서 평균으로 계산했어요</em>' : '') + '</div>' +\n      '<div class=\"vr-tm\">' + vsLogo(te.id) + '<b>' + esc(te.name) + '</b></div></div>' +\n      '<ul class=\"vr-ins\">' + vrInsights(our, opp, miss < 5 ? prob : null).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';\n    h += '<div class=\"vr-sec vr-lanes\" style=\"--ca:' + esc(to.color || '#4FA8FF') + ';--cb:' + esc(te.color || '#FF5A6A') + '\"><h3>⚔️ 라인별 맞대결 <span>카운터 · 연습 추천은 내전 챔피언 상성 학습 데이터 기준</span>' + (VR.soloBusy ? '<em class=\"vr-busy\">솔랭 불러오는 중…</em>' : '<button type=\"button\" class=\"btn sm ghost\" onclick=\"vrSoloReload()\">솔랭 새로고침</button>') + '</h3>' + LANES.map(function (l, i) { return vrLaneRow(our[i], opp[i]); }).join('') + '</div>';\n    h += '<div class=\"vr-sec\"><h3>🚫 밴 추천 <span>상대 팀 주력 · 승률 기준 · 눌러서 작전 메모에 담기</span></h3><div class=\"vr-bans\">' + (bans.length ? bans.map(function (b, i) { var on = mb.indexOf(b.id) >= 0; return '<button type=\"button\" class=\"vr-ban' + (on ? ' on' : '') + '\" onclick=\"vrBan(\\'' + esc(b.id) + '\\')\"><em>' + (i + 1) + '</em>' + vrIcon(b.id) + '<b>' + esc(vrCn(b.id)) + '</b><small>' + VR_KO[b.lane] + ' ' + esc(b.who) + ' · ' + b.g + '판 ' + vrPct(b.w, b.g) + '%</small></button>'; }).join('') : '<div class=\"vr-none\">추천할 만큼 기록이 없어요</div>') + '</div></div>';\n    h += '<div class=\"vr-sec\"><h3>🔎 상대 팀 스카우팅 리포트 <span>' + esc(te.name) + '</span></h3><div class=\"vr-reps\">' + opp.map(function (r) { return vrReport(r, 'opp'); }).join('') + '</div></div>';\n    h += '<div class=\"vr-card vr-memo\"><h3>📝 작전 메모 <span>' + esc(te.name) + ' 상대 · VIP끼리 같이 봐요</span></h3>' +\n      '<div class=\"vr-mb\">' + (mb.length ? mb.map(function (id) { return '<span class=\"vr-mbc\">' + vrIcon(id) + esc(vrCn(id)) + '<button type=\"button\" onclick=\"vrBan(\\'' + esc(id) + '\\')\">✕</button></span>'; }).join('') : '<span class=\"vr-none\">밴 추천에서 챔피언을 눌러 담아 보세요</span>') + '</div>' +\n      '<textarea class=\"in\" id=\"vr-memo\" rows=\"5\" maxlength=\"3000\" placeholder=\"예) 1밴 아리 · 상대 정글 초반 탑 갱 많음 → 탑 와드 3분 · 한타 조합으로 가기\" oninput=\"VRdirty()\">' + esc(memo.text || '') + '</textarea>' +\n      '<div class=\"vr-mf\"><small>' + (memo.at ? esc(memo.by || '') + ' · ' + fmtAt(memo.at) + ' 저장' : '아직 저장된 메모가 없어요') + '</small><button type=\"button\" class=\"btn sm gold\" id=\"vr-msave\" onclick=\"vrMemoSave()\">메모 저장</button></div></div>';\n    var rcs = LANES.map(function (l, i) { return vrRecs(our[i], opp[i]); }), uniq = function (xs) { var m = {}; return xs.filter(function (x) { if (!x || m[x]) return false; m[x] = 1; return true; }); };\n    var ids = function (k) { return uniq([].concat.apply([], rcs.map(function (r) { return r[k].map(function (x) { return x.id; }); }))); };\n    h += draftHtml(te, to, { bans: bans.map(function (b) { return b.id; }), threat: ids('eth'), weap: ids('weap'), prac: ids('prac'), banObjs: vrBansAll(opp), rcs: rcs, our: our, opp: opp });\n    h += '<details class=\"vr-sec vr-ours\"><summary><h3>🛡️ 우리 팀 선수 리포트 <span>' + esc(to.name) + ' · 펼쳐 보기</span></h3></summary><div class=\"vr-reps\">' + our.map(function (r) { return vrReport(r, 'our'); }).join('') + '</div></details>';\n    return h + '</div>';\n  }\n  window.VRdirty = function () { VR.memoDirty = true; };\n  window.vrRetry = function () { VR.labErr = ''; VR.lab = null; vrRender(); };\n  window.vrSet = function (k, v) { VR[k] = v; DR.ed = null; if (DR.mode === 'edit') DR.mode = 'list'; vrLs(S.doom.id, { our: VR.our, opp: VR.opp }); VR.memoDirty = false; vrRender(); };\n  window.vrSwap = function () { DR.ed = null; if (DR.mode === 'edit') DR.mode = 'list'; var a = VR.our; VR.our = VR.opp; VR.opp = a; vrLs(S.doom.id, { our: VR.our, opp: VR.opp }); VR.memoDirty = false; vrRender(); };\n  window.vrSoloReload = function () { vrLoadSolo(true); };\n  window.vrBan = async function (id) {\n    var te = vrTeam(VR.opp); if (!te) return;\n    var memo = (VR.memos || {})[te.id] || {}, bans = (memo.bans || []).slice(), i = bans.indexOf(id);\n    if (i >= 0) bans.splice(i, 1); else { if (bans.length >= 10) { toast('밴 후보는 10개까지 담을 수 있어요', true); return; } bans.push(id); }\n    var ta = $('vr-memo'), text = ta ? ta.value : (memo.text || '');\n    await vrMemoPut(te.id, text, bans, i >= 0 ? vrCn(id) + ' 뺐어요' : vrCn(id) + ' 담았어요');\n  };\n  window.vrMemoSave = async function () { var te = vrTeam(VR.opp); if (!te) return; var b = $('vr-msave'); if (b) b.disabled = true; var memo = (VR.memos || {})[te.id] || {}; await vrMemoPut(te.id, ($('vr-memo') || {}).value || '', memo.bans || [], '작전 메모를 저장했어요'); if (b) b.disabled = false; };\n  async function vrMemoPut(tid, text, bans, msg) {\n    try { var j = await api('vip-memo-save', { doomId: S.doom.id, teamId: tid, text: text, bans: bans }); VR.memos = j.memos || {}; VR.memoDirty = false; toast(msg); vrRender(); }\n    catch (e) { toast(e.message, true); }\n  }\n  window.vrSearch = async function (q) {\n    var el = $('vr-res'); if (!el) return; q = String(q || '').trim().toLowerCase();\n    if (!q) { el.innerHTML = ''; return; }\n    if (!VR.pool) { el.innerHTML = '<div class=\"vr-none\">명단 불러오는 중…</div>'; try { var j = await api('pool', { doomId: S.doom.id }); VR.pool = (j.pool || []).filter(function (p) { return p.dc && /^\\d+$/.test(String(p.did)); }); } catch (e) { el.innerHTML = '<div class=\"vr-none\">' + esc(e.message) + '</div>'; return; } }\n    var have = {}; (VR.vips || []).forEach(function (v) { have[v.did] = 1; });\n    var isId = /^\\d{15,25}$/.test(q);\n    var xs = VR.pool.filter(function (p) { return isId ? String(p.did) === q : (p.name + '#' + p.tag + ' ' + (p.discordName || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);\n    // 디스코드 사용자 ID로 바로 넣기 (연동하지 않은 사람도 · 이름은 서버가 찾아요)\n    if (isId && !xs.length) { el.innerHTML = '<button type=\"button\" class=\"vr-ri\"' + (have[q] ? ' disabled' : '') + ' onclick=\"vrVip(\\'' + q + '\\',\\'\\',1)\"><b>디스코드 ID<small> ' + q + '</small></b><span>소환사 연동이 없어도 돼요 · 디스코드 로그인하면 VIP 룸이 보여요</span><em>' + (have[q] ? 'VIP' : '＋ 권한 주기') + '</em></button>'; return; }\n    el.innerHTML = xs.length ? xs.map(function (p) { return '<button type=\"button\" class=\"vr-ri\"' + (have[p.did] ? ' disabled' : '') + ' onclick=\"vrVip(\\'' + esc(p.did) + '\\',\\'' + esc((p.name + '#' + p.tag).replace(/'/g, '')) + '\\',1)\"><b>' + esc(p.name) + '<small>#' + esc(p.tag) + '</small></b><span>' + esc(p.discordName || '') + '</span><em>' + (have[p.did] ? 'VIP' : '＋ 권한 주기') + '</em></button>'; }).join('') : '<div class=\"vr-none\">찾는 사람이 없어요 (디스코드 연동한 사람만 줄 수 있어요)</div>';\n  };\n  window.vrVip = async function (did, name, on) {\n    if (!on && !confirm('VIP 권한을 뺄까요?')) return;\n    try { var j = await api('vip-set', { doomId: S.doom.id, did: did, name: name, on: !!on }); VR.vips = j.vips || []; var nv = (VR.vips || []).find(function (v) { return v.did === did; }); toast(on ? ((name || (nv && nv.name) || did) + '에게 VIP 권한을 줬어요') : 'VIP 권한을 뺐어요'); vrRender(); var q = $('vr-q'); if (q && on) q.value = ''; }\n    catch (e) { toast(e.message, true); }\n  };\n\n  // ── VIP 룸: 밴픽 시뮬레이션 (토너먼트 드래프트 20칸) · 상대 팀별 시나리오 저장 · 라이브 대응 ──\n  //   라이브: 실제 밴픽이 진행되는 대로 상대가 밴/픽한 챔피언을 눌러 넣으면, 저장한 시나리오 중 맞는 것과 \"우리 다음 수\"를 띄워줘요\n  var DR_ORD = [['B', 'ban'], ['R', 'ban'], ['B', 'ban'], ['R', 'ban'], ['B', 'ban'], ['R', 'ban'],\n    ['B', 'pick'], ['R', 'pick'], ['R', 'pick'], ['B', 'pick'], ['B', 'pick'], ['R', 'pick'],\n    ['R', 'ban'], ['B', 'ban'], ['R', 'ban'], ['B', 'ban'],\n    ['R', 'pick'], ['B', 'pick'], ['B', 'pick'], ['R', 'pick']];\n  var DR_SLOT = { B: { ban: [0, 2, 4, 13, 15], pick: [6, 9, 10, 17, 18] }, R: { ban: [1, 3, 5, 12, 14], pick: [7, 8, 11, 16, 19] } };\n  var DR = { mode: 'list', drafts: null, ed: null, cur: 0, q: '', live: null, lcur: 0 };\n  function drLabel(i) { var o = DR_ORD[i], n = DR_SLOT[o[0]][o[1]].indexOf(i) + 1; return (o[0] === 'B' ? '블루' : '레드') + ' ' + n + (o[1] === 'ban' ? '밴' : '픽'); }\n  function drNew(side) { return { sid: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', side: side || 'B', seq: Array(20).fill(''), memo: '' }; }\n  function drList(tid) {\n    var o = (DR.drafts || {})[tid] || {};\n    return Object.keys(o).map(function (k) { var x = o[k]; return { sid: k, name: x.name, side: x.side, seq: String(x.seq || '').split(',').concat(Array(20).fill('')).slice(0, 20), memo: x.memo || '', by: x.by, at: x.at }; }).sort(function (a, b) { return b.at - a.at; });\n  }\n  async function drLoad() { try { var j = await api('vip-draft', { doomId: S.doom.id }); DR.drafts = j.drafts || {}; } catch (e) { DR.drafts = DR.drafts || {}; } vrRender(); }\n  function drNextEmpty(seq, from) { for (var i = from || 0; i < 20; i++) if (!seq[i]) return i; for (i = 0; i < 20; i++) if (!seq[i]) return i; return -1; }\n  // 판 (블루 왼쪽 · 레드 오른쪽 · 위 5밴 · 아래 5픽)\n  function drBoard(seq, cur, side, fn, oppName, ourName) {\n    var slot = function (i) {\n      var c = seq[i], o = DR_ORD[i], ours = o[0] === side;\n      return '<button type=\"button\" class=\"dr-s ' + o[1] + (ours ? ' ours' : ' opp') + (i === cur ? ' cur' : '') + (c ? ' on' : '') + '\" onclick=\"' + fn + '(' + i + ')\" title=\"' + drLabel(i) + '\">' +\n        (c ? vrIcon(c) + (o[1] === 'pick' ? '<b>' + esc(vrCn(c)) + '</b>' : '') : '<em>' + (i + 1) + '</em>') + '</button>';\n    };\n    var half = function (sd) {\n      var ours = sd === side;\n      return '<div class=\"dr-h ' + sd + (ours ? ' ours' : '') + '\"><div class=\"dr-hh\"><span>' + (sd === 'B' ? '블루' : '레드') + '</span><b>' + esc(ours ? ourName : oppName) + '</b>' + (ours ? '<i>우리</i>' : '') + '</div>' +\n        '<div class=\"dr-bans\">' + DR_SLOT[sd].ban.map(slot).join('') + '</div><div class=\"dr-picks\">' + DR_SLOT[sd].pick.map(slot).join('') + '</div></div>';\n    };\n    return '<div class=\"dr-board\">' + half('B') + '<div class=\"dr-mid\">' + (cur >= 0 ? '<b>' + (cur + 1) + '</b><span>' + drLabel(cur) + '</span><small>' + (DR_ORD[cur][0] === side ? '우리 차례' : '상대 차례') + '</small>' : '<b>✓</b><span>끝</span>') + '</div>' + half('R') + '</div>';\n  }\n  // 챔피언 고르기 (검색 + 추천)\n  function drPicker(used, sugg, fn) {\n    var dd = VR.dd || { byId: {} }, q = DR.q.trim().toLowerCase();\n    var ids = Object.keys(dd.byId).sort(function (a, b) { return String(dd.byId[a]).localeCompare(String(dd.byId[b]), 'ko'); });\n    var list = ids;\n    var b = function (id) { var u = used[id]; return '<button type=\"button\" class=\"dr-c' + (u ? ' used' : '') + '\" data-n=\"' + esc((id + ' ' + vrCn(id)).toLowerCase().replace(/\\s+/g, '')) + '\"' + (u ? ' disabled' : '') + ' onclick=\"' + fn + '(\\'' + esc(id) + '\\')\" title=\"' + esc(vrCn(id)) + '\">' + vrIcon(id) + '<span>' + esc(vrCn(id)) + '</span></button>'; };\n    return '<div class=\"dr-pk\"><div class=\"dr-pkh\"><input class=\"in\" id=\"dr-q\" placeholder=\"챔피언 검색 (예: 아리, 리 신)\" value=\"' + esc(DR.q) + '\" oninput=\"drQ(this.value)\" autocomplete=\"off\"><button type=\"button\" class=\"btn sm ghost\" onclick=\"' + fn + '(\\'\\')\">칸 비우기</button></div>' +\n      (sugg.length ? '<div class=\"dr-sg\"' + (q ? ' style=\"display:none\"' : '') + '>' + sugg.map(function (g) { return '<div><small>' + g[0] + '</small><div class=\"dr-grid sm\">' + g[1].filter(function (id) { return dd.byId[id] || !Object.keys(dd.byId).length; }).slice(0, 12).map(b).join('') + '</div></div>'; }).join('') + '</div>' : '') +\n      '<div class=\"dr-grid\" id=\"dr-grid\">' + list.map(b).join('') + (list.length ? '' : '<div class=\"vr-none\">챔피언 목록을 불러오지 못했어요</div>') + '</div></div>';\n  }\n  function drUsed(seq, skip) { var u = {}; seq.forEach(function (c, i) { if (c && i !== skip) u[c] = 1; }); return u; }\n  function drSugg(seq, cur, side, recs) {\n    if (cur < 0) return [];\n    var o = DR_ORD[cur], ours = o[0] === side;\n    if (ours && o[1] === 'ban') return [['🚫 밴 추천 (상대 주력)', recs.bans]];\n    if (ours) return [['🗡️ 바로 쓸 무기', recs.weap], ['📚 연습 추천', recs.prac]];\n    return [['🎯 상대 주력 (상대가 꺼낼 만한 챔피언)', recs.threat]];\n  }\n  // 라이브: 저장한 시나리오와 맞춰 보기\n  function drMatch(live, side, list) {\n    var opp = side === 'B' ? 'R' : 'B', set = function (seq, t) { var m = {}; DR_SLOT[opp][t].forEach(function (i) { if (seq[i]) m[seq[i]] = 1; }); return m; };\n    var lb = Object.keys(set(live, 'ban')), lp = Object.keys(set(live, 'pick')), used = drUsed(live, -1);\n    return list.filter(function (s) { return s.side === side; }).map(function (s) {\n      var sb = set(s.seq, 'ban'), sp = set(s.seq, 'pick');\n      var hit = lb.filter(function (c) { return sb[c]; }).length + lp.filter(function (c) { return sp[c]; }).length, tot = lb.length + lp.length;\n      var next = []; DR_SLOT[side].ban.concat(DR_SLOT[side].pick).sort(function (a, b) { return a - b; }).forEach(function (i) { if (s.seq[i] && !live[i]) next.push({ i: i, c: s.seq[i], gone: !!used[s.seq[i]] }); });\n      return { s: s, hit: hit, tot: tot, sc: tot ? hit / tot : 0, next: next };\n    }).sort(function (a, b) { return (b.sc - a.sc) || (b.hit - a.hit) || (b.s.at - a.s.at); });\n  }\n  // 맞는 시나리오가 없을 때: 지금 상대 밴/픽을 보고 우리 다음 밴 · 픽 추천 (내전 학습 데이터 기준)\n  function drLaneOf(c, rows, pools) {\n    var best = null;\n    rows.forEach(function (r, i) {\n      if (!r.m) return;\n      var g = 0;\n      if (pools) { var o = (pools[i] || []).find(function (x) { return x.id === c; }); g = o ? o.g : 0; }\n      else { var t = vrThreats(r.m, r.p, r.lane).find(function (x) { return x.id === c; }); g = t ? t.g : 0; }\n      if (g && (!best || g > best.g)) best = { lane: r.lane, g: g };\n    });\n    if (best) return best.lane;\n    var C = (VR.lab && VR.lab.champs.champs) || {}, bl = null, bg = 0;\n    LANES.forEach(function (l) { var row = (C[VR_L[l]] || []).find(function (x) { return x[0] === c; }); if (row && row[1] > bg) { bg = row[1]; bl = l; } });\n    return bl;\n  }\n  function drAuto(L, recs) {\n    var side = L.side, opp = side === 'B' ? 'R' : 'B', used = drUsed(L.seq, -1);\n    var nx = -1; for (var i = 0; i < 20; i++) if (!L.seq[i] && DR_ORD[i][0] === side) { nx = i; break; }\n    var oBans = DR_SLOT[opp].ban.map(function (i) { return L.seq[i]; }).filter(Boolean), oPicks = DR_SLOT[opp].pick.map(function (i) { return L.seq[i]; }).filter(Boolean);\n    var uPicks = DR_SLOT[side].pick.map(function (i) { return L.seq[i]; }).filter(Boolean);\n    var pools = recs.rcs.map(function (r) { return r.ourPool; });\n    // 상대 픽 → 라인 추정 · 우리 픽 → 라인 추정\n    var oppAt = {}, ourAt = {};\n    oPicks.forEach(function (c) { var l = drLaneOf(c, recs.opp); if (l && !oppAt[l]) oppAt[l] = c; });\n    uPicks.forEach(function (c) { var l = drLaneOf(c, recs.our, pools); if (l && !ourAt[l]) ourAt[l] = c; });\n    var chip = function (c, sub, cls) { return '<span class=\"' + (cls || '') + '\">' + vrIcon(c) + '<b>' + esc(vrCn(c)) + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</span>'; };\n    var h = '<div class=\"dr-auto\"><div class=\"dr-mh\">🤖 데이터 추천 <span>맞는 시나리오가 없어서 지금 판을 보고 골랐어요</span></div>';\n    if (nx < 0) return h + '<div class=\"vr-none\">우리 차례가 다 끝났어요</div></div>';\n    var isBan = DR_ORD[nx][1] === 'ban';\n    h += '<div class=\"dr-an\">다음 우리 차례: <b>' + drLabel(nx) + '</b></div>';\n    // 밴 추천: 상대 주력 중 아직 안 나온 것 (상대가 이미 픽한 라인은 뒤로)\n    var bans = recs.banObjs.filter(function (b) { return !used[b.id]; }).map(function (b) { return Object.assign({}, b, { w2: oppAt[b.lane] ? 0.3 : 1 }); }).sort(function (a, b) { return b.t * b.w2 - a.t * a.w2; }).slice(0, 5);\n    var banHtml = '<div class=\"dr-ab\"><small>🚫 밴 추천</small><div class=\"dr-next\">' + (bans.length ? bans.map(function (b) { return chip(b.id, VR_KO[b.lane] + ' ' + esc(b.who) + ' · ' + b.g + '판 ' + vrPct(b.w, b.g) + '%'); }).join('') : '<span class=\"vr-none\">추천할 밴이 없어요</span>') + '</div></div>';\n    // 픽 추천: 아직 우리 픽이 없는 라인마다 (상대가 그 라인을 이미 골랐으면 그 챔피언 상대, 아니면 상대 선수 주력 상대)\n    var lanes = LANES.map(function (l, i) {\n      if (ourAt[l]) return '';\n      var vs = oppAt[l], ourPool = pools[i] || [], list;\n      if (vs) list = vrCounters(l, [{ id: vs, wt: 1 }], ourPool);\n      else { var R = recs.rcs[i]; list = R.weap.concat(R.prac); }\n      list = list.filter(function (c) { return !used[c.id]; });\n      // 우리 선수 챔프 폭을 먼저\n      list.sort(function (a, b) { return (b.own ? 1 : 0) - (a.own ? 1 : 0) || (b.sc || 0) - (a.sc || 0); });\n      var fallback = !list.length ? ourPool.filter(function (c) { return !used[c.id]; }).slice(0, 2).map(function (c) { return chip(c.id, '주력 · ' + c.g + '판', 'own'); }).join('') : '';\n      return '<div class=\"dr-al\"><span class=\"vr-ln\">' + VR_KO[l] + '</span><div class=\"dr-alb\"><div class=\"dr-alv\">' + (vs ? '상대 ' + vrIcon(vs) + '<b>' + esc(vrCn(vs)) + '</b> 상대로' : '상대 픽 전 · ' + esc((recs.opp[i].m || {}).name || '상대') + ' 주력 기준') + (recs.our[i].m ? ' <small>' + esc(recs.our[i].m.name) + '</small>' : '') + '</div>' +\n        '<div class=\"dr-next\">' + (list.length ? list.slice(0, 3).map(function (c) { return chip(c.id, Math.round(c.wr * 100) + '%' + (c.own ? ' · 챔프 폭' : ' · 연습'), c.own ? 'own' : ''); }).join('') : fallback || '<span class=\"vr-none\">기록이 부족해요</span>') + '</div></div></div>';\n    }).join('');\n    var pickHtml = '<div class=\"dr-ab\"><small>⚔️ 라인별 픽 추천 <i>%는 상대 챔피언 상대 내전 승률</i></small>' + (lanes || '<div class=\"vr-none\">우리 픽이 다 정해졌어요</div>') + '</div>';\n    // 상대가 우리 주력을 밴했는지\n    var hit = [];\n    recs.our.forEach(function (r, i) { if (!r.m) return; var top = (pools[i] || []).slice(0, 3).map(function (c) { return c.id; }); oBans.forEach(function (b) { if (top.indexOf(b) >= 0) hit.push(esc(r.m.name) + '의 <b>' + esc(vrCn(b)) + '</b>'); }); });\n    var warn = hit.length ? '<div class=\"dr-aw\">🎯 상대가 우리 주력을 밴했어요: ' + hit.join(', ') + ' — 해당 라인은 위 추천에서 대체 픽을 골라 보세요</div>' : '';\n    return h + warn + (isBan ? banHtml + pickHtml : pickHtml + banHtml) + '</div>';\n  }\n  function draftHtml(te, to, recs) {\n    if (DR.drafts === null) { DR.drafts = {}; drLoad(); }\n    var list = drList(te.id), h = '<div class=\"vr-card dr\"><h3>🎮 밴픽 시뮬레이션 <span>' + esc(te.name) + ' 상대 · 상황별로 저장해 두고 라이브 때 꺼내 봐요</span></h3>' +\n      '<div class=\"dr-tabs\"><button type=\"button\" class=\"' + (DR.mode === 'list' ? 'on' : '') + '\" onclick=\"drMode(\\'list\\')\">📚 저장한 시나리오 <em>' + list.length + '</em></button><button type=\"button\" class=\"' + (DR.mode === 'edit' ? 'on' : '') + '\" onclick=\"drMode(\\'edit\\')\">✏️ ' + (DR.ed && list.some(function (x) { return x.sid === DR.ed.sid; }) ? '시나리오 고치기' : '새 시뮬레이션') + '</button><button type=\"button\" class=\"live' + (DR.mode === 'live' ? ' on' : '') + '\" onclick=\"drMode(\\'live\\')\"><i></i>밴픽 라이브</button></div>';\n    if (DR.mode === 'list') {\n      h += list.length ? '<div class=\"dr-list\">' + list.map(function (s) {\n        var opp = s.side === 'B' ? 'R' : 'B', ob = DR_SLOT[opp].ban.map(function (i) { return s.seq[i]; }).filter(Boolean), op = DR_SLOT[opp].pick.map(function (i) { return s.seq[i]; }).filter(Boolean);\n        var ub = DR_SLOT[s.side].ban.map(function (i) { return s.seq[i]; }).filter(Boolean), up = DR_SLOT[s.side].pick.map(function (i) { return s.seq[i]; }).filter(Boolean);\n        var ic = function (xs) { return xs.length ? xs.map(function (c) { return vrIcon(c); }).join('') : '<span class=\"vr-none\">—</span>'; };\n        return '<div class=\"dr-it\"><div class=\"dr-ith\"><b>' + esc(s.name) + '</b><span class=\"dr-side ' + s.side + '\">우리 ' + (s.side === 'B' ? '블루' : '레드') + '</span><small>' + esc(s.by || '') + ' · ' + fmtAt(s.at) + '</small></div>' +\n          '<div class=\"dr-itb\"><div><small>상대가 이렇게 하면</small><div class=\"dr-ics ban\">' + ic(ob) + '</div><div class=\"dr-ics\">' + ic(op) + '</div></div><div class=\"dr-arrow\">→</div><div><small>우리는 이렇게</small><div class=\"dr-ics ban\">' + ic(ub) + '</div><div class=\"dr-ics\">' + ic(up) + '</div></div></div>' +\n          (s.memo ? '<div class=\"dr-memo\">' + esc(s.memo) + '</div>' : '') +\n          '<div class=\"dr-ita\"><button type=\"button\" class=\"btn sm\" onclick=\"drEdit(\\'' + s.sid + '\\')\">✏️ 고치기</button><button type=\"button\" class=\"btn sm\" onclick=\"drDup(\\'' + s.sid + '\\')\">⧉ 복제</button><button type=\"button\" class=\"btn sm danger\" onclick=\"drDel(\\'' + s.sid + '\\')\">삭제</button></div></div>';\n      }).join('') + '</div>' : '<div class=\"empty\"><b>아직 저장한 시나리오가 없어요</b>\"새 시뮬레이션\"에서 밴픽을 미리 짜 보고 저장해 두세요</div>';\n      return h + '</div>';\n    }\n    if (DR.mode === 'edit') {\n      if (!DR.ed) { DR.ed = drNew('B'); DR.cur = 0; }\n      var E = DR.ed;\n      h += '<div class=\"dr-top\"><input class=\"in\" id=\"dr-name\" maxlength=\"40\" placeholder=\"시나리오 이름 (예: 상대가 아리·리신 밴하면)\" value=\"' + esc(E.name) + '\" oninput=\"drSet(\\'name\\',this.value)\"><div class=\"dr-sd\"><span>우리 진영</span><button type=\"button\" class=\"' + (E.side === 'B' ? 'on B' : '') + '\" onclick=\"drSide(\\'B\\')\">블루</button><button type=\"button\" class=\"' + (E.side === 'R' ? 'on R' : '') + '\" onclick=\"drSide(\\'R\\')\">레드</button></div></div>' +\n        drBoard(E.seq, DR.cur, E.side, 'drSlot', te.name, to.name) +\n        drPicker(drUsed(E.seq, DR.cur), drSugg(E.seq, DR.cur, E.side, recs), 'drPut') +\n        '<textarea class=\"in dr-mt\" id=\"dr-memo\" rows=\"3\" maxlength=\"1500\" placeholder=\"이 상황에서의 대응 메모 (예: 상대가 정글 리신 가져가면 우리 탑은 초반 와드 깊게)\" oninput=\"drSet(\\'memo\\',this.value)\">' + esc(E.memo) + '</textarea>' +\n        '<div class=\"dr-act\"><button type=\"button\" class=\"btn sm ghost\" onclick=\"drClear()\">판 비우기</button><span class=\"sp\"></span><button type=\"button\" class=\"btn sm ghost\" onclick=\"drCancel()\">취소</button><button type=\"button\" class=\"btn sm gold\" id=\"dr-save\" onclick=\"drSave()\">시나리오 저장</button></div>';\n      return h + '</div>';\n    }\n    // 라이브\n    if (!DR.live || DR.live.tid !== te.id) { var sv = vrLs('live_' + S.doom.id + '_' + te.id) || {}; DR.live = { tid: te.id, side: sv.side || 'B', seq: (sv.seq || []).concat(Array(20).fill('')).slice(0, 20) }; DR.lcur = drNextEmpty(DR.live.seq, 0); }\n    var L = DR.live, ms = drMatch(L.seq, L.side, list), noMatch = !ms.length || (ms[0].tot > 0 && ms[0].hit === 0);\n    h += '<div class=\"dr-top\"><div class=\"dr-lnote\">🔴 실제 밴픽이 진행되는 대로 칸을 채워 주세요 · <b>상대가 밴/픽한 챔피언</b>을 넣으면 맞는 시나리오가 바로 떠요</div><div class=\"dr-sd\"><span>우리 진영</span><button type=\"button\" class=\"' + (L.side === 'B' ? 'on B' : '') + '\" onclick=\"drLSide(\\'B\\')\">블루</button><button type=\"button\" class=\"' + (L.side === 'R' ? 'on R' : '') + '\" onclick=\"drLSide(\\'R\\')\">레드</button></div></div>' +\n      '<div class=\"dr-live\"><div class=\"dr-lb1\">' + drBoard(L.seq, DR.lcur, L.side, 'drLSlot', te.name, to.name) + '</div><div class=\"dr-lb\">' + drPicker(drUsed(L.seq, DR.lcur), drSugg(L.seq, DR.lcur, L.side, recs), 'drLPut') +\n      '<div class=\"dr-act\"><button type=\"button\" class=\"btn sm ghost\" onclick=\"drLReset()\">처음부터</button><span class=\"sp\"></span><button type=\"button\" class=\"btn sm\" onclick=\"drToEdit()\">지금 판을 시나리오로 저장</button></div></div>' +\n      '<div class=\"dr-match\"><div class=\"dr-mh\">📋 맞는 시나리오 <span>' + (ms.length ? ms[0].tot ? '상대 밴/픽 ' + ms[0].tot + '개 기준' : '상대 밴/픽을 넣으면 순서가 바뀌어요' : '') + '</span></div>' +\n      (ms.length ? ms.slice(0, 5).map(function (x, k) {\n        var full = x.tot && x.hit === x.tot;\n        return '<div class=\"dr-mi' + (k === 0 && x.hit ? ' top' : '') + '\"><div class=\"dr-mih\"><b>' + esc(x.s.name) + '</b><span class=\"dr-mtg ' + (full ? 'full' : x.hit ? 'part' : '') + '\">' + (x.tot ? (full ? '완전 일치' : x.hit + '/' + x.tot + ' 일치') : '대기') + '</span></div>' +\n          (x.next.length ? '<div class=\"dr-next\"><small>우리 다음 수</small>' + x.next.slice(0, 6).map(function (n) { return '<span class=\"' + (n.gone ? 'gone' : '') + '\" title=\"' + (n.gone ? '이미 밴/픽된 챔피언' : '') + '\">' + vrIcon(n.c) + '<b>' + esc(vrCn(n.c)) + '</b><em>' + drLabel(n.i) + '</em></span>'; }).join('') + '</div>' : '<div class=\"vr-none\">이 시나리오의 우리 수는 다 지나갔어요</div>') +\n          (x.s.memo ? '<div class=\"dr-memo\">' + esc(x.s.memo) + '</div>' : '') + '</div>';\n      }).join('') : '<div class=\"vr-none\">우리 ' + (L.side === 'B' ? '블루' : '레드') + ' 진영으로 저장한 시나리오가 없어요</div>') + (noMatch ? drAuto(L, recs) : '') + '</div></div>';\n    return h + '</div>';\n  }\n  function drDraw() { var y = window.scrollY; vrRender(); window.scrollTo(0, y); if (DR.q) drQ(DR.q); }\n  window.drMode = function (m) { DR.mode = m; DR.q = ''; if (m === 'edit' && !DR.ed) { DR.ed = drNew((DR.live && DR.live.side) || 'B'); DR.cur = 0; } drDraw(); };\n  window.drQ = function (v) {\n    DR.q = v; var q = String(v || '').toLowerCase().replace(/\\s+/g, '');\n    var sg = document.querySelector('.dr-sg'); if (sg) sg.style.display = q ? 'none' : '';\n    document.querySelectorAll('#dr-grid .dr-c').forEach(function (b) { b.style.display = !q || b.getAttribute('data-n').indexOf(q) >= 0 ? '' : 'none'; });\n  };\n  window.drSlot = function (i) { DR.cur = i; DR.q = ''; drDraw(); };\n  window.drPut = function (c) { var E = DR.ed; if (!E || DR.cur < 0) return; E.seq[DR.cur] = c; DR.q = ''; if (c) DR.cur = drNextEmpty(E.seq, DR.cur + 1); drDraw(); };\n  window.drSet = function (k, v) { if (DR.ed) DR.ed[k] = v; };\n  window.drSide = function (sd) { DR.ed.side = sd; drDraw(); };\n  window.drClear = function () { if (!confirm('판을 비울까요?')) return; DR.ed.seq = Array(20).fill(''); DR.cur = 0; drDraw(); };\n  window.drCancel = function () { DR.ed = null; DR.mode = 'list'; drDraw(); };\n  window.drEdit = function (sid) { var s = drList(VR.opp).find(function (x) { return x.sid === sid; }); if (!s) return; DR.ed = JSON.parse(JSON.stringify(s)); DR.cur = drNextEmpty(DR.ed.seq, 0); DR.mode = 'edit'; drDraw(); };\n  window.drDup = function (sid) { var s = drList(VR.opp).find(function (x) { return x.sid === sid; }); if (!s) return; var n = drNew(s.side); n.name = (s.name + ' (복사)').slice(0, 40); n.seq = s.seq.slice(); n.memo = s.memo; DR.ed = n; DR.cur = drNextEmpty(n.seq, 0); DR.mode = 'edit'; drDraw(); };\n  window.drDel = async function (sid) { if (!confirm('이 시나리오를 지울까요?')) return; try { var j = await api('vip-draft-del', { doomId: S.doom.id, teamId: VR.opp, sid: sid }); DR.drafts = j.drafts || {}; toast('시나리오를 지웠어요'); drDraw(); } catch (e) { toast(e.message, true); } };\n  window.drSave = async function () {\n    var E = DR.ed; if (!E) return; var b = $('dr-save'); if (b) b.disabled = true;\n    try { var j = await api('vip-draft-save', { doomId: S.doom.id, teamId: VR.opp, sid: E.sid, name: E.name, side: E.side, seq: E.seq, memo: E.memo }); DR.drafts = j.drafts || {}; DR.ed = null; DR.mode = 'list'; toast('시나리오를 저장했어요'); drDraw(); }\n    catch (e) { toast(e.message, true); if (b) b.disabled = false; }\n  };\n  function drLSave() { vrLs('live_' + S.doom.id + '_' + DR.live.tid, { side: DR.live.side, seq: DR.live.seq }); }\n  window.drLSlot = function (i) { DR.lcur = i; DR.q = ''; drDraw(); };\n  window.drLPut = function (c) { var L = DR.live; if (!L || DR.lcur < 0) return; L.seq[DR.lcur] = c; DR.q = ''; if (c) DR.lcur = drNextEmpty(L.seq, DR.lcur + 1); drLSave(); drDraw(); };\n  window.drLSide = function (sd) { DR.live.side = sd; drLSave(); drDraw(); };\n  window.drLReset = function () { if (!confirm('라이브 판을 처음부터 다시 할까요?')) return; DR.live.seq = Array(20).fill(''); DR.lcur = 0; drLSave(); drDraw(); };\n  window.drToEdit = function () { var n = drNew(DR.live.side); n.seq = DR.live.seq.slice(); DR.ed = n; DR.cur = drNextEmpty(n.seq, 0); DR.mode = 'edit'; drDraw(); };\n\nreturn { html: vipHtml };\n";
+const VIP_ROOM_CSS = "/* ══ VIP 룸 ══ */\n.vr{display:flex;flex-direction:column;gap:16px}\n.vr-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:18px;border:1px solid rgba(240,198,97,.4);background:radial-gradient(80% 140% at 0% 0%,rgba(240,198,97,.22),transparent 60%),radial-gradient(60% 120% at 100% 100%,rgba(143,124,240,.18),transparent 60%),linear-gradient(180deg,#17130B,#0E0C10);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,230,160,.12)}\n.vr-hero::after{content:'';position:absolute;top:0;bottom:0;left:-30%;width:25%;background:linear-gradient(100deg,transparent,rgba(255,230,160,.12),transparent);transform:skewX(-18deg);animation:vsShine 7s ease-in-out infinite}\n.vr-crown{font-size:40px;filter:drop-shadow(0 4px 14px rgba(240,198,97,.6));animation:vsCrown 3s ease-in-out infinite}\n.vr-hero h2{margin:0;font:900 26px var(--disp);background:linear-gradient(180deg,#FFF3C9,var(--gold) 60%,#B4801F);-webkit-background-clip:text;background-clip:text;color:transparent}\n.vr-hero p{margin:4px 0 0;font-size:13px;color:var(--muted)}\n.vr-ver{margin-left:auto;align-self:flex-start;font-size:11px;font-weight:700;color:var(--gold);padding:4px 10px;border-radius:99px;background:var(--gold-s);border:1px solid var(--gold-l);white-space:nowrap}\n.vr-card{border:1px solid var(--line2);border-radius:16px;background:var(--panel);padding:16px}\n.vr-adm summary{cursor:pointer;font-weight:800;font-size:14px;list-style:none}.vr-adm summary::-webkit-details-marker{display:none}\n.vr-adm summary span{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:6px}\n.vr-vips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}\n.vr-vip{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:99px;background:var(--gold-s);border:1px solid var(--gold-l);font-size:12.5px;font-weight:800;color:var(--gold)}\n.vr-vip small{font-size:10px;font-weight:600;color:var(--dim)}\n.vr-vip button{width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:var(--muted);cursor:pointer;font-size:10px}\n.vr-res{display:flex;flex-direction:column;gap:4px;margin-top:6px}\n.vr-hint{margin-top:6px;font-size:11px;color:var(--dim);line-height:1.5}\n.vr-ri{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;text-align:left}\n.vr-ri:hover:not(:disabled){border-color:var(--gold)}.vr-ri:disabled{opacity:.5;cursor:default}\n.vr-ri b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vr-ri b small{color:var(--muted);font-weight:600;margin-left:2px}\n.vr-ri span{font-size:11.5px;color:var(--muted)}.vr-ri em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--gold)}\n.vr-pick{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px}\n.vr-pick label{display:flex;flex-direction:column;gap:5px;min-width:0}.vr-pick small{font-size:11px;font-weight:800;color:var(--muted)}\n.vr-swap{width:40px;height:40px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--gold);font-size:18px;cursor:pointer;transition:transform .3s var(--ease)}\n.vr-swap:hover{transform:rotate(180deg)}\n.vr-sum{position:relative;overflow:hidden;background:radial-gradient(60% 120% at 0% 30%,color-mix(in srgb,var(--ca) 22%,transparent),transparent 60%),radial-gradient(60% 120% at 100% 30%,color-mix(in srgb,var(--cb) 22%,transparent),transparent 60%),linear-gradient(180deg,#121826,#0B0F16);animation:vsIn .6s var(--ease) both}\n.vr-st{display:grid;grid-template-columns:1fr minmax(0,1.3fr) 1fr;align-items:center;gap:12px}\n.vr-tm{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}\n.vr-tm .vs-logo{width:72px;height:72px;border-radius:20px}.vr-tm:first-child .vs-logo{--c:var(--ca)}.vr-tm:last-child .vs-logo{--c:var(--cb)}\n.vr-tm b{font:900 15px var(--kr);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-prob{text-align:center}.vr-prob small{font-size:11px;font-weight:700;color:var(--muted)}\n.vr-pn{display:flex;justify-content:center;align-items:baseline;gap:10px;margin:4px 0 8px}.vr-pn b{font:900 38px/1 var(--num)}.vr-pn b:first-child{color:color-mix(in srgb,var(--ca) 70%,#fff)}.vr-pn b:last-child{color:color-mix(in srgb,var(--cb) 70%,#fff)}.vr-pn i{font-style:normal;color:var(--dim);font-size:24px}\n.vr-pb{height:10px;border-radius:99px;background:var(--cb);overflow:hidden}.vr-pb i{display:block;height:100%;background:var(--ca);border-right:2px solid #0B0F16;transition:width 1s var(--ease)}\n.vr-prob em{display:block;margin-top:6px;font-style:normal;font-size:10.5px;color:var(--dim)}\n.vr-ins{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:8px}\n.vr-ins li{font-size:13px;line-height:1.55;color:var(--text);padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.05);animation:vsIn .5s var(--ease) both}\n.vr-ins li:nth-child(2){animation-delay:.06s}.vr-ins li:nth-child(3){animation-delay:.12s}.vr-ins li:nth-child(4){animation-delay:.18s}.vr-ins li:nth-child(5){animation-delay:.24s}\n.vr-ins b{color:var(--gold)}\n.vr-sec h3,.vr-memo h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font:900 16px var(--kr)}\n.vr-sec h3 span,.vr-memo h3 span{font-size:11.5px;font-weight:600;color:var(--muted)}\n.vr-sec h3 .btn,.vr-busy{margin-left:auto}.vr-busy{font-style:normal;font-size:11.5px;color:var(--gold);animation:vsBlink 1.2s infinite}\n.vr-lane{padding:14px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);margin-bottom:10px;animation:vsIn .5s var(--ease) both}\n.vr-lh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}\n.vr-ln{display:inline-grid;place-items:center;min-width:42px;height:26px;padding:0 8px;border-radius:8px;background:var(--gold-s);border:1px solid var(--gold-l);color:var(--gold);font-size:12px;font-weight:900}\n.vr-lp{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,2fr) minmax(0,1fr);align-items:center;gap:10px}\n.vr-lp b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vr-lp b:last-child{text-align:right}\n.vr-edge{position:relative;height:8px;border-radius:99px;background:#FF5A6A;overflow:visible}\n.vr-edge i{display:block;height:100%;border-radius:99px 0 0 99px;background:#4FA8FF;border-right:2px solid #0B0F16;transition:width .8s var(--ease)}\n.vr-edge em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;left:50%!important;background:rgba(255,255,255,.55);border-radius:2px}\n.vr-d{font-size:12px;font-weight:900;color:var(--muted);white-space:nowrap}.vr-d.up{color:var(--ok)}.vr-d.down{color:var(--red)}\n.vr-h2h{margin-top:8px;font-size:12px;color:var(--muted)}.vr-h2h b{color:var(--text)}\n.vr-lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}\n.vr-sub{font-size:11.5px;font-weight:800;color:var(--muted);margin:0 0 6px}.vr-sub span{font-weight:600;color:var(--dim);margin-left:4px}\n.vr-chs{display:flex;flex-wrap:wrap;gap:6px}\n.vr-ch{display:inline-flex;align-items:center;gap:6px;padding:4px 9px 4px 4px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:12px;max-width:100%}\n.vr-ch b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-ch small{font:700 10.5px var(--num);color:var(--muted);white-space:nowrap}.vr-ch small.hi{color:var(--ok)}.vr-ch small.lo{color:var(--red)}\n.vr-ci{width:24px;height:24px;border-radius:50%;flex-shrink:0;background:#1A2030;object-fit:cover}\n.vr-avoid{margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(255,61,87,.07);border:1px solid rgba(255,61,87,.25);font-size:12px;color:var(--muted)}.vr-avoid b{color:#FF8A9A}\n.vr-none{font-size:11.5px;color:var(--dim)}\n.vr-bans{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}\n.vr-ban{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);cursor:pointer;text-align:left;transition:border-color .2s,transform .2s var(--ease),background .2s}\n.vr-ban:hover{transform:translateY(-2px);border-color:rgba(255,61,87,.5)}\n.vr-ban em{grid-row:span 2;font-style:normal;font:900 18px var(--num);color:var(--dim);width:18px}\n.vr-ban .vr-ci{grid-row:span 2;width:40px;height:40px;border-radius:12px}\n.vr-ban b{font-size:13.5px}.vr-ban small{grid-column:3;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-ban.on{border-color:#FF3D57;background:linear-gradient(90deg,rgba(255,61,87,.16),rgba(255,61,87,.03))}.vr-ban.on em{color:#FF6B7F}\n.vr-ban.on::after{content:'🚫';position:absolute;top:6px;right:8px;font-size:13px}\n.vr-reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}\n.vr-rep{padding:14px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);min-width:0;animation:vsIn .5s var(--ease) both}\n.vr-rep.opp{border-top:2px solid rgba(255,90,106,.55)}.vr-rep.our{border-top:2px solid rgba(79,168,255,.55)}\n.vr-rh{display:flex;align-items:center;gap:10px}\n.vr-who{flex:1;min-width:0}.vr-who b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vr-who small{font-size:11px;color:var(--muted)}\n.vr-elo{text-align:right}.vr-elo b{display:block;font:900 18px var(--num);color:var(--gold)}.vr-elo small{font-size:10px;color:var(--muted)}\n.vr-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}\n.vr-kv span{padding:6px 8px;border-radius:9px;background:var(--panel2);border:1px solid var(--line)}\n.vr-kv small{display:block;font-size:10px;color:var(--muted)}.vr-kv b{font:800 12.5px var(--num)}.vr-kv b.up{color:var(--ok)}.vr-kv b.down{color:var(--red)}\n.vr-form{display:flex;gap:3px;margin-top:8px}.vr-form i{flex:1;height:6px;border-radius:3px}.vr-form i.w{background:#3DDC97}.vr-form i.l{background:#FF5A6A;opacity:.7}\n.vr-sw{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}\n.vr-sw span{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px}\n.vr-sw .g{color:#3DDC97;background:rgba(61,220,151,.1);border:1px solid rgba(61,220,151,.25)}.vr-sw .b{color:#FF7A8A;background:rgba(255,90,106,.1);border:1px solid rgba(255,90,106,.25)}.vr-sw .n{color:var(--dim)}\n.vr-rep .vr-sub{margin-top:12px}\n.vr-memo{border-color:var(--gold-l);background:linear-gradient(180deg,rgba(240,198,97,.07),var(--panel) 120px)}\n.vr-mb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}\n.vr-mbc{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 3px;border-radius:99px;background:rgba(255,61,87,.12);border:1px solid rgba(255,61,87,.35);font-size:12px;font-weight:800}\n.vr-mbc button{width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:var(--muted);font-size:9px;cursor:pointer}\n.vr-memo textarea{width:100%;resize:vertical;min-height:110px;line-height:1.6}\n.vr-mf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.vr-mf small{font-size:11px;color:var(--muted)}\n.vr-ours summary{cursor:pointer;list-style:none}.vr-ours summary::-webkit-details-marker{display:none}.vr-ours summary h3{margin:0}\n.vr-ours[open] summary h3{margin-bottom:10px}\n@media (max-width:760px){\n  .vr-hero{flex-wrap:wrap;padding:16px}.vr-ver{margin-left:0}\n  .vr-pick{grid-template-columns:1fr;}.vr-swap{justify-self:center}\n  .vr-st{grid-template-columns:1fr 1fr}.vr-prob{grid-column:1/-1;order:3}\n  .vr-tm .vs-logo{width:56px;height:56px}\n  .vr-lg{grid-template-columns:1fr}\n  .vr-lh{grid-template-columns:auto minmax(0,1fr)}.vr-d{grid-column:1/-1;justify-self:end}\n  .vr-reps{grid-template-columns:1fr}\n}\n\n/* 라인별 맞대결 (가독성 개선) */\n.vr-lanes .vr-lane{padding:0;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,#121826,#0E131C)}\n.vr-lt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:14px 16px 10px;background:radial-gradient(50% 140% at 0% 0%,color-mix(in srgb,var(--ca) 16%,transparent),transparent 70%),radial-gradient(50% 140% at 100% 0%,color-mix(in srgb,var(--cb) 16%,transparent),transparent 70%)}\n.vr-lpl{min-width:0;display:flex;flex-direction:column;gap:3px}\n.vr-lpl.b{text-align:right}\n.vr-lpl b{font:900 16px var(--kr);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-lpl.a b{color:color-mix(in srgb,var(--ca) 55%,#fff)}.vr-lpl.b b{color:color-mix(in srgb,var(--cb) 55%,#fff)}\n.vr-lpl .vr-dim{color:var(--dim)!important}\n.vr-lpl small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-lpl small em{font-style:normal;font-weight:800;font-family:var(--num)}.vr-lpl small em.up{color:var(--ok)}.vr-lpl small em.down{color:var(--red)}\n.vr-lc{display:flex;flex-direction:column;align-items:center;gap:6px}\n.vr-lc .vr-ln{min-width:52px;height:28px;font-size:13px}\n.vr-vd{font-size:12.5px;font-weight:900;padding:3px 12px;border-radius:99px;white-space:nowrap;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}\n.vr-vd.up{color:#3DDC97;background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.35)}\n.vr-vd.down{color:#FF6B7F;background:rgba(255,90,106,.12);border-color:rgba(255,90,106,.35)}\n.vr-bar{position:relative;height:6px;margin:0 16px;border-radius:99px;background:var(--cb)}\n.vr-bar i{display:block;height:100%;border-radius:99px 0 0 99px;background:var(--ca);border-right:2px solid #0E131C;transition:width .8s var(--ease)}\n.vr-bar em{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:rgba(255,255,255,.6);border-radius:2px}\n.vr-lanes .vr-h2h{margin:10px 16px 0;text-align:center;font-size:12px}.vr-lanes .vr-h2h span{color:var(--dim)}\n.vr-lb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 16px 16px}\n.vr-col{min-width:0;padding:10px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06)}\n.vr-col.thr{border-top:2px solid rgba(255,90,106,.7)}.vr-col.wpn{border-top:2px solid rgba(61,220,151,.7)}.vr-col.prc{border-top:2px solid rgba(79,168,255,.7)}\n.vr-ct{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:8px;font-size:13px;font-weight:900}\n.vr-ct small{font-size:10.5px;font-weight:600;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:9px;align-items:center;padding:6px 4px;border-radius:8px}\n.vr-row+.vr-row{border-top:1px solid rgba(255,255,255,.05)}\n.vr-row .vr-ci{grid-row:span 2;width:30px;height:30px;border-radius:8px}\n.vr-row>b{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.vr-rv{font-size:11.5px;color:var(--muted);white-space:nowrap;text-align:right}.vr-rv b{font-family:var(--num);color:var(--text)}\n.vr-row.hi .vr-rv b{color:#3DDC97}.vr-row.lo .vr-rv b{color:#FF6B7F}\n.vr-mini{grid-column:2/4;height:3px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}\n.vr-mini u{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.25),rgba(255,255,255,.6))}\n.vr-col.thr .vr-mini u{background:linear-gradient(90deg,#7A2633,#FF5A6A)}.vr-col.wpn .vr-mini u{background:linear-gradient(90deg,#1E6B4C,#3DDC97)}.vr-col.prc .vr-mini u{background:linear-gradient(90deg,#1F4B7A,#4FA8FF)}\n.vr-lanes .vr-avoid{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 16px 16px;padding:10px 12px}\n.vr-lanes .vr-avoid>b{color:#FF8A9A;font-size:12.5px}\n.vr-lanes .vr-avoid span{display:inline-flex;align-items:center;gap:6px}.vr-lanes .vr-avoid span b{color:var(--text);font-size:12.5px}.vr-lanes .vr-avoid small{font-size:11px;color:var(--muted)}\n.vr-lanes .vr-avoid .vr-ci{width:22px;height:22px;border-radius:6px}\n@media (max-width:760px){\n  .vr-lt{padding:12px 12px 8px;gap:8px}.vr-lpl b{font-size:14px}.vr-lpl small{font-size:10.5px}\n  .vr-lb{grid-template-columns:1fr;padding:12px}\n  .vr-bar{margin:0 12px}.vr-lanes .vr-avoid{margin:0 12px 12px}\n}\n/* 밴픽 시뮬레이션 */\n.dr h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font:900 16px var(--kr)}.dr h3 span{font-size:11.5px;font-weight:600;color:var(--muted)}\n.dr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}\n.dr-tabs button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);font-weight:800;font-size:13px;cursor:pointer;transition:all .2s}\n.dr-tabs button em{font-style:normal;font-size:11px;color:var(--gold)}\n.dr-tabs button.on{color:var(--text);border-color:var(--gold);background:var(--gold-s)}\n.dr-tabs button.live i{width:8px;height:8px;border-radius:50%;background:#FF3D57;box-shadow:0 0 8px #FF3D57;animation:vsBlink 1.2s infinite}\n.dr-tabs button.live.on{border-color:#FF3D57;background:rgba(255,61,87,.12)}\n.dr-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}\n.dr-top .in{flex:1;min-width:200px}\n.dr-sd{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);font-weight:700}.dr-sd span{margin-right:4px}\n.dr-sd button{height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);font-weight:800;cursor:pointer}\n.dr-sd button.on.B{color:#fff;background:#2D6BD8;border-color:#4FA8FF}.dr-sd button.on.R{color:#fff;background:#C8384A;border-color:#FF5A6A}\n.dr-board{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:10px;align-items:stretch}\n.dr-h{padding:12px;border-radius:14px;border:1px solid var(--line2);min-width:0}\n.dr-h.B{background:linear-gradient(180deg,rgba(79,168,255,.12),rgba(79,168,255,.02))}.dr-h.R{background:linear-gradient(180deg,rgba(255,90,106,.12),rgba(255,90,106,.02))}\n.dr-h.ours{box-shadow:inset 0 0 0 1px rgba(240,198,97,.45)}\n.dr-hh{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}\n.dr-hh span{flex-shrink:0;white-space:nowrap;font-size:11px;font-weight:900;padding:2px 8px;border-radius:6px;color:#fff}.dr-h.B .dr-hh span{background:#2D6BD8}.dr-h.R .dr-hh span{background:#C8384A}\n.dr-hh b{min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dr-hh i{flex-shrink:0;white-space:nowrap;font-style:normal;margin-left:auto;font-size:10.5px;font-weight:900;color:#1A1204;background:var(--gold);padding:1px 7px;border-radius:5px}\n.dr-bans{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}\n.dr-picks{display:flex;flex-direction:column;gap:5px;margin-top:8px}\n.dr-s{position:relative;display:flex;align-items:center;gap:8px;border:1px dashed rgba(255,255,255,.16);background:rgba(0,0,0,.28);border-radius:10px;cursor:pointer;color:var(--dim);transition:border-color .15s,box-shadow .15s,transform .15s;min-width:0;padding:0}\n.dr-s.ban{aspect-ratio:1;justify-content:center;overflow:hidden}\n.dr-s.pick{height:44px;padding:0 8px}\n.dr-s em{font-style:normal;font:800 11px var(--num)}.dr-s.pick em{width:28px;text-align:center}\n.dr-s.ban .vr-ci{width:100%;height:100%;border-radius:9px}\n.dr-s.pick .vr-ci{width:32px;height:32px;border-radius:8px}\n.dr-s.ban.on .vr-ci{filter:grayscale(.85) brightness(.75)}\n.dr-s.ban.on::after{content:'';position:absolute;left:15%;right:15%;top:50%;height:2px;background:#FF5A6A;transform:rotate(-45deg);box-shadow:0 0 6px #FF5A6A}\n.dr-s.pick b{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.dr-s.on{border-style:solid;border-color:rgba(255,255,255,.12)}\n.dr-s.cur{border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(240,198,97,.18),0 0 18px rgba(240,198,97,.35);animation:drPulse 1.4s ease-in-out infinite}\n@keyframes drPulse{50%{box-shadow:0 0 0 5px rgba(240,198,97,.08),0 0 24px rgba(240,198,97,.5)}}\n.dr-s:hover{transform:translateY(-1px)}\n.dr-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}\n.dr-mid b{font:900 30px var(--num);color:var(--gold)}.dr-mid span{font-size:12px;font-weight:800}.dr-mid small{font-size:10.5px;color:var(--muted)}\n.dr-pk{margin-top:12px;padding:12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}\n.dr-pkh{display:flex;gap:8px;margin-bottom:10px}.dr-pkh .in{flex:1}\n.dr-sg{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed rgba(255,255,255,.08)}\n.dr-sg small{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px}\n.dr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:260px;overflow-y:auto;scrollbar-width:thin}\n.dr-grid.sm{max-height:none}\n.dr-c{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);cursor:pointer;min-width:0}\n.dr-c:hover:not(:disabled){border-color:var(--gold);background:var(--gold-s)}\n.dr-c .vr-ci{width:40px;height:40px;border-radius:10px}\n.dr-c span{font-size:10.5px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.dr-c.used{opacity:.25;cursor:not-allowed}\n.dr-mt{width:100%;margin-top:12px;resize:vertical}\n.dr-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.dr-act .sp{flex:1}\n.dr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}\n.dr-it{padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel2);animation:vsIn .4s var(--ease) both}\n.dr-ith{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.dr-ith b{font-size:14px}.dr-ith small{margin-left:auto;font-size:10.5px;color:var(--dim)}\n.dr-side{font-size:10.5px;font-weight:900;padding:1px 7px;border-radius:5px;color:#fff}.dr-side.B{background:#2D6BD8}.dr-side.R{background:#C8384A}\n.dr-itb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}\n.dr-itb small{display:block;font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:4px}\n.dr-arrow{font-size:18px;color:var(--gold)}\n.dr-ics{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}.dr-ics .vr-ci{width:26px;height:26px;border-radius:7px}\n.dr-ics.ban .vr-ci{filter:grayscale(.8) brightness(.8);box-shadow:inset 0 0 0 1px rgba(255,90,106,.6)}\n.dr-memo{margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(0,0,0,.25);font-size:12px;line-height:1.55;color:var(--text);white-space:pre-wrap;word-break:keep-all}\n.dr-ita{display:flex;gap:6px;margin-top:10px}\n.dr-lnote{flex:1;min-width:200px;font-size:12.5px;color:var(--muted)}.dr-lnote b{color:var(--text)}\n.dr-live{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);grid-template-areas:'b m' 'p m';gap:0 12px;align-items:start}.dr-lb1{grid-area:b}.dr-live .dr-lb{grid-area:p}.dr-live .dr-match{grid-area:m}\n.dr-match{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px}\n.dr-mh{font-size:14px;font-weight:900}.dr-mh span{font-size:11px;font-weight:600;color:var(--muted);margin-left:6px}\n.dr-mi{padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel2);animation:vsIn .35s var(--ease) both}\n.dr-mi.top{border-color:var(--gold);box-shadow:0 0 0 1px rgba(240,198,97,.2),0 10px 30px rgba(240,198,97,.12);background:linear-gradient(180deg,rgba(240,198,97,.1),var(--panel2))}\n.dr-mih{display:flex;align-items:center;justify-content:space-between;gap:8px}.dr-mih b{font-size:13.5px}\n.dr-mtg{font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:99px;color:var(--muted);background:rgba(255,255,255,.06);white-space:nowrap}\n.dr-mtg.full{color:#1A1204;background:var(--gold)}.dr-mtg.part{color:#7DC0FF;background:rgba(79,168,255,.12)}\n.dr-next{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dr-next small{width:100%;font-size:10.5px;font-weight:800;color:var(--muted)}\n.dr-next span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:99px;background:rgba(0,0,0,.3);border:1px solid var(--line)}\n.dr-next span b{font-size:12px}.dr-next span em{font-style:normal;font-size:10px;color:var(--gold)}\n.dr-next span.gone{opacity:.4;text-decoration:line-through}\n.dr-next .vr-ci{width:26px;height:26px}\n@media (max-width:900px){.dr-live{grid-template-columns:1fr;grid-template-areas:'b' 'm' 'p'}.dr-match{position:static;margin-top:12px}}\n@media (max-width:560px){.dr-board{grid-template-columns:1fr 1fr}.dr-mid{grid-column:1/-1;order:-1;flex-direction:row;padding:6px}.dr-mid b{font-size:20px}\n  .dr-h{padding:8px}.dr-bans{gap:3px}.dr-s.pick{height:38px;padding:0 5px;gap:5px}.dr-s.pick .vr-ci{width:28px;height:28px}.dr-s.pick b{font-size:11.5px}\n  .dr-list{grid-template-columns:1fr}.dr-grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}.dr-c .vr-ci{width:36px;height:36px}}\n\n/* 맞는 시나리오가 없을 때 데이터 추천 */\n.dr-auto{margin-top:4px;padding:12px;border-radius:14px;border:1px solid rgba(124,200,255,.4);background:linear-gradient(180deg,rgba(79,168,255,.1),var(--panel2));animation:vsIn .35s var(--ease) both}\n.dr-auto .dr-mh{margin-bottom:6px}\n.dr-an{font-size:12px;color:var(--muted);margin-bottom:8px}.dr-an b{color:var(--gold)}\n.dr-ab{margin-top:10px}.dr-ab>small{display:block;font-size:11.5px;font-weight:900;color:var(--text);margin-bottom:6px}.dr-ab>small i{font-style:normal;font-weight:600;color:var(--dim);margin-left:4px;font-size:10.5px}\n.dr-auto .dr-next{margin-top:0}\n.dr-auto .dr-next span.own{border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.08)}\n.dr-al{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid rgba(255,255,255,.05)}\n.dr-al .vr-ln{min-width:38px;height:24px;font-size:11px}\n.dr-alv{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);margin-bottom:5px}\n.dr-alv .vr-ci{width:20px;height:20px;border-radius:6px}.dr-alv b{color:var(--text)}.dr-alv small{color:var(--dim);margin-left:auto}\n.dr-aw{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,61,87,.08);border:1px solid rgba(255,61,87,.3);font-size:12px;color:var(--muted)}.dr-aw b{color:#FF8A9A}\n";
+
+// ══════════════════════════════════════════════════════════════
+// ♟️ 롤토체스(TFT) 랭킹 — 롤 내전 · 전적과 완전히 따로 (DB: tft/{cid}/board/{디스코드ID})
+//   board : 커뮤니티 랭킹 표 한 덩어리 (한 사람당 작은 요약 한 줄) → 워커 캐시 5분 · 페이지 캐시
+//   매치 상세 : 한 번 끝난 판은 안 바뀌어서 워커 캐시(30일)에만 두고 DB 에는 요약만
+//   등록 · 갱신 : 디스코드 로그인 + 이 커뮤니티 소환사 계정 등록이 된 사람만 · 갱신은 1시간에 한 번
+// ══════════════════════════════════════════════════════════════
+const _TFT_COOL = 3600 * 1000;
+const _TFT_BOARD_TTL = 300;
+// 롤토체스 API 는 라이엇에서 롤과 다른 제품이라, 롤 전용 키로 부르면 403 이 와요
+//   → 롤토체스용 키를 RIOT_TFT_API_KEY 에 넣으면 그걸 쓰고, 없으면 RIOT_API_KEY 를 써요
+// 어떤 키로 찾은 PUUID 인지 (키를 바꾸면 갱신 때 PUUID 를 다시 찾아요)
+function _tftKeyTag(env) { const k = env.RIOT_TFT_API_KEY || env.RIOT_API_KEY || ''; return k.slice(-6); }
+async function _tftRiot(env, url) {
+  const r = await fetch(url, { headers: { 'X-Riot-Token': env.RIOT_TFT_API_KEY || env.RIOT_API_KEY || '' } });
+  if (r.status === 401 || r.status === 403) return { err: r.status, denied: true };
+  if (r.status === 404) return { nf: true };
+  if (r.status === 429) return { rl: true };
+  if (!r.ok) return { err: r.status };
+  return { ok: true, data: await r.json() };
+}
+// 끝난 판 요약은 바뀌지 않으니 워커 캐시에 오래 둬요 (같은 판에 있던 다른 회원도 같이 씀)
+async function _tftMatch(env, id) {
+  const cache = caches.default, req = new Request('https://cache.roonging.com/tftm-' + encodeURIComponent(id));
+  try { const hit = await cache.match(req); if (hit) return await hit.json(); } catch (e) {}
+  const r = await _tftRiot(env, `https://asia.api.riotgames.com/tft/match/v1/matches/${encodeURIComponent(id)}`);
+  if (!r.ok) return null;
+  const i = r.data.info || {};
+  // 판 전체에서 필요한 것만 (8명 모두 · 다른 회원 갱신 때도 재사용)
+  const m = { q: i.queue_id || 0, t: i.game_datetime || 0, set: i.tft_set_number || 0, p: {} };
+  (i.participants || []).forEach(p => {
+    m.p[p.puuid] = {
+      pl: p.placement, lv: p.level, rd: p.last_round, gd: p.gold_left, dm: p.total_damage_to_players, el: p.players_eliminated,
+      tr: (p.traits || []).filter(t => t.tier_current > 0).map(t => [t.name, t.num_units, t.style || 0]),
+      un: (p.units || []).map(u => [u.character_id, u.tier || 1, (u.itemNames || u.items || []).length]),
+    };
+  });
+  try { await cache.put(req, new Response(JSON.stringify(m), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=2592000' } })); } catch (e) {}
+  return m;
+}
+const _TFT_TIER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+function _tftScore(r) {
+  if (!r || !r.t) return -1;
+  const ti = _TFT_TIER.indexOf(r.t); if (ti < 0) return -1;
+  const div = { I: 4, II: 3, III: 2, IV: 1 }[r.d] || 4;
+  return ti >= 7 ? 7 * 400 + (r.lp || 0) : ti * 400 + (div - 1) * 100 + (r.lp || 0);
+}
+// 라이엇에서 계정 · 랭크 · 최근 10판을 가져와 랭킹 한 줄로 요약
+async function _tftBuild(env, puuid, prev) {
+  const [sm, lg, ids] = await Promise.all([
+    _tftRiot(env, `https://kr.api.riotgames.com/tft/summoner/v1/summoners/by-puuid/${puuid}`),
+    _tftRiot(env, `https://kr.api.riotgames.com/tft/league/v1/by-puuid/${puuid}`),
+    _tftRiot(env, `https://asia.api.riotgames.com/tft/match/v1/matches/by-puuid/${puuid}/ids?start=0&count=10`),
+  ]);
+  if (sm.rl || lg.rl || ids.rl) return { error: '라이엇 서버가 바빠요 · 잠시 뒤 다시 시도해 주세요', rl: true };
+  if (lg.denied || sm.denied || ids.denied) return { error: '라이엇 API 키에 롤토체스(TFT) 사용 권한이 없어요 · 관리자에게 알려 주세요 (403)', denied: true };
+  if (!lg.ok && !sm.ok) return { error: '롤토체스 정보를 불러오지 못했어요 (' + (lg.err || sm.err || '?') + ')' };
+  const row = {};
+  if (sm.ok) { row.ic = sm.data.profileIconId || 0; row.lv = sm.data.summonerLevel || 0; }
+  (lg.ok ? lg.data : []).forEach(e => {
+    if (e.queueType === 'RANKED_TFT') row.r = { t: e.tier, d: e.rank, lp: e.leaguePoints || 0, w: e.wins || 0, l: e.losses || 0 };
+    else if (e.queueType === 'RANKED_TFT_DOUBLE_UP') row.du = { t: e.tier, d: e.rank, lp: e.leaguePoints || 0 };
+    else if (e.queueType === 'RANKED_TFT_TURBO') row.tb = { t: e.ratedTier || '', r: e.ratedRating || 0 };
+  });
+  // 지난 갱신 대비 LP 변화
+  const now = _tftScore(row.r), before = prev && prev.r ? _tftScore(prev.r) : -1;
+  if (now >= 0 && before >= 0) row.dl = now - before; else if (prev && typeof prev.dl === 'number' && now === before) row.dl = 0;
+  // 최근 10판
+  const list = ids.ok ? (ids.data || []).slice(0, 10) : [];
+  const ms = await Promise.all(list.map(id => _tftMatch(env, id).catch(() => null)));
+  const g = [], trC = {}, unC = {};
+  const sum = { pl: 0, lv: 0, dm: 0, el: 0, gd: 0, rd: 0, n: 0 };
+  ms.forEach(m => {
+    if (!m || !m.p[puuid]) return; const p = m.p[puuid];
+    g.push([p.pl, m.q, m.t]);
+    sum.pl += p.pl; sum.lv += p.lv || 0; sum.dm += p.dm || 0; sum.el += p.el || 0; sum.gd += p.gd || 0; sum.rd += p.rd || 0; sum.n++;
+    p.tr.forEach(t => { if (t[2] >= 2) { const c = trC[t[0]] || (trC[t[0]] = [0, 0]); c[0]++; c[1] += t[2]; } });
+    p.un.forEach(u => { const c = unC[u[0]] || (unC[u[0]] = [0, 0]); c[0]++; c[1] = Math.max(c[1], u[1]); });
+  });
+  row.g = g;
+  if (sum.n) {
+    const n = sum.n, r1 = (v) => Math.round(v * 10) / 10;
+    row.s = { avg: r1(sum.pl / n), t4: Math.round(g.filter(x => x[0] <= 4).length / n * 100), w: g.filter(x => x[0] === 1).length, lv: r1(sum.lv / n), dm: Math.round(sum.dm / n), el: r1(sum.el / n), gd: Math.round(sum.gd / n), rd: Math.round(sum.rd / n), n };
+  }
+  row.tr = Object.entries(trC).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]).slice(0, 3).map(([k, v]) => [k, v[0]]);
+  row.un = Object.entries(unC).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]).slice(0, 3).map(([k, v]) => [k, v[0], v[1]]);
+  return { row };
+}
+async function _tftBoard(env, cid, fresh) {
+  const key = 'tft-board-' + cid;
+  if (fresh) { try { await invalidateCache(key); } catch (e) {} }
+  return await cachedFetch(key, async () => {
+    const r = await fetch(`${env.FB_DATABASE_URL}/tft/${cid}/board.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`);
+    return r.ok ? ((await r.json()) || {}) : {};
+  }, _TFT_BOARD_TTL);
+}
+async function handleTft(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(body.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const op = body.op;
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  if (op === 'board') {
+    const b = await _tftBoard(env, cid, false);
+    return new Response(JSON.stringify({ ok: true, board: b, at: Date.now() }), { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
+  }
+  // 여기부터 본인만
+  const d = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!d) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+  const did = String(d.did);
+  const rowUrl = `${dbUrl}/tft/${cid}/board/${did}.json${authQ}`;
+  const prevRes = await fetch(rowUrl); const prev = prevRes.ok ? await prevRes.json() : null;
+  if (op === 'remove') {
+    await fetch(rowUrl, { method: 'DELETE' });
+    await _tftBoard(env, cid, true);
+    return json({ ok: true });
+  }
+  if (op !== 'register' && op !== 'refresh') return json({ ok: false, error: 'bad op' }, 400);
+  // 이 커뮤니티에 소환사 계정 등록이 되어 있어야 해요 (표에는 이 롤 계정 이름이 나와요)
+  const prof = await _getSummonerProfile(env, cid, did, false);
+  if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
+  const now = Date.now();
+  if (prev && prev.up && now - prev.up < _TFT_COOL) {
+    const left = Math.ceil((_TFT_COOL - (now - prev.up)) / 60000);
+    return json({ ok: false, error: left + '분 뒤에 다시 갱신할 수 있어요', cool: prev.up + _TFT_COOL, row: prev }, 429);
+  }
+  let tftName, tftTag, puuid;
+  if (op === 'register') {
+    const other = !!body.other;
+    tftName = String(other ? body.name || '' : prof.riotName || '').trim().slice(0, 40);
+    tftTag = String(other ? body.tag || '' : prof.riotTag || '').trim().replace(/^#/, '').slice(0, 10);
+    if (!tftName || !tftTag) return json({ ok: false, error: '라이엇 ID를 이름#태그 형식으로 넣어 주세요' }, 400);
+    // PUUID 는 API 키마다 다르게 암호화돼요 → 롤 쪽에 저장된 PUUID 는 못 쓰고, 롤토체스 키로 다시 찾아요
+    const a = await _tftRiot(env, `https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(tftName)}/${encodeURIComponent(tftTag)}`);
+    if (a.nf) return json({ ok: false, error: '"' + tftName + '#' + tftTag + '" 계정을 찾을 수 없어요' }, 404);
+    if (a.denied) return json({ ok: false, error: '라이엇 API 키가 올바르지 않아요 (RIOT_TFT_API_KEY 확인)' }, 502);
+    if (!a.ok || !a.data || !a.data.puuid) return json({ ok: false, error: '라이엇 계정 조회에 실패했어요 · 잠시 뒤 다시 시도해 주세요' }, 502);
+    puuid = a.data.puuid;
+  } else {
+    if (!prev || !prev.pu) return json({ ok: false, error: '먼저 롤토체스 계정을 등록해 주세요' }, 400);
+    puuid = prev.pu; tftName = (prev.tn || '').split('#')[0]; tftTag = (prev.tn || '').split('#')[1] || '';
+    if (!prev.tn) { tftName = prof.riotName; tftTag = prof.riotTag; }
+    if (prev.pk !== _tftKeyTag(env)) {
+      const a2 = await _tftRiot(env, `https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(tftName)}/${encodeURIComponent(tftTag)}`);
+      if (a2.ok && a2.data && a2.data.puuid) puuid = a2.data.puuid;
+      else return json({ ok: false, error: '라이엇 계정을 다시 찾지 못했어요 · 계정 바꾸기로 다시 등록해 주세요' }, 502);
+    }
+  }
+  const same = op === 'register' ? !body.other || (tftName.toLowerCase() === String(prof.riotName || '').toLowerCase() && tftTag.toLowerCase() === String(prof.riotTag || '').toLowerCase()) : !prev.tn;
+  const keepPrev = prev && (prev.pu === puuid || ((prev.tn || '') === (same ? '' : tftName + '#' + tftTag) && prev.pk !== _tftKeyTag(env))) ? prev : null;   // 다른 계정으로 바꾸면 LP 변화는 새로
+  const b = await _tftBuild(env, puuid, keepPrev);
+  if (b.error) return json({ ok: false, error: b.error }, b.rl ? 429 : 502);
+  const row = Object.assign(b.row, {
+    ln: (prof.riotName || '') + '#' + (prof.riotTag || ''),   // 표에 보이는 이름 = 이 커뮤니티에 등록한 롤 계정
+    pu: puuid, pk: _tftKeyTag(env), up: now, rg: (keepPrev && keepPrev.rg) || now,
+  });
+  if (!same) row.tn = tftName + '#' + tftTag;   // 롤 계정과 다른 롤토체스 계정이면
+  const w = await fetch(rowUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) });
+  if (!w.ok) return json({ ok: false, error: '저장하지 못했어요' }, 500);
+  await _tftBoard(env, cid, true);
+  return json({ ok: true, row, did });
+}
+
+// ══ 일반 관리자 닉네임 (유저가 관리자를 알아볼 수 있는 이름) ══
+//   admin/{id}/nickname · 한 커뮤니티 안에서 겹치지 않게 admin_nicks/{cid}/{키} = 관리자 아이디 로 자리를 잡아요
+function _adminNickKey(n) {
+  const s = String(n || '').normalize('NFC').toLowerCase().replace(/\s+/g, '');
+  let h = ''; for (const ch of s) h += ch.codePointAt(0).toString(36) + '_';
+  return h.slice(0, 700);
+}
+async function handleAdminNickname(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const session = getSession(body.token);
+  if (!session || session.role !== 'admin' || !session.id) return json({ ok: false, error: '관리자 로그인이 필요해요', relogin: true }, 401);
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const id = String(session.id);
+  const meRes = await fetch(`${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`);
+  const me = meRes.ok ? await meRes.json() : null;
+  if (!me) return json({ ok: false, error: '관리자 계정을 찾을 수 없어요', relogin: true }, 404);
+  const cid = String(me.communityId || session.communityId || '');
+  if (body.op === 'get') return json({ ok: true, nickname: me.nickname || '' });
+  // 저장
+  const nick = String(body.nickname || '').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  if (nick.length < 2 || nick.length > 16) return json({ ok: false, error: '닉네임은 2~16자로 지어 주세요' }, 400);
+  if (/^(관리자|운영자|admin|master|마스터|진행자|—|-)$/i.test(nick)) return json({ ok: false, error: '누군지 알아볼 수 있는 닉네임으로 지어 주세요' }, 400);
+  if (!cid) return json({ ok: false, error: '커뮤니티 정보가 없는 계정이에요' }, 400);
+  const key = _adminNickKey(nick), oldKey = me.nickname ? _adminNickKey(me.nickname) : '';
+  const slotUrl = `${dbUrl}/admin_nicks/${encodeURIComponent(cid)}/${key}.json${authQ}`;
+  try {
+    const tx = await _fbTx(slotUrl, async cur => {
+      if (cur && cur !== id) {
+        // 자리 주인이 아직 같은 커뮤니티에서 그 닉네임을 쓰고 있으면 겹침 · 아니면(지운 계정 등) 넘겨받아요
+        const o = await fetch(`${dbUrl}/admin/${encodeURIComponent(cur)}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (o && String(o.communityId || '') === cid && o.nickname && _adminNickKey(o.nickname) === key) return { abort: 'dup' };
+      }
+      return { value: id, result: true };
+    });
+    if (tx.aborted) return json({ ok: false, error: '"' + nick + '"은(는) 이 커뮤니티의 다른 관리자가 쓰고 있어요' }, 409);
+  } catch (e) { return json({ ok: false, error: e.message }, 500); }
+  await fetch(`${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nickname: nick, nicknameAt: Date.now() }) });
+  if (oldKey && oldKey !== key) {
+    // 예전 닉네임 자리 비우기 (내 것일 때만)
+    try { await _fbTx(`${dbUrl}/admin_nicks/${encodeURIComponent(cid)}/${oldKey}.json${authQ}`, cur => cur === id ? { value: null, result: true } : { abort: 'other' }); } catch (e) {}
+  }
+  return json({ ok: true, nickname: nick });
+}
+
+// ══════════════════════════════════════════════════════════════
+// 💰 포인트 (커뮤니티 화폐) — 커뮤니티마다 따로 · 지갑 주인 = 디스코드 계정 (소환사 계정 등록한 사람만)
+//   points/{cid}/cfg            : { unit:'RC', name:'룽코인', feePct, attend:{ on, amt } }  (마스터만 수정)
+//   points/{cid}/wallets/{did}  : { bal, at, ln(롤 계정), dn(디스코드 이름), inS, outS, n, lastTx, lastAtt }
+//   points/{cid}/log/{id}       : 모든 흐름 (생성 · 지급 · 회수 · 출석 · 송금 · 수수료 소각)
+//   points/{cid}/wlog/{did}/{id}: 지갑별 내역 (본인 조회를 가볍게)
+//   points/{cid}/stats/d/{YYYYMMDD}: 하루 합계 { mint, burn, vol, tx, att } — 서버 increment 로 더해요
+// ══════════════════════════════════════════════════════════════
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0 }, alert: { on: false, amt: 0, ch: '' } };
+function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
+function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
+// ══════════════════════════════════════════════════════════════
+// ⚔️ 내전 보상 — 5단계 결과(승자가 정해진 판)마다 이긴 판 / 진 판 보상
+//   · 포인트 경제 설정에서 켠 커뮤니티만 (points/{cid}/cfg/match = { on, win, lose })
+//   · 부계정으로 뛴 판은 그 부계정이 엮인 본계정 지갑으로 · 지갑이 없으면 안 줘요
+//   · 내전마다 "지금 줘야 할 금액"을 다시 계산해서 이미 준 만큼과의 차이만 주고 받아요
+//     → 같은 결과를 여러 번 저장해도 한 번만 · 승자를 고치면 그만큼만 바로잡아요
+//   · 금액은 그 내전에서 처음 보상할 때의 설정으로 고정 (points/{cid}/mrcfg/{matchId}) — 나중에 설정을 바꿔도 지난 내전은 그대로
+//   · 이미 준 금액은 지갑 안 mr/{matchId} = { a, w, l, t } 에 (30일 지난 기록은 정리)
+//   · 지갑 전체를 한 번에 읽고 쓰는 트랜잭션이라 동시 저장에도 두 번 주지 않아요
+async function _ptMatchReward(env, cid, mid) {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || '')) || !/^[A-Za-z0-9_-]{1,120}$/.test(String(mid || ''))) return { skip: 'id' };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`;
+  const rj = async (u) => { const r = await fetch(u); return r.ok ? await r.json() : null; };
+  const cfgAll = await rj(`${P}/cfg.json${authQ}`) || {};
+  const live = cfgAll.match;
+  if (!live || !live.on) return { skip: 'off' };
+  const bigCfg = Object.assign({}, _PT_DEF, cfgAll, { alert: Object.assign({}, _PT_DEF.alert, cfgAll.alert || {}) });
+  const bigLines = [];
+  const base = `${dbUrl}/communities/${cid}/matches/${mid}`;
+  const [rms0, mems0, mname, profiles, fixed] = await Promise.all([
+    rj(`${base}/_resultMatches.json${authQ}`), rj(`${base}/_members.json${authQ}`), rj(`${base}/name.json${authQ}`),
+    rj(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`), rj(`${P}/mrcfg/${mid}.json${authQ}`),
+  ]);
+  const games = _arArr(rms0).filter(rm => rm && (rm.winner === 'a' || rm.winner === 'b') && rm.teamA && rm.teamB);
+  // 금액: 이 내전에서 처음 보상할 때의 설정으로 고정
+  let amt = fixed;
+  if (!amt && games.length) {
+    amt = { win: Math.max(0, _ptInt(live.win)), lose: Math.max(0, _ptInt(live.lose)), t: Date.now() };
+    await fetch(`${P}/mrcfg/${mid}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(amt) }).catch(() => {});
+  }
+  amt = amt || { win: 0, lose: 0 };
+  // 멤버 → 디스코드 id (부계정이면 본계정)
+  const subByPuu = {}, subByKey = {}, mainByPuu = {}, mainByKey = {};
+  for (const [k, p] of Object.entries(profiles || {})) {
+    if (!p) continue;
+    const did = String(p.discordId || k);
+    if (p.riotPuuid) mainByPuu[p.riotPuuid] = did;
+    if (p.riotName) mainByKey[_arKey(p.riotName, p.riotTag)] = did;
+    const blk = p.subBlock || {};
+    for (const [sk, a] of Object.entries(p.subAccounts || {})) {
+      if (!a || blk[sk] || (a.riotPuuid && blk[_subKey(a.riotPuuid)])) continue;
+      if (a.riotPuuid && a.riotPuuid !== p.riotPuuid) subByPuu[a.riotPuuid] = did;
+      if (a.riotName) { const key = _arKey(a.riotName, a.riotTag); if (key !== _arKey(p.riotName, p.riotTag)) subByKey[key] = did; }
+    }
+  }
+  const memById = {}, puuOfDid = {};
+  _arArr(mems0).forEach(x => { if (x && x.id != null) memById[String(x.id)] = x; });
+  for (const [k, p] of Object.entries(profiles || {})) if (p && p.riotPuuid) puuOfDid[String(p.discordId || k)] = p.riotPuuid;
+  // 받을 지갑 후보: 디스코드(부계정이면 본계정) → 그 디스코드 소환사의 소환사 지갑 → 그 판 계정의 소환사 지갑
+  const candsOf = (m) => {
+    const full = memById[String(m.id)] || {};
+    const puu = m.puuid || full.puuid || '', key = _arKey(m.name || full.name, m.tag || full.tag);
+    const dsc = m.discordId || full.discordId;
+    const d = (puu && subByPuu[puu]) || subByKey[key] || (dsc && /^\d{5,25}$/.test(String(dsc)) ? String(dsc) : null) || (puu && mainByPuu[puu]) || mainByKey[key] || null;
+    return [d, d && puuOfDid[d] ? _ptSwKey(puuOfDid[d]) : null, puu ? _ptSwKey(puu) : null].filter(Boolean);
+  };
+  const plays = games.map(rm => [['a', rm.teamA], ['b', rm.teamB]].map(([side, t]) => ({ win: rm.winner === side, cands: _arArr(t.members).map(candsOf) })));
+  let want = {};
+  const buildWant = (cur) => {
+    want = {};
+    plays.forEach(g => g.forEach(tm => {
+      const seen = new Set();
+      tm.cands.forEach(cs => {
+        const d = cs.find(k => cur[k]); if (!d || seen.has(d)) return; seen.add(d);
+        const W = want[d] || (want[d] = { a: 0, w: 0, l: 0 });
+        if (tm.win) { W.a += amt.win; W.w++; } else { W.a += amt.lose; W.l++; }
+      });
+    }));
+  };
+  const now = Date.now(), cut = now - 30 * 864e5;
+  let changes = [];
+  const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+    changes = [];
+    if (!cur || typeof cur !== 'object') return { abort: 'nowallet' };
+    buildWant(cur);
+    const nx = Object.assign({}, cur);
+    const dids = new Set(Object.keys(want));
+    Object.keys(cur).forEach(d => { if (cur[d] && cur[d].mr && cur[d].mr[mid]) dids.add(d); });
+    for (const d of dids) {
+      const w = cur[d]; if (!w) continue;   // 지갑이 없으면 안 줘요
+      const had = (w.mr && w.mr[mid]) || null, prevA = had ? _ptInt(had.a) : 0;
+      const tg = want[d] || { a: 0, w: 0, l: 0 };
+      if (tg.a === prevA && (!had || (had.w === tg.w && had.l === tg.l))) continue;
+      const bal = _ptInt(w.bal);
+      let diff = tg.a - prevA; if (bal + diff < 0) diff = -bal;   // 이미 쓴 만큼은 0 아래로 내리지 않아요
+      const mr = {};
+      Object.entries(w.mr || {}).forEach(([k, v]) => { if (v && _ptInt(v.t) >= cut && k !== mid) mr[k] = v; });
+      if (tg.a > 0 || tg.w || tg.l) mr[mid] = { a: tg.a, w: tg.w, l: tg.l, t: now };
+      const n = Object.assign({}, w, { bal: bal + diff, mr: Object.keys(mr).length ? mr : null });
+      if (diff) { n.lastTx = now; n.n = _ptInt(w.n) + 1; if (diff > 0) n.inS = _ptInt(w.inS) + diff; else n.outS = _ptInt(w.outS) - diff; }
+      nx[d] = n;
+      if (diff) changes.push({ d, diff, ln: w.ln || '', bal: n.bal, w: tg.w, l: tg.l });
+    }
+    if (nx === cur || !Object.keys(nx).some(k => nx[k] !== cur[k])) return { abort: 'same' };
+    return { value: nx, result: true };
+  }).catch(e => ({ aborted: true, result: e.message }));
+  if (tx.aborted || !changes.length) return { ok: true, changed: 0, why: tx.aborted ? tx.result : '' };
+  // 흐름 기록 + 하루 합계
+  const upd = {}, d0 = _ptDay(now);
+  let mint = 0, burn = 0;
+  changes.forEach((c, i) => {
+    const id = now.toString(36).padStart(9, '0') + String(i).padStart(3, '0') + Math.random().toString(36).slice(2, 5);
+    const ent = c.diff > 0
+      ? { t: now, k: 'match', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, m: `${String(mname || '내전').slice(0, 40)} · ${c.w}승 ${c.l}패` }
+      : { t: now, k: 'match', a: -c.diff, fr: c.d, fn: c.ln, b1: c.bal, m: `${String(mname || '내전').slice(0, 40)} · 결과 수정으로 회수 (${c.w}승 ${c.l}패)` };
+    if (_ptIsBig(bigCfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(bigCfg, ent)); }
+    upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent;
+    if (c.diff > 0) mint += c.diff; else burn -= c.diff;
+  });
+  if (mint) upd[`stats/d/${d0}/mint`] = { '.sv': { increment: mint } };
+  if (burn) upd[`stats/d/${d0}/burn`] = { '.sv': { increment: burn } };
+  upd[`stats/d/${d0}/tx`] = { '.sv': { increment: changes.length } };
+  upd[`stats/d/${d0}/mtc`] = { '.sv': { increment: mint } };
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+  try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+  await _ptBigNotify(env, bigCfg, bigLines);
+  return { ok: true, changed: changes.length, mint, burn };
+}
+// 🚨 큰 금액 이동 감시 — 설정한 금액 이상이 움직이면 로그에 big 표시 + 디스코드 알림
+const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영' };
+function _ptIsBig(cfg, e) { const al = cfg && cfg.alert; return !!(al && al.on && _ptInt(al.amt) > 0 && _PT_BIG_NAME[e.k] && _ptInt(e.a) >= _ptInt(al.amt)); }
+function _ptBigLine(cfg, e) {
+  const u = cfg.unit || '', f = (n) => _ptInt(n).toLocaleString('en-US');
+  const from = e.fn || (e.k === 'grant' || e.k === 'attend' || ((e.k === 'match' || e.k === 'csv') && e.to) ? '발행' : e.k === 'refund' ? '상점' : '-');
+  const to = e.tn || (e.k === 'revoke' || ((e.k === 'match' || e.k === 'csv') && e.fr) ? '소각' : e.k === 'buy' ? '상점' : '-');
+  return `${_PT_BIG_NAME[e.k] || e.k} **${f(e.a)} ${u}**${e.f ? ` (수수료 ${f(e.f)})` : ''} · ${from} → ${to}${e.by ? ` · 처리 ${e.by}` : ''}${e.m ? ` · ${String(e.m).slice(0, 80)}` : ''}`;
+}
+async function _ptBigNotify(env, cfg, lines) {
+  const ch = cfg && cfg.alert && cfg.alert.ch;
+  if (!lines.length || !ch || !/^\d{5,25}$/.test(String(ch)) || !env.DISCORD_BOT_TOKEN) return;
+  const text = `🚨 **큰 금액 이동** (기준 ${_ptInt(cfg.alert.amt).toLocaleString('en-US')} ${cfg.unit || ''} 이상)\n` + lines.slice(0, 15).map(l => '• ' + l).join('\n') + (lines.length > 15 ? `\n… 외 ${lines.length - 15}건` : '');
+  try { await fetch(`https://discord.com/api/v10/channels/${ch}/messages`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }) }); } catch (e) {}
+}
+// ══ 🎮 소환사 지갑 (디스코드 없이 라이엇 계정으로 만든 지갑) ══
+//   키: r_{라이엇 puuid} · { bal, ln, puuid, dlPuuid, sw: 1 } · 받기(내전 보상 · 지급 · CSV)만 · 쓰기는 관리자가 대신(상점)
+//   나중에 같은 소환사(본계정 · 부계정)를 등록한 디스코드 계정이 지갑을 열면 자동으로 합쳐요
+const _PT_WID = /^(\d{5,25}|r_[A-Za-z0-9_-]{20,100})$/;
+function _ptSwKey(puu) { return 'r_' + String(puu || '').replace(/[^A-Za-z0-9_-]/g, ''); }
+function _ptNewWallet(ln, dn, extra) { return Object.assign({ bal: 0, at: Date.now(), ln: String(ln || '').slice(0, 60), dn: String(dn || '').slice(0, 40), inS: 0, outS: 0, n: 0 }, extra || {}); }
+// 소환사명#태그로 지갑 찾기 · 없으면 만들기 (디스코드 등록이 있으면 그 디스코드 지갑 · 부계정이면 본계정 · 아니면 소환사 지갑)
+async function _ptSwEnsure(env, cid, name, tag) {
+  name = String(name || '').trim().slice(0, 40); tag = String(tag || '').trim().replace(/^#/, '').slice(0, 10);
+  if (!name || !tag) return { error: '소환사명#태그를 넣어 주세요' };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`;
+  const rp = await _riotPuuidByRiotId(env, name, tag);
+  if (rp && rp.notFound) return { error: `"${name}#${tag}" 라이엇 계정을 찾지 못했어요` };
+  if (!rp || !rp.ok) return { error: '라이엇 계정 확인에 실패했어요 · 잠시 후 다시 해 주세요' };
+  const profiles = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  let did = '', prof = null;
+  for (const [k, p] of Object.entries(profiles)) { if (p && p.riotPuuid === rp.puuid) { did = String(p.discordId || k); prof = p; break; } }
+  if (!did) for (const [k, p] of Object.entries(profiles)) {
+    if (!p) continue; const blk = p.subBlock || {};
+    if (Object.entries(p.subAccounts || {}).some(([sk, a]) => a && a.riotPuuid === rp.puuid && !blk[sk] && !blk[_subKey(rp.puuid)])) { did = String(p.discordId || k); prof = p; break; }
+  }
+  const wid = did || _ptSwKey(rp.puuid);
+  let ln = prof ? (prof.riotName + '#' + (prof.riotTag || '')) : name + '#' + tag, extra = null;
+  if (!did) { const dl = await _dlPuuidByRiotId(env, name, tag); extra = { puuid: rp.puuid, sw: 1 }; if (dl) extra.dlPuuid = dl; }
+  const tx = await _fbTx(`${P}/wallets/${wid}.json${authQ}`, cur => cur ? { abort: 'exists' } : { value: _ptNewWallet(ln, prof ? prof.discordName : '', extra), result: true });
+  const w = await fetch(`${P}/wallets/${wid}.json${authQ}`).then(r => r.json()).catch(() => null);
+  return { wid, ln: (w && w.ln) || ln, created: !tx.aborted, sw: !did, bal: w ? _ptInt(w.bal) : 0, sub: !!(prof && prof.riotPuuid !== rp.puuid) };
+}
+// 디스코드 지갑에 같은 소환사(본계정 · 부계정)의 소환사 지갑 합치기 (잔액 · 합계 · 내전 보상 기록 · 내역 · 보관함)
+async function _ptSwMerge(env, cid, did, prof) {
+  if (!prof) return null;
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`, blk = prof.subBlock || {};
+  const puus = [prof.riotPuuid].concat(Object.entries(prof.subAccounts || {}).filter(([sk, a]) => a && a.riotPuuid && !blk[sk]).map(([, a]) => a.riotPuuid)).filter(Boolean).slice(0, 8);
+  const keys = [...new Set(puus.map(_ptSwKey))];
+  if (!keys.length) return null;
+  const ex = await Promise.all(keys.map(k => fetch(`${P}/wallets/${k}/bal.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const srcK = keys.filter((k, i) => ex[i] !== null && ex[i] !== undefined);
+  if (!srcK.length) return null;
+  const now = Date.now(), ln = prof.riotName ? prof.riotName + '#' + (prof.riotTag || '') : '';
+  let moved = [];
+  const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+    moved = [];
+    if (!cur) return { abort: 'none' };
+    const nx = Object.assign({}, cur);
+    let dst = Object.assign({}, cur[did] || _ptNewWallet(ln, prof.discordName || ''));
+    srcK.forEach(k => {
+      const sw = cur[k]; if (!sw) return;
+      dst.bal = _ptInt(dst.bal) + _ptInt(sw.bal); dst.inS = _ptInt(dst.inS) + _ptInt(sw.inS); dst.outS = _ptInt(dst.outS) + _ptInt(sw.outS); dst.n = _ptInt(dst.n) + _ptInt(sw.n);
+      if (sw.at && (!dst.at || sw.at < dst.at)) dst.at = sw.at;
+      if (sw.mr) { const mr = Object.assign({}, dst.mr || {}); Object.entries(sw.mr).forEach(([m, v]) => { const o = mr[m] || { a: 0, w: 0, l: 0, t: 0 }; mr[m] = { a: _ptInt(o.a) + _ptInt(v.a), w: _ptInt(o.w) + _ptInt(v.w), l: _ptInt(o.l) + _ptInt(v.l), t: Math.max(_ptInt(o.t), _ptInt(v.t)) }; }); dst.mr = mr; }
+      delete nx[k]; moved.push({ k, bal: _ptInt(sw.bal), ln: sw.ln || '' });
+    });
+    if (!moved.length) return { abort: 'none' };
+    if (ln) dst.ln = ln; dst.lastTx = now;
+    nx[did] = dst;
+    return { value: nx, result: dst };
+  }).catch(e => ({ aborted: true, result: e.message }));
+  if (tx.aborted) return null;
+  // 내역 · 보관함 옮기기 (소환사 지갑 키 → 디스코드 id)
+  for (const m of moved) {
+    try {
+      const h = await fetch(`${P}/wlog/${m.k}.json${authQ}`).then(r => r.ok ? r.json() : null);
+      if (h) {
+        const fix = {}; Object.entries(h).forEach(([id, e]) => { const x = Object.assign({}, e); if (x.to === m.k) x.to = did; if (x.fr === m.k) x.fr = did; fix[id] = x; });
+        await fetch(`${P}/wlog/${did}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fix) });
+        await fetch(`${P}/wlog/${m.k}.json${authQ}`, { method: 'DELETE' });
+      }
+      const uo = await fetch(`${P}/shop/uorders/${m.k}.json${authQ}`).then(r => r.ok ? r.json() : null);
+      if (uo) {
+        const up = {}; Object.entries(uo).forEach(([oid, o]) => { up[`uorders/${did}/${oid}`] = o; up[`uorders/${m.k}/${oid}`] = null; up[`orders/${oid}/did`] = did; });
+        await fetch(`${P}/shop.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(up) });
+      }
+    } catch (e) {}
+  }
+  const upd = {}, d0 = _ptDay(now);
+  moved.forEach((m, i) => {
+    const id = now.toString(36).padStart(9, '0') + 'l' + i + Math.random().toString(36).slice(2, 5);
+    const ent = { t: now, k: 'link', a: m.bal, fr: m.k, fn: m.ln, to: did, tn: tx.result.ln || ln, b2: tx.result.bal, m: '디스코드 연동으로 소환사 지갑을 합쳤어요' };
+    upd[`log/${id}`] = ent; upd[`wlog/${did}/${id}`] = ent;
+  });
+  upd[`stats/d/${d0}/tx`] = { '.sv': { increment: moved.length } };
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+  try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+  return { merged: moved.length, amount: moved.reduce((a, m) => a + m.bal, 0) };
+}
+// 자동 결과 저장 뒤 남겨 둔 '보상 대기'를 1개씩 처리 (포인트 요청이 올 때마다)
+async function _ptMatchQueueRun(env, cid) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const QS = authQ ? authQ + '&' : '?';
+  const r = await fetch(`${dbUrl}/points/${cid}/mrq.json${QS}orderBy="$key"&limitToFirst=1`);
+  const q = r.ok ? await r.json() : null;
+  const mid = q && Object.keys(q)[0];
+  if (!mid) return;
+  await fetch(`${dbUrl}/points/${cid}/mrq/${mid}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+  await _ptMatchReward(env, cid, mid).catch(e => console.warn('[pt-match-q]', e.message));
+}
+async function handlePoints(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(body.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  await _ptMatchQueueRun(env, cid).catch(() => {});
+  const op = String(body.op || '');
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`, QS = authQ ? authQ + '&' : '?';
+  const rd = async (path) => { const r = await fetch(`${P}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
+  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}), match: Object.assign({}, _PT_DEF.match, c.match || {}), alert: Object.assign({}, _PT_DEF.alert, c.alert || {}) }); };
+  // 권한
+  const session = body.token ? getSession(body.token) : null;
+  const isMaster = !!(session && session.role === 'master');
+  const isAdmin = isMaster || !!(session && session.role === 'admin' && (!session.communityId || String(session.communityId) === cid));
+  const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  const adminName = async () => {
+    if (isMaster) return '마스터';
+    try { const a = await fetch(`${dbUrl}/admin/${encodeURIComponent(session.id)}.json${authQ}`).then(r => r.json()); return (a && a.nickname) || session.id; } catch (e) { return session.id; }
+  };
+  // 흐름 기록 + 하루 합계
+  const record = async (e, statInc) => {
+    const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
+    const ent = Object.assign({ t: Date.now() }, e);
+    let bigCfg = null;
+    if (_ptInt(e.a) > 0 && _PT_BIG_NAME[e.k]) { const c0 = await cfgOf(); if (_ptIsBig(c0, ent)) { ent.big = 1; bigCfg = c0; } }
+    const upd = {};
+    upd[`log/${id}`] = ent;
+    if (e.fr) upd[`wlog/${e.fr}/${id}`] = ent;
+    if (e.to && e.to !== e.fr) upd[`wlog/${e.to}/${id}`] = ent;
+    const d = _ptDay(ent.t);
+    Object.entries(statInc || {}).forEach(([k, v]) => { if (v) upd[`stats/d/${d}/${k}`] = { '.sv': { increment: v } }; });
+    await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+    if (bigCfg) await _ptBigNotify(env, bigCfg, [_ptBigLine(bigCfg, ent)]);
+    return ent;
+  };
+  // 지갑 잔액 바꾸기 (동시 요청 안전) · 모자라면 abort
+  const move = async (did, delta, extra) => {
+    return await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+      if (!cur) return { abort: 'nowallet' };
+      const bal = _ptInt(cur.bal) + delta;
+      if (bal < 0) return { abort: 'short' };
+      const nx = Object.assign({}, cur, { bal, lastTx: Date.now(), n: _ptInt(cur.n) + 1 }, extra ? extra(cur) : {});
+      if (delta > 0) nx.inS = _ptInt(cur.inS) + delta; else if (delta < 0) nx.outS = _ptInt(cur.outS) - delta;
+      return { value: nx, result: nx };
+    });
+  };
+
+  if (op === 'cfg') return json({ ok: true, cfg: await cfgOf() });
+  // 🛍️ 상점
+  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund'].indexOf(op) >= 0) {
+    return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
+  }
+
+  // ── 유저 (디스코드 로그인) ──
+  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create') {
+    if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+    const did = String(du.did), cfg = await cfgOf();
+    // 지갑 창에서 바로 소환사 등록 (닉네임#태그 · 라이엇 계정 확인) → 지갑 만들기 (같은 소환사의 소환사 지갑이 있으면 합쳐요)
+    if (op === 'link-create') {
+      const r0 = await _linkSummonerSelf(env, cid, du, body.name, body.tag, 'wallet');
+      if (r0.error) return json({ ok: false, error: r0.error }, 400);
+      let mg = r0.merged;
+      if (!mg) {
+        const ln0 = r0.prof.riotName + '#' + r0.prof.riotTag;
+        const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, c => c ? { abort: 'exists' } : { value: _ptNewWallet(ln0, du.name), result: true });
+        if (!tx.aborted) await record({ k: 'create', a: 0, to: did, tn: ln0 }, { tx: 0 });
+      }
+      return json({ ok: true, merged: mg });
+    }
+    if (op === 'dir') {
+      const list = await cachedFetch('pt-dir-' + cid, async () => {
+        const w = await rd('wallets') || {};
+        return Object.entries(w).map(([k, v]) => [k, (v && v.ln) || '', (v && v.dn) || '']);
+      }, 300);
+      return json({ ok: true, list });
+    }
+    if (op === 'me') {
+      // 같은 소환사로 만든 소환사 지갑이 있으면 자동으로 합쳐요 (없으면 아무 일도 안 해요)
+      const pf = await _getSummonerProfile(env, cid, did, true).catch(() => null);
+      const linked = !!(pf && !pf.error && pf.riotName);
+      const mg = linked ? await _ptSwMerge(env, cid, did, pf).catch(() => null) : null;
+      const w = await rd(`wallets/${did}`);
+      let hist = [];
+      if (w) {
+        const r = await fetch(`${P}/wlog/${did}.json${QS}orderBy="$key"&limitToLast=40`);
+        const h = r.ok ? await r.json() : null;
+        hist = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t);
+      }
+      return json({ ok: true, cfg, wallet: w, hist, today: _ptDay(), linked, merged: mg });
+    }
+    const prof = await _getSummonerProfile(env, cid, did, false);
+    if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
+    const ln = (prof.riotName || '') + '#' + (prof.riotTag || '');
+    if (op === 'create') {
+      const mg = await _ptSwMerge(env, cid, did, prof).catch(() => null);
+      if (mg) return json({ ok: true, merged: mg });
+      const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => cur ? { abort: 'exists' } : { value: { bal: 0, at: Date.now(), ln, dn: String(du.name || '').slice(0, 40), inS: 0, outS: 0, n: 0 }, result: true });
+      if (tx.aborted) return json({ ok: false, error: '이미 지갑이 있어요' }, 400);
+      await record({ k: 'create', a: 0, to: did, tn: ln }, { tx: 0 });
+      return json({ ok: true });
+    }
+    if (op === 'attend') {
+      if (!cfg.attend.on || !(cfg.attend.amt > 0)) return json({ ok: false, error: '지금은 출석 보상이 꺼져 있어요' }, 400);
+      const today = _ptDay(), amt = _ptInt(cfg.attend.amt);
+      const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        if (cur.lastAtt === today) return { abort: 'done' };
+        const nx = Object.assign({}, cur, { bal: _ptInt(cur.bal) + amt, inS: _ptInt(cur.inS) + amt, n: _ptInt(cur.n) + 1, lastTx: Date.now(), lastAtt: today, ln });
+        return { value: nx, result: nx };
+      });
+      if (tx.aborted) return json({ ok: false, error: tx.result === 'done' ? '오늘은 이미 출석했어요' : '먼저 지갑을 만들어 주세요' }, 400);
+      await record({ k: 'attend', a: amt, to: did, tn: ln, b2: tx.result.bal }, { mint: amt, att: 1, tx: 1 });
+      return json({ ok: true, bal: tx.result.bal, amt });
+    }
+    if (op === 'send') {
+      if (cfg.sendOn === false) return json({ ok: false, error: '지금은 유저 간 송금이 꺼져 있어요' }, 400);
+      const to = String(body.to || ''), amt = _ptInt(body.amt), memo = String(body.memo || '').trim().slice(0, 60);
+      if (!_PT_WID.test(to) || to === did) return json({ ok: false, error: '받는 사람을 다시 골라 주세요' }, 400);
+      if (amt < 1 || amt > 1e9) return json({ ok: false, error: '보낼 금액을 1 이상으로 넣어 주세요' }, 400);
+      const fee = cfg.feePct > 0 ? Math.ceil(amt * cfg.feePct / 100) : 0;
+      const rw = await rd(`wallets/${to}`);
+      if (!rw) return json({ ok: false, error: '받는 사람이 아직 지갑이 없어요' }, 400);
+      const a = await move(did, -(amt + fee), () => ({ ln }));
+      if (a.aborted) return json({ ok: false, error: a.result === 'short' ? '잔액이 모자라요 (수수료 ' + fee + ' 포함 ' + (amt + fee) + ' 필요)' : '먼저 지갑을 만들어 주세요' }, 400);
+      const b = await move(to, amt);
+      if (b.aborted) { await move(did, amt + fee); return json({ ok: false, error: '받는 사람 지갑에 넣지 못했어요 · 돌려드렸어요' }, 500); }
+      await record({ k: 'send', a: amt, f: fee, fr: did, fn: ln, to, tn: rw.ln || '', m: memo, b1: a.result.bal, b2: b.result.bal }, { vol: amt, burn: fee, tx: 1 });
+      return json({ ok: true, bal: a.result.bal, fee });
+    }
+  }
+
+  // ── 관리자 (일반 관리자: 조회만 · 마스터: 설정 · 지급 · 회수) ──
+  if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  if (op === 'log') {
+    // 전체 흐름 · 최신부터 50개씩 (before = 이 키보다 앞) · did 를 주면 그 지갑 내역만
+    const base = body.did && _PT_WID.test(String(body.did)) ? `${P}/wlog/${body.did}` : `${P}/log`;
+    let q = `orderBy="$key"&limitToLast=51`;
+    if (body.before) q += `&endAt=${encodeURIComponent(JSON.stringify(String(body.before)))}`;
+    const r = await fetch(`${base}.json${QS}${q}`);
+    const h = r.ok ? await r.json() : null;
+    let list = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => (a.id < b.id ? 1 : -1));
+    if (body.before) list = list.filter(x => x.id !== body.before);
+    const more = list.length > 50; list = list.slice(0, 50);
+    return json({ ok: true, list, more, next: more ? list[list.length - 1].id : null });
+  }
+  // 포인트 경제 권한을 받은 일반 관리자 (points/{cid}/mgr/{관리자 아이디}) — 지급 · 회수 + 수수료 · 출석 설정
+  const isMgr = !isMaster && !!(session && session.id && await rd(`mgr/${encodeURIComponent(session.id)}`));
+  if (op === 'econ') {
+    const data = await cachedFetch('pt-econ-' + cid, async () => {
+      const [w, d] = await Promise.all([rd('wallets'), fetch(`${P}/stats/d.json${QS}orderBy="$key"&limitToLast=90`).then(r => r.ok ? r.json() : null)]);
+      return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n), sw: v.sw ? 1 : 0 })), days: d || {}, at: Date.now() };
+    }, 300);
+    return json({ ok: true, cfg: await cfgOf(), econ: data, isMaster, isMgr });
+  }
+  // 권한 관리 (마스터): 이 커뮤니티 일반 관리자 목록 · 권한 주기 / 빼기
+  if (op === 'mgr-list' || op === 'mgr-set') {
+    if (!isMaster) return json({ ok: false, error: '마스터 관리자만 할 수 있어요' }, 403);
+    const [all, mg] = await Promise.all([fetch(`${dbUrl}/admin.json${authQ}`).then(r => r.ok ? r.json() : null), rd('mgr')]);
+    const admins = Object.entries(all || {}).filter(([k, v]) => v && String(v.communityId || '') === cid && (v.role || 'admin') !== 'master').map(([k, v]) => ({ id: k, nickname: v.nickname || '', granted: !!(mg && mg[k]) }));
+    if (op === 'mgr-list') return json({ ok: true, admins });
+    const target = String(body.id || '');
+    const a = admins.find(x => x.id === target);
+    if (!a) return json({ ok: false, error: '이 커뮤니티의 일반 관리자가 아니에요' }, 400);
+    const on = !!body.on;
+    await fetch(`${P}/mgr/${encodeURIComponent(target)}.json${authQ}`, on ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: Date.now() }) } : { method: 'DELETE' });
+    await record({ k: 'perm', a: 0, by: '마스터', m: (a.nickname || a.id) + ' 에게 포인트 경제 권한 ' + (on ? '부여' : '회수') }, {});
+    return json({ ok: true });
+  }
+  // 📄 CSV 내려받기 (관리자 누구나 · 캐시 없이 지금 잔액)
+  if (op === 'csv-export') {
+    const w = await rd('wallets') || {};
+    return json({ ok: true, cfg: await cfgOf(), wallets: Object.entries(w).map(([k, v]) => ({ did: k, ln: (v && v.ln) || '', dn: (v && v.dn) || '', bal: _ptInt(v && v.bal), inS: _ptInt(v && v.inS), outS: _ptInt(v && v.outS), at: (v && v.at) || 0, sw: v && v.sw ? 1 : 0 })) });
+  }
+  if (!isMaster && !isMgr) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
+  // 🎮 소환사명#태그로 지갑 찾기 · 만들기 (디스코드 등록 있으면 그 지갑 · 없으면 소환사 지갑)
+  if (op === 'sw-create') {
+    const r0 = await _ptSwEnsure(env, cid, body.name, body.tag);
+    if (r0.error) return json({ ok: false, error: r0.error }, 400);
+    if (r0.created) await record({ k: 'create', a: 0, to: r0.wid, tn: r0.ln, by: await adminName(), m: r0.sw ? '소환사 지갑 (디스코드 미연동)' : '관리자가 대신 만든 지갑' }, { tx: 0 });
+    return json(Object.assign({ ok: true }, r0));
+  }
+  // 📄 CSV 올리기 — 잔액 덮어쓰기(set) / 더하기·빼기(add) · dry=true 면 미리보기만
+  //   사람 찾기: 디스코드 ID → 없으면 소환사명#태그 (지갑 이름 → 소환사 계정 등록 순) · 지갑이 없으면 건너뛰어요
+  //   지갑 전체를 한 번에 읽고 쓰는 트랜잭션 · 바뀐 지갑마다 흐름 로그(csv)를 남겨요
+  if (op === 'csv-import') {
+    const mode = body.mode === 'add' ? 'add' : body.mode === 'set' ? 'set' : '';
+    if (!mode) return json({ ok: false, error: '반영 방식을 골라 주세요' }, 400);
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 2001) : [];
+    if (!rows.length) return json({ ok: false, error: 'CSV에 반영할 줄이 없어요' }, 400);
+    if (rows.length > 2000) return json({ ok: false, error: '한 번에 2000줄까지 올릴 수 있어요' }, 400);
+    const memo0 = String(body.memo || '').trim().slice(0, 60);
+    const dry = !!body.dry;
+    const keyOf = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+    const parseAmt = (v) => {
+      let t = String(v == null ? '' : v).replace(/[,\s]/g, '');
+      if (t === '') return null;
+      t = t.replace(/^=?"?|"?$/g, '').replace(/[^0-9.]+$/, '');   // ="1500" · 1500RC 같은 꼴도 읽어요
+      if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return NaN;
+      return Math.trunc(Number(t));
+    };
+    const profiles = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+    const profByKey = {}, profByDid = {};
+    Object.entries(profiles).forEach(([k, p]) => { if (p && p.riotName) { const d = String(p.discordId || k); profByKey[keyOf(p.riotName + '#' + (p.riotTag || ''))] = d; profByDid[d] = p; } });
+    let made = [];
+    const by = await adminName(), now = Date.now();
+    let res = [], changes = [];
+    const plan = (cur) => {
+      res = []; changes = []; made = [];
+      const byLn = {};
+      Object.entries(cur || {}).forEach(([d, w]) => { if (w && w.ln) byLn[keyOf(w.ln)] = d; });
+      const seen = {}, nx = Object.assign({}, cur || {});
+      rows.forEach((row, i) => {
+        const line = _ptInt(row && row.line) || i + 2;
+        const rawId = String((row && row.did) || '').trim().replace(/^=?"?|"?$/g, '');
+        const didIn = /^r_[A-Za-z0-9_-]{20,100}$/.test(rawId) ? rawId : rawId.replace(/\D/g, '');
+        const lnIn = String((row && row.ln) || '').trim();
+        const amt = parseAmt(row && row.amt);
+        const out = { line, did: '', ln: lnIn, amt: amt == null ? '' : amt };
+        if (amt == null) { out.st = 'empty'; res.push(out); return; }
+        if (Number.isNaN(amt) || Math.abs(amt) > 1e12) { out.st = 'err'; out.why = '금액을 읽지 못했어요'; res.push(out); return; }
+        if (mode === 'set' && amt < 0) { out.st = 'err'; out.why = '덮어쓰기는 0 이상만 돼요'; res.push(out); return; }
+        let d = '';
+        if (didIn && _PT_WID.test(didIn)) d = didIn;
+        else if (lnIn) d = byLn[keyOf(lnIn)] || profByKey[keyOf(lnIn)] || '';
+        if (!d) { out.st = 'nowho'; out.why = didIn || lnIn ? '이 커뮤니티에서 찾지 못했어요' : '디스코드 ID나 소환사명#태그가 없어요'; res.push(out); return; }
+        out.did = d;
+        let w = nx[d];
+        if (!w && profByDid[d]) {   // 소환사 등록은 했는데 지갑이 없는 디스코드 계정 → 지갑을 만들어서 넣어요
+          const pf = profByDid[d];
+          w = nx[d] = _ptNewWallet(pf.riotName + '#' + (pf.riotTag || ''), pf.discordName || '');
+          out.made = true; made.push({ d, ln: w.ln });
+        }
+        if (!w) { out.st = 'nowallet'; out.why = '지갑이 없어요 · 소환사 검색으로 지갑을 만들 수 있어요'; res.push(out); return; }
+        out.ln = w.ln || lnIn;
+        if (seen[d]) { out.st = 'err'; out.why = `${seen[d]}번째 줄과 같은 사람이에요`; res.push(out); return; }
+        seen[d] = line;
+        const bal = _ptInt(w.bal);
+        let nb = mode === 'set' ? amt : bal + amt;
+        if (nb < 0) { out.clamp = true; nb = 0; }
+        out.bal = bal; out.nb = nb; out.diff = nb - bal;
+        if (!out.diff) { out.st = 'same'; res.push(out); return; }
+        out.st = 'ok'; res.push(out);
+        const n = Object.assign({}, w, { bal: nb, lastTx: now, n: _ptInt(w.n) + 1 });
+        if (out.diff > 0) n.inS = _ptInt(w.inS) + out.diff; else n.outS = _ptInt(w.outS) - out.diff;
+        nx[d] = n;
+        changes.push({ d, diff: out.diff, ln: w.ln || '', bal: nb });
+      });
+      return nx;
+    };
+    const sum = () => {
+      const c = { ok: 0, same: 0, empty: 0, nowallet: 0, nowho: 0, err: 0, plus: 0, minus: 0 };
+      res.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; if (x.st === 'ok') { if (x.diff > 0) c.plus += x.diff; else c.minus -= x.diff; } });
+      return c;
+    };
+    if (dry) {
+      const cur = await rd('wallets') || {};
+      plan(cur);
+      return json({ ok: true, dry: true, mode, rows: res, sum: sum() });
+    }
+    const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+      const nx = plan(cur);
+      if (!changes.length && !made.length) return { abort: 'none' };
+      return { value: nx, result: true };
+    }).catch(e => ({ aborted: true, result: e.message }));
+    if (!tx.aborted && made.length) {
+      const by0 = by, up0 = {};
+      made.forEach((m, i) => { const id = now.toString(36).padStart(9, '0') + 'c' + String(i).padStart(4, '0') + Math.random().toString(36).slice(2, 5); const ent = { t: now, k: 'create', a: 0, to: m.d, tn: m.ln, by: by0, m: 'CSV 반영하면서 만든 지갑' }; up0[`log/${id}`] = ent; up0[`wlog/${m.d}/${id}`] = ent; });
+      await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(up0) }).catch(() => {});
+    }
+    if (tx.aborted && tx.result !== 'none') return json({ ok: false, error: '반영하지 못했어요: ' + tx.result }, 500);
+    if (changes.length && !tx.aborted) {
+      const cfg = await cfgOf(), upd = {}, d0 = _ptDay(now), bigLines = [];
+      let mint = 0, burn = 0;
+      const how = mode === 'set' ? 'CSV 덮어쓰기' : 'CSV 더하기·빼기';
+      changes.forEach((c, i) => {
+        const id = now.toString(36).padStart(9, '0') + String(i).padStart(4, '0') + Math.random().toString(36).slice(2, 5);
+        const ent = c.diff > 0
+          ? { t: now, k: 'csv', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, by, m: how + (memo0 ? ' · ' + memo0 : '') }
+          : { t: now, k: 'csv', a: -c.diff, fr: c.d, fn: c.ln, b1: c.bal, by, m: how + (memo0 ? ' · ' + memo0 : '') };
+        if (_ptIsBig(cfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(cfg, ent)); }
+        upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent;
+        if (c.diff > 0) mint += c.diff; else burn -= c.diff;
+      });
+      if (mint) upd[`stats/d/${d0}/mint`] = { '.sv': { increment: mint } };
+      if (burn) upd[`stats/d/${d0}/burn`] = { '.sv': { increment: burn } };
+      upd[`stats/d/${d0}/tx`] = { '.sv': { increment: changes.length } };
+      await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+      try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+      await _ptBigNotify(env, cfg, bigLines);
+    }
+    return json({ ok: true, mode, rows: res, sum: sum(), applied: tx.aborted ? 0 : changes.length });
+  }
+  if (op === 'cfg-save') {
+    const c = body.cfg || {};
+    const prev0 = await cfgOf();
+    // 화폐 이름 · 단위는 마스터만 (권한 받은 관리자는 수수료 · 출석만)
+    const unit = isMaster ? String(c.unit || '').trim().slice(0, 8) : prev0.unit, name = isMaster ? String(c.name || '').trim().slice(0, 20) : prev0.name;
+    if (!unit || !name) return json({ ok: false, error: '화폐 단위와 이름을 넣어 주세요' }, 400);
+    const feePct = Math.max(0, Math.min(50, Math.round(Number(c.feePct) * 10) / 10 || 0));
+    const attend = { on: !!(c.attend && c.attend.on), amt: Math.max(0, Math.min(1e6, _ptInt(c.attend && c.attend.amt))) };
+    // 내전 보상 (한 판마다 · 이긴 판 / 진 판 따로)
+    const match = c.match ? { on: !!c.match.on, win: Math.max(0, Math.min(1e6, _ptInt(c.match.win))), lose: Math.max(0, Math.min(1e6, _ptInt(c.match.lose))) } : prev0.match;
+    // 큰 금액 감시 (기준 금액 이상 이동 → 로그 강조 + 디스코드 알림)
+    const alert = c.alert ? { on: !!c.alert.on, amt: Math.max(0, Math.min(1e12, _ptInt(c.alert.amt))), ch: /^\d{5,25}$/.test(String(c.alert.ch || '')) ? String(c.alert.ch) : '' } : prev0.alert;
+    if (alert.on && !(alert.amt > 0)) return json({ ok: false, error: '큰 금액 감시 기준 금액을 1 이상으로 넣어 주세요' }, 400);
+    const prev = prev0;
+    const sendOn = c.sendOn === undefined ? prev0.sendOn !== false : !!c.sendOn;   // 유저 간 송금 켜기 / 끄기
+    const nx = { unit, name, feePct, sendOn, attend, match, alert };
+    await fetch(`${P}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
+    const ch = [];
+    if (prev.unit !== unit || prev.name !== name) ch.push(`화폐 ${prev.name}(${prev.unit}) → ${name}(${unit})`);
+    if (prev.feePct !== feePct) ch.push(`송금 수수료 ${prev.feePct}% → ${feePct}%`);
+    if ((prev.sendOn !== false) !== sendOn) ch.push(`유저 간 송금 ${prev.sendOn !== false ? '켜짐' : '꺼짐'} → ${sendOn ? '켜짐' : '꺼짐'}`);
+    if (prev.attend.on !== attend.on || prev.attend.amt !== attend.amt) ch.push(`출석 보상 ${prev.attend.on ? prev.attend.amt : '꺼짐'} → ${attend.on ? attend.amt : '꺼짐'}`);
+    const mtx = (m) => m.on ? `승 ${m.win} · 패 ${m.lose}` : '꺼짐';
+    if (mtx(prev.match) !== mtx(match)) ch.push(`내전 보상 ${mtx(prev.match)} → ${mtx(match)}`);
+    const atx = (a) => a.on ? `${a.amt} 이상${a.ch ? ' · 디스코드 알림' : ''}` : '꺼짐';
+    if (atx(prev.alert) !== atx(alert) || prev.alert.ch !== alert.ch) ch.push(`큰 금액 감시 ${atx(prev.alert)} → ${atx(alert)}`);
+    if (ch.length) await record({ k: 'cfg', a: 0, by: await adminName(), m: ch.join(' · ') }, {});
+    return json({ ok: true, cfg: nx });
+  }
+  if (op === 'grant' || op === 'revoke') {
+    const dids = (Array.isArray(body.dids) ? body.dids : [body.did]).map(String).filter(v => _PT_WID.test(v)).slice(0, 200);
+    const amt = _ptInt(body.amt), memo = String(body.memo || '').trim().slice(0, 80);
+    if (!dids.length) return json({ ok: false, error: '대상을 골라 주세요' }, 400);
+    if (amt < 1 || amt > 1e9) return json({ ok: false, error: '금액을 1 이상으로 넣어 주세요' }, 400);
+    if (!memo) return json({ ok: false, error: '사유를 적어 주세요 (로그에 남아요)' }, 400);
+    const by = await adminName(), done = [], fail = [];
+    for (const d of dids) {
+      let real = amt;
+      const tx = await _fbTx(`${P}/wallets/${d}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        const b = _ptInt(cur.bal);
+        real = op === 'grant' ? amt : Math.min(amt, b);   // 회수는 잔액까지만
+        if (real <= 0) return { abort: 'zero' };
+        const nb = op === 'grant' ? b + real : b - real;
+        const nx = Object.assign({}, cur, { bal: nb, lastTx: Date.now(), n: _ptInt(cur.n) + 1 });
+        if (op === 'grant') nx.inS = _ptInt(cur.inS) + real; else nx.outS = _ptInt(cur.outS) + real;
+        return { value: nx, result: nx };
+      }).catch(e => ({ aborted: true, result: e.message }));
+      if (tx.aborted) { fail.push([d, tx.result]); continue; }
+      await record(op === 'grant' ? { k: 'grant', a: real, to: d, tn: tx.result.ln || '', by, m: memo, b2: tx.result.bal } : { k: 'revoke', a: real, fr: d, fn: tx.result.ln || '', by, m: memo, b1: tx.result.bal }, op === 'grant' ? { mint: real, tx: 1 } : { burn: real, tx: 1 });
+      done.push([d, real]);
+    }
+    return json({ ok: true, done, fail });
+  }
+  return json({ ok: false, error: 'bad op' }, 400);
+}
+
+// ══════════════════════════════════════════════════════════════
+// 🛍️ 상점 (포인트로 사는 물건) — 가격 · 조건 · 재고 · 한도는 모두 서버에서만 계산해요 (화면은 보여주기만)
+//   points/{cid}/shop/cfg              : { folder(GitHub 이미지 폴더 · 마스터만), notifyCh(디스코드 알림 채널) }
+//   points/{cid}/shop/cats/{id}        : { name, order }
+//   points/{cid}/shop/tags/{id}        : { name, color }
+//   points/{cid}/shop/items/{id}       : 상품 (가격 규칙 · 조건 · 재고 · 1인 한도 · 판매 기간 · 할인)
+//   points/{cid}/shop/sold/{id}        : 팔린 수 (재고 계산 · 동시 구매 안전)
+//   points/{cid}/shop/orders/{oid}     : 구매 (보관함 · 사용 요청 · 처리 완료 · 환불)
+//   points/{cid}/shop/uorders/{did}/{oid}: 그 사람 구매 (가격 · 한도 계산용 요약)
+// ══════════════════════════════════════════════════════════════
+const _SHOP_IMG_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/';
+const _SHOP_PER = { all: 0, day: 86400e3, week: 7 * 86400e3, month: 30 * 86400e3 };
+function _shopId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+// 가격 규칙 → n번째(0부터) 구매 가격 (null = 더 살 수 없음)
+function _shopPriceN(rule, n) {
+  const r = rule || {}, P = (v) => Math.max(0, Math.round(Number(v) || 0));
+  let p;
+  if (r.t === 'mult') p = P(r.p) * Math.pow(Math.max(1, Number(r.k) || 2), n);
+  else if (r.t === 'add') p = P(r.p) + P(r.d) * n;
+  else if (r.t === 'steps') { const L = (Array.isArray(r.list) ? r.list : []).map(P); if (!L.length) return null; if (n < L.length) p = L[n]; else if (r.after === 'stop') return null; else p = L[L.length - 1]; }
+  else p = P(r.p);
+  if (r.max > 0) p = Math.min(p, P(r.max));
+  return Math.round(p);
+}
+function _shopSaleOn(it, now) { const s = it.sale || {}; return s.pct > 0 && (!s.start || now >= s.start) && (!s.end || now < s.end); }
+function _shopClean(x, cfg, cid) {
+  const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const num = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
+  const ts = (v) => { const n = Number(v); return n > 1e12 && n < 4e12 ? n : null; };
+  const r = x.price || {}, t = ['fixed', 'mult', 'add', 'steps'].indexOf(r.t) >= 0 ? r.t : 'fixed';
+  const price = { t, p: num(r.p, 0, 1e9) };
+  if (t === 'mult') price.k = Math.max(1.01, Math.min(10, Number(r.k) || 2));
+  if (t === 'add') price.d = num(r.d, 0, 1e9);
+  if (t === 'steps') { price.list = (Array.isArray(r.list) ? r.list : []).slice(0, 30).map(v => num(v, 0, 1e9)); price.after = r.after === 'stop' ? 'stop' : 'last'; if (!price.list.length) price.list = [price.p]; }
+  if (Number(r.max) > 0) price.max = num(r.max, 1, 1e9);
+  let img = s(x.img, 400);
+  const pre = cfg.folder ? _SHOP_IMG_BASE + encodeURIComponent(cfg.folder).replace(/%2F/g, '/') + '/' : null;
+  if (img && (!pre || img.indexOf(pre) !== 0 || /[?#\s]|\.\./.test(img.slice(pre.length)))) img = '__bad__';
+  const conds = (Array.isArray(x.conds) ? x.conds : []).slice(0, 8).map(c => {
+    if (!c) return null;
+    if (c.t === 'games' || c.t === 'wins') return { t: c.t, min: num(c.min, 1, 100000) };
+    if (c.t === 'wallet_days') return { t: c.t, min: num(c.min, 1, 3650) };
+    if (c.t === 'role' && /^\d{5,25}$/.test(String(c.id || ''))) return { t: 'role', id: String(c.id), name: s(c.name, 40) };
+    return null;
+  }).filter(Boolean);
+  const lim = x.limit || {};
+  return {
+    name: s(x.name, 40), desc: s(x.desc, 600), img: img || '', cat: s(x.cat, 40), tags: (Array.isArray(x.tags) ? x.tags : []).map(v => s(v, 40)).filter(Boolean).slice(0, 10),
+    on: !!x.on, use: x.use === false ? false : true,   // use: 산 뒤 보관함에서 "사용 요청" → 관리자 처리
+    price, conds,
+    stock: x.stock === '' || x.stock == null || Number(x.stock) < 0 ? null : num(x.stock, 0, 1e7),
+    limit: { n: num(lim.n, 0, 10000), per: _SHOP_PER[lim.per] != null ? lim.per : 'all' },
+    start: ts(x.start), end: ts(x.end),
+    sale: x.sale && Number(x.sale.pct) > 0 ? { pct: num(x.sale.pct, 1, 95), start: ts(x.sale.start), end: ts(x.sale.end) } : null,
+    order: num(x.order, -1e6, 1e6),
+  };
+}
+// 디스코드 상점 알림
+async function _shopNotify(env, cfg, text) {
+  if (!cfg.notifyCh || !env.DISCORD_BOT_TOKEN) return;
+  try { await fetch(`https://discord.com/api/v10/channels/${cfg.notifyCh}/messages`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }) }); } catch (e) {}
+}
+// 조건 판정에 쓰는 그 사람 정보 (딥롤 커뮤니티 내전 통계 · 지갑 · 디스코드 역할)
+async function _shopWho(env, cid, did, prof, wallet, needRole) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const me = { games: null, wins: null, walletDays: wallet && wallet.at ? Math.floor((Date.now() - wallet.at) / 86400e3) : null, roles: null };
+  try {
+    const sid = await cachedFetch(`deeplol-sid-${cid}`, async () => { const r = await fetch(`${dbUrl}/communities_info/${cid}/deeplolServerId.json${authQ}`); return r.ok ? await r.json() : null; }, 3600);
+    if (sid && prof && prof.dlPuuid) {
+      const list = await cachedFetch('shop-dlstats-' + sid, async () => {
+        const r = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${sid}`);
+        if (!r.ok) return null; const j = await r.json();
+        return ((j.tournament_stats && j.tournament_stats.tournament_stats_all_list) || []).map(m => [m.puu_id, m.cnt || 0, m.win || 0]);
+      }, 1800);
+      const m = (list || []).find(x => x[0] === prof.dlPuuid);
+      if (list) { me.games = m ? m[1] : 0; me.wins = m ? m[2] : 0; }
+    }
+  } catch (e) {}
+  if (needRole && env.DISCORD_BOT_TOKEN) {
+    try {
+      const ci = await fetch(`${dbUrl}/communities_info/${cid}.json${authQ}`).then(r => r.json());
+      const gid = ci && (ci.discordGuildId || ci.discordServerId);
+      if (gid) { const r = await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${did}`, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } }); me.roles = r.ok ? ((await r.json()).roles || []) : []; }
+    } catch (e) {}
+  }
+  return me;
+}
+function _shopCondCheck(conds, me) {
+  return (conds || []).map(c => {
+    if (c.t === 'games') return { t: c.t, txt: '내전 ' + c.min + '판 이상', ok: me.games != null && me.games >= c.min, cur: me.games };
+    if (c.t === 'wins') return { t: c.t, txt: '내전 ' + c.min + '승 이상', ok: me.wins != null && me.wins >= c.min, cur: me.wins };
+    if (c.t === 'wallet_days') return { t: c.t, txt: '지갑 만든 지 ' + c.min + '일 이상', ok: me.walletDays != null && me.walletDays >= c.min, cur: me.walletDays };
+    if (c.t === 'role') return { t: c.t, txt: '디스코드 역할 @' + (c.name || '역할'), ok: !!(me.roles && me.roles.indexOf(c.id) >= 0) };
+    return { t: c.t, txt: '알 수 없는 조건', ok: false };
+  });
+}
+// 그 사람 기준으로 이 상품을 지금 살 수 있는지 · 얼마인지 (모두 서버 계산)
+function _shopQuote(it, itId, uo, me, sold, now) {
+  const mine = Object.values(uo || {}).filter(o => o && o.item === itId && o.st !== 'refund');
+  const n = mine.length;
+  let price = _shopPriceN(it.price, n), why = [];
+  const base = price;
+  if (price != null && _shopSaleOn(it, now)) price = Math.round(price * (100 - it.sale.pct) / 100);
+  if (price == null) why.push('더 살 수 없는 상품이에요 (구매 횟수 끝)');
+  if (!it.on) why.push('판매 중이 아니에요');
+  if (it.start && now < it.start) why.push('아직 판매 전이에요');
+  if (it.end && now >= it.end) why.push('판매가 끝났어요');
+  const left = it.stock == null ? null : Math.max(0, it.stock - (sold || 0));
+  if (left === 0) why.push('품절이에요');
+  let limLeft = null;
+  if (it.limit && it.limit.n > 0) {
+    const win = _SHOP_PER[it.limit.per] || 0;
+    const used = mine.filter(o => !win || now - o.t < win).length;
+    limLeft = Math.max(0, it.limit.n - used);
+    if (!limLeft) why.push((it.limit.per === 'all' ? '1인' : { day: '하루', week: '일주일', month: '한 달' }[it.limit.per] + ' 동안') + ' ' + it.limit.n + '개까지만 살 수 있어요');
+  }
+  const cs = _shopCondCheck(it.conds, me || {});
+  cs.forEach(c => { if (!c.ok) why.push('조건: ' + c.txt + (c.cur != null ? ' (지금 ' + c.cur + ')' : '')); });
+  return { price, base, n, left, limLeft, conds: cs, can: !why.length, why };
+}
+async function handleShop(request, env, body, ctx) {
+  const { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName } = ctx;
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const S = `${P}/shop`;
+  const rs = async (path) => { const r = await fetch(`${S}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
+  const scfg = async () => Object.assign({ folder: '', notifyCh: '' }, await rs('cfg') || {});
+  const catalog = async () => cachedFetch('shop-cat-' + cid, async () => {
+    const [cats, tags, items, sold] = await Promise.all([rs('cats'), rs('tags'), rs('items'), rs('sold')]);
+    return { cats: cats || {}, tags: tags || {}, items: items || {}, sold: sold || {} };
+  }, 120);
+  const bust = async () => { try { await invalidateCache('shop-cat-' + cid); } catch (e) {} };
+  const now = Date.now();
+  const isMgr = !isMaster && !!(session && session.id && await rd(`mgr/${encodeURIComponent(session.id)}`));
+  const canManage = isMaster || isMgr;
+
+  // ── 상점 보기 (누구나 · 로그인했으면 내 가격 · 조건 · 한도까지) ──
+  if (op === 'shop') {
+    const [cat, cfg, sc] = await Promise.all([catalog(), cfgOf(), scfg()]);
+    const visible = Object.entries(cat.items).filter(([k, v]) => v && (v.on || canManage));
+    let me = null, wallet = null, uo = null;
+    if (du) {
+      const did = String(du.did);
+      const [w, u, prof] = await Promise.all([rd(`wallets/${did}`), rs(`uorders/${did}`), _getSummonerProfile(env, cid, did, false)]);
+      wallet = w; uo = u || {};
+      me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, visible.some(([k, v]) => (v.conds || []).some(c => c.t === 'role')));
+    }
+    const items = visible.map(([k, v]) => {
+      const q = _shopQuote(v, k, uo, me || {}, cat.sold[k] || 0, now);
+      return Object.assign({ id: k }, v, { sold: cat.sold[k] || 0, q: du ? q : { price: q.price, base: q.base, left: q.left, conds: (v.conds || []).map(c => ({ t: c.t, txt: _shopCondCheck([c], {})[0].txt })), can: false, why: ['로그인이 필요해요'] }, saleOn: _shopSaleOn(v, now) });
+    }).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)));
+    return json({ ok: true, cfg, shop: { folder: sc.folder, notifyCh: canManage ? sc.notifyCh : undefined }, cats: cat.cats, tags: cat.tags, items, wallet: wallet ? { bal: wallet.bal } : null, me, canManage, isMaster, now });
+  }
+
+  // 소환사 지갑(디스코드 미연동) → 상점 조건 판정용 정보 (디스코드 역할 조건은 맞출 수 없어요)
+  const swProf = (w) => { const i = String(w.ln || '').lastIndexOf('#'); return { riotName: i >= 0 ? w.ln.slice(0, i) : (w.ln || ''), riotTag: i >= 0 ? w.ln.slice(i + 1) : '', riotPuuid: w.puuid || '', dlPuuid: w.dlPuuid || '' }; };
+  // 사기 (본인 · 또는 관리자가 소환사 지갑 대신) — profIn 이 undefined 면 디스코드 소환사 등록을 읽어요
+  const doBuy = async (did, profIn, byAdmin) => {
+      // 사기: 가격 · 조건 · 재고 · 한도를 서버에서 다시 계산하고, 화면이 본 가격과 다르면 멈춰요
+      const itId = String(body.item || ''); if (!/^[a-z0-9]{6,20}$/.test(itId)) return json({ ok: false, error: 'bad item' }, 400);
+      const it = await rs(`items/${itId}`); if (!it) return json({ ok: false, error: '없는 상품이에요' }, 404);
+      const [prof0, w, u, soldN] = await Promise.all([profIn === undefined ? _getSummonerProfile(env, cid, did, false) : Promise.resolve(null), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
+      const prof = profIn === undefined ? prof0 : (w ? swProf(w) : null);
+      if (!w) return json({ ok: false, error: '먼저 지갑을 만들어 주세요' }, 400);
+      const me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, !String(did).startsWith('r_') && (it.conds || []).some(c => c.t === 'role'));
+      const q = _shopQuote(it, itId, u || {}, me, soldN || 0, now);
+      if (!q.can) return json({ ok: false, error: q.why[0], why: q.why }, 400);
+      if (Number(body.price) !== q.price) return json({ ok: false, error: '가격이 바뀌었어요 · 지금 가격은 ' + q.price + '이에요', price: q.price, changed: true }, 409);
+      // 1) 재고 잡기
+      if (it.stock != null) {
+        const st = await _fbTx(`${S}/sold/${itId}.json${authQ}`, cur => { const n = Number(cur) || 0; return n >= it.stock ? { abort: 'out' } : { value: n + 1, result: n + 1 }; });
+        if (st.aborted) return json({ ok: false, error: '방금 품절됐어요' }, 409);
+      } else await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: 1 } }) });
+      // 2) 지갑에서 빼기 (모자라면 재고 되돌리기)
+      const ln = (prof && prof.riotName ? prof.riotName + '#' + prof.riotTag : (w.ln || ''));
+      const pay = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        const b = _ptInt(cur.bal); if (b < q.price) return { abort: 'short' };
+        return { value: Object.assign({}, cur, { bal: b - q.price, outS: _ptInt(cur.outS) + q.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: b - q.price };
+      });
+      if (pay.aborted) {
+        await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
+        return json({ ok: false, error: pay.result === 'short' ? '잔액이 모자라요 (' + q.price + ' 필요)' : '먼저 지갑을 만들어 주세요' }, 400);
+      }
+      // 3) 주문 남기기 (보관함)
+      const oid = _shopId(), t = Date.now();
+      const ord = { did, ln, item: itId, by: byAdmin || undefined, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: it.use === false ? 'done' : 'own' };
+      const upd = {}; upd[`orders/${oid}`] = ord; upd[`uorders/${did}/${oid}`] = { item: itId, name: it.name, img: it.img || '', price: q.price, t, st: ord.st };
+      await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+      await record({ k: 'buy', a: q.price, fr: did, fn: ln, m: it.name + (q.n ? ' (' + (q.n + 1) + '번째)' : '') + (byAdmin ? ' · 관리자 대신 구매' : ''), b1: pay.result, oid, by: byAdmin || undefined }, { burn: q.price, shop: q.price, tx: 1 });
+      await bust();
+      _shopNotify(env, await scfg(), `🛍️ **구매**${byAdmin ? ' (관리자 ' + byAdmin + ' 대신)' : ''} · ${ln} → **${it.name}** (${q.price.toLocaleString('ko-KR')} ${(await cfgOf()).unit})${it.use === false ? '' : '\n보관함에 들어갔어요'}`);
+      return json({ ok: true, bal: pay.result, oid, price: q.price });
+  };
+  // ── 유저: 사기 · 내 보관함 · 사용 요청 ──
+  if (op === 'buy' || op === 'inv' || op === 'use') {
+    if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+    const did = String(du.did);
+    if (op === 'inv') {
+      const u = await rs(`uorders/${did}`) || {};
+      const list = Object.entries(u).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t).slice(0, 100);
+      return json({ ok: true, list });
+    }
+    if (op === 'use') {
+      const oid = String(body.oid || ''); if (!/^[a-z0-9]{6,20}$/.test(oid)) return json({ ok: false, error: 'bad id' }, 400);
+      const note = String(body.note || '').trim().slice(0, 200);
+      const tx = await _fbTx(`${S}/orders/${oid}.json${authQ}`, cur => {
+        if (!cur || cur.did !== did) return { abort: 'none' };
+        if (cur.st !== 'own') return { abort: cur.st };
+        return { value: Object.assign({}, cur, { st: 'req', reqAt: Date.now(), reqNote: note }), result: cur };
+      });
+      if (tx.aborted) return json({ ok: false, error: tx.result === 'none' ? '내 구매가 아니에요' : '이미 요청했거나 처리된 물건이에요' }, 400);
+      await fetch(`${S}/uorders/${did}/${oid}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: 'req' }) });
+      _shopNotify(env, await scfg(), `🙋 **사용 요청** · ${tx.result.ln || did} → **${tx.result.name}**${note ? '\n> ' + note : ''}\n관리자 포인트 경제 › 상점 › 처리함에서 처리해 주세요`);
+      return json({ ok: true });
+    }
+    return doBuy(did, undefined, null);
+  }
+
+  // ── 관리 (보기: 관리자 전부 · 바꾸기: 마스터 + 포인트 경제 권한) ──
+  if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+  if (op === 'orders') {
+    const r = await fetch(`${S}/orders.json${authQ ? authQ + '&' : '?'}orderBy="$key"&limitToLast=300`);
+    const o = r.ok ? await r.json() : null;
+    const list = Object.entries(o || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t);
+    return json({ ok: true, list, canManage, isMaster });
+  }
+  if (op === 'shop-meta') {
+    // 알림 채널 · 역할 고르기용 (디스코드 봇)
+    const ci = await fetch(`${dbUrl}/communities_info/${cid}.json${authQ}`).then(r => r.json()).catch(() => null);
+    const gid = ci && (ci.discordGuildId || ci.discordServerId); const H = { Authorization: 'Bot ' + (env.DISCORD_BOT_TOKEN || '') };
+    if (!gid || !env.DISCORD_BOT_TOKEN) return json({ ok: true, channels: [], roles: [] });
+    const [ch, ro] = await Promise.all([fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: H }).then(r => r.ok ? r.json() : []), fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: H }).then(r => r.ok ? r.json() : [])]);
+    return json({ ok: true, channels: (ch || []).filter(c => c.type === 0 || c.type === 5).map(c => ({ id: c.id, name: c.name })), roles: (ro || []).filter(r => r.name !== '@everyone' && !r.managed).map(r => ({ id: r.id, name: r.name, color: r.color })) });
+  }
+  if (!canManage) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
+  const by = await adminName();
+  // 🎮 소환사 지갑(디스코드 미연동) 대신 사기 — 그 지갑 기준 가격 · 조건 · 한도로 서버가 계산해요
+  if (op === 'shop-for' || op === 'buy-for') {
+    const wid = String(body.wid || '');
+    if (!/^r_[A-Za-z0-9_-]{20,100}$/.test(wid)) return json({ ok: false, error: '디스코드 미연동 소환사 지갑만 대신 살 수 있어요' }, 400);
+    const w = await rd(`wallets/${wid}`); if (!w) return json({ ok: false, error: '없는 지갑이에요' }, 404);
+    if (op === 'buy-for') return doBuy(wid, null, by);
+    const [cat, cfg, u] = await Promise.all([catalog(), cfgOf(), rs(`uorders/${wid}`)]);
+    const me = await _shopWho(env, cid, wid, swProf(w), w, false);
+    const items = Object.entries(cat.items).filter(([k, v]) => v && v.on).map(([k, v]) => Object.assign({ id: k }, v, { sold: cat.sold[k] || 0, q: _shopQuote(v, k, u || {}, me, cat.sold[k] || 0, now), saleOn: _shopSaleOn(v, now) }))
+      .sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)));
+    return json({ ok: true, cfg, tags: cat.tags, cats: cat.cats, items, wallet: { bal: _ptInt(w.bal), ln: w.ln || '' } });
+  }
+  if (op === 'scfg-save') {
+    const cur = await scfg(), c = body.cfg || {};
+    const nx = { folder: cur.folder || '', notifyCh: /^\d{5,25}$/.test(String(c.notifyCh || '')) ? String(c.notifyCh) : '' };
+    if (isMaster && c.folder != null) {
+      const f = String(c.folder).trim().replace(/^\/+|\/+$/g, '');
+      if (f && !/^[A-Za-z0-9_\-]{1,60}(\/[A-Za-z0-9_\-]{1,60})?$/.test(f)) return json({ ok: false, error: '폴더 이름은 영문 · 숫자 · _ · - 만 쓸 수 있어요' }, 400);
+      nx.folder = f;
+    }
+    await fetch(`${S}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
+    if (nx.folder !== cur.folder) await record({ k: 'shopcfg', a: 0, by, m: '상점 이미지 폴더 ' + (cur.folder || '없음') + ' → ' + (nx.folder || '없음') }, {});
+    return json({ ok: true, cfg: nx });
+  }
+  if (op === 'cat-save' || op === 'cat-del' || op === 'tag-save' || op === 'tag-del') {
+    const kind = op.indexOf('cat') === 0 ? 'cats' : 'tags', id = String(body.id || '') || _shopId();
+    if (!/^[a-z0-9]{4,20}$/.test(id)) return json({ ok: false, error: 'bad id' }, 400);
+    if (op.endsWith('-del')) {
+      const items = await rs('items') || {};
+      const used = Object.values(items).filter(v => v && (kind === 'cats' ? v.cat === id : (v.tags || []).indexOf(id) >= 0)).length;
+      if (used && kind === 'cats') return json({ ok: false, error: '이 카테고리를 쓰는 상품이 ' + used + '개 있어요 · 상품의 카테고리를 먼저 바꿔 주세요' }, 400);
+      await fetch(`${S}/${kind}/${id}.json${authQ}`, { method: 'DELETE' });
+      if (used && kind === 'tags') {   // 태그는 상품에서도 같이 빼요
+        const upd = {}; Object.entries(items).forEach(([k, v]) => { if (v && (v.tags || []).indexOf(id) >= 0) upd[`items/${k}/tags`] = v.tags.filter(x => x !== id); });
+        await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+      }
+    } else {
+      const name = String(body.name || '').trim().slice(0, 20); if (!name) return json({ ok: false, error: '이름을 넣어 주세요' }, 400);
+      const v = kind === 'cats' ? { name, order: Math.round(Number(body.order) || 0) } : { name, color: /^#[0-9a-fA-F]{6}$/.test(String(body.color || '')) ? body.color : '#8B95A3' };
+      await fetch(`${S}/${kind}/${id}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+    }
+    await bust();
+    return json({ ok: true, id });
+  }
+  if (op === 'item-save') {
+    const sc = await scfg(), x = _shopClean(body.item || {}, sc, cid);
+    if (!x.name) return json({ ok: false, error: '상품 이름을 넣어 주세요' }, 400);
+    if (x.img === '__bad__') return json({ ok: false, error: sc.folder ? '이미지는 GitHub image asset/' + sc.folder + ' 폴더의 것만 쓸 수 있어요' : '상점 이미지 폴더가 아직 정해지지 않았어요 (마스터가 상점 설정에서 지정)' }, 400);
+    const cats = await rs('cats') || {}; if (x.cat && !cats[x.cat]) x.cat = '';
+    const tags = await rs('tags') || {}; x.tags = x.tags.filter(t => tags[t]);
+    const id = body.id && /^[a-z0-9]{6,20}$/.test(String(body.id)) ? String(body.id) : _shopId();
+    const prev = await rs(`items/${id}`);
+    x.at = prev ? prev.at || now : now; x.up = now;
+    await fetch(`${S}/items/${id}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
+    await record({ k: 'shopitem', a: 0, by, m: (prev ? '상품 수정 · ' : '상품 등록 · ') + x.name + (prev && prev.on !== x.on ? (x.on ? ' (판매 시작)' : ' (판매 중지)') : '') }, {});
+    await bust();
+    return json({ ok: true, id });
+  }
+  if (op === 'item-del') {
+    const id = String(body.id || ''); const prev = await rs(`items/${id}`);
+    if (!prev) return json({ ok: false, error: '없는 상품이에요' }, 404);
+    await fetch(`${S}/items/${id}.json${authQ}`, { method: 'DELETE' });
+    await record({ k: 'shopitem', a: 0, by, m: '상품 삭제 · ' + prev.name }, {});
+    await bust();
+    return json({ ok: true });
+  }
+  if (op === 'order-done' || op === 'order-refund') {
+    const oid = String(body.oid || ''); if (!/^[a-z0-9]{6,20}$/.test(oid)) return json({ ok: false, error: 'bad id' }, 400);
+    const note = String(body.note || '').trim().slice(0, 200);
+    const refund = op === 'order-refund';
+    const tx = await _fbTx(`${S}/orders/${oid}.json${authQ}`, cur => {
+      if (!cur) return { abort: 'none' };
+      if (cur.st === 'refund') return { abort: 'refunded' };
+      if (!refund && cur.st === 'done') return { abort: 'done' };
+      return { value: Object.assign({}, cur, refund ? { st: 'refund', refAt: Date.now(), refBy: by, refNote: note } : { st: 'done', doneAt: Date.now(), doneBy: by, doneNote: note }), result: cur };
+    });
+    if (tx.aborted) return json({ ok: false, error: { none: '없는 구매예요', refunded: '이미 환불된 구매예요', done: '이미 처리했어요' }[tx.result] || '처리하지 못했어요' }, 400);
+    const o = tx.result;
+    await fetch(`${S}/uorders/${o.did}/${oid}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: refund ? 'refund' : 'done' }) });
+    if (refund) {
+      // 쓴 포인트 돌려주기 (지갑이 없어졌으면 기록만) · 팔린 수도 하나 빼요
+      const back = await _fbTx(`${P}/wallets/${o.did}.json${authQ}`, cur => cur ? { value: Object.assign({}, cur, { bal: _ptInt(cur.bal) + o.price, inS: _ptInt(cur.inS) + o.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: _ptInt(cur.bal) + o.price } : { abort: 'nowallet' }).catch(() => ({ aborted: true }));
+      await fetch(`${S}/sold/${o.item}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
+      await record({ k: 'refund', a: back.aborted ? 0 : o.price, to: o.did, tn: o.ln, by, m: o.name + ' 환불' + (note ? ' · ' + note : ''), b2: back.aborted ? undefined : back.result, oid }, back.aborted ? {} : { mint: o.price, tx: 1 });
+      await bust();
+      _shopNotify(env, await scfg(), `↩️ **환불** · ${o.ln} · ${o.name} (${o.price.toLocaleString('ko-KR')}) · 처리 ${by}${note ? '\n> ' + note : ''}`);
+    } else {
+      _shopNotify(env, await scfg(), `✅ **처리 완료** · ${o.ln} · ${o.name} · 처리 ${by}${note ? '\n> ' + note : ''}`);
+    }
+    return json({ ok: true });
+  }
+  return json({ ok: false, error: 'bad op' }, 400);
+}
+
+// ══ 부캐 · 티어 검증 화면 코드 (smurf-code 로 내려가요 · 분석 · 저장은 마스터만) ══
+const SMURF_JS = "var $ = H.$, CID = H.CID, DEMO = H.DEMO, LANES = H.LANES, KO = H.KO, S = H.S, api = H.api, esc = H.esc, toast = H.toast, luTeams = H.luTeams, luLogo = H.luLogo, luTier = H.luTier, stOf = H.stOf, renderPanel = H.renderPanel;\n  // ══ 🕵️ 부캐 · 티어 검증 (마스터 관리자 전용) ══\n  //   최종 라인업 출전 인원마다 딥롤(계정 레벨 · 시즌 기록 · 이번 시즌 솔랭 · AI 점수)과\n  //   커뮤니티 내전 학습 데이터(내전 레이팅)를 모아서 근거별 점수를 더해 의심 확률을 추정해요\n  var SM = { doom: null, loaded: false, loading: false, rows: null, at: 0, busy: false, done: 0, total: 0, lab: undefined, dd: null, filter: 'all', open: {}, scope: 'lineup' };\n  var DL = 'https://b2c-api-cdn.deeplol.gg';\n  var LAB = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/';\n  var DLPOS = { top: 'Top', jg: 'Jungle', mid: 'Middle', bot: 'Bot', sup: 'Supporter' };\n  var TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];\n  var TKO = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터', GRANDMASTER: '그마', CHALLENGER: '챌린저' };\n  var CAT = { smurf: '부캐 의심', tier: '티어 숨김 의심', disguise: '위장 출전 의심' };\n  // 내전 학습 데이터에서 구한 \"티어 → 내전 레이팅\" 관계 (레이팅 ≈ 390 + 55.8 × 티어 점수, 오차 표준편차 ≈ 141)\n  var ELO_A = 390.45, ELO_B = 55.83, ELO_SD = 141;\n\n  // ── 티어 점수: 아이언4 = 0 … 다이아1 = 27 · 마스터 28 · 그마 29 · 챌린저 30 (내전 학습 데이터와 같은 기준) ──\n  function tierScale(txt, div) {\n    var s = String(txt || '').toUpperCase().replace(/GRAND\\s+MASTER/, 'GRANDMASTER').trim(); if (!s || s === 'UNRANKED' || s === 'NONE') return null;\n    var p = s.split(/\\s+/), t = p[0];\n    if (t === 'MASTER') return 28; if (t === 'GRANDMASTER') return 29; if (t === 'CHALLENGER') return 30;\n    var i = TIERS.indexOf(t); if (i < 0) return null;\n    var d = div != null && +div > 0 ? +div : ({ I: 1, II: 2, III: 3, IV: 4 }[p[1]] || +p[1] || 4);\n    return i * 4 + (4 - Math.min(4, Math.max(1, d)));\n  }\n  function scaleKo(v) {\n    if (v == null) return '언랭';\n    v = Math.round(v); if (v >= 30) return '챌린저'; if (v >= 29) return '그마'; if (v >= 28) return '마스터'; if (v < 0) v = 0;\n    return TKO[TIERS[Math.floor(v / 4)]] + (4 - v % 4);\n  }\n  function tierKo(txt) { return scaleKo(tierScale(txt)); }\n  function seasonYear(n) { n = +n; return n ? (2026 - (27 - n) / 2) : null; }\n  function key(n, t) { return (String(n || '') + '#' + String(t || '')).toLowerCase().replace(/\\s+/g, ''); }\n  function pct(x) { return Math.round(x * 100); }\n  function n1(x) { return Math.round(x * 10) / 10; }\n  function _ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('doom_sm_' + k) || 'null'); localStorage.setItem('doom_sm_' + k, JSON.stringify(v)); } catch (e) { return null; } }\n\n  // ── 링크: FOW · DEEPLOL · OP.GG · YOUR.GG 전적 검색 ──\n  function links(m) {\n    var nm = String(m.name || ''), tg = String(m.tag || 'KR1'), e = encodeURIComponent;\n    return [\n      ['FOW', 'fow', 'https://www.fow.lol/find/kr/' + e(nm) + '-' + e(tg)],\n      ['DEEPLOL', 'dl', 'https://www.deeplol.gg/summoner/kr/' + e(nm) + '-' + e(tg)],\n      ['OP.GG', 'op', 'https://op.gg/ko/lol/summoners/kr/' + e(nm) + '-' + e(tg)],\n      ['YOUR.GG', 'yg', 'https://your.gg/ko/kr/profile/' + e(nm + '#' + tg)]\n    ].map(function (x) { return '<a class=\"sm-lk ' + x[1] + '\" href=\"' + esc(x[2]) + '\" target=\"_blank\" rel=\"noopener\">' + x[0] + '</a>'; }).join('');\n  }\n\n  // ── 대상: 최종 라인업(최종 확정 팀) 5명씩 · 확정 팀이 없으면 승인된 팀으로 볼 수 있어요 ──\n  function targets() {\n    var teams = SM.scope === 'approved' ? (S.teams || []).filter(function (t) { return stOf(t) === 'approved'; }) : luTeams();\n    var out = [];\n    teams.forEach(function (t) { LANES.forEach(function (l) { var m = (t.members || {})[l]; if (m && m.name) out.push({ k: t.id + '_' + l, t: t, l: l, m: m }); }); });\n    return out;\n  }\n\n  // ── 데이터 불러오기 ──\n  async function getJ(u) { var r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.json(); }\n  async function loadLab() {\n    if (SM.lab !== undefined) return SM.lab;\n    try {\n      var bust = Math.floor(Date.now() / 3600000), model = await getJ(LAB + 'latest.json?t=' + bust);\n      var com = (model.communities || []).find(function (c) { return c.cid === CID; }) || (DEMO ? (model.communities || [])[0] : null);\n      var pj = await getJ(LAB + (com ? com.file : (model.players_file || 'players.json')) + '?v=' + encodeURIComponent(model.version || bust));\n      var P = pj.players || pj, byKey = {}, byPuu = {};\n      Object.keys(P).forEach(function (k) { var p = P[k]; if (!p) return; byKey[key.apply(null, String(p.name || k).split('#'))] = p; if (p.puuid) byPuu[p.puuid] = p; });\n      SM.lab = { byKey: byKey, byPuu: byPuu, com: com ? com.name : '' };\n    } catch (e) { SM.lab = null; }\n    return SM.lab;\n  }\n  async function loadDD() {\n    if (SM.dd) return SM.dd;\n    var ver = '15.1.1', byKey = {};\n    try { var vs = await getJ('https://ddragon.leagueoflegends.com/api/versions.json'); if (vs && vs[0]) ver = vs[0]; } catch (e) {}\n    try { var cj = await getJ('https://ddragon.leagueoflegends.com/cdn/' + ver + '/data/ko_KR/champion.json'); Object.keys(cj.data || {}).forEach(function (id) { byKey[String(cj.data[id].key)] = cj.data[id].name; }); } catch (e) {}\n    SM.dd = { byKey: byKey }; return SM.dd;\n  }\n  async function fetchOne(m) {\n    var o = { sb: null, solo: null, champ: null, errs: [] };\n    var puu = m.dlPuuid || null;\n    try {\n      var j = await getJ(DL + '/summoner/summoner?riot_id_name=' + encodeURIComponent(m.name || '') + '&riot_id_tag_line=' + encodeURIComponent(m.tag || 'KR1') + '&platform_id=KR');\n      o.sb = j && j.summoner_basic_info_dict || null;\n      if (o.sb && o.sb.puu_id) { o.puuNow = o.sb.puu_id; puu = puu || o.sb.puu_id; }\n    } catch (e) { o.errs.push('계정'); }\n    if (!puu) { o.errs.push('딥롤 계정 없음'); return o; }\n    o.puu = puu;\n    var rs = await Promise.all([\n      getJ(DL + '/summoner/summoner-realtime?platform_id=KR&summoner_id=&puu_id=' + encodeURIComponent(puu)).catch(function () { o.errs.push('솔랭'); return null; }),\n      getJ(DL + '/summoner/champion-stat?puu_id=' + encodeURIComponent(puu) + '&season=27&platform_id=KR').catch(function () { o.errs.push('챔피언 통계'); return null; })\n    ]);\n    o.solo = rs[0] && rs[0].season_tier_info_dict && rs[0].season_tier_info_dict.ranked_solo_5x5 || null;\n    var cs = rs[1] && rs[1].counter_champion_stats && rs[1].counter_champion_stats.ranked_solo_5x5;\n    if (cs) {\n      var all = (cs.enemy_champion_stats && cs.enemy_champion_stats.All) || [];\n      o.champ = { tot: all.find(function (r) { return !r.champion_id; }) || null, list: all.filter(function (r) { return r.champion_id && r.games > 0; }).sort(function (a, b) { return b.games - a.games; }), pos: cs.position_rate || {} };\n    }\n    return o;\n  }\n\n  // ── 판정: 근거마다 점수(로그 오즈)를 더해 확률로 바꿔요 · 0점이면 약 7% ──\n  var BASE = -2.6;\n  function judge(x, lab) {\n    var m = x.m, d = x.d || {}, ev = [], st = {};\n    function add(cat, w, text) { ev.push({ cat: cat, w: w, text: text }); }\n    var R = tierScale(m.tier); st.reg = R;\n    var sb = d.sb, solo = d.solo, ch = d.champ;\n    // ① 계정 레벨\n    if (sb && sb.level != null) {\n      var lv = +sb.level; st.level = lv;\n      if (lv <= 60) add('smurf', 1.6, '계정 레벨 ' + lv + ' · 막 만든 계정 수준이에요');\n      else if (lv <= 120) add('smurf', 1.0, '계정 레벨 ' + lv + ' · 랭크를 시작한 지 얼마 안 된 계정이에요');\n      else if (lv <= 200) add('smurf', 0.4, '계정 레벨 ' + lv + ' · 비교적 새 계정이에요');\n      else if (lv >= 500) add('smurf', -0.5, '계정 레벨 ' + lv + ' · 오래 쓴 계정이에요');\n    }\n    // ② 이전 시즌 기록\n    var prev = (sb && sb.previous_season_tier_list) || [], pmax = null, pbest = null;\n    prev.forEach(function (p) { var v = tierScale(p.tier, p.division); if (v != null && (pmax == null || v > pmax)) { pmax = v; pbest = p; } });\n    st.prevN = prev.length; st.prevMax = pmax; st.prevBest = pbest;\n    if (sb) {\n      if (!prev.length && (st.level == null || st.level < 300)) add('smurf', 1.0, '이전 시즌 랭크 기록이 하나도 없어요 · 이번 시즌이 첫 랭크예요');\n      else if (prev.length === 1 && (st.level == null || st.level < 300)) add('smurf', 0.4, '이전 시즌 랭크 기록이 1시즌뿐이에요');\n      else if (prev.length >= 4) add('smurf', -0.3, '랭크 기록이 ' + prev.length + '시즌 이어져 있어요');\n    }\n    // ③ 이전 시즌 최고 티어 vs 등록 티어\n    if (pmax != null && R != null) {\n      var dp = pmax - R, lab1 = (seasonYear(pbest.season) || '이전') + ' 시즌 ' + scaleKo(pmax);\n      if (dp >= 8) add('tier', 2.2, lab1 + ' · 등록 티어(' + scaleKo(R) + ')보다 2티어 넘게 높아요');\n      else if (dp >= 4) add('tier', 1.3, lab1 + ' · 등록 티어(' + scaleKo(R) + ')보다 1티어 넘게 높아요');\n      else if (dp >= 2) add('tier', 0.5, lab1 + ' · 등록 티어(' + scaleKo(R) + ')보다 조금 높아요');\n    }\n    // ④ 이번 시즌 솔랭\n    var g = 0, wr = null;\n    if (solo) {\n      g = (+solo.wins || 0) + (+solo.losses || 0); wr = g ? (+solo.wins || 0) / g : null;\n      st.games = g; st.wr = wr; st.cur = solo.tier ? tierScale(solo.tier, solo.division) : null; st.high = solo.high_tier ? tierScale(solo.high_tier) : null;\n      if (st.high != null && R != null && st.high - R >= 2) add('tier', st.high - R >= 4 ? 1.2 : 0.5, '이번 시즌 최고 ' + scaleKo(st.high) + ' · 등록 티어(' + scaleKo(R) + ')보다 높아요');\n      if (g >= 20 && wr != null) {\n        if (wr >= 0.68) add('smurf', 1.4, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '% · 같은 티어에서 압도하고 있어요');\n        else if (wr >= 0.62) add('smurf', 0.9, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '% · 티어 대비 승률이 높아요');\n        else if (wr >= 0.57 && g >= 40) add('smurf', 0.4, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '%');\n        else if (wr <= 0.5 && g >= 60) add('smurf', -0.4, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '% · 티어에 맞는 성적이에요');\n      }\n      if (g < 20 && pmax != null && R != null && pmax - R >= 2) add('tier', 0.6, '이번 시즌 솔랭이 ' + g + '판뿐이에요 · 티어를 낮게 둔 채 쉬고 있을 수 있어요');\n      if (!g && !solo.tier && !solo.high_tier) add('tier', 0.6, '이번 시즌 솔로랭크 기록이 없어요');\n    }\n    // ⑤ 이번 시즌 경기 내용 (딥롤 AI 점수 · 15분 골드 차 · KDA · 주력 챔피언)\n    var tot = ch && ch.tot;\n    if (tot && (tot.games || 0) >= 20) {\n      st.ai = tot.ai_score; st.gd15 = tot.gold_diff_15; st.kda = tot.kda; st.cspm = tot.cs_per_min;\n      if (tot.ai_score >= 62) add('smurf', 1.3, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 매 판 게임을 지배하는 수준이에요 (보통 50 안팎)');\n      else if (tot.ai_score >= 58) add('smurf', 0.8, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 같은 티어 평균(50)보다 확실히 높아요');\n      else if (tot.ai_score >= 55) add('smurf', 0.3, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 평균보다 조금 높아요');\n      else if (tot.ai_score <= 47) add('smurf', -0.3, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 티어에 맞는 경기력이에요');\n      if (tot.gold_diff_15 >= 700) add('smurf', 0.6, '15분 골드 차 평균 +' + Math.round(tot.gold_diff_15) + ' · 라인전을 크게 이겨요');\n      else if (tot.gold_diff_15 >= 400) add('smurf', 0.3, '15분 골드 차 평균 +' + Math.round(tot.gold_diff_15));\n      if (tot.kda >= 4.5) add('smurf', 0.4, 'KDA ' + n1(tot.kda) + ' · 죽지 않고 이기는 판이 많아요');\n    }\n    if (ch && ch.list.length) {\n      var top = ch.list[0]; st.topChamp = top;\n      if (top.games >= 15 && top.win_rate >= 70) add('smurf', 0.4, '주력 ' + champName(top.champion_id) + ' ' + top.games + '판 승률 ' + Math.round(top.win_rate) + '% · 한 챔피언으로 빠르게 올리는 패턴이에요');\n      // ⑥ 등록 라인을 솔랭에서 거의 안 해요\n      var pr = ch.pos && ch.pos[DLPOS[x.l]], ptot = 0; Object.keys(ch.pos || {}).forEach(function (k) { ptot += (ch.pos[k] && ch.pos[k].games) || 0; });\n      if (pr && ptot >= 30) { st.laneShare = (pr.games || 0) / ptot; if (st.laneShare < 0.1) add('disguise', 0.5, '솔랭에서 ' + KO[x.l] + ' 비중 ' + pct(st.laneShare) + '% · 등록한 라인을 거의 안 하는 계정이에요'); }\n    }\n    // ⑦ 내전 레이팅 vs 등록 티어 (커뮤니티 내전 학습 데이터)\n    var lp = lab ? (lab.byKey[key(m.name, m.tag)] || (d.puu && lab.byPuu[d.puu]) || (m.dlPuuid && lab.byPuu[m.dlPuuid])) : null;\n    if (lab) {\n      if (!lp || !(lp.custom_games > 0)) add('disguise', 0.3, '이 커뮤니티 내전 기록이 없어요 · 처음 보는 계정이에요');\n      else {\n        st.cg = lp.custom_games; st.cw = lp.custom_wins; st.elo = lp.custom_elo;\n        if (lp.custom_games >= 8 && lp.custom_elo && R != null) {\n          var z = (lp.custom_elo - (ELO_A + ELO_B * R)) / ELO_SD, imp = (lp.custom_elo - ELO_A) / ELO_B; st.eloZ = z; st.eloTier = imp;\n          var t2 = '내전 레이팅 ' + Math.round(lp.custom_elo) + ' (' + lp.custom_games + '판) · ' + scaleKo(imp) + ' 수준 실력이에요 (등록 ' + scaleKo(R) + ')';\n          if (z >= 2) add('tier', 1.8, t2); else if (z >= 1.3) add('tier', 1.0, t2); else if (z >= 0.8) add('tier', 0.4, t2);\n          else if (z <= -1) add('tier', -0.3, '내전 레이팅 ' + Math.round(lp.custom_elo) + ' · 등록 티어보다 낮거나 비슷해요');\n        } else if (lp.custom_games < 5) add('disguise', 0.15, '이 커뮤니티 내전이 ' + lp.custom_games + '판뿐이에요');\n      }\n    }\n    // ⑧ 등록할 때 계정과 지금 이름의 계정이 달라요\n    if (m.dlPuuid && d.puuNow && d.puuNow !== m.dlPuuid) add('disguise', 0.9, '지금 \"' + m.name + '#' + (m.tag || '') + '\" 이름의 계정이 등록할 때 계정과 달라요 · 이름을 바꿨거나 다른 계정일 수 있어요');\n    // ⑨ 관리자가 티어를 보정했어요\n    if (m.adj && m.origTier && tierScale(m.origTier) != null && R != null && tierScale(m.origTier) > R) add('tier', 0.4, '관리자 보정으로 등록 티어가 ' + tierKo(m.origTier) + ' → ' + scaleKo(R) + '로 낮아졌어요');\n\n    var sum = ev.reduce(function (a, e) { return a + e.w; }, 0), p = 1 / (1 + Math.exp(-(BASE + sum)));\n    var cs = { smurf: 0, tier: 0, disguise: 0 }; ev.forEach(function (e) { if (e.w > 0) cs[e.cat] += e.w; });\n    var cat = Object.keys(cs).sort(function (a, b) { return cs[b] - cs[a]; })[0];\n    // 이 사람의 실력 추정 티어: 근거 중 가장 높은 값 (이전 시즌 최고 · 이번 시즌 최고 · 내전 레이팅)\n    var est = [st.prevMax, st.high, st.eloTier].filter(function (v) { return v != null; });\n    st.est = est.length ? Math.max.apply(null, est) : null;\n    ev.sort(function (a, b) { return b.w - a.w; });\n    st.topName = st.topChamp ? champName(st.topChamp.champion_id) : ''; if (st.topChamp) st.topChamp = { games: st.topChamp.games };\n    return { p: p, ev: ev, cat: cs[cat] > 0 ? cat : null, st: st, src: { sb: !!sb, solo: !!solo, ch: !!ch, lab: !!lp }, srcN: (sb ? 1 : 0) + (solo ? 1 : 0) + (ch ? 1 : 0) + (lp ? 1 : 0) };\n  }\n  function champName(id) { return (SM.dd && SM.dd.byKey[String(id)]) || ('#' + id); }\n  function lvOf(p) { return p >= 0.7 ? 'hi' : p >= 0.4 ? 'md' : p >= 0.2 ? 'lo' : 'ok'; }\n  var LVK = { hi: '높음', md: '주의', lo: '낮음', ok: '정상' };\n\n  // ── 분석 실행 ──\n  async function run() {\n    if (SM.busy) return;\n    var list = targets(); if (!list.length) { toast('분석할 출전 인원이 없어요', true); return; }\n    SM.busy = true; SM.done = 0; SM.total = list.length; SM.rows = list.map(function (x) { return { k: x.k, t: x.t, l: x.l, m: x.m, st: 'wait' }; }); SM.at = 0;\n    draw();\n    var lab = await loadLab(); await loadDD();\n    var q = SM.rows.slice(), N = 4;\n    async function worker() {\n      while (q.length) {\n        var r = q.shift(); r.st = 'load'; drawRow(r);\n        try { r.d = await fetchOne(r.m); r.res = judge(r, lab); r.errs = r.d.errs; r.st = r.res.srcN ? 'ok' : 'err'; delete r.d; }\n        catch (e) { r.st = 'err'; r.res = null; }\n        SM.done++; drawProg();\n      }\n    }\n    await Promise.all(Array.apply(null, Array(N)).map(worker));\n    SM.busy = false; SM.at = Date.now();\n    draw();\n    // 서버에 저장해서 모든 사람이 볼 수 있게 (팀 · 소환사 이름 · 티어 · 판정 결과만)\n    try {\n      await api('smurf-save', { doomId: S.doom.id, report: { at: SM.at, scope: SM.scope, rows: SM.rows.map(function (r) { var t = r.t || {}, m = r.m || {}; return { k: r.k, tid: t.id, tn: t.name || '', tl: t.logo || '', l: r.l, m: { name: m.name || '', tag: m.tag || '', tier: m.tier || '' }, st: r.st, errs: r.errs || [], res: r.res || null }; }) } });\n    } catch (e) { toast('보고서를 저장하지 못했어요: ' + e.message, true); }\n    toast('분석을 마쳤어요 · ' + SM.rows.filter(function (r) { return r.res && r.res.p >= 0.4; }).length + '명이 주의 이상이에요');\n  }\n  // 저장된 보고서 불러오기 (모든 사람)\n  async function load() {\n    if (SM.loading) return; SM.loading = true; var did = S.doom.id;\n    try {\n      var j = await api('smurf-get', { doomId: did }), c = j.report;\n      if (SM.doom === did && c && c.rows && !SM.busy) {\n        SM.at = c.at; SM.scope = c.scope || 'lineup';\n        SM.rows = (Array.isArray(c.rows) ? c.rows : Object.values(c.rows)).filter(Boolean).map(function (r) { var t = (S.teams || []).find(function (x) { return x.id === r.tid; }) || { id: r.tid, name: r.tn || '-', logo: r.tl || '' }; return { k: r.k, t: t, l: r.l, m: r.m || {}, st: r.st, errs: r.errs || [], res: r.res }; });\n      }\n    } catch (e) {}\n    SM.loading = false; if (SM.doom === did) { SM.loaded = true; draw(); }\n  }\n  // ── 화면 ──\n  function sorted() {\n    return (SM.rows || []).slice().sort(function (a, b) { return ((b.res && b.res.p) || -1) - ((a.res && a.res.p) || -1); });\n  }\n  function ring(p) {\n    var lv = lvOf(p), C = 2 * Math.PI * 25;\n    return '<div class=\"sm-ring ' + lv + '\"><svg viewBox=\"0 0 60 60\"><circle cx=\"30\" cy=\"30\" r=\"25\" class=\"bg\"/><circle cx=\"30\" cy=\"30\" r=\"25\" class=\"fg\" stroke-dasharray=\"' + (C * p).toFixed(1) + ' ' + C.toFixed(1) + '\"/></svg><b>' + pct(p) + '<small>%</small></b></div>';\n  }\n  function badge(lab, v, cls) { return '<span class=\"sm-tb ' + (cls || '') + '\"><small>' + lab + '</small>' + esc(scaleKo(v)) + '</span>'; }\n  function rowHtml(r, i) {\n    var m = r.m, t = r.t, head = '<div class=\"sm-who\"><span class=\"sm-tm\">' + luLogo(t, 'sm') + '<span>' + esc(t.name || '') + '<i>' + KO[r.l] + '</i></span></span><b class=\"sm-nm\">' + esc(m.name) + '<i>#' + esc(m.tag || '') + '</i></b></div>';\n    var lk = '<div class=\"sm-lks\">' + links(m) + '</div>';\n    if (r.st === 'wait' || r.st === 'load') return '<div class=\"sm-card wait\" id=\"smr-' + r.k + '\"><div class=\"sm-ring ld\"><span></span></div>' + head + lk + '<div class=\"sm-st\">' + (r.st === 'load' ? '불러오는 중…' : '기다리는 중') + '</div></div>';\n    if (!r.res || !r.res.srcN) return '<div class=\"sm-card err\" id=\"smr-' + r.k + '\"><div class=\"sm-ring na\"><b>?</b></div>' + head + lk + '<div class=\"sm-st\">데이터를 불러오지 못했어요' + (r.errs && r.errs.length ? ' (' + esc(r.errs.join(' · ')) + ')' : '') + ' · 링크로 직접 확인해 주세요</div></div>';\n    var s = r.res, st = s.st, lv = lvOf(s.p), op = SM.open[r.k] != null ? SM.open[r.k] : s.p >= 0.7;\n    var tiers = '<div class=\"sm-tiers\">' + badge('등록', st.reg, 'reg') +\n      (st.high != null ? badge('이번 시즌 최고', st.high, st.reg != null && st.high - st.reg >= 2 ? 'up' : '') : '') +\n      (st.prevMax != null ? badge((seasonYear(st.prevBest && st.prevBest.season) || '이전') + ' 시즌', st.prevMax, st.reg != null && st.prevMax - st.reg >= 2 ? 'up' : '') : '') +\n      (st.eloTier != null ? badge('내전 실력', st.eloTier, st.eloZ >= 0.8 ? 'up' : '') : '') + '</div>';\n    var kv = [];\n    if (st.level != null) kv.push(['레벨', st.level]);\n    if (st.games != null) kv.push(['이번 시즌', st.games + '판' + (st.wr != null ? ' · ' + pct(st.wr) + '%' : '')]);\n    if (st.ai != null) kv.push(['AI 점수', n1(st.ai)]);\n    if (st.gd15 != null) kv.push(['15분 골드 차', (st.gd15 >= 0 ? '+' : '') + Math.round(st.gd15)]);\n    if (st.kda != null) kv.push(['KDA', n1(st.kda)]);\n    if (st.topChamp) kv.push(['주력', (st.topName || '-') + ' ' + st.topChamp.games + '판']);\n    if (st.cg != null) kv.push(['내전', st.cg + '판' + (st.elo ? ' · ' + Math.round(st.elo) : '')]);\n    kv.push(['기록 시즌', (st.prevN || 0) + '시즌']);\n    var evs = s.ev.map(function (e) {\n      var w = Math.min(100, Math.abs(e.w) / 2.2 * 100);\n      return '<li class=\"' + (e.w > 0 ? 'pos' : 'neg') + '\"><span class=\"sm-ec\">' + (e.w > 0 ? CAT[e.cat].replace(' 의심', '') : '정상 근거') + '</span><span class=\"sm-et\">' + esc(e.text) + '</span><span class=\"sm-ew\"><i style=\"width:' + w.toFixed(0) + '%\"></i><b>' + (e.w > 0 ? '+' : '−') + Math.abs(e.w).toFixed(1) + '</b></span></li>';\n    }).join('');\n    return '<div class=\"sm-card ' + lv + (op ? ' open' : '') + '\" id=\"smr-' + r.k + '\" style=\"--d:' + Math.min(i, 12) * 40 + 'ms\">' +\n      '<div class=\"sm-top\" onclick=\"smToggle(\\'' + r.k + '\\')\">' + ring(s.p) + head +\n        '<div class=\"sm-mid\">' + (s.cat && s.p >= 0.2 ? '<span class=\"sm-cat ' + s.cat + '\">' + CAT[s.cat] + '</span>' : '<span class=\"sm-cat ok\">특이점 적음</span>') + '<span class=\"sm-lv ' + lv + '\">' + LVK[lv] + '</span>' + tiers + '</div>' +\n        lk + '<span class=\"sm-chev\">▾</span></div>' +\n      '<div class=\"sm-body\"><div class=\"sm-kv\">' + kv.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(String(x[1])) + '</b></div>'; }).join('') + '</div>' +\n        (evs ? '<ul class=\"sm-ev\">' + evs + '</ul>' : '<div class=\"sm-none\">눈에 띄는 근거가 없어요</div>') +\n        '<div class=\"sm-src\">데이터 ' + s.srcN + '/4 · 딥롤 계정 ' + (s.src && s.src.sb ? '✓' : '✗') + ' · 솔랭 ' + (s.src && s.src.solo ? '✓' : '✗') + ' · 챔피언 통계 ' + (s.src && s.src.ch ? '✓' : '✗') + ' · 내전 기록 ' + (s.src && s.src.lab ? '✓' : '✗') + '</div></div></div>';\n  }\n  function progHtml() { return SM.busy ? '<div class=\"sm-prog\"><i style=\"width:' + (SM.total ? SM.done / SM.total * 100 : 0).toFixed(1) + '%\"></i><span>' + SM.done + ' / ' + SM.total + '명 분석 중</span></div>' : ''; }\n  function html() {\n    var MA = !!S.isMaster;\n    if (SM.doom !== S.doom.id) { SM.doom = S.doom.id; SM.rows = null; SM.open = {}; SM.scope = 'lineup'; SM.at = 0; SM.loaded = false; load(); }\n    if (!SM.loaded) return '<div class=\"sm\"><div class=\"sm-empty\"><b>보고서를 불러오는 중…</b></div></div>';\n    var nT = targets().length, rows = sorted(), ok = rows.filter(function (r) { return r.res && r.res.srcN; });\n    var cnt = { hi: 0, md: 0, lo: 0, ok: 0 }; ok.forEach(function (r) { cnt[lvOf(r.res.p)]++; });\n    var vis = rows.filter(function (r) { return SM.filter === 'all' || !r.res || (SM.filter === 'sus' ? r.res.p >= 0.4 : lvOf(r.res.p) === SM.filter); });\n    var noLineup = !luTeams().length;\n    var head = '<div class=\"sm-head\"><div><span class=\"sm-eb\">' + (MA ? 'MASTER · ' : 'REPORT · ') + esc(S.doom.name) + '</span><h2>🕵️ 부캐 · 티어 검증 보고서</h2>' +\n      '<p>' + (SM.scope === 'approved' ? '승인된 팀' : '최종 라인업') + ' 출전 인원 <b>' + (rows.length && !SM.busy ? rows.length : nT) + '명</b>의 계정 레벨 · 시즌 기록 · 이번 시즌 솔랭 · 딥롤 AI 점수 · 내전 레이팅을 모아 근거별로 점수를 매겨요.' +\n      (SM.at ? ' <span class=\"sm-at\">분석 ' + new Date(SM.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' : '') + '</p></div>' +\n      (MA ? '<div class=\"sm-acts\">' + (noLineup ? '<div class=\"seg sm-scope\"><button type=\"button\" class=\"' + (SM.scope === 'lineup' ? 'on' : '') + '\" onclick=\"smScope(\\'lineup\\')\">최종 라인업</button><button type=\"button\" class=\"' + (SM.scope === 'approved' ? 'on' : '') + '\" onclick=\"smScope(\\'approved\\')\">승인된 팀</button></div>' : '') +\n      (rows.length && !SM.busy ? '<button type=\"button\" class=\"btn sm ghost\" onclick=\"smCopy()\">보고서 복사</button>' : '') +\n      '<button type=\"button\" class=\"btn gold\" onclick=\"smRun()\"' + (SM.busy || !nT ? ' disabled' : '') + '>' + (SM.busy ? '분석 중…' : rows.length ? '↻ 다시 분석' : '▶ 분석 시작') + '</button></div>' : '') + '</div>';\n    var prog = '<div id=\"sm-prog\">' + progHtml() + '</div>';\n    if (!rows.length && !MA) return '<div class=\"sm\">' + head + '<div class=\"sm-empty\"><b>아직 공개된 보고서가 없어요</b>마스터 관리자가 분석하면 여기에 나와요</div></div>';\n    if (!rows.length) return '<div class=\"sm\">' + head + prog + '<div class=\"sm-empty\">' + (nT ? '<b>' + nT + '명을 분석할 수 있어요</b>분석 시작을 누르면 한 명씩 딥롤 · 내전 기록을 불러와요 (1분 안팎)' : '<b>분석할 출전 인원이 없어요</b>' + (noLineup ? '최종 확정된 팀이 아직 없어요 · 위에서 \"승인된 팀\"으로 바꿔서 볼 수 있어요' : '')) + '</div></div>';\n    var sum = '<div class=\"sm-sum\">' + [['hi', '높음', '70% 이상'], ['md', '주의', '40~69%'], ['lo', '낮음', '20~39%'], ['ok', '정상', '20% 미만']].map(function (x) {\n      return '<button type=\"button\" class=\"sm-sc ' + x[0] + (SM.filter === x[0] ? ' on' : '') + '\" onclick=\"smFilter(\\'' + x[0] + '\\')\"><b>' + cnt[x[0]] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></button>';\n    }).join('') + '</div>';\n    var tabs = '<div class=\"sm-fl\"><button type=\"button\" class=\"' + (SM.filter === 'all' ? 'on' : '') + '\" onclick=\"smFilter(\\'all\\')\">전체 ' + rows.length + '</button><button type=\"button\" class=\"' + (SM.filter === 'sus' ? 'on' : '') + '\" onclick=\"smFilter(\\'sus\\')\">주의 이상 ' + (cnt.hi + cnt.md) + '</button>' +\n      '<span class=\"sm-note\">높음은 근거가 펼쳐져 있어요 · 다른 카드는 누르면 펼쳐져요</span></div>';\n    return '<div class=\"sm\">' + head + prog + sum + tabs + '<div class=\"sm-list\" id=\"sm-list\">' + (vis.length ? vis.map(rowHtml).join('') : '<div class=\"sm-empty\">해당하는 인원이 없어요</div>') + '</div>' +\n      '<div class=\"sm-foot\">⚠️ 공개 전적으로 계산한 <b>추정치</b>예요. 확률이 높아도 확정 판정이 아니니, 옆의 FOW · DEEPLOL · OP.GG · YOUR.GG 링크로 전적을 직접 확인한 뒤 판단해 주세요. 분석과 보고서 복사는 마스터 관리자만 할 수 있어요.</div></div>';\n  }\n  function draw() { if (S.tab === 'smurf') renderPanel(); }\n  function drawRow(r) { var el = document.getElementById('smr-' + r.k); if (el) el.outerHTML = rowHtml(r, 0); }\n  function drawProg() {\n    var el = document.getElementById('sm-prog'); if (el) el.innerHTML = progHtml();\n    // 끝난 사람은 바로 카드에 결과를 그려요 (정렬은 다 끝난 뒤에)\n    (SM.rows || []).forEach(function (r) { if (r.st === 'ok' || r.st === 'err') { var el2 = document.getElementById('smr-' + r.k); if (el2 && el2.classList.contains('wait')) el2.outerHTML = rowHtml(r, 0); } });\n  }\n  window.smRun = function () { if (S.isMaster) run(); };\n  window.smFilter = function (f) { SM.filter = SM.filter === f && f !== 'all' ? 'all' : f; draw(); };\n  window.smScope = function (s) { if (SM.busy || !S.isMaster) return; SM.scope = s; SM.rows = null; SM.at = 0; draw(); };\n  window.smToggle = function (k) { var el = document.getElementById('smr-' + k); if (!el) return; var on = !el.classList.contains('open'); el.classList.toggle('open', on); SM.open[k] = on; };\n  window.smCopy = function () {\n    if (!S.isMaster) return;\n    var L = ['[' + S.doom.name + '] 부캐 · 티어 검증 보고서 (' + new Date(SM.at || Date.now()).toLocaleString('ko-KR') + ')', ''];\n    sorted().forEach(function (r, i) {\n      var m = r.m, s = r.res;\n      if (!s || !s.srcN) { L.push((i + 1) + '. ' + m.name + '#' + (m.tag || '') + ' (' + (r.t.name || '') + ' ' + KO[r.l] + ') · 데이터 없음'); return; }\n      L.push((i + 1) + '. ' + m.name + '#' + (m.tag || '') + ' (' + (r.t.name || '') + ' ' + KO[r.l] + ') · ' + pct(s.p) + '% ' + LVK[lvOf(s.p)] + (s.cat && s.p >= 0.2 ? ' · ' + CAT[s.cat] : '') + ' · 등록 ' + scaleKo(s.st.reg) + (s.st.est != null ? ' / 추정 ' + scaleKo(s.st.est) : ''));\n      s.ev.filter(function (e) { return e.w > 0; }).slice(0, 4).forEach(function (e) { L.push('   - ' + e.text); });\n    });\n    var txt = L.join('\\n');\n    try { navigator.clipboard.writeText(txt).then(function () { toast('보고서를 복사했어요'); }, function () { toast('복사하지 못했어요', true); }); } catch (e) { toast('복사하지 못했어요', true); }\n  };\n  return { html: html, _t: { tierScale: tierScale, scaleKo: scaleKo, judge: judge } };\n";
+const SMURF_CSS = ".sm{display:flex;flex-direction:column;gap:14px}\n.sm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:22px 24px;border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,rgba(255,92,92,.14),transparent 55%),linear-gradient(160deg,#141922,#0D1118);border:1px solid rgba(255,110,110,.22);position:relative;overflow:hidden}\n.sm-head::after{content:'';position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,92,92,.18),transparent 70%);pointer-events:none}\n.sm-eb{font-size:11px;font-weight:800;letter-spacing:.14em;color:#FF8A80}\n.sm-head h2{margin:4px 0 6px;font-size:22px;letter-spacing:-.01em}\n.sm-head p{margin:0;max-width:640px;font-size:13px;line-height:1.65;color:var(--muted)}\n.sm-head p b{color:var(--text)}\n.sm-at{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.06);font-size:11.5px;color:var(--text)}\n.sm-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;z-index:1}\n.sm-scope button{font-size:12px}\n.sm-prog{position:relative;height:30px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);overflow:hidden}\n.sm-prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(255,92,92,.35),rgba(240,198,97,.35));transition:width .35s ease}\n.sm-prog span{position:relative;display:grid;place-items:center;height:100%;font-size:12px;font-weight:700}\n.sm-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}\n.sm-sc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left;transition:transform .15s,border-color .15s,background .15s}\n.sm-sc:hover{transform:translateY(-2px)}\n.sm-sc b{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}\n.sm-sc span{font-size:13px;font-weight:800}\n.sm-sc small{font-size:11px;color:var(--dim)}\n.sm-sc.hi b,.sm-sc.hi span{color:#FF6B6B}.sm-sc.md b,.sm-sc.md span{color:#FFB547}.sm-sc.lo b,.sm-sc.lo span{color:#E8D36A}.sm-sc.ok b,.sm-sc.ok span{color:#5ED39A}\n.sm-sc.on.hi{border-color:rgba(255,107,107,.6);background:rgba(255,107,107,.08)}.sm-sc.on.md{border-color:rgba(255,181,71,.6);background:rgba(255,181,71,.08)}.sm-sc.on.lo{border-color:rgba(232,211,106,.6);background:rgba(232,211,106,.07)}.sm-sc.on.ok{border-color:rgba(94,211,154,.6);background:rgba(94,211,154,.07)}\n.sm-fl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n.sm-fl button{padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;cursor:pointer}\n.sm-fl button.on{background:var(--text);color:#0B0E14;border-color:var(--text)}\n.sm-note{margin-left:auto;font-size:11.5px;color:var(--dim)}\n.sm-list{display:flex;flex-direction:column;gap:8px}\n.sm-card{border-radius:14px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));overflow:hidden;animation:smIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms);border-left:3px solid transparent}\n.sm-card.hi{border-left-color:#FF6B6B;background:linear-gradient(90deg,rgba(255,107,107,.08),rgba(255,255,255,.015) 40%)}\n.sm-card.md{border-left-color:#FFB547;background:linear-gradient(90deg,rgba(255,181,71,.07),rgba(255,255,255,.015) 40%)}\n.sm-card.lo{border-left-color:#E8D36A}\n.sm-card.ok{border-left-color:rgba(94,211,154,.6)}\n.sm-card.wait,.sm-card.err{display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap}\n.sm-card.wait .sm-st,.sm-card.err .sm-st{font-size:12px;color:var(--dim);flex-basis:100%;padding-left:62px;margin-top:-6px}\n@keyframes smIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}\n.sm-top{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;flex-wrap:wrap}\n.sm-ring{position:relative;width:52px;height:52px;flex-shrink:0;display:grid;place-items:center}\n.sm-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}\n.sm-ring circle{fill:none;stroke-width:5}\n.sm-ring .bg{stroke:rgba(255,255,255,.08)}\n.sm-ring .fg{stroke-linecap:round;animation:smRing .9s cubic-bezier(.2,.8,.2,1) both}\n@keyframes smRing{from{stroke-dasharray:0 200}}\n.sm-ring b{position:relative;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}\n.sm-ring b small{font-size:9px;font-weight:700;opacity:.7}\n.sm-ring.hi .fg{stroke:#FF6B6B}.sm-ring.hi b{color:#FF8A80}\n.sm-ring.md .fg{stroke:#FFB547}.sm-ring.md b{color:#FFC977}\n.sm-ring.lo .fg{stroke:#E8D36A}\n.sm-ring.ok .fg{stroke:#5ED39A}\n.sm-ring.na{border-radius:50%;border:2px dashed rgba(255,255,255,.15)}.sm-ring.na b{color:var(--dim)}\n.sm-ring.ld span{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.08);border-top-color:var(--gold);animation:smSpin .8s linear infinite}\n@keyframes smSpin{to{transform:rotate(360deg)}}\n.sm-who{display:flex;flex-direction:column;gap:3px;min-width:170px;flex:0 1 210px}\n.sm-tm{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:700}\n.sm-tm i{font-style:normal;margin-left:6px;padding:0 6px;border-radius:4px;background:rgba(255,255,255,.07);color:var(--text);font-size:10.5px}\n.sm-tm .lu-logo.sm{width:20px;height:20px;border-radius:6px;font-size:10px}\n.sm-nm{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sm-nm i{font-style:normal;color:var(--dim);font-weight:600;font-size:12.5px;margin-left:2px}\n.sm-mid{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:220px}\n.sm-cat{padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:800}\n.sm-cat.smurf{background:rgba(255,107,107,.15);color:#FF8A80}\n.sm-cat.tier{background:rgba(199,125,255,.15);color:#D6A4FF}\n.sm-cat.disguise{background:rgba(90,176,255,.15);color:#8CC8FF}\n.sm-cat.ok{background:rgba(94,211,154,.12);color:#7EE0AE}\n.sm-lv{font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.06)}\n.sm-lv.hi{color:#FF6B6B}.sm-lv.md{color:#FFB547}.sm-lv.lo{color:#E8D36A}.sm-lv.ok{color:#5ED39A}\n.sm-tiers{display:flex;gap:4px;flex-wrap:wrap}\n.sm-tb{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);font-size:11.5px;font-weight:800}\n.sm-tb small{font-size:10px;font-weight:700;color:var(--dim)}\n.sm-tb.reg{border-color:rgba(240,198,97,.35);background:rgba(240,198,97,.08);color:var(--gold)}\n.sm-tb.up{border-color:rgba(255,107,107,.45);background:rgba(255,107,107,.1);color:#FF9C94}\n.sm-lks{display:flex;gap:4px;flex-wrap:wrap}\n.sm-lk{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:.02em;text-decoration:none;border:1px solid rgba(255,255,255,.1);transition:transform .12s,filter .12s}\n.sm-lk:hover{transform:translateY(-1px);filter:brightness(1.2)}\n.sm-lk.fow{background:rgba(0,174,239,.12);color:#5CCBFF;border-color:rgba(0,174,239,.35)}\n.sm-lk.dl{background:rgba(93,99,255,.14);color:#9EA2FF;border-color:rgba(93,99,255,.4)}\n.sm-lk.op{background:rgba(83,131,232,.14);color:#8EB0FF;border-color:rgba(83,131,232,.4)}\n.sm-lk.yg{background:rgba(255,196,0,.1);color:#FFD34D;border-color:rgba(255,196,0,.35)}\n.sm-chev{color:var(--dim);font-size:13px;transition:transform .2s}\n.sm-card.open .sm-chev{transform:rotate(180deg)}\n.sm-body{display:none;padding:0 16px 16px 82px;flex-direction:column;gap:10px}\n.sm-card.open .sm-body{display:flex;animation:smIn .3s ease both}\n.sm-kv{display:flex;flex-wrap:wrap;gap:6px}\n.sm-kv div{display:flex;flex-direction:column;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.035);min-width:74px}\n.sm-kv small{font-size:10.5px;color:var(--dim);font-weight:700}\n.sm-kv b{font-size:13px;font-variant-numeric:tabular-nums}\n.sm-ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}\n.sm-ev li{display:grid;grid-template-columns:78px 1fr 120px;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.025);font-size:12.5px;line-height:1.5}\n.sm-ec{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px;text-align:center;background:rgba(255,107,107,.12);color:#FF9C94}\n.sm-ev li.neg .sm-ec{background:rgba(94,211,154,.12);color:#7EE0AE}\n.sm-ev li.neg .sm-et{color:var(--muted)}\n.sm-ew{display:flex;align-items:center;gap:6px}\n.sm-ew i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#FF6B6B,#FFB547)}\n.sm-ev li.neg .sm-ew i{background:#5ED39A}\n.sm-ew b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto}\n.sm-none,.sm-src{font-size:11.5px;color:var(--dim)}\n.sm-empty{padding:40px 20px;text-align:center;border-radius:14px;border:1px dashed rgba(255,255,255,.12);color:var(--muted);font-size:13px;line-height:1.7}\n.sm-empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}\n.sm-foot{padding:12px 14px;border-radius:12px;background:rgba(255,181,71,.06);border:1px solid rgba(255,181,71,.2);font-size:12px;line-height:1.7;color:var(--muted)}\n.sm-foot b{color:#FFC977}\n@media (max-width:720px){\n  .sm-sum{grid-template-columns:repeat(2,1fr)}\n  .sm-head{padding:18px}\n  .sm-body{padding:0 12px 14px}\n  .sm-ev li{grid-template-columns:1fr;gap:4px}\n  .sm-ec{justify-self:start}\n  .sm-note{display:none}\n  .sm-card.wait .sm-st,.sm-card.err .sm-st{padding-left:0}\n}\n";

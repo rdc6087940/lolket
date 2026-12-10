@@ -2934,7 +2934,7 @@ init();
 /*RGMD-END*/
 
 // 💰 내 지갑 (points-wallet.js 를 처음 누를 때 불러와요)
-function openPtWallet(){ if(window.ptWalletOpen) return window.ptWalletOpen(CID); var s=document.createElement('script'); s.src='points-wallet.js?v=2'; s.onload=function(){ window.ptWalletOpen(CID); }; s.onerror=function(){ alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+function openPtWallet(){ if(window.ptWalletOpen) return window.ptWalletOpen(CID); var s=document.createElement('script'); s.src='points-wallet.js?v=12'; s.onload=function(){ window.ptWalletOpen(CID); }; s.onerror=function(){ alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 </script>
 </body>
 </html>

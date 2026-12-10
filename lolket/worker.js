@@ -1033,6 +1033,10 @@ const _WORKER = {
     if (path === '/discord-link-set' && request.method === 'POST') {
       return handleDiscordLinkSet(request, env);
     }
+    // 🔗 본인 소환사 계정 등록 (stats 페이지 · 디스코드 로그인 토큰으로 본인 확인)
+    if (path === '/summoner-link' && request.method === 'POST') {
+      return handleSummonerLink(request, env);
+    }
     // 💰 포인트 (커뮤니티 화폐)
     if (path === '/points' && request.method === 'POST') {
       return handlePoints(request, env);
@@ -1813,6 +1817,8 @@ async function _autoResultForMatch(cid, matchId, env, opts) {
     _updatedAt: now,
   });
   if (w.ok) await mdClean(env, cid, matchId, 'auto-result').catch(() => {});   // 자동 결과 저장으로 내전 종료 → 음성방 정리 · 코드 반납
+  // ⚔️ 내전 보상: 여기선 호출 한도(50개)가 빠듯해서 '보상 대기'만 적어 두고, 다음 포인트 요청 때 처리해요
+  if (w.ok) { B.used++; await fetch(`${dbUrl}/points/${cid}/mrq/${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Date.now()) }).catch(() => {}); }
   // 포럼 포스트에 결과 카드 댓글 달기/수정
   const card = w.ok ? await postCard({ ...m, _resultMatches: merged, status: '내전 종료' }) : null;
   // 새 경기 상세 분석 요약본 미리 저장 — 남는 예산으로만 (못 하면 처음 열 때 만들어짐)
@@ -2823,6 +2829,11 @@ async function handleDbWrite(request, env, ctx) {
       if (writeData && (writeData.status === '내전 종료' || writeData.status === '내전 쫑')) {
         const _mm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/);
         if (_mm) { const _p = mdClean(env, _mm[1], _mm[2], 'end').catch(() => {}); if (ctx) ctx.waitUntil(_p); }
+      }
+      // ⚔️ 내전 보상 (포인트 경제에서 켠 커뮤니티 · 승자가 정해진 판이 있을 때만)
+      if (writeData && _arArr(writeData._resultMatches).some(rm => rm && (rm.winner === 'a' || rm.winner === 'b'))) {
+        const _mr = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/);
+        if (_mr) { const _pr = _ptMatchReward(env, _mr[1], _mr[2]).catch(e => console.warn('[pt-match]', e.message)); if (ctx) ctx.waitUntil(_pr); }
       }
       // 클라이언트가 "내가 본 최신 상태"를 알 수 있게 저장된 _updatedAt을 돌려줘요
       const _upAt = writeData && writeData._updatedAt || null;
@@ -12473,6 +12484,47 @@ function _profileAsLink(cid, discordId, p) {
 }
 
 // stats 페이지 연동(더 이상 사용 안 함)
+// ══ 🔗 본인 소환사 계정 등록 (디스코드 로그인한 본인 · 닉네임#태그만 · 내전 기록이 없어도 돼요) ══
+//   stats 페이지 · 지갑 창에서 써요 · 한 번 등록하면 바꾸기는 관리자만
+//   막는 것: 이미 등록한 사람 · 다른 디스코드가 등록한 소환사 · 다른 사람 부계정으로 연결된 소환사 · 없는 라이엇 계정
+//   등록하면 같은 소환사의 소환사 지갑(디스코드 미연동)이 있으면 바로 합쳐요
+async function _linkSummonerSelf(env, cid, du, name, tag, via) {
+  name = String(name || '').trim().slice(0, 40); tag = String(tag || '').trim().replace(/^#/, '').slice(0, 10);
+  if (!name || !tag) return { error: '닉네임#태그를 넣어 주세요' };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const did = String(du.did);
+  const cur = await _getSummonerProfile(env, cid, did, false);
+  if (cur && !cur.error) return { error: `이미 ${cur.riotName}#${cur.riotTag || ''} 계정이 등록돼 있어요 · 바꾸려면 운영진에게 문의해 주세요`, current: cur };
+  const all = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  const K = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase().replace(/\s+/g, '');
+  const taken = () => '다른 디스코드 계정이 이미 등록한 소환사예요. 운영진에게 문의해 주세요';
+  if (Object.entries(all).some(([k, p]) => k !== did && p && p.riotName && K(p.riotName, p.riotTag) === K(name, tag))) return { error: taken() };
+  const [rp, dl] = await Promise.all([_riotPuuidByRiotId(env, name, tag), _dlPuuidByRiotId(env, name, tag)]);
+  if (rp && rp.notFound) return { error: `"${name}#${tag}" 라이엇 계정을 찾지 못했어요. 닉네임 · 태그를 확인해 주세요` };
+  if ((!rp || !rp.ok) && !dl) return { error: '라이엇 계정 확인에 실패했어요. 잠시 후 다시 시도해 주세요' };   // 라이엇 키 문제면 딥롤로 확인되면 통과
+  const puu = rp && rp.ok ? rp.puuid : null;
+  if (puu) {
+    if (Object.entries(all).some(([k, p]) => k !== did && p && p.riotPuuid === puu)) return { error: taken() };
+    const subOwner = Object.entries(all).find(([k, p]) => k !== did && p && Object.values(p.subAccounts || {}).some(a => a && a.riotPuuid === puu));
+    if (subOwner) return { error: '다른 사람의 부계정으로 연결된 소환사예요. 본인 계정이면 운영진에게 연결 해제를 요청해 주세요' };
+  }
+  const prof = { riotName: name, riotTag: tag, riotPuuid: puu, highTier: '', mainLane: '', subLanes: [], icon: '0', discordId: did, discordName: String(du.name || '').slice(0, 40), updatedAt: Date.now(), via: via || 'web' };
+  if (dl) prof.dlPuuid = dl;
+  if (!prof.riotPuuid) delete prof.riotPuuid;
+  await fetch(`${dbUrl}/communities/${cid}/discord_profiles/${did}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prof) });
+  const merged = puu ? await _ptSwMerge(env, cid, did, prof).catch(() => null) : null;
+  return { ok: true, prof, merged };
+}
+async function handleSummonerLink(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(body.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+  const r0 = await _linkSummonerSelf(env, cid, du, body.name, body.tag, 'stats');
+  if (r0.error) return json({ ok: false, error: r0.error }, 400);
+  return json({ ok: true, data: _profileAsLink(cid, String(du.did), r0.prof), merged: r0.merged });
+}
 async function handleDiscordLinkSet(request, env) {
   return json({ ok:false, error:'stats 페이지 연동은 없어졌습니다. 디스코드 내전 포스트의 🎮 소환사 계정 등록 버튼으로 등록해주세요.' }, 410);
 }
@@ -13307,18 +13359,255 @@ async function handleAdminNickname(request, env) {
 //   points/{cid}/wlog/{did}/{id}: 지갑별 내역 (본인 조회를 가볍게)
 //   points/{cid}/stats/d/{YYYYMMDD}: 하루 합계 { mint, burn, vol, tx, att } — 서버 increment 로 더해요
 // ══════════════════════════════════════════════════════════════
-const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, attend: { on: false, amt: 10 } };
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0 }, alert: { on: false, amt: 0, ch: '' } };
 function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
 function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
+// ══════════════════════════════════════════════════════════════
+// ⚔️ 내전 보상 — 5단계 결과(승자가 정해진 판)마다 이긴 판 / 진 판 보상
+//   · 포인트 경제 설정에서 켠 커뮤니티만 (points/{cid}/cfg/match = { on, win, lose })
+//   · 부계정으로 뛴 판은 그 부계정이 엮인 본계정 지갑으로 · 지갑이 없으면 안 줘요
+//   · 내전마다 "지금 줘야 할 금액"을 다시 계산해서 이미 준 만큼과의 차이만 주고 받아요
+//     → 같은 결과를 여러 번 저장해도 한 번만 · 승자를 고치면 그만큼만 바로잡아요
+//   · 금액은 그 내전에서 처음 보상할 때의 설정으로 고정 (points/{cid}/mrcfg/{matchId}) — 나중에 설정을 바꿔도 지난 내전은 그대로
+//   · 이미 준 금액은 지갑 안 mr/{matchId} = { a, w, l, t } 에 (30일 지난 기록은 정리)
+//   · 지갑 전체를 한 번에 읽고 쓰는 트랜잭션이라 동시 저장에도 두 번 주지 않아요
+async function _ptMatchReward(env, cid, mid) {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || '')) || !/^[A-Za-z0-9_-]{1,120}$/.test(String(mid || ''))) return { skip: 'id' };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`;
+  const rj = async (u) => { const r = await fetch(u); return r.ok ? await r.json() : null; };
+  const cfgAll = await rj(`${P}/cfg.json${authQ}`) || {};
+  const live = cfgAll.match;
+  if (!live || !live.on) return { skip: 'off' };
+  const bigCfg = Object.assign({}, _PT_DEF, cfgAll, { alert: Object.assign({}, _PT_DEF.alert, cfgAll.alert || {}) });
+  const bigLines = [];
+  const base = `${dbUrl}/communities/${cid}/matches/${mid}`;
+  const [rms0, mems0, mname, profiles, fixed, alias0] = await Promise.all([
+    rj(`${base}/_resultMatches.json${authQ}`), rj(`${base}/_members.json${authQ}`), rj(`${base}/name.json${authQ}`),
+    rj(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`), rj(`${P}/mrcfg/${mid}.json${authQ}`), rj(`${P}/alias.json${authQ}`),
+  ]);
+  const alias = alias0 || {};
+  const games = _arArr(rms0).filter(rm => rm && (rm.winner === 'a' || rm.winner === 'b') && rm.teamA && rm.teamB);
+  // 금액: 이 내전에서 처음 보상할 때의 설정으로 고정
+  let amt = fixed;
+  if (!amt && games.length) {
+    amt = { win: Math.max(0, _ptInt(live.win)), lose: Math.max(0, _ptInt(live.lose)), t: Date.now() };
+    await fetch(`${P}/mrcfg/${mid}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(amt) }).catch(() => {});
+  }
+  amt = amt || { win: 0, lose: 0 };
+  // 멤버 → 디스코드 id (부계정이면 본계정)
+  const subByPuu = {}, subByKey = {}, mainByPuu = {}, mainByKey = {};
+  for (const [k, p] of Object.entries(profiles || {})) {
+    if (!p) continue;
+    const did = String(p.discordId || k);
+    if (p.riotPuuid) mainByPuu[p.riotPuuid] = did;
+    if (p.riotName) mainByKey[_arKey(p.riotName, p.riotTag)] = did;
+    const blk = p.subBlock || {};
+    for (const [sk, a] of Object.entries(p.subAccounts || {})) {
+      if (!a || blk[sk] || (a.riotPuuid && blk[_subKey(a.riotPuuid)])) continue;
+      if (a.riotPuuid && a.riotPuuid !== p.riotPuuid) subByPuu[a.riotPuuid] = did;
+      if (a.riotName) { const key = _arKey(a.riotName, a.riotTag); if (key !== _arKey(p.riotName, p.riotTag)) subByKey[key] = did; }
+    }
+  }
+  const memById = {}, puuOfDid = {};
+  _arArr(mems0).forEach(x => { if (x && x.id != null) memById[String(x.id)] = x; });
+  for (const [k, p] of Object.entries(profiles || {})) if (p && p.riotPuuid) puuOfDid[String(p.discordId || k)] = p.riotPuuid;
+  // 받을 지갑 후보: 디스코드(부계정이면 본계정) → 그 디스코드 소환사의 소환사 지갑 → 그 판 계정의 소환사 지갑
+  const candsOf = (m) => {
+    const full = memById[String(m.id)] || {};
+    const puu = m.puuid || full.puuid || '', key = _arKey(m.name || full.name, m.tag || full.tag);
+    const dsc = m.discordId || full.discordId;
+    const d = (puu && subByPuu[puu]) || subByKey[key] || (dsc && /^\d{5,25}$/.test(String(dsc)) ? String(dsc) : null) || (puu && mainByPuu[puu]) || mainByKey[key] || null;
+    return [puu && alias[puu] ? String(alias[puu]) : null, d, d && puuOfDid[d] ? _ptSwKey(puuOfDid[d]) : null, puu ? _ptSwKey(puu) : null].filter(Boolean);
+  };
+  const plays = games.map(rm => [['a', rm.teamA], ['b', rm.teamB]].map(([side, t]) => ({ win: rm.winner === side, cands: _arArr(t.members).map(candsOf) })));
+  let want = {};
+  const buildWant = (cur) => {
+    want = {};
+    plays.forEach(g => g.forEach(tm => {
+      const seen = new Set();
+      tm.cands.forEach(cs => {
+        const d = cs.find(k => cur[k]); if (!d || seen.has(d)) return; seen.add(d);
+        const W = want[d] || (want[d] = { a: 0, w: 0, l: 0 });
+        if (tm.win) { W.a += amt.win; W.w++; } else { W.a += amt.lose; W.l++; }
+      });
+    }));
+  };
+  const now = Date.now(), cut = now - 30 * 864e5;
+  let changes = [];
+  const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+    changes = [];
+    if (!cur || typeof cur !== 'object') return { abort: 'nowallet' };
+    buildWant(cur);
+    const nx = Object.assign({}, cur);
+    const dids = new Set(Object.keys(want));
+    Object.keys(cur).forEach(d => { if (cur[d] && cur[d].mr && cur[d].mr[mid]) dids.add(d); });
+    for (const d of dids) {
+      const w = cur[d]; if (!w) continue;   // 지갑이 없으면 안 줘요
+      const had = (w.mr && w.mr[mid]) || null, prevA = had ? _ptInt(had.a) : 0;
+      const tg = want[d] || { a: 0, w: 0, l: 0 };
+      if (tg.a === prevA && (!had || (had.w === tg.w && had.l === tg.l))) continue;
+      const bal = _ptInt(w.bal);
+      let diff = tg.a - prevA; if (bal + diff < 0) diff = -bal;   // 이미 쓴 만큼은 0 아래로 내리지 않아요
+      const mr = {};
+      Object.entries(w.mr || {}).forEach(([k, v]) => { if (v && _ptInt(v.t) >= cut && k !== mid) mr[k] = v; });
+      if (tg.a > 0 || tg.w || tg.l) mr[mid] = { a: tg.a, w: tg.w, l: tg.l, t: now };
+      const n = Object.assign({}, w, { bal: bal + diff, mr: Object.keys(mr).length ? mr : null });
+      if (diff) { n.lastTx = now; n.n = _ptInt(w.n) + 1; if (diff > 0) n.inS = _ptInt(w.inS) + diff; else n.outS = _ptInt(w.outS) - diff; }
+      nx[d] = n;
+      if (diff) changes.push({ d, diff, ln: w.ln || '', bal: n.bal, w: tg.w, l: tg.l });
+    }
+    if (nx === cur || !Object.keys(nx).some(k => nx[k] !== cur[k])) return { abort: 'same' };
+    return { value: nx, result: true };
+  }).catch(e => ({ aborted: true, result: e.message }));
+  // 이 내전에서 보상한 게임 코드 (수동 매치 입력에서 중복 확인용)
+  const mc = {}; games.forEach(rm => { const c = String(rm.customCode || '').trim(); if (/^[A-Z]{2,4}\d?_\d{5,}$/.test(c)) mc[c] = { mid, t: now, name: String(mname || '내전').slice(0, 40) }; });
+  if (Object.keys(mc).length) await fetch(`${P}/mcodes.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mc) }).catch(() => {});
+  if (tx.aborted || !changes.length) return { ok: true, changed: 0, why: tx.aborted ? tx.result : '' };
+  // 흐름 기록 + 하루 합계
+  const upd = {}, d0 = _ptDay(now);
+  let mint = 0, burn = 0;
+  changes.forEach((c, i) => {
+    const id = now.toString(36).padStart(9, '0') + String(i).padStart(3, '0') + Math.random().toString(36).slice(2, 5);
+    const ent = c.diff > 0
+      ? { t: now, k: 'match', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, m: `${String(mname || '내전').slice(0, 40)} · ${c.w}승 ${c.l}패` }
+      : { t: now, k: 'match', a: -c.diff, fr: c.d, fn: c.ln, b1: c.bal, m: `${String(mname || '내전').slice(0, 40)} · 결과 수정으로 회수 (${c.w}승 ${c.l}패)` };
+    if (_ptIsBig(bigCfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(bigCfg, ent)); }
+    upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent; upd[`mlog/${id}`] = Object.assign({ src: 'auto', mid }, ent);
+    if (c.diff > 0) mint += c.diff; else burn -= c.diff;
+  });
+  if (mint) upd[`stats/d/${d0}/mint`] = { '.sv': { increment: mint } };
+  if (burn) upd[`stats/d/${d0}/burn`] = { '.sv': { increment: burn } };
+  upd[`stats/d/${d0}/tx`] = { '.sv': { increment: changes.length } };
+  upd[`stats/d/${d0}/mtc`] = { '.sv': { increment: mint } };
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+  try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+  await _ptBigNotify(env, bigCfg, bigLines);
+  return { ok: true, changed: changes.length, mint, burn };
+}
+// 🚨 큰 금액 이동 감시 — 설정한 금액 이상이 움직이면 로그에 big 표시 + 디스코드 알림
+const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영' };
+function _ptIsBig(cfg, e) { const al = cfg && cfg.alert; return !!(al && al.on && _ptInt(al.amt) > 0 && _PT_BIG_NAME[e.k] && _ptInt(e.a) >= _ptInt(al.amt)); }
+function _ptBigLine(cfg, e) {
+  const u = cfg.unit || '', f = (n) => _ptInt(n).toLocaleString('en-US');
+  const from = e.fn || (e.k === 'grant' || e.k === 'attend' || ((e.k === 'match' || e.k === 'csv') && e.to) ? '발행' : e.k === 'refund' ? '상점' : '-');
+  const to = e.tn || (e.k === 'revoke' || ((e.k === 'match' || e.k === 'csv') && e.fr) ? '소각' : e.k === 'buy' ? '상점' : '-');
+  return `${_PT_BIG_NAME[e.k] || e.k} **${f(e.a)} ${u}**${e.f ? ` (수수료 ${f(e.f)})` : ''} · ${from} → ${to}${e.by ? ` · 처리 ${e.by}` : ''}${e.m ? ` · ${String(e.m).slice(0, 80)}` : ''}`;
+}
+async function _ptBigNotify(env, cfg, lines) {
+  const ch = cfg && cfg.alert && cfg.alert.ch;
+  if (!lines.length || !ch || !/^\d{5,25}$/.test(String(ch)) || !env.DISCORD_BOT_TOKEN) return;
+  const text = `🚨 **큰 금액 이동** (기준 ${_ptInt(cfg.alert.amt).toLocaleString('en-US')} ${cfg.unit || ''} 이상)\n` + lines.slice(0, 15).map(l => '• ' + l).join('\n') + (lines.length > 15 ? `\n… 외 ${lines.length - 15}건` : '');
+  try { await fetch(`https://discord.com/api/v10/channels/${ch}/messages`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }) }); } catch (e) {}
+}
+// ══ 🎮 소환사 지갑 (디스코드 없이 라이엇 계정으로 만든 지갑) ══
+//   키: r_{라이엇 puuid} · { bal, ln, puuid, dlPuuid, sw: 1 } · 받기(내전 보상 · 지급 · CSV)만 · 쓰기는 관리자가 대신(상점)
+//   나중에 같은 소환사(본계정 · 부계정)를 등록한 디스코드 계정이 지갑을 열면 자동으로 합쳐요
+const _PT_WID = /^(\d{5,25}|r_[A-Za-z0-9_-]{20,100})$/;
+function _ptSwKey(puu) { return 'r_' + String(puu || '').replace(/[^A-Za-z0-9_-]/g, ''); }
+function _ptNewWallet(ln, dn, extra) { return Object.assign({ bal: 0, at: Date.now(), ln: String(ln || '').slice(0, 60), dn: String(dn || '').slice(0, 40), inS: 0, outS: 0, n: 0 }, extra || {}); }
+// 소환사명#태그로 지갑 찾기 · 없으면 만들기 (디스코드 등록이 있으면 그 디스코드 지갑 · 부계정이면 본계정 · 아니면 소환사 지갑)
+async function _ptSwEnsure(env, cid, name, tag) {
+  name = String(name || '').trim().slice(0, 40); tag = String(tag || '').trim().replace(/^#/, '').slice(0, 10);
+  if (!name || !tag) return { error: '소환사명#태그를 넣어 주세요' };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`;
+  const rp = await _riotPuuidByRiotId(env, name, tag);
+  if (rp && rp.notFound) return { error: `"${name}#${tag}" 라이엇 계정을 찾지 못했어요` };
+  if (!rp || !rp.ok) return { error: '라이엇 계정 확인에 실패했어요 · 잠시 후 다시 해 주세요' };
+  const profiles = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  let did = '', prof = null;
+  for (const [k, p] of Object.entries(profiles)) { if (p && p.riotPuuid === rp.puuid) { did = String(p.discordId || k); prof = p; break; } }
+  if (!did) for (const [k, p] of Object.entries(profiles)) {
+    if (!p) continue; const blk = p.subBlock || {};
+    if (Object.entries(p.subAccounts || {}).some(([sk, a]) => a && a.riotPuuid === rp.puuid && !blk[sk] && !blk[_subKey(rp.puuid)])) { did = String(p.discordId || k); prof = p; break; }
+  }
+  const wid = did || _ptSwKey(rp.puuid);
+  let ln = prof ? (prof.riotName + '#' + (prof.riotTag || '')) : name + '#' + tag, extra = null;
+  if (!did) { const dl = await _dlPuuidByRiotId(env, name, tag); extra = { puuid: rp.puuid, sw: 1 }; if (dl) extra.dlPuuid = dl; }
+  const tx = await _fbTx(`${P}/wallets/${wid}.json${authQ}`, cur => cur ? { abort: 'exists' } : { value: _ptNewWallet(ln, prof ? prof.discordName : '', extra), result: true });
+  const w = await fetch(`${P}/wallets/${wid}.json${authQ}`).then(r => r.json()).catch(() => null);
+  return { wid, ln: (w && w.ln) || ln, created: !tx.aborted, sw: !did, bal: w ? _ptInt(w.bal) : 0, sub: !!(prof && prof.riotPuuid !== rp.puuid) };
+}
+// 디스코드 지갑에 같은 소환사(본계정 · 부계정)의 소환사 지갑 합치기 (잔액 · 합계 · 내전 보상 기록 · 내역 · 보관함)
+async function _ptSwMerge(env, cid, did, prof) {
+  if (!prof) return null;
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`, blk = prof.subBlock || {};
+  const puus = [prof.riotPuuid].concat(Object.entries(prof.subAccounts || {}).filter(([sk, a]) => a && a.riotPuuid && !blk[sk]).map(([, a]) => a.riotPuuid)).filter(Boolean).slice(0, 8);
+  const keys = [...new Set(puus.map(_ptSwKey))];
+  if (!keys.length) return null;
+  const ex = await Promise.all(keys.map(k => fetch(`${P}/wallets/${k}/bal.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const srcK = keys.filter((k, i) => ex[i] !== null && ex[i] !== undefined);
+  if (!srcK.length) return null;
+  const now = Date.now(), ln = prof.riotName ? prof.riotName + '#' + (prof.riotTag || '') : '';
+  let moved = [];
+  const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+    moved = [];
+    if (!cur) return { abort: 'none' };
+    const nx = Object.assign({}, cur);
+    let dst = Object.assign({}, cur[did] || _ptNewWallet(ln, prof.discordName || ''));
+    srcK.forEach(k => {
+      const sw = cur[k]; if (!sw) return;
+      dst.bal = _ptInt(dst.bal) + _ptInt(sw.bal); dst.inS = _ptInt(dst.inS) + _ptInt(sw.inS); dst.outS = _ptInt(dst.outS) + _ptInt(sw.outS); dst.n = _ptInt(dst.n) + _ptInt(sw.n);
+      if (sw.at && (!dst.at || sw.at < dst.at)) dst.at = sw.at;
+      if (sw.mr) { const mr = Object.assign({}, dst.mr || {}); Object.entries(sw.mr).forEach(([m, v]) => { const o = mr[m] || { a: 0, w: 0, l: 0, t: 0 }; mr[m] = { a: _ptInt(o.a) + _ptInt(v.a), w: _ptInt(o.w) + _ptInt(v.w), l: _ptInt(o.l) + _ptInt(v.l), t: Math.max(_ptInt(o.t), _ptInt(v.t)) }; }); dst.mr = mr; }
+      delete nx[k]; moved.push({ k, bal: _ptInt(sw.bal), ln: sw.ln || '' });
+    });
+    if (!moved.length) return { abort: 'none' };
+    if (ln) dst.ln = ln; dst.lastTx = now;
+    nx[did] = dst;
+    return { value: nx, result: dst };
+  }).catch(e => ({ aborted: true, result: e.message }));
+  if (tx.aborted) return null;
+  // 내역 · 보관함 옮기기 (소환사 지갑 키 → 디스코드 id)
+  for (const m of moved) {
+    try {
+      const h = await fetch(`${P}/wlog/${m.k}.json${authQ}`).then(r => r.ok ? r.json() : null);
+      if (h) {
+        const fix = {}; Object.entries(h).forEach(([id, e]) => { const x = Object.assign({}, e); if (x.to === m.k) x.to = did; if (x.fr === m.k) x.fr = did; fix[id] = x; });
+        await fetch(`${P}/wlog/${did}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fix) });
+        await fetch(`${P}/wlog/${m.k}.json${authQ}`, { method: 'DELETE' });
+      }
+      const uo = await fetch(`${P}/shop/uorders/${m.k}.json${authQ}`).then(r => r.ok ? r.json() : null);
+      if (uo) {
+        const up = {}; Object.entries(uo).forEach(([oid, o]) => { up[`uorders/${did}/${oid}`] = o; up[`uorders/${m.k}/${oid}`] = null; up[`orders/${oid}/did`] = did; });
+        await fetch(`${P}/shop.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(up) });
+      }
+    } catch (e) {}
+  }
+  const upd = {}, d0 = _ptDay(now);
+  moved.forEach((m, i) => {
+    const id = now.toString(36).padStart(9, '0') + 'l' + i + Math.random().toString(36).slice(2, 5);
+    const ent = { t: now, k: 'link', a: m.bal, fr: m.k, fn: m.ln, to: did, tn: tx.result.ln || ln, b2: tx.result.bal, m: '디스코드 연동으로 소환사 지갑을 합쳤어요' };
+    upd[`log/${id}`] = ent; upd[`wlog/${did}/${id}`] = ent;
+  });
+  upd[`stats/d/${d0}/tx`] = { '.sv': { increment: moved.length } };
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+  try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+  return { merged: moved.length, amount: moved.reduce((a, m) => a + m.bal, 0) };
+}
+// 자동 결과 저장 뒤 남겨 둔 '보상 대기'를 1개씩 처리 (포인트 요청이 올 때마다)
+async function _ptMatchQueueRun(env, cid) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const QS = authQ ? authQ + '&' : '?';
+  const r = await fetch(`${dbUrl}/points/${cid}/mrq.json${QS}orderBy="$key"&limitToFirst=1`);
+  const q = r.ok ? await r.json() : null;
+  const mid = q && Object.keys(q)[0];
+  if (!mid) return;
+  await fetch(`${dbUrl}/points/${cid}/mrq/${mid}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+  await _ptMatchReward(env, cid, mid).catch(e => console.warn('[pt-match-q]', e.message));
+}
 async function handlePoints(request, env) {
   let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
   const cid = String(body.cid || '');
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+  await _ptMatchQueueRun(env, cid).catch(() => {});
   const op = String(body.op || '');
   const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const P = `${dbUrl}/points/${cid}`, QS = authQ ? authQ + '&' : '?';
   const rd = async (path) => { const r = await fetch(`${P}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
-  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}) }); };
+  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}), match: Object.assign({}, _PT_DEF.match, c.match || {}), alert: Object.assign({}, _PT_DEF.alert, c.alert || {}) }); };
   // 권한
   const session = body.token ? getSession(body.token) : null;
   const isMaster = !!(session && session.role === 'master');
@@ -13332,6 +13621,8 @@ async function handlePoints(request, env) {
   const record = async (e, statInc) => {
     const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
     const ent = Object.assign({ t: Date.now() }, e);
+    let bigCfg = null;
+    if (_ptInt(e.a) > 0 && _PT_BIG_NAME[e.k]) { const c0 = await cfgOf(); if (_ptIsBig(c0, ent)) { ent.big = 1; bigCfg = c0; } }
     const upd = {};
     upd[`log/${id}`] = ent;
     if (e.fr) upd[`wlog/${e.fr}/${id}`] = ent;
@@ -13340,6 +13631,7 @@ async function handlePoints(request, env) {
     Object.entries(statInc || {}).forEach(([k, v]) => { if (v) upd[`stats/d/${d}/${k}`] = { '.sv': { increment: v } }; });
     await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
     try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+    if (bigCfg) await _ptBigNotify(env, bigCfg, [_ptBigLine(bigCfg, ent)]);
     return ent;
   };
   // 지갑 잔액 바꾸기 (동시 요청 안전) · 모자라면 abort
@@ -13356,14 +13648,26 @@ async function handlePoints(request, env) {
 
   if (op === 'cfg') return json({ ok: true, cfg: await cfgOf() });
   // 🛍️ 상점
-  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund'].indexOf(op) >= 0) {
+  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund'].indexOf(op) >= 0) {
     return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
   }
 
   // ── 유저 (디스코드 로그인) ──
-  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir') {
+  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
     const did = String(du.did), cfg = await cfgOf();
+    // 지갑 창에서 바로 소환사 등록 (닉네임#태그 · 라이엇 계정 확인) → 지갑 만들기 (같은 소환사의 소환사 지갑이 있으면 합쳐요)
+    if (op === 'link-create') {
+      const r0 = await _linkSummonerSelf(env, cid, du, body.name, body.tag, 'wallet');
+      if (r0.error) return json({ ok: false, error: r0.error }, 400);
+      let mg = r0.merged;
+      if (!mg) {
+        const ln0 = r0.prof.riotName + '#' + r0.prof.riotTag;
+        const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, c => c ? { abort: 'exists' } : { value: _ptNewWallet(ln0, du.name), result: true });
+        if (!tx.aborted) await record({ k: 'create', a: 0, to: did, tn: ln0 }, { tx: 0 });
+      }
+      return json({ ok: true, merged: mg });
+    }
     if (op === 'dir') {
       const list = await cachedFetch('pt-dir-' + cid, async () => {
         const w = await rd('wallets') || {};
@@ -13372,6 +13676,10 @@ async function handlePoints(request, env) {
       return json({ ok: true, list });
     }
     if (op === 'me') {
+      // 같은 소환사로 만든 소환사 지갑이 있으면 자동으로 합쳐요 (없으면 아무 일도 안 해요)
+      const pf = await _getSummonerProfile(env, cid, did, true).catch(() => null);
+      const linked = !!(pf && !pf.error && pf.riotName);
+      const mg = linked ? await _ptSwMerge(env, cid, did, pf).catch(() => null) : null;
       const w = await rd(`wallets/${did}`);
       let hist = [];
       if (w) {
@@ -13379,12 +13687,14 @@ async function handlePoints(request, env) {
         const h = r.ok ? await r.json() : null;
         hist = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t);
       }
-      return json({ ok: true, cfg, wallet: w, hist, today: _ptDay() });
+      return json({ ok: true, cfg, wallet: w, hist, today: _ptDay(), linked, merged: mg });
     }
     const prof = await _getSummonerProfile(env, cid, did, false);
     if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
     const ln = (prof.riotName || '') + '#' + (prof.riotTag || '');
     if (op === 'create') {
+      const mg = await _ptSwMerge(env, cid, did, prof).catch(() => null);
+      if (mg) return json({ ok: true, merged: mg });
       const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => cur ? { abort: 'exists' } : { value: { bal: 0, at: Date.now(), ln, dn: String(du.name || '').slice(0, 40), inS: 0, outS: 0, n: 0 }, result: true });
       if (tx.aborted) return json({ ok: false, error: '이미 지갑이 있어요' }, 400);
       await record({ k: 'create', a: 0, to: did, tn: ln }, { tx: 0 });
@@ -13404,8 +13714,9 @@ async function handlePoints(request, env) {
       return json({ ok: true, bal: tx.result.bal, amt });
     }
     if (op === 'send') {
+      if (cfg.sendOn === false) return json({ ok: false, error: '지금은 유저 간 송금이 꺼져 있어요' }, 400);
       const to = String(body.to || ''), amt = _ptInt(body.amt), memo = String(body.memo || '').trim().slice(0, 60);
-      if (!/^\d{5,25}$/.test(to) || to === did) return json({ ok: false, error: '받는 사람을 다시 골라 주세요' }, 400);
+      if (!_PT_WID.test(to) || to === did) return json({ ok: false, error: '받는 사람을 다시 골라 주세요' }, 400);
       if (amt < 1 || amt > 1e9) return json({ ok: false, error: '보낼 금액을 1 이상으로 넣어 주세요' }, 400);
       const fee = cfg.feePct > 0 ? Math.ceil(amt * cfg.feePct / 100) : 0;
       const rw = await rd(`wallets/${to}`);
@@ -13423,7 +13734,7 @@ async function handlePoints(request, env) {
   if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
   if (op === 'log') {
     // 전체 흐름 · 최신부터 50개씩 (before = 이 키보다 앞) · did 를 주면 그 지갑 내역만
-    const base = body.did && /^\d{5,25}$/.test(String(body.did)) ? `${P}/wlog/${body.did}` : `${P}/log`;
+    const base = body.did && _PT_WID.test(String(body.did)) ? `${P}/wlog/${body.did}` : `${P}/log`;
     let q = `orderBy="$key"&limitToLast=51`;
     if (body.before) q += `&endAt=${encodeURIComponent(JSON.stringify(String(body.before)))}`;
     const r = await fetch(`${base}.json${QS}${q}`);
@@ -13438,7 +13749,7 @@ async function handlePoints(request, env) {
   if (op === 'econ') {
     const data = await cachedFetch('pt-econ-' + cid, async () => {
       const [w, d] = await Promise.all([rd('wallets'), fetch(`${P}/stats/d.json${QS}orderBy="$key"&limitToLast=90`).then(r => r.ok ? r.json() : null)]);
-      return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n) })), days: d || {}, at: Date.now() };
+      return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n), sw: v.sw ? 1 : 0 })), days: d || {}, at: Date.now() };
     }, 300);
     return json({ ok: true, cfg: await cfgOf(), econ: data, isMaster, isMgr });
   }
@@ -13456,7 +13767,284 @@ async function handlePoints(request, env) {
     await record({ k: 'perm', a: 0, by: '마스터', m: (a.nickname || a.id) + ' 에게 포인트 경제 권한 ' + (on ? '부여' : '회수') }, {});
     return json({ ok: true });
   }
+  // 📄 CSV 내려받기 (관리자 누구나 · 캐시 없이 지금 잔액)
+  if (op === 'csv-export') {
+    const w = await rd('wallets') || {};
+    return json({ ok: true, cfg: await cfgOf(), wallets: Object.entries(w).map(([k, v]) => ({ did: k, ln: (v && v.ln) || '', dn: (v && v.dn) || '', bal: _ptInt(v && v.bal), inS: _ptInt(v && v.inS), outS: _ptInt(v && v.outS), at: (v && v.at) || 0, sw: v && v.sw ? 1 : 0 })) });
+  }
   if (!isMaster && !isMgr) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
+  // ══ ⚔️ 매치 보상 관리 — 수동 매치 입력 (마스터 + 포인트 경제 권한) ══
+  //   mm-load  : 매치 ID로 라이엇 경기를 불러와 참가자 10명 · 지갑 연결 상태를 서버에 임시 저장(mmq/{code}) · 중복이면 dup
+  //   mm-prep  : 지갑 없는 참가자 1명씩 처리 (지갑 생성 · 부계→본계 지갑 연결 · 부계→본계 지갑 생성 · 지급 X) — 호출 수를 나누려고 1명씩
+  //   mm-apply : 이긴 팀 / 진 팀 금액으로 한 번에 지급 (지갑 전체 트랜잭션 · 지갑마다 x_{code} 기록으로 두 번 안 줘요)
+  //   mm-list  : 수동 매치 기록(mm) + 매치 보상 로그(mlog)
+  if (op === 'mm-list' || op === 'mm-load' || op === 'mm-prep' || op === 'mm-apply') {
+    const cfgM = (await cfgOf()).match;
+    if (op === 'mm-list') {
+      const [mm, ml0] = await Promise.all([rd('mm'), fetch(`${P}/mlog.json${QS}orderBy="$key"&limitToLast=300`).then(r => r.ok ? r.json() : null)]);
+      let logs = Object.entries(ml0 || {}).map(([k, v]) => Object.assign({ id: k }, v));
+      if (!logs.length) {   // 예전(색인 전) 내전 보상 로그: 최근 흐름 로그에서 골라 보여줘요
+        const l0 = await fetch(`${P}/log.json${QS}orderBy="$key"&limitToLast=600`).then(r => r.ok ? r.json() : null);
+        logs = Object.entries(l0 || {}).filter(([k, v]) => v && v.k === 'match').map(([k, v]) => Object.assign({ id: k, src: 'auto' }, v));
+      }
+      logs.sort((a, b) => (a.id < b.id ? 1 : -1));
+      const list = Object.values(mm || {}).filter(Boolean).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 200);
+      return json({ ok: true, on: !!cfgM.on, cfg: cfgM, mm: list, logs });
+    }
+    if (!cfgM.on) return json({ ok: false, error: '내전 보상 설정을 켜 주세요' }, 400);
+    const code = String(body.code || '').trim().toUpperCase();
+    if (!/^[A-Z]{2,4}\d?_\d{5,20}$/.test(code)) return json({ ok: false, error: '매치 ID를 확인해 주세요 (예: KR_8492853400)' }, 400);
+    const by = await adminName();
+    // 참가자 → 지갑 (별칭 → 부계정의 본계 → 디스코드 → 소환사 지갑)
+    const whoMap = async () => {
+      const [profiles, wallets, alias] = await Promise.all([
+        fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${P}/wallets.json${QS}shallow=true`).then(r => r.ok ? r.json() : null).catch(() => null),
+        rd('alias'),
+      ]);
+      const W = wallets || {}, A0 = alias || {}, main = {}, sub = {};
+      Object.entries(profiles || {}).forEach(([k, p]) => {
+        if (!p) return; const d = String(p.discordId || k), blk = p.subBlock || {};
+        if (p.riotPuuid) main[p.riotPuuid] = { d, mp: p.riotPuuid, ln: (p.riotName || '') + '#' + (p.riotTag || '') };
+        Object.entries(p.subAccounts || {}).forEach(([sk, a]) => { if (a && a.riotPuuid && !blk[sk] && a.riotPuuid !== p.riotPuuid) sub[a.riotPuuid] = { d, mp: p.riotPuuid, ln: (p.riotName || '') + '#' + (p.riotTag || '') }; });
+      });
+      return (puu) => {
+        if (A0[puu] && W[A0[puu]]) return { wid: String(A0[puu]), how: 'alias' };
+        const s0 = sub[puu];
+        if (s0) { if (W[s0.d]) return { wid: s0.d, how: 'sub', main: s0.ln }; if (s0.mp && W[_ptSwKey(s0.mp)]) return { wid: _ptSwKey(s0.mp), how: 'sub', main: s0.ln }; }
+        const m0 = main[puu];
+        if (m0 && W[m0.d]) return { wid: m0.d, how: 'discord' };
+        if (W[_ptSwKey(puu)]) return { wid: _ptSwKey(puu), how: 'sw' };
+        return { wid: '', how: '', did: m0 ? m0.d : (s0 ? s0.d : '') };
+      };
+    };
+    if (op === 'mm-load') {
+      const [done, auto, pend] = await Promise.all([rd(`mm/${code}`), rd(`mcodes/${code}`), rd(`mmq/${code}`)]);
+      if (done) return json({ ok: false, dup: true, where: 'manual', code, error: '이미 매치가 등록되어 있습니다' }, 409);
+      if (auto) return json({ ok: false, dup: true, where: 'auto', code, mid: auto.mid, name: auto.name, error: `이미 매치가 등록되어 있습니다 (내전 "${auto.name || ''}" 결과로 보상됨)` }, 409);
+      let snap = pend;
+      if (!snap || body.reload) {
+        const rr = await fetch(`https://asia.api.riotgames.com/lol/match/v5/matches/${encodeURIComponent(code)}`, { headers: { 'X-Riot-Token': env.RIOT_API_KEY || '' } });
+        if (rr.status === 404) return json({ ok: false, error: '라이엇에서 이 매치를 찾지 못했어요 · 매치 ID를 확인해 주세요' }, 404);
+        if (!rr.ok) return json({ ok: false, error: '라이엇 매치 정보를 불러오지 못했어요 (' + rr.status + ') · 잠시 후 다시 해 주세요' }, 502);
+        const g = await rr.json(), info = (g && g.info) || {}, ps = info.participants || [];
+        if (ps.length < 2) return json({ ok: false, error: '참가자 정보가 없는 매치예요' }, 400);
+        const winT = ((info.teams || []).find(t => t.win) || {}).teamId;
+        snap = { code, at: Date.now(), by, start: info.gameStartTimestamp || info.gameCreation || 0, dur: info.gameDuration || 0, mode: info.gameMode || '', winT: winT || 0,
+          ps: ps.map(p => ({ puuid: p.puuid, name: p.riotIdGameName || p.summonerName || '?', tag: p.riotIdTagline || '', team: p.teamId, win: !!p.win, champ: p.championName || '' })) };
+        if (!winT) return json({ ok: false, error: '승패가 정해지지 않은 매치예요' }, 400);
+      }
+      const who = await whoMap();
+      snap.ps = _arArr(snap.ps).map(p => Object.assign({}, p, who(p.puuid)));
+      snap.dec = snap.dec || {};
+      await fetch(`${P}/mmq/${code}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snap) });
+      return json({ ok: true, snap, cfg: cfgM });
+    }
+    const snap = await rd(`mmq/${code}`);
+    if (!snap) return json({ ok: false, error: '불러온 매치가 없어요 · 다시 불러와 주세요' }, 400);
+    const ps = _arArr(snap.ps);
+    if (op === 'mm-prep') {
+      // 지갑 없는 참가자 1명 처리 (요청 하나에 1명씩)
+      const i = _ptInt(body.i), p = ps[i], act = String(body.act || '');
+      if (!p) return json({ ok: false, error: '없는 참가자예요' }, 400);
+      if (p.wid) return json({ ok: true, wid: p.wid, already: true });
+      let dec = null;
+      if (act === 'skip') dec = { act, wid: '' };
+      else if (act === 'create') {
+        const prof = p.did ? await fetch(`${dbUrl}/communities/${cid}/discord_profiles/${p.did}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+        const wid = prof ? p.did : _ptSwKey(p.puuid), ln = prof ? (prof.riotName + '#' + (prof.riotTag || '')) : p.name + '#' + p.tag;
+        const tx = await _fbTx(`${P}/wallets/${wid}.json${authQ}`, c => c ? { abort: 'exists' } : { value: _ptNewWallet(ln, prof ? prof.discordName : '', prof ? null : { puuid: p.puuid, sw: 1 }), result: true });
+        if (!tx.aborted) await record({ k: 'create', a: 0, to: wid, tn: ln, by, m: (prof ? '관리자가 대신 만든 지갑' : '소환사 지갑 (디스코드 미연동)') + ' · 수동 매치 ' + code }, { tx: 0 });
+        dec = { act, wid, ln };
+      } else if (act === 'alias') {
+        const wid = String(body.wid || '');
+        if (!_PT_WID.test(wid)) return json({ ok: false, error: '연결할 본계 지갑을 골라 주세요' }, 400);
+        const w = await rd(`wallets/${wid}`); if (!w) return json({ ok: false, error: '본계 지갑이 없어요' }, 400);
+        dec = { act, wid, ln: w.ln || '' };
+      } else if (act === 'aliasNew') {
+        const v = String(body.main || '').trim(), k = v.lastIndexOf('#');
+        if (k <= 0) return json({ ok: false, error: '본계 소환사명#태그를 넣어 주세요' }, 400);
+        const r0 = await _ptSwEnsure(env, cid, v.slice(0, k), v.slice(k + 1));
+        if (r0.error) return json({ ok: false, error: '본계: ' + r0.error }, 400);
+        if (r0.created) await record({ k: 'create', a: 0, to: r0.wid, tn: r0.ln, by, m: '본계 지갑 · 수동 매치 ' + code }, { tx: 0 });
+        dec = { act, wid: r0.wid, ln: r0.ln };
+      } else return json({ ok: false, error: '처리 방법을 골라 주세요' }, 400);
+      // 부계 → 본계 연결은 앞으로의 내전 보상에도 쓰여요 (points/{cid}/alias/{puuid})
+      const up = {}; up[`mmq/${code}/dec/${i}`] = dec;
+      if ((act === 'alias' || act === 'aliasNew') && dec.wid) up[`alias/${p.puuid}`] = dec.wid;
+      await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(up) });
+      return json({ ok: true, dec });
+    }
+    // mm-apply: 이긴 팀 · 진 팀 금액으로 지급
+    const W1 = Math.max(0, Math.min(1e6, _ptInt(body.win))), L1 = Math.max(0, Math.min(1e6, _ptInt(body.lose)));
+    const dec = snap.dec || {};
+    const miss = ps.map((p, i) => (!p.wid && !dec[i]) ? p.name + '#' + p.tag : null).filter(Boolean);
+    if (miss.length) return json({ ok: false, error: '지갑 처리를 안 정한 사람이 있어요: ' + miss.join(', '), miss }, 400);
+    const lock = await _fbTx(`${P}/mm/${code}.json${authQ}`, c => c && c.st === 'done' ? { abort: 'done' } : { value: Object.assign({}, c || {}, { code, st: 'paying', at: Date.now(), by }), result: true });
+    if (lock.aborted) return json({ ok: false, dup: true, where: 'manual', code, error: '이미 매치가 등록되어 있습니다' }, 409);
+    const tgt = {}, rows = [];
+    ps.forEach((p, i) => {
+      const d = dec[i], wid = p.wid || (d && d.wid) || '';
+      const amt = p.win ? W1 : L1;
+      rows.push({ name: p.name, tag: p.tag, team: p.team, win: p.win, champ: p.champ || '', wid, how: p.wid ? p.how : (d ? d.act : ''), amt: wid ? amt : 0 });
+      if (!wid) return;
+      const T = tgt[wid] || (tgt[wid] = { a: 0, w: 0, l: 0 }); T.a += amt; if (p.win) T.w++; else T.l++;
+    });
+    const now = Date.now(), key = 'x_' + code, cut = now - 30 * 864e5;
+    let changes = [];
+    const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+      changes = [];
+      if (!cur) return { abort: 'nowallet' };
+      const nx = Object.assign({}, cur);
+      Object.entries(tgt).forEach(([wid, tg]) => {
+        const w = cur[wid]; if (!w) return;
+        const had = (w.mr && w.mr[key]) || null, diff = tg.a - (had ? _ptInt(had.a) : 0);
+        const mr = {}; Object.entries(w.mr || {}).forEach(([k, v]) => { if (v && _ptInt(v.t) >= cut && k !== key) mr[k] = v; });
+        mr[key] = { a: tg.a, w: tg.w, l: tg.l, t: now };
+        const n = Object.assign({}, w, { bal: _ptInt(w.bal) + diff, mr });
+        if (diff) { n.lastTx = now; n.n = _ptInt(w.n) + 1; if (diff > 0) n.inS = _ptInt(w.inS) + diff; else n.outS = _ptInt(w.outS) - diff; }
+        nx[wid] = n;
+        if (diff) changes.push({ d: wid, diff, ln: w.ln || '', bal: n.bal, w: tg.w, l: tg.l });
+      });
+      return { value: nx, result: true };
+    }).catch(e => ({ aborted: true, result: e.message }));
+    if (tx.aborted) { await fetch(`${P}/mm/${code}/st.json${authQ}`, { method: 'PUT', body: JSON.stringify('fail') }).catch(() => {}); return json({ ok: false, error: '지급하지 못했어요: ' + tx.result }, 500); }
+    const cfg = await cfgOf(), upd = {}, d0 = _ptDay(now), bigLines = [];
+    let mint = 0;
+    changes.forEach((c, i) => {
+      const id = now.toString(36).padStart(9, '0') + 'm' + String(i).padStart(3, '0') + Math.random().toString(36).slice(2, 5);
+      const ent = { t: now, k: 'match', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, by, m: `수동 매치 ${code} · ${c.w ? '승리' : '패배'}${c.w + c.l > 1 ? ` (${c.w}승 ${c.l}패)` : ''}` };
+      if (_ptIsBig(cfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(cfg, ent)); }
+      upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent; upd[`mlog/${id}`] = Object.assign({ src: 'manual', code }, ent);
+      mint += Math.max(0, c.diff);
+    });
+    if (mint) { upd[`stats/d/${d0}/mint`] = { '.sv': { increment: mint } }; upd[`stats/d/${d0}/mtc`] = { '.sv': { increment: mint } }; }
+    if (changes.length) upd[`stats/d/${d0}/tx`] = { '.sv': { increment: changes.length } };
+    upd[`mm/${code}`] = { code, st: 'done', at: now, by, win: W1, lose: L1, start: snap.start || 0, dur: snap.dur || 0, rows, paid: rows.filter(x => x.wid).length, total: mint };
+    upd[`mmq/${code}`] = null;
+    await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+    await _ptBigNotify(env, cfg, bigLines);
+    return json({ ok: true, paid: changes.length, total: mint });
+  }
+  // 🎮 소환사명#태그로 지갑 찾기 · 만들기 (디스코드 등록 있으면 그 지갑 · 없으면 소환사 지갑)
+  if (op === 'sw-create') {
+    const r0 = await _ptSwEnsure(env, cid, body.name, body.tag);
+    if (r0.error) return json({ ok: false, error: r0.error }, 400);
+    if (r0.created) await record({ k: 'create', a: 0, to: r0.wid, tn: r0.ln, by: await adminName(), m: r0.sw ? '소환사 지갑 (디스코드 미연동)' : '관리자가 대신 만든 지갑' }, { tx: 0 });
+    return json(Object.assign({ ok: true }, r0));
+  }
+  // 📄 CSV 올리기 — 잔액 덮어쓰기(set) / 더하기·빼기(add) · dry=true 면 미리보기만
+  //   사람 찾기: 디스코드 ID → 없으면 소환사명#태그 (지갑 이름 → 소환사 계정 등록 순) · 지갑이 없으면 건너뛰어요
+  //   지갑 전체를 한 번에 읽고 쓰는 트랜잭션 · 바뀐 지갑마다 흐름 로그(csv)를 남겨요
+  if (op === 'csv-import') {
+    const mode = body.mode === 'add' ? 'add' : body.mode === 'set' ? 'set' : '';
+    if (!mode) return json({ ok: false, error: '반영 방식을 골라 주세요' }, 400);
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 2001) : [];
+    if (!rows.length) return json({ ok: false, error: 'CSV에 반영할 줄이 없어요' }, 400);
+    if (rows.length > 2000) return json({ ok: false, error: '한 번에 2000줄까지 올릴 수 있어요' }, 400);
+    const memo0 = String(body.memo || '').trim().slice(0, 60);
+    const dry = !!body.dry;
+    const keyOf = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+    const parseAmt = (v) => {
+      let t = String(v == null ? '' : v).replace(/[,\s]/g, '');
+      if (t === '') return null;
+      t = t.replace(/^=?"?|"?$/g, '').replace(/[^0-9.]+$/, '');   // ="1500" · 1500RC 같은 꼴도 읽어요
+      if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return NaN;
+      return Math.trunc(Number(t));
+    };
+    const profiles = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+    const profByKey = {}, profByDid = {};
+    Object.entries(profiles).forEach(([k, p]) => { if (p && p.riotName) { const d = String(p.discordId || k); profByKey[keyOf(p.riotName + '#' + (p.riotTag || ''))] = d; profByDid[d] = p; } });
+    let made = [];
+    const by = await adminName(), now = Date.now();
+    let res = [], changes = [];
+    const plan = (cur) => {
+      res = []; changes = []; made = [];
+      const byLn = {};
+      Object.entries(cur || {}).forEach(([d, w]) => { if (w && w.ln) byLn[keyOf(w.ln)] = d; });
+      const seen = {}, nx = Object.assign({}, cur || {});
+      rows.forEach((row, i) => {
+        const line = _ptInt(row && row.line) || i + 2;
+        const rawId = String((row && row.did) || '').trim().replace(/^=?"?|"?$/g, '');
+        const didIn = /^r_[A-Za-z0-9_-]{20,100}$/.test(rawId) ? rawId : rawId.replace(/\D/g, '');
+        const lnIn = String((row && row.ln) || '').trim();
+        const amt = parseAmt(row && row.amt);
+        const out = { line, did: '', ln: lnIn, amt: amt == null ? '' : amt };
+        if (amt == null) { out.st = 'empty'; res.push(out); return; }
+        if (Number.isNaN(amt) || Math.abs(amt) > 1e12) { out.st = 'err'; out.why = '금액을 읽지 못했어요'; res.push(out); return; }
+        if (mode === 'set' && amt < 0) { out.st = 'err'; out.why = '덮어쓰기는 0 이상만 돼요'; res.push(out); return; }
+        let d = '';
+        if (didIn && _PT_WID.test(didIn)) d = didIn;
+        else if (lnIn) d = byLn[keyOf(lnIn)] || profByKey[keyOf(lnIn)] || '';
+        if (!d) { out.st = 'nowho'; out.why = didIn || lnIn ? '이 커뮤니티에서 찾지 못했어요' : '디스코드 ID나 소환사명#태그가 없어요'; res.push(out); return; }
+        out.did = d;
+        let w = nx[d];
+        if (!w && profByDid[d]) {   // 소환사 등록은 했는데 지갑이 없는 디스코드 계정 → 지갑을 만들어서 넣어요
+          const pf = profByDid[d];
+          w = nx[d] = _ptNewWallet(pf.riotName + '#' + (pf.riotTag || ''), pf.discordName || '');
+          out.made = true; made.push({ d, ln: w.ln });
+        }
+        if (!w) { out.st = 'nowallet'; out.why = '지갑이 없어요 · 소환사 검색으로 지갑을 만들 수 있어요'; res.push(out); return; }
+        out.ln = w.ln || lnIn;
+        if (seen[d]) { out.st = 'err'; out.why = `${seen[d]}번째 줄과 같은 사람이에요`; res.push(out); return; }
+        seen[d] = line;
+        const bal = _ptInt(w.bal);
+        let nb = mode === 'set' ? amt : bal + amt;
+        if (nb < 0) { out.clamp = true; nb = 0; }
+        out.bal = bal; out.nb = nb; out.diff = nb - bal;
+        if (!out.diff) { out.st = 'same'; res.push(out); return; }
+        out.st = 'ok'; res.push(out);
+        const n = Object.assign({}, w, { bal: nb, lastTx: now, n: _ptInt(w.n) + 1 });
+        if (out.diff > 0) n.inS = _ptInt(w.inS) + out.diff; else n.outS = _ptInt(w.outS) - out.diff;
+        nx[d] = n;
+        changes.push({ d, diff: out.diff, ln: w.ln || '', bal: nb });
+      });
+      return nx;
+    };
+    const sum = () => {
+      const c = { ok: 0, same: 0, empty: 0, nowallet: 0, nowho: 0, err: 0, plus: 0, minus: 0 };
+      res.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; if (x.st === 'ok') { if (x.diff > 0) c.plus += x.diff; else c.minus -= x.diff; } });
+      return c;
+    };
+    if (dry) {
+      const cur = await rd('wallets') || {};
+      plan(cur);
+      return json({ ok: true, dry: true, mode, rows: res, sum: sum() });
+    }
+    const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+      const nx = plan(cur);
+      if (!changes.length && !made.length) return { abort: 'none' };
+      return { value: nx, result: true };
+    }).catch(e => ({ aborted: true, result: e.message }));
+    if (!tx.aborted && made.length) {
+      const by0 = by, up0 = {};
+      made.forEach((m, i) => { const id = now.toString(36).padStart(9, '0') + 'c' + String(i).padStart(4, '0') + Math.random().toString(36).slice(2, 5); const ent = { t: now, k: 'create', a: 0, to: m.d, tn: m.ln, by: by0, m: 'CSV 반영하면서 만든 지갑' }; up0[`log/${id}`] = ent; up0[`wlog/${m.d}/${id}`] = ent; });
+      await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(up0) }).catch(() => {});
+    }
+    if (tx.aborted && tx.result !== 'none') return json({ ok: false, error: '반영하지 못했어요: ' + tx.result }, 500);
+    if (changes.length && !tx.aborted) {
+      const cfg = await cfgOf(), upd = {}, d0 = _ptDay(now), bigLines = [];
+      let mint = 0, burn = 0;
+      const how = mode === 'set' ? 'CSV 덮어쓰기' : 'CSV 더하기·빼기';
+      changes.forEach((c, i) => {
+        const id = now.toString(36).padStart(9, '0') + String(i).padStart(4, '0') + Math.random().toString(36).slice(2, 5);
+        const ent = c.diff > 0
+          ? { t: now, k: 'csv', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, by, m: how + (memo0 ? ' · ' + memo0 : '') }
+          : { t: now, k: 'csv', a: -c.diff, fr: c.d, fn: c.ln, b1: c.bal, by, m: how + (memo0 ? ' · ' + memo0 : '') };
+        if (_ptIsBig(cfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(cfg, ent)); }
+        upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent;
+        if (c.diff > 0) mint += c.diff; else burn -= c.diff;
+      });
+      if (mint) upd[`stats/d/${d0}/mint`] = { '.sv': { increment: mint } };
+      if (burn) upd[`stats/d/${d0}/burn`] = { '.sv': { increment: burn } };
+      upd[`stats/d/${d0}/tx`] = { '.sv': { increment: changes.length } };
+      await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+      try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+      await _ptBigNotify(env, cfg, bigLines);
+    }
+    return json({ ok: true, mode, rows: res, sum: sum(), applied: tx.aborted ? 0 : changes.length });
+  }
   if (op === 'cfg-save') {
     const c = body.cfg || {};
     const prev0 = await cfgOf();
@@ -13465,18 +14053,29 @@ async function handlePoints(request, env) {
     if (!unit || !name) return json({ ok: false, error: '화폐 단위와 이름을 넣어 주세요' }, 400);
     const feePct = Math.max(0, Math.min(50, Math.round(Number(c.feePct) * 10) / 10 || 0));
     const attend = { on: !!(c.attend && c.attend.on), amt: Math.max(0, Math.min(1e6, _ptInt(c.attend && c.attend.amt))) };
+    // 내전 보상 (한 판마다 · 이긴 판 / 진 판 따로)
+    const match = c.match ? { on: !!c.match.on, win: Math.max(0, Math.min(1e6, _ptInt(c.match.win))), lose: Math.max(0, Math.min(1e6, _ptInt(c.match.lose))) } : prev0.match;
+    // 큰 금액 감시 (기준 금액 이상 이동 → 로그 강조 + 디스코드 알림)
+    const alert = c.alert ? { on: !!c.alert.on, amt: Math.max(0, Math.min(1e12, _ptInt(c.alert.amt))), ch: /^\d{5,25}$/.test(String(c.alert.ch || '')) ? String(c.alert.ch) : '' } : prev0.alert;
+    if (alert.on && !(alert.amt > 0)) return json({ ok: false, error: '큰 금액 감시 기준 금액을 1 이상으로 넣어 주세요' }, 400);
     const prev = prev0;
-    const nx = { unit, name, feePct, attend };
+    const sendOn = c.sendOn === undefined ? prev0.sendOn !== false : !!c.sendOn;   // 유저 간 송금 켜기 / 끄기
+    const nx = { unit, name, feePct, sendOn, attend, match, alert };
     await fetch(`${P}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
     const ch = [];
     if (prev.unit !== unit || prev.name !== name) ch.push(`화폐 ${prev.name}(${prev.unit}) → ${name}(${unit})`);
     if (prev.feePct !== feePct) ch.push(`송금 수수료 ${prev.feePct}% → ${feePct}%`);
+    if ((prev.sendOn !== false) !== sendOn) ch.push(`유저 간 송금 ${prev.sendOn !== false ? '켜짐' : '꺼짐'} → ${sendOn ? '켜짐' : '꺼짐'}`);
     if (prev.attend.on !== attend.on || prev.attend.amt !== attend.amt) ch.push(`출석 보상 ${prev.attend.on ? prev.attend.amt : '꺼짐'} → ${attend.on ? attend.amt : '꺼짐'}`);
+    const mtx = (m) => m.on ? `승 ${m.win} · 패 ${m.lose}` : '꺼짐';
+    if (mtx(prev.match) !== mtx(match)) ch.push(`내전 보상 ${mtx(prev.match)} → ${mtx(match)}`);
+    const atx = (a) => a.on ? `${a.amt} 이상${a.ch ? ' · 디스코드 알림' : ''}` : '꺼짐';
+    if (atx(prev.alert) !== atx(alert) || prev.alert.ch !== alert.ch) ch.push(`큰 금액 감시 ${atx(prev.alert)} → ${atx(alert)}`);
     if (ch.length) await record({ k: 'cfg', a: 0, by: await adminName(), m: ch.join(' · ') }, {});
     return json({ ok: true, cfg: nx });
   }
   if (op === 'grant' || op === 'revoke') {
-    const dids = (Array.isArray(body.dids) ? body.dids : [body.did]).map(String).filter(v => /^\d{5,25}$/.test(v)).slice(0, 200);
+    const dids = (Array.isArray(body.dids) ? body.dids : [body.did]).map(String).filter(v => _PT_WID.test(v)).slice(0, 200);
     const amt = _ptInt(body.amt), memo = String(body.memo || '').trim().slice(0, 80);
     if (!dids.length) return json({ ok: false, error: '대상을 골라 주세요' }, 400);
     if (amt < 1 || amt > 1e9) return json({ ok: false, error: '금액을 1 이상으로 넣어 주세요' }, 400);
@@ -13656,6 +14255,46 @@ async function handleShop(request, env, body, ctx) {
     return json({ ok: true, cfg, shop: { folder: sc.folder, notifyCh: canManage ? sc.notifyCh : undefined }, cats: cat.cats, tags: cat.tags, items, wallet: wallet ? { bal: wallet.bal } : null, me, canManage, isMaster, now });
   }
 
+  // 소환사 지갑(디스코드 미연동) → 상점 조건 판정용 정보 (디스코드 역할 조건은 맞출 수 없어요)
+  const swProf = (w) => { const i = String(w.ln || '').lastIndexOf('#'); return { riotName: i >= 0 ? w.ln.slice(0, i) : (w.ln || ''), riotTag: i >= 0 ? w.ln.slice(i + 1) : '', riotPuuid: w.puuid || '', dlPuuid: w.dlPuuid || '' }; };
+  // 사기 (본인 · 또는 관리자가 소환사 지갑 대신) — profIn 이 undefined 면 디스코드 소환사 등록을 읽어요
+  const doBuy = async (did, profIn, byAdmin) => {
+      // 사기: 가격 · 조건 · 재고 · 한도를 서버에서 다시 계산하고, 화면이 본 가격과 다르면 멈춰요
+      const itId = String(body.item || ''); if (!/^[a-z0-9]{6,20}$/.test(itId)) return json({ ok: false, error: 'bad item' }, 400);
+      const it = await rs(`items/${itId}`); if (!it) return json({ ok: false, error: '없는 상품이에요' }, 404);
+      const [prof0, w, u, soldN] = await Promise.all([profIn === undefined ? _getSummonerProfile(env, cid, did, false) : Promise.resolve(null), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
+      const prof = profIn === undefined ? prof0 : (w ? swProf(w) : null);
+      if (!w) return json({ ok: false, error: '먼저 지갑을 만들어 주세요' }, 400);
+      const me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, !String(did).startsWith('r_') && (it.conds || []).some(c => c.t === 'role'));
+      const q = _shopQuote(it, itId, u || {}, me, soldN || 0, now);
+      if (!q.can) return json({ ok: false, error: q.why[0], why: q.why }, 400);
+      if (Number(body.price) !== q.price) return json({ ok: false, error: '가격이 바뀌었어요 · 지금 가격은 ' + q.price + '이에요', price: q.price, changed: true }, 409);
+      // 1) 재고 잡기
+      if (it.stock != null) {
+        const st = await _fbTx(`${S}/sold/${itId}.json${authQ}`, cur => { const n = Number(cur) || 0; return n >= it.stock ? { abort: 'out' } : { value: n + 1, result: n + 1 }; });
+        if (st.aborted) return json({ ok: false, error: '방금 품절됐어요' }, 409);
+      } else await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: 1 } }) });
+      // 2) 지갑에서 빼기 (모자라면 재고 되돌리기)
+      const ln = (prof && prof.riotName ? prof.riotName + '#' + prof.riotTag : (w.ln || ''));
+      const pay = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        const b = _ptInt(cur.bal); if (b < q.price) return { abort: 'short' };
+        return { value: Object.assign({}, cur, { bal: b - q.price, outS: _ptInt(cur.outS) + q.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: b - q.price };
+      });
+      if (pay.aborted) {
+        await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
+        return json({ ok: false, error: pay.result === 'short' ? '잔액이 모자라요 (' + q.price + ' 필요)' : '먼저 지갑을 만들어 주세요' }, 400);
+      }
+      // 3) 주문 남기기 (보관함)
+      const oid = _shopId(), t = Date.now();
+      const ord = { did, ln, item: itId, by: byAdmin || undefined, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: it.use === false ? 'done' : 'own' };
+      const upd = {}; upd[`orders/${oid}`] = ord; upd[`uorders/${did}/${oid}`] = { item: itId, name: it.name, img: it.img || '', price: q.price, t, st: ord.st };
+      await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+      await record({ k: 'buy', a: q.price, fr: did, fn: ln, m: it.name + (q.n ? ' (' + (q.n + 1) + '번째)' : '') + (byAdmin ? ' · 관리자 대신 구매' : ''), b1: pay.result, oid, by: byAdmin || undefined }, { burn: q.price, shop: q.price, tx: 1 });
+      await bust();
+      _shopNotify(env, await scfg(), `🛍️ **구매**${byAdmin ? ' (관리자 ' + byAdmin + ' 대신)' : ''} · ${ln} → **${it.name}** (${q.price.toLocaleString('ko-KR')} ${(await cfgOf()).unit})${it.use === false ? '' : '\n보관함에 들어갔어요'}`);
+      return json({ ok: true, bal: pay.result, oid, price: q.price });
+  };
   // ── 유저: 사기 · 내 보관함 · 사용 요청 ──
   if (op === 'buy' || op === 'inv' || op === 'use') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
@@ -13678,40 +14317,7 @@ async function handleShop(request, env, body, ctx) {
       _shopNotify(env, await scfg(), `🙋 **사용 요청** · ${tx.result.ln || did} → **${tx.result.name}**${note ? '\n> ' + note : ''}\n관리자 포인트 경제 › 상점 › 처리함에서 처리해 주세요`);
       return json({ ok: true });
     }
-    // 사기: 가격 · 조건 · 재고 · 한도를 서버에서 다시 계산하고, 화면이 본 가격과 다르면 멈춰요
-    const itId = String(body.item || ''); if (!/^[a-z0-9]{6,20}$/.test(itId)) return json({ ok: false, error: 'bad item' }, 400);
-    const it = await rs(`items/${itId}`); if (!it) return json({ ok: false, error: '없는 상품이에요' }, 404);
-    const [prof, w, u, soldN] = await Promise.all([_getSummonerProfile(env, cid, did, false), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
-    if (!w) return json({ ok: false, error: '먼저 지갑을 만들어 주세요' }, 400);
-    const me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, (it.conds || []).some(c => c.t === 'role'));
-    const q = _shopQuote(it, itId, u || {}, me, soldN || 0, now);
-    if (!q.can) return json({ ok: false, error: q.why[0], why: q.why }, 400);
-    if (Number(body.price) !== q.price) return json({ ok: false, error: '가격이 바뀌었어요 · 지금 가격은 ' + q.price + '이에요', price: q.price, changed: true }, 409);
-    // 1) 재고 잡기
-    if (it.stock != null) {
-      const st = await _fbTx(`${S}/sold/${itId}.json${authQ}`, cur => { const n = Number(cur) || 0; return n >= it.stock ? { abort: 'out' } : { value: n + 1, result: n + 1 }; });
-      if (st.aborted) return json({ ok: false, error: '방금 품절됐어요' }, 409);
-    } else await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: 1 } }) });
-    // 2) 지갑에서 빼기 (모자라면 재고 되돌리기)
-    const ln = (prof && prof.riotName ? prof.riotName + '#' + prof.riotTag : (w.ln || ''));
-    const pay = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
-      if (!cur) return { abort: 'nowallet' };
-      const b = _ptInt(cur.bal); if (b < q.price) return { abort: 'short' };
-      return { value: Object.assign({}, cur, { bal: b - q.price, outS: _ptInt(cur.outS) + q.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: b - q.price };
-    });
-    if (pay.aborted) {
-      await fetch(`${S}/sold/${itId}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
-      return json({ ok: false, error: pay.result === 'short' ? '잔액이 모자라요 (' + q.price + ' 필요)' : '먼저 지갑을 만들어 주세요' }, 400);
-    }
-    // 3) 주문 남기기 (보관함)
-    const oid = _shopId(), t = Date.now();
-    const ord = { did, ln, item: itId, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: it.use === false ? 'done' : 'own' };
-    const upd = {}; upd[`orders/${oid}`] = ord; upd[`uorders/${did}/${oid}`] = { item: itId, name: it.name, img: it.img || '', price: q.price, t, st: ord.st };
-    await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
-    await record({ k: 'buy', a: q.price, fr: did, fn: ln, m: it.name + (q.n ? ' (' + (q.n + 1) + '번째)' : ''), b1: pay.result, oid }, { burn: q.price, shop: q.price, tx: 1 });
-    await bust();
-    _shopNotify(env, await scfg(), `🛍️ **구매** · ${ln} → **${it.name}** (${q.price.toLocaleString('ko-KR')} ${(await cfgOf()).unit})${it.use === false ? '' : '\n보관함에 들어갔어요'}`);
-    return json({ ok: true, bal: pay.result, oid, price: q.price });
+    return doBuy(did, undefined, null);
   }
 
   // ── 관리 (보기: 관리자 전부 · 바꾸기: 마스터 + 포인트 경제 권한) ──
@@ -13732,6 +14338,18 @@ async function handleShop(request, env, body, ctx) {
   }
   if (!canManage) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
   const by = await adminName();
+  // 🎮 소환사 지갑(디스코드 미연동) 대신 사기 — 그 지갑 기준 가격 · 조건 · 한도로 서버가 계산해요
+  if (op === 'shop-for' || op === 'buy-for') {
+    const wid = String(body.wid || '');
+    if (!/^r_[A-Za-z0-9_-]{20,100}$/.test(wid)) return json({ ok: false, error: '디스코드 미연동 소환사 지갑만 대신 살 수 있어요' }, 400);
+    const w = await rd(`wallets/${wid}`); if (!w) return json({ ok: false, error: '없는 지갑이에요' }, 404);
+    if (op === 'buy-for') return doBuy(wid, null, by);
+    const [cat, cfg, u] = await Promise.all([catalog(), cfgOf(), rs(`uorders/${wid}`)]);
+    const me = await _shopWho(env, cid, wid, swProf(w), w, false);
+    const items = Object.entries(cat.items).filter(([k, v]) => v && v.on).map(([k, v]) => Object.assign({ id: k }, v, { sold: cat.sold[k] || 0, q: _shopQuote(v, k, u || {}, me, cat.sold[k] || 0, now), saleOn: _shopSaleOn(v, now) }))
+      .sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)));
+    return json({ ok: true, cfg, tags: cat.tags, cats: cat.cats, items, wallet: { bal: _ptInt(w.bal), ln: w.ln || '' } });
+  }
   if (op === 'scfg-save') {
     const cur = await scfg(), c = body.cfg || {};
     const nx = { folder: cur.folder || '', notifyCh: /^\d{5,25}$/.test(String(c.notifyCh || '')) ? String(c.notifyCh) : '' };

@@ -3316,7 +3316,7 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
     <div style="text-align:center;margin-bottom:1.25rem;">
       <div style="font-size:32px;margin-bottom:.5rem;">🔗</div>
       <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:18px;font-weight:700;color:var(--white);letter-spacing:.5px;margin-bottom:.3rem;">소환사 계정 등록하고 더 많은 기능을!</div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.6;">디스코드 내전 포스트의 <b style="color:#7289da;">🎮 소환사 계정 등록</b> 버튼으로<br>내 소환사를 등록하면 아래 기능들을 이용할 수 있어요</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;">여기서 바로, 또는 디스코드 내전 포스트의 <b style="color:#7289da;">🎮 소환사 계정 등록</b> 버튼으로<br>내 소환사를 등록하면 아래 기능들을 이용할 수 있어요</div>
     </div>
 
     <!-- 기능 목록 -->
@@ -3353,7 +3353,8 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
 
     <!-- 버튼 -->
     <div style="display:flex;gap:.6rem;">
-      <button onclick="closeLinkNudgePopup();" style="flex:2;padding:.6rem;border-radius:6px;border:1px solid rgba(114,137,218,.5);background:rgba(114,137,218,.15);color:#7289da;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s;" onmouseover="this.style.background='rgba(114,137,218,.25)'" onmouseout="this.style.background='rgba(114,137,218,.15)'">확인</button>
+      <button onclick="closeLinkNudgePopup();openSummonerLinkPopup();" style="flex:2;padding:.6rem;border-radius:6px;border:none;background:linear-gradient(135deg,#7289da,#5865F2);color:#fff;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">🔗 여기서 바로 등록</button>
+      <button onclick="closeLinkNudgePopup();" style="flex:1;padding:.6rem;border-radius:6px;border:1px solid rgba(114,137,218,.5);background:rgba(114,137,218,.15);color:#7289da;font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s;" onmouseover="this.style.background='rgba(114,137,218,.25)'" onmouseout="this.style.background='rgba(114,137,218,.15)'">확인</button>
     </div>
   </div>
 </div>
@@ -3363,9 +3364,9 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
   <div style="background:#0D1620;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:1.75rem;width:360px;max-width:92vw;position:relative;">
     <button onclick="closeSummonerLinkPopup()" style="position:absolute;top:.75rem;right:.75rem;background:transparent;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;">✕</button>
     <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:15px;font-weight:700;color:var(--white);letter-spacing:.5px;margin-bottom:.3rem;">🔗 소환사 연동</div>
-    <div style="font-size:11px;color:var(--muted);margin-bottom:1rem;font-family:'IBM Plex Sans KR',sans-serif;">이 커뮤니티 멤버와 Discord 계정을 연동합니다.<br>한 번 연동하면 관리자 없이는 변경할 수 없습니다.</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:1rem;font-family:'IBM Plex Sans KR',sans-serif;line-height:1.6;">내 디스코드 계정에 내 소환사 계정을 등록해요.<br>내전 기록에서 찾거나, 목록에 없으면 <b style="color:var(--white)">닉네임#태그</b>를 그대로 입력해 라이엇 계정으로 등록할 수 있어요.<br>한 번 등록하면 운영진만 바꿀 수 있어요.</div>
     <div style="position:relative;margin-bottom:.75rem;">
-      <input id="sl-search" type="text" placeholder="소환사명 검색 (이름#태그 또는 이름만)" oninput="slSearch()"
+      <input id="sl-search" type="text" placeholder="소환사명 검색 · 없으면 닉네임#태그 입력" oninput="slSearch()" onkeydown="if(event.key==='Enter')slDirectPick()"
         style="width:100%;padding:.6rem .75rem;background:#111820;border:1px solid rgba(255,255,255,.1);border-radius:5px;color:var(--white);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;outline:none;">
     </div>
     <div id="sl-results" style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:.75rem;"></div>
@@ -3874,51 +3875,129 @@ var LAB_RADAR = {
   BOTTOM:  [['성장', ['cspm', 'gpm', 'gold_share']], ['딜량', ['dpm', 'dmg_share']], ['라인전', ['lane_ai']], ['생존', ['dead_pct', 'early_death']], ['KDA', ['kda']]],
   UTILITY: [['시야', ['vspm', 'vision']], ['킬 관여', ['kp']], ['CC', ['ccpm']], ['생존', ['dead_pct', 'early_death']], ['라인전', ['lane_ai']]]
 };
-function _labRadarGrade(top) {   // top = 상위 %
-  var G = [[3, 'SSS'], [8, 'SS'], [15, 'S'], [25, 'A+'], [35, 'A'], [45, 'B+'], [55, 'B'], [65, 'B-'], [75, 'C+'], [87, 'C'], [101, 'D']];
+function _labRadarGrade(top) {   // top = 상위 % (SSS 상위 2% · SS 5% · S 10% …)
+  var G = [[2, 'SSS'], [5, 'SS'], [10, 'S'], [18, 'A+'], [28, 'A'], [40, 'B+'], [55, 'B'], [68, 'B-'], [80, 'C+'], [92, 'C'], [101, 'D']];
   for (var i = 0; i < G.length; i++) if (top <= G[i][0]) return G[i][1];
   return 'D';
 }
+//   · 판수가 적은 선수는 값을 같은 라인 중간값 쪽으로 당겨요 (그 라인 판수 n → n/(n+10)) — 몇 판으로 극단값이 나오지 않게
+//   · 같은 값이 여럿이면 가운데 순위로 (예전엔 같은 값을 모두 '아래'로 세서, 값이 다 같은 지표는 전원 SSS가 됐어요)
+//   · 학습 데이터에 값이 없는 지표(모두 같은 값)는 등급 없이 '—' (데이터 없음)
+var _LAB_SHRINK = 10;
+function _labRoleN(q, r) { return Math.max(0, (q.custom_games || 0) * (r.role_share || 0)); }
+// 실제 지표 값(roles[라인].stats · 내전 분석 랩이 내보냄)이 있으면 그걸로, 없으면 예전 학습 데이터처럼 점수 구성(parts)으로
+//   stats: 지표마다 같은 라인 안 백분위 → 축 점수 = 그 평균 → 축 점수끼리 다시 백분위 (지표 단위가 달라도 섞을 수 있게)
+//   낮을수록 좋은 지표(초반 데스 · 죽어 있던 비율)는 뒤집어요
+var _LAB_LOWER = { early_death: 1, dead_pct: 1 };
+function _labMidRank(arr, v) {   // 정렬된 arr 안에서 v 의 위치 (같은 값은 가운데) 0~1
+  var lo = 0, hi = arr.length, lo2, hi2;
+  while (lo < hi) { var m = (lo + hi) >> 1; if (arr[m] < v - 1e-12) lo = m + 1; else hi = m; }
+  lo2 = lo; hi2 = arr.length;
+  while (lo2 < hi2) { var m2 = (lo2 + hi2) >> 1; if (arr[m2] <= v + 1e-12) lo2 = m2 + 1; else hi2 = m2; }
+  return arr.length ? (lo + (lo2 - lo) / 2) / arr.length : 0.5;
+}
+function _labIsDead(srt) {   // 값이 거의 다 같으면(학습 데이터에 없는 지표) 비교할 수 없어요
+  if (srt.length < 5 || Math.abs(srt[srt.length - 1] - srt[0]) < 1e-6) return true;
+  var same = 0, run = 1; for (var j = 1; j < srt.length; j++) { if (Math.abs(srt[j] - srt[j - 1]) < 1e-9) { run++; if (run > same) same = run; } else run = 1; }
+  return same / srt.length >= 0.5;
+}
+function _labRadarStats(D, p, role) {
+  var ax = LAB_RADAR[role]; D._radarS = D._radarS || {};
+  var C = D._radarS[role];
+  if (!C) {
+    var rows = [];
+    Object.keys(D.players).forEach(function (k) {
+      var q = D.players[k], r = q.roles && q.roles[role];
+      if (!r || !r.stats || (q.custom_games || 0) < 10 || (r.role_share || 0) < 0.15) return;
+      rows.push(r.stats);
+    });
+    if (rows.length < 5) { D._radarS[role] = { none: true }; return null; }
+    var feats = {};
+    ax.forEach(function (a) { a[1].forEach(function (f) {
+      if (feats[f]) return;
+      var srt = rows.map(function (st) { return st[f]; }).filter(function (v) { return v != null && isFinite(v); }).sort(function (x, y) { return x - y; });
+      feats[f] = { arr: srt, dead: _labIsDead(srt) };
+    }); });
+    var axScore = function (st, a) {
+      var xs = a[1].filter(function (f) { return !feats[f].dead && st[f] != null; }).map(function (f) { var r0 = _labMidRank(feats[f].arr, st[f]); return _LAB_LOWER[f] ? 1 - r0 : r0; });
+      return xs.length ? xs.reduce(function (s0, x) { return s0 + x; }, 0) / xs.length : null;
+    };
+    var axes = ax.map(function (a) {
+      var live = a[1].some(function (f) { return !feats[f].dead; });
+      var arr = live ? rows.map(function (st) { return axScore(st, a); }).filter(function (v) { return v != null; }).sort(function (x, y) { return x - y; }) : [];
+      return { live: live && arr.length >= 5, arr: arr };
+    });
+    C = D._radarS[role] = { n: rows.length, axes: axes, axScore: axScore };
+  }
+  if (C.none) return null;
+  var me = p.roles[role] && p.roles[role].stats;
+  return { n: C.n, src: 'stats', axes: ax.map(function (a, i) {
+    var A0 = C.axes[i], v = me ? C.axScore(me, a) : null;
+    if (!A0.live) return { label: a[0], rank: 0.5, top: null, grade: '—', dead: true };
+    if (v == null) return { label: a[0], rank: 0.5, top: 50, grade: _labRadarGrade(50) };
+    var rank = _labMidRank(A0.arr, v), top = Math.max(1, Math.round((1 - rank) * 100));
+    return { label: a[0], rank: rank, top: top, grade: _labRadarGrade(top) };
+  }) };
+}
 function _labRadarData(D, p, role) {
-  var ax = LAB_RADAR[role]; if (!ax || !p.roles || !p.roles[role] || !p.roles[role].parts) return null;
-  D._radar = D._radar || {};
-  var peers = D._radar[role];
+  var ax = LAB_RADAR[role]; if (!ax || !p.roles || !p.roles[role]) return null;
+  var S0 = _labRadarStats(D, p, role);
+  if (S0) return S0;
+  if (!p.roles[role].parts) return null;
+  D._radar2 = D._radar2 || {};
+  var peers = D._radar2[role];
   if (!peers) {
-    peers = ax.map(function () { return []; });
+    var raw = ax.map(function () { return []; }), ns = [];
     Object.keys(D.players).forEach(function (k) {
       var q = D.players[k], r = q.roles && q.roles[role];
       if (!r || !r.parts || (q.custom_games || 0) < 10 || (r.role_share || 0) < 0.15) return;
-      ax.forEach(function (a, i) { peers[i].push(a[1].reduce(function (s, f) { return s + (r.parts[f] || 0); }, 0)); });
+      ns.push(_labRoleN(q, r));
+      ax.forEach(function (a, i) { raw[i].push(a[1].reduce(function (s, f) { return s + (r.parts[f] || 0); }, 0)); });
     });
-    peers.forEach(function (arr) { arr.sort(function (x, y) { return x - y; }); });
-    D._radar[role] = peers;
+    peers = raw.map(function (vals) {
+      if (!vals.length) return { arr: [], med: 0, dead: true };
+      var srt = vals.slice().sort(function (x, y) { return x - y; }), med = srt[Math.floor(srt.length / 2)];
+      var arr = vals.map(function (v, j) { var n = ns[j]; return med + (v - med) * n / (n + _LAB_SHRINK); }).sort(function (x, y) { return x - y; });
+      // 값이 거의 다 같으면(학습 데이터에 없는 지표) 비교할 수 없어요
+      var same = 0, run = 1; for (var j = 1; j < srt.length; j++) { if (Math.abs(srt[j] - srt[j - 1]) < 1e-9) { run++; if (run > same) same = run; } else run = 1; }
+      var dead = srt.length < 5 || Math.abs(srt[srt.length - 1] - srt[0]) < 1e-6 || same / srt.length >= 0.5;
+      return { arr: arr, med: med, dead: dead };
+    });
+    D._radar2[role] = peers;
   }
-  if (!peers[0].length) return null;
-  var pp = p.roles[role].parts;
-  return { n: peers[0].length, axes: ax.map(function (a, i) {
-    var v = a[1].reduce(function (s, f) { return s + (pp[f] || 0); }, 0), arr = peers[i], lo = 0, hi = arr.length;
-    while (lo < hi) { var mid = (lo + hi) >> 1; if (arr[mid] <= v) lo = mid + 1; else hi = mid; }
-    var rank = lo / arr.length;                       // 0~1 (높을수록 좋음)
+  if (!peers[0].arr.length) return null;
+  var rr = p.roles[role], pp = rr.parts, n0 = _labRoleN(p, rr);
+  return { n: peers[0].arr.length, axes: ax.map(function (a, i) {
+    var P0 = peers[i];
+    if (P0.dead) return { label: a[0], rank: 0.5, top: null, grade: '—', dead: true };
+    var v = a[1].reduce(function (s, f) { return s + (pp[f] || 0); }, 0);
+    v = P0.med + (v - P0.med) * n0 / (n0 + _LAB_SHRINK);
+    var arr = P0.arr, lo = 0, hi = arr.length, lo2, hi2;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (arr[mid] < v - 1e-12) lo = mid + 1; else hi = mid; }
+    lo2 = lo; hi2 = arr.length;
+    while (lo2 < hi2) { var mid2 = (lo2 + hi2) >> 1; if (arr[mid2] <= v + 1e-12) lo2 = mid2 + 1; else hi2 = mid2; }
+    var rank = (lo + (lo2 - lo) / 2) / arr.length;    // 0~1 (높을수록 좋음 · 같은 값은 가운데 순위)
     var top = Math.max(1, Math.round((1 - rank) * 100));
     return { label: a[0], rank: rank, top: top, grade: _labRadarGrade(top) };
   }) };
 }
 function _labRadarSvg(R, name) {
   var W = 300, H = 290, cx = 150, cy = 152, rad = 96;
+  var rr = function (rank) { return 0.15 + 0.85 * rank; };   // 꼴찌도 가운데로 쪼그라들지 않게 · 평균(50%)은 같은 자리
   var pt = function (i, r) { var ang = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + Math.cos(ang) * rad * r, cy + Math.sin(ang) * rad * r]; };
   var poly = function (fn) { return R.axes.map(function (a, i) { return pt(i, fn(a)).map(function (v) { return v.toFixed(1); }).join(','); }).join(' '); };
   var h = '<svg class="lab-rdr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + _labEsc(name) + ' 라인 핵심 지표">';
   [1, .75, .5, .25].forEach(function (r, k) { h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (rad * r) + '" fill="' + (k % 2 ? 'rgba(255,255,255,.018)' : 'rgba(255,255,255,.035)') + '" stroke="rgba(255,255,255,.09)"/>'; });
-  R.axes.forEach(function (a, i) { var q = pt(i, 1); h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="rgba(255,255,255,.07)"/>'; });
-  h += '<polygon points="' + poly(function () { return .5; }) + '" fill="rgba(200,205,215,.12)" stroke="rgba(200,205,215,.7)" stroke-width="1.5"/>';
-  h += '<polygon class="lab-rdr-me" points="' + poly(function (a) { return Math.max(.06, a.rank); }) + '" fill="rgba(43,217,197,.2)" stroke="#2BD9C5" stroke-width="2" stroke-linejoin="round"/>';
-  R.axes.forEach(function (a, i) { var q = pt(i, Math.max(.06, a.rank)); h += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6" fill="#2BD9C5"><title>' + _labEsc(a.label) + ' · 상위 ' + a.top + '%</title></circle>'; });
+  R.axes.forEach(function (a, i) { var q = pt(i, 1); h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="rgba(255,255,255,' + (a.dead ? '.05' : '.07') + ')"' + (a.dead ? ' stroke-dasharray="3 4"' : '') + '/>'; });
+  h += '<polygon points="' + poly(function () { return rr(.5); }) + '" fill="rgba(200,205,215,.12)" stroke="rgba(200,205,215,.7)" stroke-width="1.5"/>';
+  h += '<polygon class="lab-rdr-me" points="' + poly(function (a) { return rr(a.rank); }) + '" fill="rgba(43,217,197,.2)" stroke="#2BD9C5" stroke-width="2" stroke-linejoin="round"/>';
+  R.axes.forEach(function (a, i) { var q = pt(i, rr(a.rank)); h += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6" fill="' + (a.dead ? 'rgba(200,205,215,.6)' : '#2BD9C5') + '"><title>' + _labEsc(a.label) + (a.dead ? ' · 학습 데이터에 아직 없는 지표예요' : ' · 상위 ' + a.top + '%') + '</title></circle>'; });
   R.axes.forEach(function (a, i) {
     var q = pt(i, 1.26), anc = Math.abs(q[0] - cx) < 8 ? 'middle' : q[0] < cx ? 'end' : 'start';
     var gy = q[1] - (i === 0 ? 14 : 4);
-    var gc = /^S/.test(a.grade) ? '#F4C84A' : /^A/.test(a.grade) ? '#2BD9C5' : /^B/.test(a.grade) ? '#E6E9EF' : '#E8A0A0';
-    h += '<text x="' + q[0].toFixed(1) + '" y="' + gy.toFixed(1) + '" text-anchor="' + anc + '" font-size="15" font-weight="800" fill="' + gc + '">' + a.grade + '</text>' +
-      '<text x="' + q[0].toFixed(1) + '" y="' + (gy + 15).toFixed(1) + '" text-anchor="' + anc + '" font-size="11" font-weight="700" fill="#C9CFDA">' + _labEsc(a.label) + '</text>';
+    var gc = a.dead ? '#6B7684' : /^S/.test(a.grade) ? '#F4C84A' : /^A/.test(a.grade) ? '#2BD9C5' : /^B/.test(a.grade) ? '#E6E9EF' : '#E8A0A0';
+    h += '<text x="' + q[0].toFixed(1) + '" y="' + gy.toFixed(1) + '" text-anchor="' + anc + '" font-size="15" font-weight="800" fill="' + gc + '">' + a.grade + '<title>' + (a.dead ? '학습 데이터에 아직 없는 지표라 등급을 매기지 않아요' : '같은 라인 상위 ' + a.top + '%') + '</title></text>' +
+      '<text x="' + q[0].toFixed(1) + '" y="' + (gy + 15).toFixed(1) + '" text-anchor="' + anc + '" font-size="11" font-weight="700" fill="' + (a.dead ? '#6B7684' : '#C9CFDA') + '">' + _labEsc(a.label) + '</text>';
   });
   return h + '</svg>';
 }
@@ -3965,7 +4044,7 @@ async function renderLabTab(member) {
   if (_rd) {
     h += '<div class="lab-rdr-lg"><span><i style="background:#2BD9C5"></i>' + _labEsc(String(p.name || '').split('#')[0]) + '</span><span><i style="background:rgba(200,205,215,.7)"></i>' + KO[_labRoleSel] + ' 평균</span></div>' +
       _labRadarSvg(_rd, KO[_labRoleSel]) +
-      '<div class="lab-rdr-ft">' + KO[_labRoleSel] + ' 핵심 지표 · 같은 라인 ' + _rd.n + '명 기준</div>';
+      '<div class="lab-rdr-ft">' + KO[_labRoleSel] + ' 핵심 지표 · 같은 라인 ' + _rd.n + '명 기준 · 판수가 적으면 평균 쪽으로 보정' + (_rd.axes.some(function (a) { return a.dead; }) ? '<br>— 는 학습 데이터에 아직 없는 지표예요' : '') + '</div>';
   } else h += '<div class="lab-rdr-none">' + KO[_labRoleSel] + ' 지표를 비교할 데이터가 부족해요</div>';
   h += '</div></div>';
   // 점수 구성
@@ -7289,17 +7368,16 @@ function tftSwitch(forceOn) {
   });
 }
 // 💰 내 지갑 (points-wallet.js 를 처음 누를 때 불러와요)
-// 🛍️ 상점 전체 화면 (points-shop.js 를 처음 누를 때 불러와요)
+// 🛍️ 상점 : PC는 새 탭 · 모바일은 페이지 이동 (/shop)
 function openPtShop() {
-  if (window.ptShopOpen) return window.ptShopOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-shop.js?v=1';
-  s.onload = function () { window.ptShopOpen(COMMUNITY_ID); };
-  s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); };
-  document.head.appendChild(s);
+  var url = '/shop?cid=' + encodeURIComponent(COMMUNITY_ID);
+  var mob = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches;
+  if (mob) { location.href = url; return; }
+  var w = window.open(url, '_blank'); if (!w) location.href = url;
 }
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=2';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=12';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -8526,8 +8604,11 @@ async function checkSummonerLink() {
       body: JSON.stringify({ discordId: _discordUser.id, cid: COMMUNITY_ID })
     });
     var j = await res.json();
-    // 소환사 연동 = 디스코드 내전 포스트의 "🎮 소환사 계정 등록" (stats 페이지 연동 버튼은 없앰)
-    if (slBtn) slBtn.style.display = 'none';
+    // 소환사 연동: 디스코드 내전 포스트의 "🎮 소환사 계정 등록" 또는 여기 🔗 소환사 연동 (본인 디스코드 로그인 토큰으로 서버가 확인)
+    var _mslBtn = document.getElementById('mobile-btn-summoner-link');
+    var _notLinked = !(j.ok && j.linked && j.data);
+    if (slBtn) slBtn.style.display = _notLinked ? '' : 'none';
+    if (_mslBtn) _mslBtn.style.display = _notLinked ? '' : 'none';
     if (j.ok && j.linked && j.data) {
       _discordLinkData = j.data;
       if (mpBtn) mpBtn.style.display = '';
@@ -8649,30 +8730,44 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 
 function slSearch() {
-  var q = (document.getElementById('sl-search').value || '').toLowerCase().trim();
+  var raw = (document.getElementById('sl-search').value || '').trim(), q = raw.toLowerCase();
   var resultsEl = document.getElementById('sl-results');
-  if (!q || !allData || allData.length === 0) { resultsEl.innerHTML = ''; return; }
-  var filtered = allData.filter(function(m) {
+  if (!q) { resultsEl.innerHTML = ''; return; }
+  var filtered = (allData || []).filter(function(m) {
     var full = (m.riot_name + '#' + m.riot_tag).toLowerCase();
     return full.includes(q) || m.riot_name.toLowerCase().includes(q);
   }).slice(0, 10);
+  var nt = _slSplit(raw), exact = nt && filtered.some(function (m) { return (m.riot_name + '#' + m.riot_tag).toLowerCase().replace(/\s+/g, '') === (nt.name + '#' + nt.tag).toLowerCase().replace(/\s+/g, ''); });
+  // 목록에 없어도: 닉네임#태그로 라이엇 계정에서 바로 찾아 등록
+  var direct = nt && !exact ? '<div onclick="slDirectPick()" style="padding:.55rem .75rem;border-radius:4px;border:1px dashed rgba(114,137,218,.5);background:rgba(114,137,218,.08);cursor:pointer;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:12px;color:#9AA6FF;font-weight:700;">🔍 <b style="color:var(--white)">' + esc(nt.name) + '#' + esc(nt.tag) + '</b> 라이엇 계정으로 등록하기<div style="font-size:10.5px;color:var(--muted);font-weight:500;margin-top:2px;">내전 기록에 없어도 돼요 · 등록할 때 라이엇 계정이 있는지 확인해요</div></div>' : '';
   if (!filtered.length) {
-    resultsEl.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:.5rem;text-align:center;">검색 결과 없음</div>';
+    resultsEl.innerHTML = direct || '<div style="font-size:11px;color:var(--muted);padding:.5rem;text-align:center;line-height:1.6;">내전 기록에서 못 찾았어요<br>닉네임#태그를 끝까지 입력하면 바로 등록할 수 있어요</div>';
     return;
   }
-  resultsEl.innerHTML = filtered.map(function(m) {
+  resultsEl.innerHTML = direct + filtered.map(function(m) {
     return '<div onclick=\'slSelectMember(' + JSON.stringify(JSON.stringify(m)) + ')\' style="padding:.5rem .75rem;border-radius:4px;border:1px solid rgba(255,255,255,.05);background:#111820;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:border-color .15s;" onmouseover="this.style.borderColor=\'rgba(10,200,185,.3)\'" onmouseout="this.style.borderColor=\'rgba(255,255,255,.05)\'">' +
       '<span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-weight:700;font-size:13px;color:var(--white);">' + esc(m.riot_name) + '<span style="color:var(--muted);font-size:11px;">#' + esc(m.riot_tag) + '</span></span>' +
       '<span style="font-size:10px;color:var(--muted);">' + (m.tier||'—') + '</span>' +
       '</div>';
   }).join('');
 }
+function _slSplit(v) { v = String(v || '').trim(); var i = v.lastIndexOf('#'); if (i <= 0) return null; var n = v.slice(0, i).trim(), t = v.slice(i + 1).trim(); return n && t ? { name: n, tag: t } : null; }
+function slDirectPick() {
+  var nt = _slSplit(document.getElementById('sl-search').value);
+  if (!nt) { document.getElementById('sl-msg').textContent = '닉네임#태그 꼴로 입력해 주세요 (예: Hide on bush#KR1)'; return; }
+  slSelectMember(JSON.stringify({ riot_name: nt.name, riot_tag: nt.tag, _direct: true }));
+}
+function _slDtoken() {
+  var t = null; try { t = sessionStorage.getItem('discord_dtoken'); } catch (e) {}
+  if (!t) { try { var j = JSON.parse(localStorage.getItem('doom_discord') || 'null'); if (j && j.dtoken && j.user && _discordUser && String(j.user.id) === String(_discordUser.id)) t = j.dtoken; } catch (e) {} }
+  return t;
+}
 
 function slSelectMember(memberJson) {
   var m = JSON.parse(memberJson);
   _slSelectedMember = m;
   document.getElementById('sl-selected').style.display = '';
-  document.getElementById('sl-selected-name').textContent = m.riot_name + '#' + m.riot_tag;
+  document.getElementById('sl-selected-name').textContent = m.riot_name + '#' + m.riot_tag + (m._direct ? '  (라이엇 계정으로 등록)' : '');
   document.getElementById('sl-results').innerHTML = '';
   document.getElementById('sl-search').value = '';
   document.getElementById('sl-msg').textContent = '';
@@ -8686,34 +8781,27 @@ function slSelectMember(memberJson) {
 
 async function confirmSummonerLink() {
   if (!_slSelectedMember || !_discordUser || !COMMUNITY_ID) return;
+  var dt = _slDtoken();
+  if (!dt) { document.getElementById('sl-msg').textContent = '디스코드에 한 번 다시 로그인해 주세요 (본인 확인용)'; return; }
+  var who = _slSelectedMember.riot_name + '#' + _slSelectedMember.riot_tag;
+  if (!confirm('"' + who + '" 을(를) 내 소환사 계정으로 등록할까요?\n\n한 번 등록하면 운영진만 바꿀 수 있어요. 본인 계정이 맞는지 꼭 확인해 주세요.')) return;
   var confirmBtn = document.getElementById('sl-confirm-btn');
   confirmBtn.disabled = true;
-  confirmBtn.textContent = '연동 중...';
+  confirmBtn.textContent = '라이엇 계정 확인 중...';
   document.getElementById('sl-msg').textContent = '';
   try {
-    var res = await fetch(WORKER_URL + '/discord-link-set', {
+    var res = await fetch(WORKER_URL + '/summoner-link', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({
-        discordId: _discordUser.id,
-        discordName: _discordUser.displayName || _discordUser.username,
-        discordAvatar: _discordUser.avatar || '',
-        cid: COMMUNITY_ID,
-        riotName: _slSelectedMember.riot_name,
-        riotTag: _slSelectedMember.riot_tag
-      })
+      body: JSON.stringify({ cid: COMMUNITY_ID, dtoken: dt, name: _slSelectedMember.riot_name, tag: _slSelectedMember.riot_tag })
     });
     var j = await res.json();
     if (j.ok) {
       _discordLinkData = j.data;
       closeSummonerLinkPopup();
       checkSummonerLink();
-      alert('✅ ' + _slSelectedMember.riot_name + '#' + _slSelectedMember.riot_tag + ' 로 연동됐습니다!');
-    } else if (j.error === 'already_linked') {
-      document.getElementById('sl-msg').textContent = '이미 ' + j.current.riotName + '#' + j.current.riotTag + ' 로 연동된 계정입니다. 변경은 관리자에게 문의하세요.';
-      confirmBtn.disabled = false;
-      confirmBtn.textContent = '연동하기';
+      alert('✅ ' + who + ' 로 등록했어요!' + (j.merged ? '\n🔗 관리자가 만들어 둔 같은 소환사의 지갑을 내 지갑에 합쳤어요 (+' + Number(j.merged.amount || 0).toLocaleString('ko-KR') + ')' : ''));
     } else {
-      document.getElementById('sl-msg').textContent = '오류: ' + j.error;
+      document.getElementById('sl-msg').textContent = j.error || '등록하지 못했어요';
       confirmBtn.disabled = false;
       confirmBtn.textContent = '연동하기';
     }

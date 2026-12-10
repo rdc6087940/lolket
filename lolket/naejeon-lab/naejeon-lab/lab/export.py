@@ -44,6 +44,13 @@ def _accounts(db, cid):
         "LEFT JOIN members m ON m.puuid=p.puuid GROUP BY p.puuid", (cid, cid))]
 
 
+# 웹 레이더(라인별 핵심 지표 그래프)용 실제 지표 값 — 모델 변수 선택과 상관없이 항상 내보내요
+#   (예: lane_ai · obj 가 모델에서 빠져도 그래프에는 실제 라인전 AI 점수 · 오브젝트 관여 수로 보여줄 수 있게)
+#   값은 features.player_features 의 '표본 보정된 가중 평균' (그 라인 판수가 적으면 라인 평균 쪽으로 당겨진 값)
+RADAR_STATS = ["ai", "lane_ai", "kda", "kp", "cspm", "dpm", "gpm", "dtpm", "vision", "vspm", "dmg_share", "gold_share",
+               "early_death", "solo_kill", "obj", "ccpm", "dead_pct", "gd15", "csd15"]
+
+
 def _community_players(db, cid, feats, P, hist, state):
     accounts = _accounts(db, cid)
     if not accounts:
@@ -75,6 +82,10 @@ def _community_players(db, cid, feats, P, hist, state):
             s, parts = score(pr[r])
             roles[r] = {"score": round(s, 4), "role_share": _r(pr[r].get("role_share")),
                         "role_wr": _r(pr[r].get("role_wr")), "parts": parts}
+            if (pr[r].get("role_share") or 0) > 0:   # 그 라인을 한 판이라도 했으면 실제 지표 값도
+                st = {k: _r(pr[r].get(k)) for k in RADAR_STATS if not _nan(pr[r].get(k))}
+                if st:
+                    roles[r]["stats"] = st
         main = max(ROLES, key=lambda r: (pr[r].get("role_share") or 0))
         cs = state.get(a["puuid"], {"elo": 1500.0, "g": 0, "w": 0})
         key = _norm_id(a["game_name"], a["tag_line"])
