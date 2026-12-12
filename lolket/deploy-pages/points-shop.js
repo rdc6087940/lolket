@@ -22,6 +22,10 @@
     ".sh-ov{position:fixed;inset:0;z-index:9750;background:#070B10;overflow-y:auto;font-family:'IBM Plex Sans KR',sans-serif;color:#E8EDF3}",
     ".sh{max-width:1200px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:12px}",
     ".sh-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-top h2{margin:0;font-size:20px}.sh-top .sp{flex:1}",
+    ".sh-orig{margin-bottom:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(167,139,250,.35);background:linear-gradient(135deg,rgba(139,92,246,.1),rgba(255,213,74,.04))}.sh-orig-h{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.sh-orig-h b{font-size:13.5px;color:#C4B5FD}.sh-orig-h span{font-size:11.5px;color:#8B95A3;line-height:1.6}",
+    ".sh-orig-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.sh-orig-c{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07)}.sh-orig-c img{width:46px;height:46px;border-radius:9px;object-fit:cover;flex-shrink:0}.sh-orig-c > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sh-orig-c b{font-size:12.5px}.sh-orig-c small{font-size:10.5px;color:#8B95A3}.sh-orig-c em{font-style:normal;font-size:11px}",
+    ".sh-orig-note{margin:-4px 0 12px;padding:9px 11px;border-radius:9px;background:rgba(139,92,246,.1);border:1px solid rgba(167,139,250,.35);font-size:12px;color:#D9CCFF;line-height:1.6}",
+    ".sh-sub{display:inline-block;margin:4px 0 2px;padding:2px 9px;border-radius:10px;background:rgba(91,227,139,.12);border:1px solid rgba(91,227,139,.4);color:#7FF0A8;font-size:11px;font-weight:800}",
     ".sh-frz{margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);color:#FFB4B4;font-size:12.5px;line-height:1.5}.sh-frz b{color:#FFD0D0}",
     ".sh-bal{padding:6px 14px;border-radius:20px;background:rgba(255,213,74,.12);border:1px solid rgba(255,213,74,.4);color:#FFE08A;font-weight:900;font-size:14px}",
     ".sh-b{height:32px;padding:0 13px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#C9D1DC;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.sh-b:hover:not(:disabled){background:rgba(255,255,255,.09)}.sh-b.pri{background:linear-gradient(135deg,#FFD34D,#F0A030);color:#1A1205;border:0}.sh-b.dn{color:#FF8A8A;border-color:rgba(255,138,138,.4)}.sh-b:disabled{opacity:.45;cursor:default}.sh-b.sm{height:26px;padding:0 9px;font-size:11px}",
@@ -153,7 +157,7 @@
     var lim = it.limit && it.limit.n > 0 ? '<small>' + ({ all: '1인', day: '하루', week: '일주일', month: '한 달' }[it.limit.per] || '') + ' ' + it.limit.n + '개' + (q.limLeft != null ? ' · 남은 ' + q.limLeft : '') + '</small>' : '';
     var pr = q.price == null ? '<strong style="color:#8B95A3">판매 끝</strong>' : '<strong>' + fmt(q.price) + ' ' + unit + '</strong>' + (it.saleOn && q.base !== q.price ? '<s>' + fmt(q.base) + '</s>' : '') + (q.n ? '<small>' + (q.n + 1) + '번째 구매가</small>' : '');
     return '<div class="sh-it' + (q.can ? '' : ' no') + (it.on ? '' : ' off') + '"><div class="sh-im">' + (it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy" onerror="this.remove()">' : '🎁') + (badges ? '<div class="bd">' + badges + '</div>' : '') + '</div>' +
-      '<div class="sh-bo"><b>' + esc(it.name) + '</b><div>' + tagHtml + '</div><div class="ds">' + esc(it.desc || '') + '</div>' + conds +
+      '<div class="sh-bo"><b>' + esc(it.name) + '</b><div>' + tagHtml + '</div>' + (it.orig && d.subs && d.subs[it.orig] > Date.now() ? '<div class="sh-sub">✅ 이용 중 · ' + dtShow(d.subs[it.orig]) + '까지</div>' : '') + '<div class="ds">' + esc(it.desc || '') + '</div>' + conds +
       '<div class="sh-pr">' + pr + lim + '</div>' + (!q.can && q.why && q.why.length ? '<div class="sh-why">' + esc(q.why[0]) + '</div>' : '') +
       '<button class="sh-b pri" onclick="ptShopBuy(\'' + it.id + '\')"' + (q.can ? '' : ' disabled') + '>' + (q.can ? '구매하기' : '구매 불가') + '</button></div></div>';
   }
@@ -232,7 +236,7 @@
       try {
         var j = await post(U.cid, { op: 'buy', item: id, price: q.price });
         md.remove();
-        toast('구매했어요! 잔액 ' + fmt(j.bal) + ' ' + d.cfg.unit + (it.use === false ? '' : ' · 보관함에 들어갔어요'));
+        toast('구매했어요! 잔액 ' + fmt(j.bal) + ' ' + d.cfg.unit + (j.subUntil ? ' · ' + dtShow(j.subUntil) + '까지 이용할 수 있어요' : it.use === false ? '' : ' · 보관함에 들어갔어요'));
         loadShop();
       } catch (e) {
         md.remove(); toast(e.message);
@@ -273,6 +277,12 @@
     var h = '<div class="sh-tabs">' + tabs.map(function (t) { return '<button class="' + (M.tab === t[0] ? 'on' : '') + '" onclick="ptSmTab(\'' + t[0] + '\')">' + t[1] + (t[0] === 'orders' && M.orders ? ' (' + M.orders.filter(function (o) { return o.st === 'req'; }).length + ')' : '') + '</button>'; }).join('') + '</div>';
     if (!can) h += '<div class="sh-empty" style="padding:10px">🔒 조회만 할 수 있어요 · 상품 · 처리는 마스터나 포인트 경제 권한을 받은 관리자만</div>';
     if (M.tab === 'items') {
+      if (d.orig && d.orig.length) h += '<div class="sh-orig"><div class="sh-orig-h"><b>🏷️ 룽잉 오리지널</b><span>룽잉닷컴이 주는 공용 상품이에요 · 상점에 추가한 뒤 가격을 정하고 <b>판매 중</b>으로 바꾸면 이 커뮤니티 전적(stats)의 해당 탭이 잠기고, 산 사람만 30일 동안 열려요 (관리자는 늘 열려요)</span></div><div class="sh-orig-l">' +
+        d.orig.map(function (o) {
+          return '<div class="sh-orig-c"><img src="' + esc(o.img) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(o.name) + '</b><small>#룽잉 #구독 · ' + o.days + '일</small>' +
+            '<em>' + (o.itemId ? (o.on ? '<span class="sh-st done">판매 중 · 탭 잠김</span>' : '<span class="sh-st refund">추가됨 · 판매 중지</span>') : '<span style="color:#7A8594">아직 안 올림</span>') + '</em></div>' +
+            (can ? (o.itemId ? '<button class="sh-b sm" onclick="ptSmEdit(\'' + o.itemId + '\')">가격 · 판매 설정</button>' : '<button class="sh-b sm pri" onclick="ptSmOrig(\'' + o.key + '\')">＋ 상점에 추가</button>') : '') + '</div>';
+        }).join('') + '</div></div>';
       h += (can ? '<div class="sh-row"><button class="sh-b pri" onclick="ptSmEdit()">＋ 상품 등록</button><span style="font-size:11px;color:#7A8594">판매 중지 상품은 관리자에게만 보여요</span></div>' : '') +
         '<div class="sh-tw"><table class="sh-t"><tr><th></th><th>상품</th><th>카테고리</th><th>가격 규칙</th><th>조건</th><th class="n">팔린 수</th><th>재고 · 한도</th><th>상태</th><th></th></tr>' +
         (d.items.length ? d.items.map(function (it) {
@@ -333,6 +343,12 @@
 
   // ── 상품 편집 창 ──
   var E = null;
+  window.ptSmOrig = async function (key) {
+    var o = (M.d.orig || []).find(function (x) { return x.key === key; }); if (!o) return;
+    var v = prompt('"' + o.name + '" 가격을 정해 주세요 (' + (M.d.cfg.unit || '') + ')\n추가하면 판매 중지 상태로 들어가요 · 설정에서 판매 중으로 바꾸면 stats 탭이 잠겨요', '1000'); if (v == null) return;
+    var n = Math.round(+String(v).replace(/[^0-9]/g, '')); if (!isFinite(n) || n < 0) return toast('가격을 숫자로 넣어 주세요');
+    try { var j = await post(M.cid, { op: 'orig-add', key: key, price: n }); toast('상점에 추가했어요 · 판매 중으로 바꾸면 진열돼요'); await mLoad(); ptSmEdit(j.id); } catch (e) { toast(e.message); }
+  };
   window.ptSmEdit = async function (id) {
     var it = id ? M.d.items.find(function (x) { return x.id === id; }) : null;
     E = JSON.parse(JSON.stringify(it || { name: '', desc: '', img: '', cat: '', tags: [], on: true, use: true, price: { t: 'fixed', p: 1000 }, conds: [], stock: null, limit: { n: 0, per: 'all' }, start: null, end: null, sale: null, order: 0 }));
@@ -349,11 +365,19 @@
     eDraw();
   };
   function eDraw() {
-    try { eDraw0(); } catch (e) {
+    try { eDraw0(); eOrig(); } catch (e) {
       console.error('[shop] 편집 창 오류', e);
       var md = document.getElementById('sm-edit');
       if (md) md.innerHTML = '<div class="sh-mb"><h3>편집 창을 열지 못했어요</h3><p>' + esc(e.message) + '</p><div class="sh-row"><span style="flex:1"></span><button class="sh-b" onclick="ptSeClose()">닫기</button></div></div>';
     }
+  }
+  // 🏷️ 룽잉 오리지널: 이름 · 이미지 · 카테고리 · 처리 방식은 바꿀 수 없어요 (서버도 그대로 둬요)
+  function eOrig() {
+    if (!E || !E.orig) return;
+    ['e-name', 'e-cat', 'e-use'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.disabled = true; el.title = '룽잉 오리지널 상품은 바꿀 수 없어요'; } });
+    var md = document.getElementById('sm-edit'); if (!md) return;
+    md.querySelectorAll('.sh-sec').forEach(function (sec) { var b = sec.querySelector('b'); if (b && /이미지/.test(b.textContent)) sec.innerHTML = '<b>🖼️ 이미지</b><p>룽잉 오리지널 이미지를 써요</p><img src="' + esc(E.img) + '" style="width:88px;height:88px;border-radius:12px;object-fit:cover">'; });
+    var h3 = md.querySelector('h3'); if (h3 && !md.querySelector('.sh-orig-note')) h3.insertAdjacentHTML('afterend', '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널</b> · 판매 중이면 이 커뮤니티 stats 의 ' + (E.orig === 'doomsim' ? '멸망전 시뮬레이션' : '전략 시뮬레이터') + ' 탭이 잠기고, 산 사람만 30일 동안 열려요 · 산 즉시 적용돼요 (사용 요청 없음)</div>');
   }
   function eDraw0() {
     var md = document.getElementById('sm-edit'); if (!md || !E) return; var d = M.d, r = E.price;

@@ -68,7 +68,7 @@
   ].join('\n');
   if (!document.getElementById('pta-css')) { var st = document.createElement('style'); st.id = 'pta-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=10'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=11'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
   var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'] };
   function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }

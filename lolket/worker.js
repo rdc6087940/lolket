@@ -14493,7 +14493,7 @@ async function handlePoints(request, env) {
 
   if (op === 'cfg') return json({ ok: true, cfg: await cfgOf() });
   // 🛍️ 상점
-  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund'].indexOf(op) >= 0) {
+  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund', 'feat', 'orig-add'].indexOf(op) >= 0) {
     return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
   }
 
@@ -14984,6 +14984,16 @@ async function handlePoints(request, env) {
 //   points/{cid}/shop/uorders/{did}/{oid}: 그 사람 구매 (가격 · 한도 계산용 요약)
 // ══════════════════════════════════════════════════════════════
 const _SHOP_IMG_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/';
+// ══ 🏷️ 룽잉 오리지널 — 룽잉닷컴이 주는 공용 상품 (모든 커뮤니티가 상점에 올릴 수 있어요 · 가격 · 판매 여부는 각 커뮤니티 관리자가) ══
+//   상품으로 올려 '판매 중'이면 그 커뮤니티 stats 의 해당 탭이 잠기고, 산 사람만 days 일 동안 열려요 (관리자는 늘 열려요)
+//   이용 기간: points/{cid}/subs/{디스코드 ID}/{key} = { until, n }
+const _SHOP_ORIG = {
+  doomsim: { name: '멸망전 시뮬레이터 한 달 이용권', feat: 'doom-sim', days: 30, img: 'https://roonging.com/shop-orig-doomsim.webp',
+    desc: '전적(stats) 페이지의 🧪 멸망전 시뮬레이션 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
+  strategy: { name: '전략 시뮬레이터 한 달 이용권', feat: 'strategy', days: 30, img: 'https://roonging.com/shop-orig-strategy.webp',
+    desc: '전적(stats) 페이지의 🗺️ 전략 시뮬레이터 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
+};
+const _SHOP_ORIG_CAT = 'rgorig', _SHOP_ORIG_TAGS = { rgtag1: { name: '룽잉', color: '#A78BFA' }, rgtag2: { name: '구독', color: '#FFD54A' } };
 const _SHOP_PER = { all: 0, day: 86400e3, week: 7 * 86400e3, month: 30 * 86400e3 };
 function _shopId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 // 가격 규칙 → n번째(0부터) 구매 가격 (null = 더 살 수 없음)
@@ -15112,18 +15122,29 @@ async function handleShop(request, env, body, ctx) {
   if (op === 'shop') {
     const [cat, cfg, sc] = await Promise.all([catalog(), cfgOf(), scfg()]);
     const visible = Object.entries(cat.items).filter(([k, v]) => v && (v.on || canManage));
-    let me = null, wallet = null, uo = null;
+    let me = null, wallet = null, uo = null, subs = null;
     if (du) {
       const did = String(du.did);
-      const [w, u, prof] = await Promise.all([rd(`wallets/${did}`), rs(`uorders/${did}`), _getSummonerProfile(env, cid, did, false)]);
-      wallet = w; uo = u || {};
+      const [w, u, prof, sb] = await Promise.all([rd(`wallets/${did}`), rs(`uorders/${did}`), _getSummonerProfile(env, cid, did, false), rd(`subs/${did}`)]);
+      wallet = w; uo = u || {}; subs = {}; Object.entries(sb || {}).forEach(([k, v]) => { if (v && v.until) subs[k] = v.until; });
       me = await _shopWho(env, cid, did, prof && !prof.error ? prof : null, w, visible.some(([k, v]) => (v.conds || []).some(c => c.t === 'role')));
     }
     const items = visible.map(([k, v]) => {
       const q = _shopQuote(v, k, uo, me || {}, cat.sold[k] || 0, now);
       return Object.assign({ id: k }, v, { sold: cat.sold[k] || 0, q: du ? q : { price: q.price, base: q.base, left: q.left, conds: (v.conds || []).map(c => ({ t: c.t, txt: _shopCondCheck([c], {})[0].txt })), can: false, why: ['로그인이 필요해요'] }, saleOn: _shopSaleOn(v, now) });
     }).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)));
-    return json({ ok: true, cfg, shop: { folder: sc.folder, notifyCh: canManage ? sc.notifyCh : undefined }, cats: cat.cats, tags: cat.tags, items, wallet: wallet ? { bal: wallet.bal, frz: wallet.frz ? 1 : 0 } : null, me, canManage, isMaster, now });
+    const orig = isAdmin ? Object.entries(_SHOP_ORIG).map(([k, o]) => { const hit = Object.entries(cat.items).find(([, v]) => v && v.orig === k); return { key: k, name: o.name, desc: o.desc, img: o.img, feat: o.feat, days: o.days, itemId: hit ? hit[0] : '', on: !!(hit && hit[1].on) }; }) : undefined;
+    return json({ ok: true, cfg, shop: { folder: sc.folder, notifyCh: canManage ? sc.notifyCh : undefined }, cats: cat.cats, tags: cat.tags, items, wallet: wallet ? { bal: wallet.bal, frz: wallet.frz ? 1 : 0 } : null, me, canManage, isMaster, now, orig, subs });
+  }
+  // 🔒 stats 탭 잠금 상태 (누구나) — 판매 중인 룽잉 오리지널 이용권이 있는 탭은 잠기고, 이용권이 있으면 열려요 · 관리자는 늘 열려요
+  if (op === 'feat') {
+    const cat = await catalog(), lock = {}, until = {};
+    Object.entries(cat.items).forEach(([id, v]) => { if (v && v.on && v.orig && _SHOP_ORIG[v.orig]) lock[_SHOP_ORIG[v.orig].feat] = { item: id, name: v.name }; });
+    if (du && Object.keys(lock).length) {
+      const sb = await rd(`subs/${String(du.did)}`) || {};
+      Object.entries(_SHOP_ORIG).forEach(([k, o]) => { if (sb[k] && sb[k].until) until[o.feat] = sb[k].until; });
+    }
+    return json({ ok: true, lock, until, admin: !!isAdmin, now });
   }
 
   // 소환사 지갑(디스코드 미연동) → 상점 조건 판정용 정보 (디스코드 역할 조건은 맞출 수 없어요)
@@ -15133,6 +15154,8 @@ async function handleShop(request, env, body, ctx) {
       // 사기: 가격 · 조건 · 재고 · 한도를 서버에서 다시 계산하고, 화면이 본 가격과 다르면 멈춰요
       const itId = String(body.item || ''); if (!/^[a-z0-9]{6,20}$/.test(itId)) return json({ ok: false, error: 'bad item' }, 400);
       const it = await rs(`items/${itId}`); if (!it) return json({ ok: false, error: '없는 상품이에요' }, 404);
+      const og = it.orig && _SHOP_ORIG[it.orig];
+      if (og && String(did).startsWith('r_')) return json({ ok: false, error: '이용권은 디스코드로 로그인한 본인만 살 수 있어요 (소환사 지갑 대신 구매 불가)' }, 400);
       const [prof0, w, u, soldN] = await Promise.all([profIn === undefined ? _getSummonerProfile(env, cid, did, false) : Promise.resolve(null), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
       const prof = profIn === undefined ? prof0 : (w ? swProf(w) : null);
       if (!w) return json({ ok: false, error: '먼저 지갑을 만들어 주세요' }, 400);
@@ -15160,13 +15183,20 @@ async function handleShop(request, env, body, ctx) {
       }
       // 3) 주문 남기기 (보관함)
       const oid = _shopId(), t = Date.now();
-      const ord = { did, ln, item: itId, by: byAdmin || undefined, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: it.use === false ? 'done' : 'own' };
+      const ord = { did, ln, item: itId, by: byAdmin || undefined, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: (it.use === false || og) ? 'done' : 'own' };
+      // 🏷️ 이용권: 산 즉시 이용 기간을 늘려요 (남은 기간 + days)
+      let subUntil = null;
+      if (og) {
+        ord.orig = it.orig;
+        const sx = await _fbTx(`${P}/subs/${did}/${it.orig}.json${authQ}`, cur => { const base = Math.max(Date.now(), Number(cur && cur.until) || 0); return { value: { until: base + og.days * 864e5, n: (Number(cur && cur.n) || 0) + 1 }, result: base + og.days * 864e5 }; }).catch(() => null);
+        subUntil = sx && !sx.aborted ? sx.result : null;
+      }
       const upd = {}; upd[`orders/${oid}`] = ord; upd[`uorders/${did}/${oid}`] = { item: itId, name: it.name, img: it.img || '', price: q.price, t, st: ord.st };
       await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
       await record({ k: 'buy', a: q.price, fr: did, fn: ln, m: it.name + (q.n ? ' (' + (q.n + 1) + '번째)' : '') + (byAdmin ? ' · 관리자 대신 구매' : ''), b1: pay.result, oid, by: byAdmin || undefined }, { burn: q.price, shop: q.price, tx: 1 });
       await bust();
       _shopNotify(env, await scfg(), `🛍️ **구매**${byAdmin ? ' (관리자 ' + byAdmin + ' 대신)' : ''} · ${ln} → **${it.name}** (${q.price.toLocaleString('ko-KR')} ${(await cfgOf()).unit})${it.use === false ? '' : '\n보관함에 들어갔어요'}`);
-      return json({ ok: true, bal: pay.result, oid, price: q.price });
+      return json({ ok: true, bal: pay.result, oid, price: q.price, subUntil });
   };
   // ── 유저: 사기 · 내 보관함 · 사용 요청 ──
   if (op === 'buy' || op === 'inv' || op === 'use') {
@@ -15256,11 +15286,17 @@ async function handleShop(request, env, body, ctx) {
     return json({ ok: true, id });
   }
   if (op === 'item-save') {
-    const sc = await scfg(), x = _shopClean(body.item || {}, sc, cid);
+    const sc = await scfg(), x = _shopClean(Object.assign({}, body.item || {}, { img: '' }), sc, cid), xi = _shopClean(body.item || {}, sc, cid);
+    const prevO = body.id && /^[a-z0-9]{6,20}$/.test(String(body.id)) ? await rs(`items/${body.id}`) : null;
+    if (prevO && prevO.orig && _SHOP_ORIG[prevO.orig]) {   // 🏷️ 룽잉 오리지널: 이름 · 이미지 · 카테고리 · 처리 방식은 그대로 (가격 · 판매 · 조건 · 한도 · 설명만 바뀌어요)
+      const og = _SHOP_ORIG[prevO.orig];
+      Object.assign(x, { name: og.name, img: og.img, cat: _SHOP_ORIG_CAT, use: false, orig: prevO.orig, desc: x.desc || og.desc });
+      x.tags = Array.from(new Set(Object.keys(_SHOP_ORIG_TAGS).concat(x.tags || [])));
+    } else x.img = xi.img;
     if (!x.name) return json({ ok: false, error: '상품 이름을 넣어 주세요' }, 400);
     if (x.img === '__bad__') return json({ ok: false, error: sc.folder ? '이미지는 GitHub image asset/' + sc.folder + ' 폴더의 것만 쓸 수 있어요' : '상점 이미지 폴더가 아직 정해지지 않았어요 (마스터가 상점 설정에서 지정)' }, 400);
-    const cats = await rs('cats') || {}; if (x.cat && !cats[x.cat]) x.cat = '';
-    const tags = await rs('tags') || {}; x.tags = x.tags.filter(t => tags[t]);
+    const cats = await rs('cats') || {}; if (x.cat && !cats[x.cat] && !x.orig) x.cat = '';
+    const tags = await rs('tags') || {}; x.tags = x.tags.filter(t => tags[t] || (x.orig && _SHOP_ORIG_TAGS[t]));
     const id = body.id && /^[a-z0-9]{6,20}$/.test(String(body.id)) ? String(body.id) : _shopId();
     const prev = await rs(`items/${id}`);
     x.at = prev ? prev.at || now : now; x.up = now;
@@ -15276,6 +15312,22 @@ async function handleShop(request, env, body, ctx) {
     await record({ k: 'shopitem', a: 0, by, m: '상품 삭제 · ' + prev.name }, {});
     await bust();
     return json({ ok: true });
+  }
+  // 🏷️ 룽잉 오리지널 상품을 이 커뮤니티 상점에 추가 (처음엔 판매 중지 · 가격은 관리자가)
+  if (op === 'orig-add') {
+    const key = String(body.key || ''), og = _SHOP_ORIG[key]; if (!og) return json({ ok: false, error: '없는 공용 상품이에요' }, 400);
+    const items = await rs('items') || {};
+    const had = Object.entries(items).find(([, v]) => v && v.orig === key); if (had) return json({ ok: true, id: had[0], existed: true });
+    const [cats, tags] = await Promise.all([rs('cats'), rs('tags')]);
+    const upd = {};
+    if (!(cats || {})[_SHOP_ORIG_CAT]) upd[`cats/${_SHOP_ORIG_CAT}`] = { name: '룽잉 오리지널', order: -100 };
+    Object.entries(_SHOP_ORIG_TAGS).forEach(([k, v]) => { if (!(tags || {})[k]) upd[`tags/${k}`] = v; });
+    const id = _shopId(), price = Math.max(0, Math.min(1e9, Math.round(Number(body.price) || 0)));
+    upd[`items/${id}`] = { name: og.name, desc: og.desc, img: og.img, cat: _SHOP_ORIG_CAT, tags: Object.keys(_SHOP_ORIG_TAGS), on: false, use: false, orig: key, price: { t: 'fixed', p: price }, conds: [], stock: null, limit: { n: 0, per: 'all' }, order: -100, at: now, up: now };
+    await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    await record({ k: 'shopitem', a: 0, by, m: '룽잉 오리지널 추가 · ' + og.name + ' (판매 중지 상태)' }, {});
+    await bust();
+    return json({ ok: true, id });
   }
   if (op === 'order-done' || op === 'order-refund') {
     const oid = String(body.oid || ''); if (!/^[a-z0-9]{6,20}$/.test(oid)) return json({ ok: false, error: 'bad id' }, 400);
@@ -15299,6 +15351,9 @@ async function handleShop(request, env, body, ctx) {
       // 쓴 포인트 돌려주기 (지갑이 없어졌으면 기록만) · 팔린 수도 하나 빼요
       const back = await _fbTx(`${P}/wallets/${o.did}.json${authQ}`, cur => cur && cur.frz ? { abort: 'frozen' } : cur ? { value: Object.assign({}, cur, { bal: _ptInt(cur.bal) + o.price, inS: _ptInt(cur.inS) + o.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: _ptInt(cur.bal) + o.price } : { abort: 'nowallet' }).catch(() => ({ aborted: true }));
       await fetch(`${S}/sold/${o.item}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
+      if (o.orig && _SHOP_ORIG[o.orig]) {   // 🏷️ 이용권 환불: 이용 기간도 그만큼 줄여요
+        await _fbTx(`${P}/subs/${o.did}/${o.orig}.json${authQ}`, cur => cur ? { value: Object.assign({}, cur, { until: (Number(cur.until) || 0) - _SHOP_ORIG[o.orig].days * 864e5 }), result: 1 } : { abort: 'none' }).catch(() => {});
+      }
       await record({ k: 'refund', a: back.aborted ? 0 : o.price, to: o.did, tn: o.ln, by, m: o.name + ' 환불' + (note ? ' · ' + note : ''), b2: back.aborted ? undefined : back.result, oid }, back.aborted ? {} : { mint: o.price, tx: 1 });
       await bust();
       _shopNotify(env, await scfg(), `↩️ **환불** · ${o.ln} · ${o.name} (${o.price.toLocaleString('ko-KR')}) · 처리 ${by}${note ? '\n> ' + note : ''}`);

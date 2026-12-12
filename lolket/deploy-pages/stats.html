@@ -7491,10 +7491,11 @@ function switchMainTab(tab) {
       doomSimTab2.style.background   = 'rgba(167,139,250,.08)';
       doomSimTab2.style.color        = '#A78BFA';
     }
-    if (doomSimViewEl) { doomSimViewEl.style.display = ''; initDoomSim(); }
+    if (doomSimViewEl) { doomSimViewEl.style.display = ''; if (!(window._featGate && _featGate('doom-sim', doomSimViewEl, 'doom-sim'))) initDoomSim(); }
   } else if (tab === 'strategy') {
     if (stratTab2) { stratTab2.style.borderBottom = '2px solid #FFD54A'; stratTab2.style.background = 'rgba(255,213,74,.08)'; stratTab2.style.color = '#FFD54A'; }
-    if (stratViewEl) {
+    if (stratViewEl && window._featGate && _featGate('strategy', stratViewEl, 'strategy')) { stratViewEl.style.display = ''; }
+    else if (stratViewEl) {
       stratViewEl.style.display = '';
       if (window.stratInit) window.stratInit();
       else if (!window._sgLoading) {
@@ -17341,6 +17342,75 @@ var _balTierScore = window._balTierScore;
   }
 
 })();
+</script>
+
+<!-- ══ 🏷️ 룽잉 오리지널 이용권: 커뮤니티 상점에서 판매 중이면 탭이 잠기고, 산 사람(과 관리자)만 열려요 ══ -->
+<style>
+.main-tab-btn.feat-locked{opacity:.72}
+.main-tab-btn .feat-lk{margin-right:4px;font-size:11px}
+.feat-gated > :not(.feat-gate){display:none!important}
+.feat-gate{max-width:520px;margin:40px auto;padding:30px 26px;border-radius:18px;text-align:center;font-family:'IBM Plex Sans KR',sans-serif;background:radial-gradient(120% 120% at 50% 0%,rgba(139,92,246,.16),rgba(255,255,255,.02) 60%);border:1px solid rgba(167,139,250,.35);animation:featIn .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes featIn{from{opacity:0;transform:translateY(10px)}}
+.feat-gate .ic{font-size:40px;line-height:1}
+.feat-gate h3{margin:10px 0 6px;font-size:18px;font-weight:800;color:#E9ECF1}
+.feat-gate p{margin:0 0 6px;font-size:13px;line-height:1.7;color:#A3ACBA}
+.feat-gate .tg{display:inline-flex;gap:5px;margin:4px 0 14px}.feat-gate .tg span{padding:2px 9px;border-radius:10px;font-size:11px;font-weight:800;border:1px solid}
+.feat-gate .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.feat-gate button{height:40px;padding:0 18px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#C9D1DC;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.feat-gate button.pri{background:linear-gradient(135deg,#8B5CF6,#6D28D9);border:0;color:#fff}
+.feat-gate .exp{display:inline-block;margin-top:4px;padding:3px 10px;border-radius:10px;background:rgba(255,107,107,.1);color:#FF9A9A;font-size:11.5px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.feat-gate{animation:none}}
+</style>
+<script>
+var _FEAT = { lock: {}, until: {}, admin: false, loaded: false, busy: null };
+var _FEAT_NAME = { 'doom-sim': '멸망전 시뮬레이션', 'strategy': '전략 시뮬레이터' };
+function _featOpen(f) { if (!_FEAT.lock[f] || _FEAT.admin) return true; try { if (isStatsAdmin()) return true; } catch (e) {} return (_FEAT.until[f] || 0) > Date.now(); }
+function _featLoad() {
+  if (_FEAT.busy) return _FEAT.busy;
+  _FEAT.busy = (async function () {
+    if (!COMMUNITY_ID) { _FEAT.loaded = true; return; }
+    try {
+      var tk = ''; try { tk = _statsAdminToken || localStorage.getItem('injeong_session_token') || ''; } catch (e) {}
+      var r = await fetch(WORKER_URL + '/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: COMMUNITY_ID, op: 'feat', dtoken: _slDtoken() || undefined, token: tk || undefined }) });
+      var j = await r.json(); if (j && j.ok) { _FEAT.lock = j.lock || {}; _FEAT.until = j.until || {}; _FEAT.admin = !!j.admin; }
+    } catch (e) {}
+    _FEAT.loaded = true; _featTabs();
+  })();
+  return _FEAT.busy;
+}
+function _featTabs() {
+  ['doom-sim', 'strategy'].forEach(function (f) {
+    var b = document.getElementById('tab-' + f); if (!b) return;
+    var lk = !!_FEAT.lock[f], open = _featOpen(f), ic = b.querySelector('.feat-lk');
+    b.classList.toggle('feat-locked', lk && !open);
+    if (lk) { if (!ic) { ic = document.createElement('span'); ic.className = 'feat-lk'; b.insertBefore(ic, b.firstChild); } ic.textContent = open ? '🎟️' : '🔒'; b.title = open ? '이용권으로 열려 있어요' : '이용권이 필요해요'; }
+    else if (ic) { ic.remove(); b.title = ''; }
+  });
+}
+// 탭을 열 때: 잠겨 있으면 안내만 보여주고 true (true 면 원래 화면을 그리지 않아요)
+function _featGate(f, view, tab) {
+  if (!view) return false;
+  var old = view.querySelector(':scope > .feat-gate');
+  if (!_FEAT.loaded) {
+    view.classList.add('feat-gated'); if (old) old.remove();
+    view.insertAdjacentHTML('afterbegin', '<div class="feat-gate"><div class="ic">⏳</div><p>이용 권한을 확인하는 중…</p></div>');
+    _featLoad().then(function () { var btn = document.getElementById('tab-' + tab); if (view.style.display !== 'none') switchMainTab(tab); });
+    return true;
+  }
+  if (_featOpen(f)) { view.classList.remove('feat-gated'); if (old) old.remove(); return false; }
+  var L = _FEAT.lock[f] || {}, until = _FEAT.until[f] || 0, logged = !!_slDtoken();
+  var d = until ? new Date(until) : null;
+  view.classList.add('feat-gated'); if (old) old.remove();
+  view.insertAdjacentHTML('afterbegin', '<div class="feat-gate"><div class="ic">🔒</div><h3>' + _FEAT_NAME[f] + ' 이용권이 필요해요</h3>' +
+    '<div class="tg"><span style="color:#C4B5FD;border-color:rgba(167,139,250,.5)">#룽잉</span><span style="color:#FFD54A;border-color:rgba(255,213,74,.5)">#구독</span></div>' +
+    '<p>이 커뮤니티 상점에서 <b style="color:#E9ECF1">' + String(L.name || (_FEAT_NAME[f] + ' 한 달 이용권')).replace(/[<>&]/g, '') + '</b>을 사면<br>바로 30일 동안 쓸 수 있어요.</p>' +
+    (d ? '<span class="exp">이용 기간이 끝났어요 (' + (d.getMonth() + 1) + '/' + d.getDate() + '까지)</span>' : '') +
+    '<div class="acts">' + (logged ? '<button type="button" class="pri" onclick="openPtShop()">🛍️ 상점에서 이용권 사기</button>' : '<button type="button" class="pri" onclick="openPtShop()">🛍️ 상점 보기</button>') +
+    '<button type="button" onclick="_FEAT.loaded=false;_FEAT.busy=null;switchMainTab(\'' + tab + '\')">↻ 다시 확인</button></div>' +
+    (logged ? '' : '<p style="margin-top:12px;font-size:11.5px">이미 샀다면 디스코드로 로그인한 뒤 다시 확인해 주세요</p>') + '</div>');
+  return true;
+}
+try { _featLoad(); } catch (e) {}
 </script>
 </body>
 </html>
