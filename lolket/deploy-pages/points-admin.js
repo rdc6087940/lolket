@@ -61,14 +61,17 @@
     ".pta-sel{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.pta-sel span{display:inline-flex;gap:4px;align-items:center;padding:3px 8px;border-radius:12px;background:rgba(255,211,77,.12);border:1px solid rgba(255,211,77,.35);font-size:11.5px}.pta-sel span button{background:none;border:0;color:#FF8A8A;cursor:pointer}",
     ".pta-sug{max-height:160px;overflow-y:auto;border-radius:8px;background:#0A1017;display:flex;flex-direction:column}.pta-sug button{text-align:left;padding:6px 10px;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.05);color:#C9D1DC;font-family:inherit;font-size:12px;cursor:pointer}.pta-sug button:hover{background:rgba(255,211,77,.08)}",
     ".pta-p{color:#5BE38B}.pta-m{color:#FF8A8A}.pta-dim{color:#6B7684}",
+    ".pta-frz{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:10px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#FF9A9A;font-size:10.5px;font-weight:800;vertical-align:1px;white-space:nowrap}",
+    ".pta-fz-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border-radius:9px;background:rgba(255,107,107,.06);border:1px dashed rgba(255,107,107,.35);font-size:12.5px}",
     ".pta-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9990;padding:9px 16px;border-radius:9px;background:#0E151D;border:1px solid rgba(255,213,74,.45);color:#FFE08A;font-size:13px;font-weight:800}",
     "@media(max-width:640px){.pta-g{grid-template-columns:1fr}}"
   ].join('\n');
   if (!document.getElementById('pta-css')) { var st = document.createElement('style'); st.id = 'pta-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=8'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=10'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
-  var KIND = { link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'] };
+  function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(Number(n || 0)).toLocaleString('ko-KR'); }
   function pct(v, d) { return (Math.round(v * 1000) / 10).toFixed(d == null ? 1 : d) + '%'; }
@@ -202,7 +205,7 @@
         '<div class="pta-c"><h3>잔액 분포</h3><p>지갑을 잔액 구간별로 센 것</p>' + dist(A.d.wallets) + '</div>' +
       '</div>' +
       '<div class="pta-c"><h3>🏦 많이 가진 지갑 TOP 10</h3><div class="pta-tw"><table class="pta-t"><tr><th>#</th><th>소환사</th><th>디스코드</th><th class="n">잔액</th><th class="n">비중</th><th class="n">받은 합계</th><th class="n">쓴 합계</th><th class="n">거래</th><th>마지막 거래</th></tr>' +
-        (top.length ? top.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(w.ln) + '</b></td><td class="pta-dim">' + esc(w.dn) + '</td><td class="n"><b>' + fmt(w.bal) + '</b></td><td class="n">' + (c.S ? pct(w.bal / c.S, 1) : '-') + '</td><td class="n pta-p">' + fmt(w.inS) + '</td><td class="n pta-m">' + fmt(w.outS) + '</td><td class="n">' + w.n + '</td><td class="pta-dim">' + (w.lastTx ? new Date(w.lastTx).toLocaleDateString('ko-KR') : '-') + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="pta-dim">지갑이 없어요</td></tr>') + '</table></div></div>' +
+        (top.length ? top.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(w.ln) + '</b>' + frzB(w) + '</td><td class="pta-dim">' + esc(w.dn) + '</td><td class="n"><b>' + fmt(w.bal) + '</b></td><td class="n">' + (c.S ? pct(w.bal / c.S, 1) : '-') + '</td><td class="n pta-p">' + fmt(w.inS) + '</td><td class="n pta-m">' + fmt(w.outS) + '</td><td class="n">' + w.n + '</td><td class="pta-dim">' + (w.lastTx ? new Date(w.lastTx).toLocaleDateString('ko-KR') : '-') + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="pta-dim">지갑이 없어요</td></tr>') + '</table></div></div>' +
       (A.master || A.mgr ? masterHtml() : '<div class="pta-note">🔒 일반 관리자는 조회만 할 수 있어요. 지급 · 회수와 설정은 마스터 관리자나 마스터에게 포인트 경제 권한을 받은 관리자만 할 수 있어요.</div>') +
       csvHtml() +
       swHtml() +
@@ -240,9 +243,25 @@
       '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="pta-b pri" onclick="ptAdminCfg()" style="min-width:160px">설정 저장</button></div></div>' +
       '<div class="pta-c"><h3>🎁 지급 · ↩️ 회수 (' + who + ')</h3><p>여러 명을 골라 한 번에 할 수 있어요 · 회수는 그 사람 잔액까지만 · 사유는 로그에 남아요</p>' +
       '<input class="pta-in" style="width:100%" placeholder="지갑 주인 검색 (소환사 · 디스코드 이름)" oninput="ptAdminFind(this.value)"><div class="pta-sug" id="pta-sug"></div>' +
-      '<div class="pta-sel">' + A.sel.map(function (d) { var w = A.d.wallets.find(function (x) { return x.did === d; }); return '<span>' + esc(w ? w.ln : d) + '<button onclick="ptAdminUnsel(\'' + d + '\')">✕</button></span>'; }).join('') + (A.sel.length ? '' : '<span class="pta-dim" style="background:none;border:0">아직 고른 사람이 없어요</span>') + '</div>' +
+      '<div class="pta-sel">' + A.sel.map(function (d) { var w = A.d.wallets.find(function (x) { return x.did === d; }); return '<span>' + esc(w ? w.ln : d) + (w && w.frz ? ' 🔒' : '') + '<button onclick="ptAdminUnsel(\'' + d + '\')">✕</button></span>'; }).join('') + (A.sel.length ? '' : '<span class="pta-dim" style="background:none;border:0">아직 고른 사람이 없어요</span>') + '</div>' +
       '<div class="pta-f"><label>금액<input id="pta-amt" type="number" min="1"></label><label style="grid-column:span 2">사유 (필수)<input id="pta-memo" maxlength="80" placeholder="예: 12월 내전 MVP 보상"></label>' +
-      '<button class="pta-b pri" onclick="ptAdminGrant(\'grant\')">🎁 지급</button><button class="pta-b dn" onclick="ptAdminGrant(\'revoke\')">↩️ 회수</button></div></div>';
+      '<button class="pta-b pri" onclick="ptAdminGrant(\'grant\')">🎁 지급</button><button class="pta-b dn" onclick="ptAdminGrant(\'revoke\')">↩️ 회수</button></div></div>' +
+      frzHtml(who);
+  }
+  // ══ 🔒 거래 정지 (마스터 + 포인트 경제 권한) — 정지된 지갑은 받는 화폐 · 나가는 화폐가 모두 막혀요 ══
+  function frzHtml(who) {
+    var u = esc(A.cfg.unit), F = A.d.wallets.filter(function (w) { return w.frz; }).sort(function (a, b) { return (b.frz.t || 0) - (a.frz.t || 0); });
+    var pk = A.fz && A.d.wallets.find(function (w) { return w.did === A.fz; });
+    return '<div class="pta-c"><h3>🔒 거래 정지 (' + who + ')</h3><p>정지된 지갑은 들어오는 화폐와 나가는 화폐가 모두 막혀요 · 송금 주고받기 · 출석 · 내전 보상 · 상점 구매 · 환불 · 관리자 지급 · 회수 · CSV 반영까지 전부예요 · 잔액은 그대로 남아요 · 사유는 로그에만 남고 본인 지갑에는 안 보여요</p>' +
+      '<input class="pta-in" style="width:100%" placeholder="정지할 지갑 주인 검색 (소환사 · 디스코드 이름)" oninput="ptFrzFind(this.value)"><div class="pta-sug" id="pta-fsug"></div>' +
+      (pk ? '<div class="pta-fz-pick"><b>' + esc(pk.ln) + '</b><span class="pta-dim">' + (pk.sw ? '🎮 소환사 지갑' : '@' + esc(pk.dn)) + ' · 잔액 ' + fmt(pk.bal) + ' ' + u + '</span>' + frzB(pk) + '<button class="pta-b" style="margin-left:auto;height:26px" onclick="ptFrzPick(\'\')">✕</button></div>' : '<div class="pta-sel"><span class="pta-dim" style="background:none;border:0">아직 고른 지갑이 없어요</span></div>') +
+      '<div class="pta-f"><label style="grid-column:span 2">정지 사유 (필수)<input id="pta-fmemo" maxlength="80" placeholder="예: 부계정으로 출석 보상 반복 수령 조사 중"></label>' +
+      '<button class="pta-b dn" onclick="ptFrz(\'' + (pk ? pk.did : '') + '\',true)"' + (pk && !pk.frz ? '' : ' disabled') + '>🔒 거래 정지</button></div>' +
+      '<h3 style="margin-top:14px;font-size:13px">정지된 지갑 ' + F.length + '개</h3>' +
+      (F.length ? '<div class="pta-tw"><table class="pta-t"><tr><th>소환사</th><th>디스코드</th><th class="n">잔액</th><th>정지한 때</th><th>처리</th><th>사유</th><th></th></tr>' + F.map(function (w) {
+        return '<tr><td><b>' + esc(w.ln) + '</b></td><td class="pta-dim">' + (w.sw ? '🎮 소환사 지갑' : esc(w.dn)) + '</td><td class="n">' + fmt(w.bal) + '</td><td class="pta-dim">' + (w.frz.t ? new Date(w.frz.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-') + '</td><td>' + esc(w.frz.by || '-') + '</td><td>' + esc(w.frz.m || '') + '</td>' +
+          '<td><button class="pta-b pri" style="height:28px" onclick="ptFrz(\'' + w.did + '\',false)">🔓 정지 풀기</button></td></tr>';
+      }).join('') + '</table></div>' : '<div class="pta-dim" style="font-size:12px">정지된 지갑이 없어요</div>') + '</div>';
   }
   // ══ ⚔️ 매치 보상 관리 (마스터 + 포인트 경제 권한) ══
   //   수동 매치 입력 → 참가자별 지갑 확인 · 지갑 없는 사람 처리 방법 고르기 → 결과 처리 (지갑 처리는 1명씩 나눠 요청 → 마지막에 한 번에 지급)
@@ -389,7 +408,7 @@
       }
       MM.prog = '지급하는 중…'; var pg2 = document.getElementById('pta-mm-prog'); if (pg2) pg2.textContent = MM.prog;
       var j = await post({ op: 'mm-apply', code: S.code, win: MM.win, lose: MM.lose });
-      toast(j.paid + '개 지갑에 총 ' + fmt(j.total) + ' ' + A.cfg.unit + ' 지급했어요');
+      toast(j.paid + '개 지갑에 총 ' + fmt(j.total) + ' ' + A.cfg.unit + ' 지급했어요' + (j.frozen && j.frozen.length ? ' · 🔒 거래 정지라 안 줌: ' + j.frozen.join(', ') : ''));
       var code = S.code; MM.snap = null; MM.ch = {}; MM.busy = false; MM.prog = ''; MM.err = ''; MM.q = '';
       await mmLoadList(); MM.focus = code; mmDraw();
     } catch (e) { MM.busy = false; MM.prog = '⚠️ ' + e.message + ' · 다시 누르면 남은 것부터 이어서 해요'; toast(e.message); mmRedraw(); }
@@ -426,14 +445,14 @@
     md.innerHTML = '<div class="pta-mb"><div class="pta-note">상품을 불러오는 중…</div></div>'; document.body.appendChild(md);
     var j; try { j = await post({ op: 'shop-for', wid: wid }); } catch (e) { md.remove(); return toast(e.message); }
     var u = esc(j.cfg.unit);
-    md.innerHTML = '<div class="pta-mb"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">🛍️ 대신 구매 · ' + esc(j.wallet.ln) + '</h3><span class="pta-csv-sum"><span class="ok">잔액 ' + fmt(j.wallet.bal) + ' ' + u + '</span></span><button class="pta-b" onclick="document.getElementById(\'pta-swmd\').remove()">닫기</button></div>' +
+    md.innerHTML = '<div class="pta-mb"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">🛍️ 대신 구매 · ' + esc(j.wallet.ln) + '</h3><span class="pta-csv-sum"><span class="ok">잔액 ' + fmt(j.wallet.bal) + ' ' + u + '</span></span>' + (j.wallet.frz ? '<span class="pta-frz">🔒 거래 정지</span>' : '') + '<button class="pta-b" onclick="document.getElementById(\'pta-swmd\').remove()">닫기</button></div>' +
       '<p style="margin:0;font-size:11.5px;color:#8B95A3">이 소환사 지갑에서 포인트가 빠지고, 산 물건은 처리함에 들어가요 · 디스코드 역할 조건이 있는 상품은 살 수 없어요 · 로그에 대신 산 관리자가 남아요</p>' +
       '<div class="pta-tw" style="max-height:60vh;overflow:auto"><table class="pta-t"><tr><th></th><th>상품</th><th class="n">이 사람 가격</th><th>살 수 있나요</th><th></th></tr>' +
       (j.items.length ? j.items.map(function (it) {
-        var q = it.q || {}, ok = q.can && q.price != null && q.price <= j.wallet.bal;
+        var q = it.q || {}, ok = !j.wallet.frz && q.can && q.price != null && q.price <= j.wallet.bal;
         return '<tr><td style="width:44px">' + (it.img ? '<img src="' + esc(it.img) + '" style="width:40px;height:40px;border-radius:6px;object-fit:cover" onerror="this.remove()">' : '🎁') + '</td><td><b>' + esc(it.name) + '</b></td>' +
           '<td class="n"><b>' + (q.price == null ? '판매 끝' : fmt(q.price) + ' ' + u) + '</b>' + (q.n ? '<div class="pta-dim" style="font-size:10.5px">' + (q.n + 1) + '번째</div>' : '') + '</td>' +
-          '<td style="font-size:11.5px">' + (q.can ? (q.price > j.wallet.bal ? '<span class="pta-m">잔액 부족</span>' : '<span class="pta-p">✓ 가능</span>') : '<span class="pta-m">' + esc((q.why || [])[0] || '불가') + '</span>') + '</td>' +
+          '<td style="font-size:11.5px">' + (j.wallet.frz ? '<span class="pta-m">🔒 거래 정지</span>' : q.can ? (q.price > j.wallet.bal ? '<span class="pta-m">잔액 부족</span>' : '<span class="pta-p">✓ 가능</span>') : '<span class="pta-m">' + esc((q.why || [])[0] || '불가') + '</span>') + '</td>' +
           '<td><button class="pta-b pri"' + (ok ? '' : ' disabled') + ' onclick="ptSwBuy(\'' + wid + '\',\'' + it.id + '\',' + q.price + ',\'' + esc(it.name).replace(/'/g, '') + '\')">대신 사기</button></td></tr>';
       }).join('') : '<tr><td colspan="5" class="pta-dim">판매 중인 상품이 없어요</td></tr>') + '</table></div></div>';
   };
@@ -561,16 +580,16 @@
     if (x.st === 'nowho' || x.st === 'nowallet') return '<div class="pta-fix"><input class="pta-in" id="pta-cfw-' + x.line + '" placeholder="소환사명#태그" value="' + esc(x.ln || '') + '" onkeydown="if(event.key===\'Enter\')ptCsvFind(' + x.line + ')"><button class="pta-b pri" onclick="ptCsvFind(' + x.line + ',this)">🔍 찾아서 지갑 만들기</button><button class="pta-b" onclick="ptCsvDrop(' + x.line + ')">줄 빼기</button></div>';
     return '';
   }
-  var ST = { ok: ['바뀜', 'ok'], same: ['그대로', 'same'], empty: ['금액 빈칸 · 건너뜀', 'skip'], nowallet: ['지갑 없음', 'err'], nowho: ['못 찾음', 'err'], err: ['오류', 'err'] };
+  var ST = { ok: ['바뀜', 'ok'], same: ['그대로', 'same'], empty: ['금액 빈칸 · 건너뜀', 'skip'], nowallet: ['지갑 없음', 'err'], nowho: ['못 찾음', 'err'], err: ['오류', 'err'], frozen: ['🔒 거래 정지', 'skip'] };
   function csvPreview(j) {
     A.csvLast = j;
-    var u = esc(A.cfg.unit), sm = j.sum, order = { err: 0, nowho: 1, ok: 2, nowallet: 3, same: 4, empty: 5 };
+    var u = esc(A.cfg.unit), sm = j.sum, order = { err: 0, nowho: 1, ok: 2, nowallet: 3, frozen: 4, same: 5, empty: 6 };
     var L = j.rows.slice().sort(function (a, b) { return (order[a.st] - order[b.st]) || a.line - b.line; });
     var old = document.getElementById('pta-csvmd'), oy = old ? (old.querySelector('.pta-tw') || {}).scrollTop || 0 : 0; if (old) old.remove();
     var md = document.createElement('div'); md.id = 'pta-csvmd'; md.className = 'pta-md'; md.onclick = function (e) { if (e.target === md) md.remove(); };
     var nFind = j.rows.filter(function (x) { return (x.st === 'nowho' || x.st === 'nowallet') && splitLn(x.ln); }).length;
     md.innerHTML = '<div class="pta-mb"><h3 style="margin:0">📄 CSV 반영 미리보기</h3><p style="margin:0;font-size:12px;color:#8B95A3">' + esc(A.csvFile || '') + ' · <b style="color:#FFE08A">' + (j.mode === 'set' ? '덮어쓰기' : '더하기 · 빼기') + '</b> · 아직 반영 전이에요</p>' +
-      '<div class="pta-csv-sum"><span class="ok">바뀜 ' + sm.ok + '명</span><span>그대로 ' + sm.same + '</span><span>건너뜀 ' + (sm.empty + sm.nowallet) + '</span>' + (sm.nowho + sm.err ? '<span class="err">못 찾음 · 오류 ' + (sm.nowho + sm.err) + '</span>' : '') +
+      '<div class="pta-csv-sum"><span class="ok">바뀜 ' + sm.ok + '명</span><span>그대로 ' + sm.same + '</span><span>건너뜀 ' + (sm.empty + sm.nowallet) + '</span>' + (sm.frozen ? '<span>🔒 거래 정지 ' + sm.frozen + '</span>' : '') + (sm.nowho + sm.err ? '<span class="err">못 찾음 · 오류 ' + (sm.nowho + sm.err) + '</span>' : '') +
         '<span class="ok">+' + fmt(sm.plus) + ' ' + u + '</span><span class="err">-' + fmt(sm.minus) + ' ' + u + '</span>' +
         (nFind ? '<button class="pta-b" style="margin-left:auto" onclick="ptCsvFindAll(this)">🔍 못 찾은 ' + nFind + '명 모두 검색해서 지갑 만들기</button>' : '') + '</div>' +
       (sm.nowho + sm.err + sm.nowallet ? '<div class="pta-rw-d" style="margin:0">빨간 줄은 그 자리에서 고칠 수 있어요 · 금액을 고치거나, 소환사명#태그로 검색해서 지갑을 만들거나, 줄을 빼면 미리보기가 다시 계산돼요</div>' : '') +
@@ -639,8 +658,8 @@
     try { await post({ op: 'mgr-set', id: id, on: on }); toast(on ? '권한을 줬어요' : '권한을 뺐어요'); A.admins = (await post({ op: 'mgr-list' })).admins; render(); loadLogs(true); } catch (e) { toast(e.message); }
   };
   function logHtml() {
-    var types = [['all', '전체'], ['grant', '지급'], ['revoke', '회수'], ['attend', '출석'], ['match', '내전 보상'], ['csv', 'CSV'], ['link', '연동'], ['send', '송금'], ['buy', '상점 구매'], ['refund', '환불'], ['create', '지갑 생성'], ['cfg', '설정'], ['shopitem', '상품'], ['perm', '권한']];
-    var L = A.logs.filter(function (x) { return A.filt === 'all' || (A.filt === 'big' ? isBig(x) : x.k === A.filt); }), u = esc(A.cfg.unit), nBig = A.logs.filter(isBig).length;
+    var types = [['all', '전체'], ['grant', '지급'], ['revoke', '회수'], ['attend', '출석'], ['match', '내전 보상'], ['csv', 'CSV'], ['link', '연동'], ['send', '송금'], ['buy', '상점 구매'], ['refund', '환불'], ['create', '지갑 생성'], ['cfg', '설정'], ['shopitem', '상품'], ['perm', '권한'], ['freeze', '거래 정지']];
+    var L = A.logs.filter(function (x) { return A.filt === 'all' || (A.filt === 'big' ? isBig(x) : x.k === A.filt || (A.filt === 'freeze' && x.k === 'unfreeze')); }), u = esc(A.cfg.unit), nBig = A.logs.filter(isBig).length;
     return '<div class="pta-c"><h3>📜 화폐 흐름 로그</h3><p>모든 발행 · 소각 · 송금 · 설정 변경이 시간순으로 남아요</p>' +
       '<div class="pta-chips">' + types.map(function (t) { return '<button class="' + (A.filt === t[0] ? 'on' : '') + '" onclick="ptAdminFilt(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
         '<button class="pta-big-chip' + (A.filt === 'big' ? ' on' : '') + '" onclick="ptAdminFilt(\'big\')">🚨 큰 금액' + (nBig ? ' ' + nBig : '') + '</button>' +
@@ -694,11 +713,30 @@
     q = String(q || '').trim().toLowerCase(); var box = document.getElementById('pta-sug'); if (!box) return;
     if (!q) { box.innerHTML = ''; return; }
     var L = A.d.wallets.filter(function (w) { return A.sel.indexOf(w.did) < 0 && ((w.ln || '').toLowerCase().indexOf(q) >= 0 || (w.dn || '').toLowerCase().indexOf(q) >= 0); }).slice(0, 20);
-    box.innerHTML = L.map(function (w) { return '<button type="button" onclick="ptAdminSel(\'' + w.did + '\')">' + esc(w.ln) + ' <span class="pta-dim">' + (w.sw ? '🎮 소환사 지갑' : '@' + esc(w.dn)) + ' · ' + fmt(w.bal) + ' ' + esc(A.cfg.unit) + '</span></button>'; }).join('') || '<button disabled>찾는 지갑이 없어요</button>';
+    box.innerHTML = L.map(function (w) { return '<button type="button" onclick="ptAdminSel(\'' + w.did + '\')">' + esc(w.ln) + frzB(w) + ' <span class="pta-dim">' + (w.sw ? '🎮 소환사 지갑' : '@' + esc(w.dn)) + ' · ' + fmt(w.bal) + ' ' + esc(A.cfg.unit) + '</span></button>'; }).join('') || '<button disabled>찾는 지갑이 없어요</button>';
   };
   function keepForm(fn) { var a = document.getElementById('pta-amt'), m = document.getElementById('pta-memo'), va = a ? a.value : '', vm = m ? m.value : ''; fn(); render(); a = document.getElementById('pta-amt'); m = document.getElementById('pta-memo'); if (a) a.value = va; if (m) m.value = vm; }
   window.ptAdminSel = function (d) { keepForm(function () { if (A.sel.indexOf(d) < 0) A.sel.push(d); }); };
   window.ptAdminUnsel = function (d) { keepForm(function () { A.sel = A.sel.filter(function (x) { return x !== d; }); }); };
+  window.ptFrzFind = function (q) {
+    q = String(q || '').trim().toLowerCase(); var box = document.getElementById('pta-fsug'); if (!box) return;
+    if (!q) { box.innerHTML = ''; return; }
+    var L = A.d.wallets.filter(function (w) { return (w.ln || '').toLowerCase().indexOf(q) >= 0 || (w.dn || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 20);
+    box.innerHTML = L.map(function (w) { return '<button type="button" onclick="ptFrzPick(\'' + w.did + '\')">' + esc(w.ln) + frzB(w) + ' <span class="pta-dim">' + (w.sw ? '🎮 소환사 지갑' : '@' + esc(w.dn)) + ' · ' + fmt(w.bal) + ' ' + esc(A.cfg.unit) + '</span></button>'; }).join('') || '<button disabled>찾는 지갑이 없어요</button>';
+  };
+  window.ptFrzPick = function (d) { var m = document.getElementById('pta-fmemo'), v = m ? m.value : ''; keepForm(function () { A.fz = d; }); m = document.getElementById('pta-fmemo'); if (m) { m.value = v; if (d) m.focus(); } };
+  window.ptFrz = async function (did, on) {
+    var w = A.d.wallets.find(function (x) { return x.did === did; }); if (!w) return toast('지갑을 골라 주세요');
+    var memo = on ? (document.getElementById('pta-fmemo') || {}).value || '' : '';
+    memo = memo.trim();
+    if (on && !memo) return toast('정지 사유를 적어 주세요');
+    if (!confirm(on ? '"' + w.ln + '" 지갑을 거래 정지할까요?\n\n들어오는 화폐와 나가는 화폐가 모두 막혀요 (송금 · 출석 · 내전 보상 · 상점 · 관리자 지급 · 회수 · CSV)' : '"' + w.ln + '" 지갑의 거래 정지를 풀까요?')) return;
+    try {
+      await post({ op: 'freeze', wid: did, on: on, memo: memo });
+      toast(on ? '🔒 ' + w.ln + ' 지갑을 거래 정지했어요' : '🔓 ' + w.ln + ' 지갑의 거래 정지를 풀었어요');
+      A.fz = ''; loadAll();
+    } catch (e) { toast(e.message); }
+  };
   window.ptAdminCfg = async function () {
     var c = { name: document.getElementById('pta-name').value, unit: document.getElementById('pta-unit').value, feePct: +document.getElementById('pta-fee').value || 0, sendOn: document.getElementById('pta-son').value === '1', attend: { on: document.getElementById('pta-aon').value === '1', amt: +document.getElementById('pta-aamt').value || 0 }, match: { on: document.getElementById('pta-mon').value === '1', win: +document.getElementById('pta-mwin').value || 0, lose: +document.getElementById('pta-mlose').value || 0 }, alert: { on: document.getElementById('pta-alon').value === '1', amt: +document.getElementById('pta-alamt').value || 0, ch: document.getElementById('pta-alch').value } };
     try { var j = await post({ op: 'cfg-save', cfg: c }); A.cfg = Object.assign(A.cfg, j.cfg); toast('화폐 설정을 저장했어요'); render(); loadLogs(true); } catch (e) { toast(e.message); }
@@ -711,7 +749,8 @@
     if (!confirm(A.sel.length + '명에게 ' + fmt(amt) + ' ' + A.cfg.unit + '을(를) ' + (op === 'grant' ? '지급' : '회수') + '할까요?')) return;
     try {
       var j = await post({ op: op, dids: A.sel, amt: amt, memo: memo });
-      toast((op === 'grant' ? '지급' : '회수') + ' 완료 ' + j.done.length + '명' + (j.fail.length ? ' · 실패 ' + j.fail.length + '명' : ''));
+      var nf = j.fail.filter(function (f) { return f[1] === 'frozen'; }).length;
+      toast((op === 'grant' ? '지급' : '회수') + ' 완료 ' + j.done.length + '명' + (j.fail.length ? ' · 실패 ' + j.fail.length + '명' + (nf ? ' (거래 정지 ' + nf + '명)' : '') : ''));
       A.sel = []; loadAll();
     } catch (e) { toast(e.message); }
   };

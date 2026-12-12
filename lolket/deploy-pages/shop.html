@@ -8,7 +8,7 @@
 var COMMUNITY_ID = new URLSearchParams(location.search).get('cid') || '';
 window.PT_SHOP_PAGE = true;
 </script>
-<script src="points-shop.js?v=8"></script>
+<script src="points-shop.js?v=10"></script>
 <script>
 if (!/^[A-Za-z0-9_\-]{1,80}$/.test(COMMUNITY_ID)) document.body.innerHTML = '<div class="pg-msg">커뮤니티 정보가 없어요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
 else ptShopOpen(COMMUNITY_ID);

@@ -47,6 +47,27 @@ body.tft-on #table-body-wrap,body.tft-on .filter-bar,body.tft-on #mobile-card-li
 #tft-switch-row{display:flex;justify-content:flex-end;padding:.5rem .75rem 0}
 #tft-switch-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 14px;border-radius:15px;border:1px solid rgba(255,196,0,.45);background:linear-gradient(135deg,rgba(255,196,0,.14),rgba(255,120,60,.1));color:#FFD34D;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:800;cursor:pointer}
 #tft-switch-btn.on{border-color:rgba(10,200,185,.5);background:rgba(10,200,185,.1);color:#5CE1D4}
+
+/* 🌱 내전 참여 잔디 */
+.cg-box{margin-bottom:.75rem;padding:.6rem .75rem;background:var(--bg-darkest,#080E1A);border:1px solid var(--border-subtle,#1E2D40);border-radius:3px;font-family:'IBM Plex Sans KR',sans-serif}
+.cg-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.cg-tt{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted,#5B6474)}
+.cg-sum{font-size:11px;color:#8B95A3;margin-bottom:6px}.cg-sum b{color:#39D353}
+.cg-yr{display:flex;gap:4px;flex-wrap:wrap}.cg-yr button{height:22px;padding:0 9px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#7A8594;font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;transition:all .15s}.cg-yr button:hover{color:#E8E0D0}.cg-yr button.on{background:rgba(57,211,83,.14);border-color:rgba(57,211,83,.45);color:#39D353}
+.cg-scroll{overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.cg-in{display:inline-block;min-width:100%}
+.cg-m{display:grid;gap:0;margin-left:22px;font-size:10px;color:#7A8594;height:14px}.cg-m span{white-space:nowrap}
+.cg-row{display:flex;gap:4px}
+.cg-d{display:grid;grid-template-rows:repeat(7,10px);gap:3px;font-size:9px;color:#7A8594;width:18px;line-height:10px}
+.cg-g{display:flex;gap:3px}
+.cg-w{display:grid;grid-template-rows:repeat(7,10px);gap:3px}
+.cg-c{display:block;width:10px;height:10px;border-radius:2px;outline:1px solid rgba(255,255,255,.04);outline-offset:-1px;animation:cgIn .4s ease-out both;transition:transform .12s}
+.cg-c:hover{transform:scale(1.35);outline-color:rgba(255,255,255,.5);position:relative;z-index:1}
+.cg-c.cg-x{visibility:hidden;animation:none}
+@keyframes cgIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.cg-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:10px;color:#5B6474}
+.cg-lg{display:inline-flex;align-items:center;gap:3px}.cg-lg i{display:inline-block;width:10px;height:10px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){.cg-c{animation:none}}
 </style>
 
 <meta property="og:title" content="룽잉닷컴 — LoL 내전 전적">
@@ -5559,7 +5580,10 @@ function renderDetail(analysis, member, totalLoaded, updatedAt, ratingResult) {
     }, 0);
   }
 
-  document.getElementById('dm-content').innerHTML = _stickerSectionHtml + updateBtnHtml +
+  // 내전 참여 잔디 (GitHub 기여 그래프처럼) — 내전 기록(custom)만
+  var _cgList = (_queueMode === 'custom') ? matchList : ((typeof detailCache !== 'undefined' && detailCache['custom'] && member && detailCache['custom'][member.puu_id] && detailCache['custom'][member.puu_id].matches) || []).map(function (md) { var b = md.match_basic_dict || {}, me = (md.participants_list || []).find(function (q) { return q.puu_id === member.puu_id; }) || {}; return { creation_timestamp: b.creation_timestamp, is_win: me.is_win, is_remake: b.is_remake }; });
+  var _contribHtml = _contribGraphHtml(_cgList, member);
+  document.getElementById('dm-content').innerHTML = _stickerSectionHtml + _contribHtml + updateBtnHtml +
     '<div class="dm-body">'+
       '<div class="two-col">'+
         '<div class="dm-section" style="display:flex;flex-direction:column;">'+
@@ -7377,7 +7401,7 @@ function openPtShop() {
 }
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=12';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=15';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -12297,6 +12321,78 @@ async function applyBgEffect(puuId, effect) {
 }
 
 
+
+// ── 🌱 내전 참여 잔디 (GitHub 기여 그래프처럼 · 하루에 한 칸 · 많이 할수록 진하게) ──
+//   먼저 이 창에서 불러온 최근 내전으로 그리고, 내전 분석 랩 학습 파일(players.json 의 act = 전체 기간 날짜별 판수)이
+//   있으면 그걸 합쳐서 다시 그려요 → 예전 내전까지 · 연도별로 볼 수 있어요
+var _cg = null;
+var _CG_COL = ['#161B22', '#0E4429', '#006D32', '#26A641', '#39D353'];
+function _cgDayKey(y, m, d) { return new Date(y, m, d).getTime(); }
+function _cgFromList(list) {
+  var per = {};
+  (list || []).forEach(function (m) {
+    if (!m || m.is_remake || !m.creation_timestamp) return;
+    var d = new Date(m.creation_timestamp * 1000), k = _cgDayKey(d.getFullYear(), d.getMonth(), d.getDate());
+    var o = per[k] || (per[k] = { n: 0, w: 0 }); o.n++; if (m.is_win) o.w++;
+  });
+  return per;
+}
+function _contribGraphHtml(list, member) {
+  _cg = { per: _cgFromList(list), sel: 'recent', src: 'list' };
+  // 학습 파일의 전체 기록 합치기 (비동기)
+  if (member && window.RGLab) setTimeout(function () {
+    var me = _cg;
+    window.RGLab.load().then(function (d) {
+      var p = d && window.RGLab.find(d, { name: member.riot_name, tag: member.riot_tag, puuid: member.puu_id });
+      if (me !== _cg) return;
+      if (!p || !p.act) { me.src = 'nolab'; _cgRedraw(); return; }
+      String(p.act).split(',').forEach(function (t) {
+        var x = t.split(':'); if (x.length < 3) return;
+        var u = new Date((parseInt(x[0], 10) + 18262) * 86400000), k = _cgDayKey(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+        var n = +x[1] || 0, w = +x[2] || 0, o = me.per[k];
+        if (!o || n > o.n) me.per[k] = { n: n, w: w };   // 같은 날은 더 많은 쪽 (최근 경기는 아직 학습 전일 수 있어요)
+      });
+      me.src = 'lab';
+      _cgRedraw();
+    }).catch(function () { if (me === _cg) { me.src = 'nolab'; _cgRedraw(); } });
+  }, 0);
+  else _cg.src = 'nolab';
+  return '<div class="cg-box" id="cg-box">' + _cgInner() + '</div>';
+}
+function _cgRedraw() { var b = document.getElementById('cg-box'); if (b) { b.innerHTML = _cgInner(); } }
+window._cgSel = function (v) { if (!_cg) return; _cg.sel = v; _cgRedraw(); };
+function _cgInner() {
+  var DAY = 86400000, now = new Date(); now.setHours(0, 0, 0, 0);
+  var per = _cg.per, years = {};
+  Object.keys(per).forEach(function (k) { years[new Date(+k).getFullYear()] = 1; });
+  var ys = Object.keys(years).map(Number).sort(function (a, b) { return b - a; });
+  var from, to;
+  if (_cg.sel === 'recent') { to = now.getTime(); from = to - 364 * DAY; }
+  else { var Y = +_cg.sel; from = _cgDayKey(Y, 0, 1); to = Math.min(now.getTime(), _cgDayKey(Y, 11, 31)); }
+  var start = from - new Date(from).getDay() * DAY;   // 그 주 일요일부터
+  var lv = function (n) { return !n ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4; };
+  var cols = '', months = '', lastM = -1, best = 0, bestDay = 0, run = 0, maxRun = 0, active = 0, total = 0, wins = 0, w = 0;
+  for (var t = start; t <= to; w++) {
+    var cells = '';
+    for (var dw = 0; dw < 7; dw++, t += DAY) {
+      if (t > to || t < from) { cells += '<i class="cg-c cg-x"></i>'; continue; }
+      var dd = new Date(t), o = per[t] || { n: 0, w: 0 }, L = lv(o.n);
+      if (o.n) { active++; total += o.n; wins += o.w; run++; if (run > maxRun) maxRun = run; if (o.n > best) { best = o.n; bestDay = t; } } else run = 0;
+      if (dd.getMonth() !== lastM && dd.getDate() <= 7) { months += '<span style="grid-column:' + (w + 1) + '">' + (dd.getMonth() + 1) + '월</span>'; lastM = dd.getMonth(); }
+      var tip = dd.getFullYear() + '년 ' + (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일 · ' + (o.n ? '내전 ' + o.n + '판 (' + o.w + '승 ' + (o.n - o.w) + '패)' : '내전 없음');
+      cells += '<i class="cg-c" style="background:' + _CG_COL[L] + ';animation-delay:' + (w * 10) + 'ms" title="' + tip + '"></i>';
+    }
+    cols += '<div class="cg-w">' + cells + '</div>';
+  }
+  setTimeout(function () { var sc = document.getElementById('cg-scroll'); if (sc) sc.scrollLeft = _cg.sel === 'recent' ? sc.scrollWidth : 0; }, 0);
+  var bd = bestDay ? new Date(bestDay) : null, lbl = _cg.sel === 'recent' ? '최근 1년' : _cg.sel + '년';
+  var chips = '<button class="' + (_cg.sel === 'recent' ? 'on' : '') + '" onclick="_cgSel(\'recent\')">최근 1년</button>' + ys.map(function (y) { return '<button class="' + (String(_cg.sel) === String(y) ? 'on' : '') + '" onclick="_cgSel(\'' + y + '\')">' + y + '</button>'; }).join('');
+  return '<div class="cg-hd"><span class="cg-tt">🌱 내전 참여 기록</span><span class="cg-yr">' + chips + '</span></div>' +
+    '<div class="cg-sum">' + lbl + ' <b>' + total + '판</b>' + (total ? ' · ' + wins + '승 ' + (total - wins) + '패 · ' + active + '일 참여 · 최다 연속 ' + maxRun + '일' + (bd ? ' · 가장 많이 한 날 ' + (bd.getMonth() + 1) + '/' + bd.getDate() + ' (' + best + '판)' : '') : '') + '</div>' +
+    '<div class="cg-scroll" id="cg-scroll"><div class="cg-in"><div class="cg-m" style="grid-template-columns:repeat(' + w + ',13px)">' + months + '</div>' +
+    '<div class="cg-row"><div class="cg-d"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div><div class="cg-g">' + cols + '</div></div></div></div>' +
+    '<div class="cg-ft"><span>' + (_cg.src === 'lab' ? '내전 분석 랩 전체 기록 + 최근 내전 기준' : _cg.src === 'nolab' ? '불러온 최근 내전 기준 (예전 기록은 내전 분석 랩 학습 후 보여요)' : '불러온 최근 내전 기준 · 예전 기록을 불러오는 중…') + '</span><span class="cg-lg">적음 ' + _CG_COL.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + ' 많음</span></div>';
+}
 // ── 활동 시간대 히트맵 ──
 function renderActivityHeatmap(member) {
   var el = document.getElementById('dm-heatmap');

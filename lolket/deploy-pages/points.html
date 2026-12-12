@@ -11,7 +11,7 @@ var _ptCid = new URLSearchParams(location.search).get('cid') || '';
 window._currentCommunityId = _ptCid; window.PT_ADMIN_PAGE = true;
 try { var _cn = localStorage.getItem('pt_cname_' + _ptCid); if (_cn) { window.PT_CNAME = _cn; document.title = '포인트 경제 · ' + _cn; } } catch (e) {}
 </script>
-<script src="points-admin.js?v=18"></script>
+<script src="points-admin.js?v=20"></script>
 <script>
 if (!/^[A-Za-z0-9_\-]{1,80}$/.test(_ptCid)) document.body.innerHTML = '<div class="pg-msg">커뮤니티 정보가 없어요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
 else if (!_sessionToken) document.body.innerHTML = '<div class="pg-msg">관리자 로그인이 필요해요.<br>홈에서 로그인한 뒤 다시 열어 주세요.<br><a href="/">룽잉닷컴 홈으로</a></div>';

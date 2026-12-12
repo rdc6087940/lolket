@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사법부 · 룽잉닷컴</title><meta name="robots" content="noindex"><meta name="theme-color" content="#070B10"><link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#070B10;color:#E8EDF3;font-family:'IBM Plex Sans KR',sans-serif;min-height:100vh}body{background:radial-gradient(900px 400px at 50% -10%,rgba(139,92,246,.12),transparent 70%),#070B10}.pg-msg{max-width:420px;margin:80px auto;padding:24px;text-align:center;color:#8B95A3;font-size:14px;line-height:1.7}.pg-msg a{color:#A78BFA}</style>
+</head><body>
+<div id="jc-root"></div>
+<script src="justice.js?v=2"></script>
+<script>
+// 관리자 로그인 · 디스코드 로그인은 홈(index)에서 한 것을 그대로 써요 · 권한은 서버가 확인해요
+var _jcCid = new URLSearchParams(location.search).get('cid') || '';
+if (!/^[A-Za-z0-9_\-]{1,80}$/.test(_jcCid)) document.getElementById('jc-root').innerHTML = '<div class="pg-msg">커뮤니티 정보가 없어요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
+else { try { var _cn = localStorage.getItem('pt_cname_' + _jcCid); if (_cn) document.title = '사법부 · ' + _cn; } catch (e) {} jcOpen(_jcCid); }
+</script>
+</body></html>

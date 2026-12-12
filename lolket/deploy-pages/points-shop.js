@@ -22,6 +22,7 @@
     ".sh-ov{position:fixed;inset:0;z-index:9750;background:#070B10;overflow-y:auto;font-family:'IBM Plex Sans KR',sans-serif;color:#E8EDF3}",
     ".sh{max-width:1200px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:12px}",
     ".sh-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-top h2{margin:0;font-size:20px}.sh-top .sp{flex:1}",
+    ".sh-frz{margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);color:#FFB4B4;font-size:12.5px;line-height:1.5}.sh-frz b{color:#FFD0D0}",
     ".sh-bal{padding:6px 14px;border-radius:20px;background:rgba(255,213,74,.12);border:1px solid rgba(255,213,74,.4);color:#FFE08A;font-weight:900;font-size:14px}",
     ".sh-b{height:32px;padding:0 13px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#C9D1DC;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.sh-b:hover:not(:disabled){background:rgba(255,255,255,.09)}.sh-b.pri{background:linear-gradient(135deg,#FFD34D,#F0A030);color:#1A1205;border:0}.sh-b.dn{color:#FF8A8A;border-color:rgba(255,138,138,.4)}.sh-b:disabled{opacity:.45;cursor:default}.sh-b.sm{height:26px;padding:0 9px;font-size:11px}",
     ".sh-fl{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.sh-fl button{height:28px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#8B95A3;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.sh-fl button.on{background:#FFD34D;color:#1A1205;border-color:#FFD34D}",
@@ -88,6 +89,7 @@
     ".sh-main .sh-fl .sh-tg{background:rgba(7,11,16,.7);opacity:.8;backdrop-filter:blur(4px)}.sh-main .sh-fl .sh-tg.on{opacity:1;background:rgba(7,11,16,.85)}",
     "@media (prefers-reduced-motion:reduce){.sh-bg-img,.sh-bg-ray,.sh-bg-dust i{animation:none!important}.sh-bg-ray,.sh-bg-dust{display:none}}",
     ".sh-top h2,.sh-fl button,.sh-empty{text-shadow:0 1px 6px rgba(0,0,0,.5)}.sh-fl button:not(.on){background:rgba(7,11,16,.55);backdrop-filter:blur(4px)}.sh-empty{background:rgba(7,11,16,.6)}",
+    ".sh-loading{display:flex;flex-direction:column;align-items:center;gap:12px}.sh-spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,213,74,.15);border-top-color:#FFD34D;border-right-color:#F0A030;animation:shSpin .8s linear infinite}@keyframes shSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.sh-spin{animation-duration:2.4s}}",
     ".sh-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9990;padding:9px 16px;border-radius:9px;background:#0E151D;border:1px solid rgba(255,213,74,.45);color:#FFE08A;font-size:13px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif}",
     ".sh-mini .sh-grid{grid-template-columns:repeat(2,1fr);gap:8px}.sh-mini .sh-im{aspect-ratio:16/9}.sh-mini .sh-bo b{font-size:12.5px}.sh-mini .sh-bo .ds{display:none}"
   ].join('\n');
@@ -143,7 +145,9 @@
   // ══ 유저 상점 ══
   var U = { cid: '', d: null, cat: '', tags: [], el: null, mini: false };
   function itemCard(it, d) {
-    var q = it.q || {}, unit = esc(d.cfg.unit), tagHtml = (it.tags || []).map(function (t) { var g = d.tags[t]; return g ? '<span class="sh-tg" style="color:' + g.color + ';border-color:' + g.color + '66">#' + esc(g.name) + '</span>' : ''; }).join('');
+    var fz = !!(d.wallet && d.wallet.frz), q = Object.assign({}, it.q || {}), unit = esc(d.cfg.unit);
+    if (fz && q.can) { q.can = false; q.why = ['거래가 정지된 지갑이라 살 수 없어요']; }
+    var tagHtml = (it.tags || []).map(function (t) { var g = d.tags[t]; return g ? '<span class="sh-tg" style="color:' + g.color + ';border-color:' + g.color + '66">#' + esc(g.name) + '</span>' : ''; }).join('');
     var badges = (it.saleOn ? '<span class="sh-bd-sale">-' + it.sale.pct + '%</span>' : '') + (q.left != null ? '<span class="sh-bd-left">남은 ' + q.left + '개</span>' : '') + (!it.on ? '<span class="sh-bd-off">판매 중지</span>' : '');
     var conds = (q.conds || []).length ? '<div class="sh-cd">' + q.conds.map(function (c) { return '<div class="' + (c.ok ? 'ok' : 'no') + '">' + (c.ok ? '✓ ' : '✕ ') + esc(c.txt) + (c.cur != null && !c.ok ? ' (지금 ' + fmt(c.cur) + ')' : '') + '</div>'; }).join('') + '</div>' : '';
     var lim = it.limit && it.limit.n > 0 ? '<small>' + ({ all: '1인', day: '하루', week: '일주일', month: '한 달' }[it.limit.per] || '') + ' ' + it.limit.n + '개' + (q.limLeft != null ? ' · 남은 ' + q.limLeft : '') + '</small>' : '';
@@ -154,11 +158,12 @@
       '<button class="sh-b pri" onclick="ptShopBuy(\'' + it.id + '\')"' + (q.can ? '' : ' disabled') + '>' + (q.can ? '구매하기' : '구매 불가') + '</button></div></div>';
   }
   function shopHtml() {
-    var d = U.d; if (!d) return '<div class="sh-empty">상점을 불러오는 중…</div>';
+    var d = U.d; if (!d) return '<div class="sh-empty sh-loading" role="status"><span class="sh-spin" aria-hidden="true"></span>상점을 불러오는 중…</div>';
     var cats = Object.keys(d.cats).map(function (k) { return Object.assign({ id: k }, d.cats[k]); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
     var tagIds = Object.keys(d.tags);
+    var fzH = d.wallet && d.wallet.frz ? '<div class="sh-frz" role="alert">🔒 <b>거래가 정지된 지갑이에요</b> · 정지가 풀릴 때까지 상품을 살 수 없어요 · 궁금한 점은 관리자에게 문의해 주세요</div>' : '';
     var L = d.items.filter(function (it) { return (!U.cat || it.cat === U.cat) && U.tags.every(function (t) { return (it.tags || []).indexOf(t) >= 0; }); });
-    var h = '<div class="sh-fl"><button class="' + (!U.cat ? 'on' : '') + '" onclick="ptShopCat(\'\')">전체</button>' + cats.map(function (c) { return '<button class="' + (U.cat === c.id ? 'on' : '') + '" onclick="ptShopCat(\'' + c.id + '\')">' + esc(c.name) + '</button>'; }).join('') + '</div>';
+    var h = fzH + '<div class="sh-fl"><button class="' + (!U.cat ? 'on' : '') + '" onclick="ptShopCat(\'\')">전체</button>' + cats.map(function (c) { return '<button class="' + (U.cat === c.id ? 'on' : '') + '" onclick="ptShopCat(\'' + c.id + '\')">' + esc(c.name) + '</button>'; }).join('') + '</div>';
     if (tagIds.length) h += '<div class="sh-fl">' + tagIds.map(function (t) { var g = d.tags[t]; return '<span class="sh-tg' + (U.tags.indexOf(t) >= 0 ? ' on' : '') + '" style="color:' + g.color + ';border-color:' + g.color + '66" onclick="ptShopTag(\'' + t + '\')">#' + esc(g.name) + '</span>'; }).join('') + '</div>';
     h += L.length ? '<div class="sh-grid">' + L.map(function (it) { return itemCard(it, d); }).join('') + '</div>' : '<div class="sh-empty">' + (d.items.length ? '조건에 맞는 상품이 없어요' : '아직 판매 중인 상품이 없어요') + '</div>';
     return h;
@@ -238,7 +243,7 @@
   // ── 내 보관함 ──
   var ST = { own: '보관 중', req: '사용 요청함', done: '처리 완료', refund: '환불됨' };
   window.ptShopInv = async function (el, cid) {
-    el.innerHTML = '<div class="sh-empty">보관함을 불러오는 중…</div>';
+    el.innerHTML = '<div class="sh-empty sh-loading" role="status"><span class="sh-spin" aria-hidden="true"></span>보관함을 불러오는 중…</div>';
     try {
       var j = await post(cid, { op: 'inv' });
       el.innerHTML = j.list.length ? j.list.map(function (o) {
@@ -263,7 +268,7 @@
   var M = { cid: '', el: null, tab: 'items', d: null, orders: null, ofilt: 'req', meta: null };
   function mDraw() {
     if (!M.el) return; var d = M.d;
-    if (!d) { M.el.innerHTML = '<div class="sh-empty">상점 정보를 불러오는 중…</div>'; return; }
+    if (!d) { M.el.innerHTML = '<div class="sh-empty sh-loading" role="status"><span class="sh-spin" aria-hidden="true"></span>상점 정보를 불러오는 중…</div>'; return; }
     var can = d.canManage, tabs = [['items', '📦 상품'], ['orders', '📥 처리함'], ['cats', '🗂️ 카테고리 · 태그'], ['cfg', '⚙️ 상점 설정']];
     var h = '<div class="sh-tabs">' + tabs.map(function (t) { return '<button class="' + (M.tab === t[0] ? 'on' : '') + '" onclick="ptSmTab(\'' + t[0] + '\')">' + t[1] + (t[0] === 'orders' && M.orders ? ' (' + M.orders.filter(function (o) { return o.st === 'req'; }).length + ')' : '') + '</button>'; }).join('') + '</div>';
     if (!can) h += '<div class="sh-empty" style="padding:10px">🔒 조회만 할 수 있어요 · 상품 · 처리는 마스터나 포인트 경제 권한을 받은 관리자만</div>';

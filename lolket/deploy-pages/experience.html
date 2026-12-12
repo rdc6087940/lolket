@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>룽잉닷컴 체험 · 내전 운영부터 포인트까지 한눈에</title>
+<meta name="description" content="룽잉닷컴을 고민 중인 커뮤니티 관리자를 위한 애니메이션 체험 가이드. 내전 진행 · 전적 페이지 · 멸망전 · 커뮤니티 포인트를 둘러보세요.">
+<meta property="og:title" content="룽잉닷컴 체험">
+<meta property="og:description" content="내전 진행 · 전적 페이지 · 멸망전 · 커뮤니티 포인트를 애니메이션으로 둘러보세요.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#010A13">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Bebas+Neue&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#C8AA6E;--gold-l:#F0E6D3;--teal:#0AC8B9;--teal2:#2BD9C5;--bg0:#010A13;--bg1:#0A1628;--bg2:#0D1B2E;--card:#112035;--line:#1E2D40;--mut:#7A8594;--txt:#E8E0D0;--red:#FF6B6B;--grn:#5BE38B;--blu:#5AB0FF;--pur:#B07AE8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'IBM Plex Sans KR',sans-serif;background:var(--bg0);color:var(--txt);overflow-x:hidden;
+  background-image:radial-gradient(ellipse 70% 45% at 50% -8%,rgba(10,200,185,.10),transparent 60%),radial-gradient(ellipse 50% 40% at 100% 100%,rgba(200,170,110,.07),transparent 60%)}
+button{font-family:inherit}
+a{color:inherit}
+/* ── 상단 ── */
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 18px;background:rgba(1,10,19,.86);backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,170,110,.18)}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:3px;color:var(--gold)}
+.logo i{width:11px;height:11px;transform:rotate(45deg);border:2px solid var(--gold);display:inline-block}
+.logo small{font-family:'IBM Plex Sans KR';font-size:12px;letter-spacing:0;color:var(--teal2);font-weight:700;padding:2px 8px;border:1px solid rgba(43,217,197,.4);border-radius:10px}
+.chaps{display:flex;gap:4px;flex:1;justify-content:center;flex-wrap:wrap}
+.chaps button{height:30px;padding:0 13px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--mut);font-size:12.5px;font-weight:700;cursor:pointer;transition:all .2s}
+.chaps button:hover{color:var(--txt);border-color:rgba(255,255,255,.25)}
+.chaps button.on{background:linear-gradient(135deg,rgba(200,170,110,.25),rgba(200,170,110,.08));border-color:rgba(200,170,110,.6);color:var(--gold-l)}
+.top .home{height:32px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#C9D1DC;font-size:12.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center}
+@media(max-width:760px){.chaps{display:none}.top{padding:10px 12px}}
+/* ── 시작 화면 ── */
+.intro{max-width:1100px;margin:0 auto;padding:56px 20px 70px;text-align:center}
+.intro .kick{display:inline-block;padding:5px 14px;border-radius:14px;border:1px solid rgba(43,217,197,.4);color:var(--teal2);font-size:12.5px;font-weight:700;letter-spacing:.5px;animation:up .6s both}
+.intro h1{font-size:clamp(34px,6vw,64px);font-weight:800;line-height:1.15;margin:18px 0 14px;letter-spacing:-1px;animation:up .6s .08s both}
+.intro h1 b{background:linear-gradient(120deg,#F0E6D3,#C8AA6E 45%,#2BD9C5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p.sub{font-size:clamp(14px,2vw,17px);color:#A6B0BD;line-height:1.7;animation:up .6s .16s both}
+.go{margin-top:28px;height:52px;padding:0 30px;border-radius:26px;border:0;background:linear-gradient(135deg,#F0D48A,#C8AA6E 50%,#A8873E);color:#1A1205;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 10px 30px rgba(200,170,110,.3);animation:up .6s .24s both,glow 2.6s 1s ease-in-out infinite;transition:transform .15s}
+.go:hover{transform:translateY(-2px)}.go:active{transform:scale(.97)}
+@keyframes glow{50%{box-shadow:0 10px 40px rgba(200,170,110,.55)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:46px;text-align:left}
+.ccard{position:relative;padding:18px 18px 16px;border-radius:14px;background:linear-gradient(160deg,rgba(17,32,53,.9),rgba(10,22,40,.9));border:1px solid var(--line);cursor:pointer;overflow:hidden;transition:transform .2s,border-color .2s;animation:up .6s both}
+.ccard:hover{transform:translateY(-4px);border-color:rgba(200,170,110,.5)}
+.ccard .ic{font-size:30px}.ccard b{display:block;font-size:16px;margin:10px 0 6px}.ccard span{font-size:12.5px;color:#A6B0BD;line-height:1.6}
+.ccard em{position:absolute;right:14px;top:14px;font-style:normal;font-size:11px;color:var(--mut);font-weight:700}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* ── 플레이어 ── */
+.player{display:none;max-width:1320px;margin:0 auto;padding:18px 18px 40px;gap:18px;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+.player.on{display:grid}
+@media(max-width:1000px){.player{grid-template-columns:1fr;padding:12px 10px 30px}}
+.stagewrap{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#06101C;border:1px solid rgba(200,170,110,.25);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.stage{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;overflow:hidden}
+.chrome{height:34px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#0B1520;border-bottom:1px solid #16222F}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#2A3542}.chrome i:nth-child(1){background:#FF6159}.chrome i:nth-child(2){background:#FFBD2E}.chrome i:nth-child(3){background:#28C941}
+.chrome .url{margin-left:12px;flex:1;max-width:520px;height:22px;border-radius:11px;background:#132131;color:#7A8594;font-size:11.5px;display:flex;align-items:center;padding:0 12px;font-family:'IBM Plex Mono',monospace}
+.scene{position:absolute;left:0;top:34px;right:0;bottom:0;padding:22px 26px;overflow:hidden}
+.side{position:sticky;top:70px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:1000px){.side{position:static}}
+.cap{padding:18px;border-radius:14px;background:linear-gradient(170deg,#0F1E31,#0A1628);border:1px solid var(--line);min-height:250px}
+.cap .ch{font-size:11.5px;font-weight:800;color:var(--teal2);letter-spacing:.5px}
+.cap h2{font-size:21px;margin:6px 0 10px;line-height:1.35}
+.cap .tx{font-size:13.5px;line-height:1.75;color:#C3CBD6}
+.cap .tx ul{margin:8px 0 0;padding-left:18px}.cap .tx li{margin:4px 0}.cap .tx b{color:var(--gold-l)}
+.cap.swap{animation:capIn .45s both}@keyframes capIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.ctrl{display:flex;align-items:center;gap:8px}
+.ctrl button{height:40px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#DDE3EA;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
+.ctrl button:hover{background:rgba(255,255,255,.09)}.ctrl button:active{transform:scale(.95)}
+.ctrl .pp{flex:1;background:linear-gradient(135deg,rgba(200,170,110,.3),rgba(200,170,110,.1));border-color:rgba(200,170,110,.5);color:var(--gold-l)}
+.ctrl .n{font-size:12px;color:var(--mut);font-weight:700;min-width:54px;text-align:center}
+.segs{display:flex;gap:3px}.segs i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;cursor:pointer;position:relative}
+.segs i.done{background:rgba(200,170,110,.6)}.segs i b{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--gold),var(--teal2))}
+.list{border-radius:14px;background:rgba(13,27,46,.6);border:1px solid var(--line);padding:8px;max-height:300px;overflow:auto}
+.list button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:#9AA4B1;font-size:12.5px;text-align:left;cursor:pointer}
+.list button:hover{background:rgba(255,255,255,.04);color:var(--txt)}.list button.on{background:rgba(200,170,110,.12);color:var(--gold-l);font-weight:700}
+.list .gh{font-size:10.5px;font-weight:800;color:var(--teal2);padding:8px 9px 4px;letter-spacing:.5px}
+@media(max-width:1000px){.list{display:none}}
+.hint{font-size:11px;color:var(--mut);text-align:center}
+/* ── 화면 속 가짜 UI 공통 ── */
+.a{opacity:0;animation:pop .5s cubic-bezier(.3,.8,.3,1.2) both;animation-delay:var(--d,0s)}
+.a.f{animation-name:fade}.a.l{animation-name:fromL}.a.r{animation-name:fromR}.a.dn{animation-name:fromT}.a.z{animation-name:zoom}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fromL{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes fromR{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes fromT{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes zoom{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.stage.paused *,.stage.paused *::before,.stage.paused *::after{animation-play-state:paused!important}
+.h{font-size:20px;font-weight:800;margin-bottom:4px}.h small{font-size:12px;color:var(--mut);font-weight:600;margin-left:8px}
+.sub{font-size:12px;color:var(--mut);margin-bottom:14px}
+.row{display:flex;gap:12px}.col{display:flex;flex-direction:column;gap:10px}
+.pn{border-radius:12px;background:#0D1B2E;border:1px solid #1E2D40;padding:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#DDE3EA;font-size:12.5px;font-weight:700}
+.btn.g{background:linear-gradient(135deg,#F0D48A,#C8AA6E);color:#1A1205;border:0}.btn.t{background:linear-gradient(135deg,#2BD9C5,#0397AB);color:#032421;border:0}.btn.d{background:#5865F2;color:#fff;border:0}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:11px;font-size:11px;font-weight:700;background:rgba(255,255,255,.06);color:#C9D1DC}
+.chip.t{background:rgba(43,217,197,.14);color:var(--teal2)}.chip.g{background:rgba(200,170,110,.16);color:var(--gold-l)}.chip.r{background:rgba(255,107,107,.14);color:#FF9C94}.chip.p{background:rgba(176,122,232,.16);color:#D5B3FF}.chip.b{background:rgba(90,176,255,.15);color:#8CC8FF}
+.mem[data-sm]{padding:5px 8px;font-size:11.5px}.mem[data-sm] .av{width:22px;height:22px;font-size:11px}.mem[data-sm] .lane{display:none}
+.mem{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;background:#112035;border:1px solid #1E2D40;font-size:12.5px}
+.av{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#0A1628;flex-shrink:0}
+.tier{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px}
+.tD{background:rgba(87,163,255,.18);color:#8CC8FF}.tE{background:rgba(46,204,113,.16);color:#7EE0AE}.tP{background:rgba(43,217,197,.15);color:#6FE7DA}.tG{background:rgba(200,170,110,.2);color:#F0D48A}.tM{background:rgba(176,122,232,.2);color:#D5B3FF}.tS{background:rgba(160,175,190,.18);color:#C9D1DC}
+.lane{font-size:10px;color:var(--mut);font-weight:700}
+.cursor{position:absolute;left:480px;top:330px;width:22px;height:22px;z-index:40;pointer-events:none;transition:left .7s cubic-bezier(.4,.1,.2,1),top .7s cubic-bezier(.4,.1,.2,1);filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.cursor.hide{opacity:0}
+.ripple{position:absolute;z-index:39;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid var(--gold);pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{from{transform:scale(.4);opacity:1}to{transform:scale(3.2);opacity:0}}
+.press{animation:press .25s}@keyframes press{50%{transform:scale(.93)}}
+.typing::after{content:'|';margin-left:1px;animation:blink .8s steps(1) infinite;color:var(--gold)}@keyframes blink{50%{opacity:0}}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:4px;animation:grow 1s cubic-bezier(.3,.8,.3,1) forwards;animation-delay:var(--d,0s)}
+@keyframes grow{to{width:var(--w)}}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{color:#5B6474;font-size:10.5px;text-align:left;padding:6px 8px;border-bottom:1px solid #1E2D40}.tbl td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.04)}.tbl td.n{text-align:right;font-variant-numeric:tabular-nums}
+.float{position:absolute;font-weight:800;font-size:15px;animation:floatUp 1.6s ease-out forwards;animation-delay:var(--d,0s);opacity:0}
+@keyframes floatUp{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+.stamp{position:absolute;padding:6px 16px;border:3px solid var(--grn);color:var(--grn);font-weight:900;font-size:22px;border-radius:8px;transform:rotate(-10deg);animation:stamp .4s cubic-bezier(.3,.8,.3,1.4) both;animation-delay:var(--d,0s);opacity:0;background:rgba(1,10,19,.6)}
+@keyframes stamp{from{opacity:0;transform:rotate(-10deg) scale(2)}to{opacity:1;transform:rotate(-10deg) scale(1)}}
+.draw{stroke-dasharray:var(--len,600);stroke-dashoffset:var(--len,600);animation:draw 1.2s ease-out forwards;animation-delay:var(--d,0s)}@keyframes draw{to{stroke-dashoffset:0}}
+.dc{border-radius:10px;background:#313338;color:#DBDEE1;font-size:12.5px;padding:12px 14px}.dc .who{font-weight:800;color:#fff}.dc .bot{font-size:9.5px;background:#5865F2;color:#fff;border-radius:3px;padding:1px 4px;margin-left:5px;font-weight:800}
+.dc .emb{margin-top:8px;border-left:4px solid var(--gold);background:#2B2D31;border-radius:4px;padding:10px 12px}
+.dc .dbtn{display:inline-flex;height:28px;padding:0 12px;border-radius:4px;background:#4E5058;color:#fff;font-size:12px;font-weight:700;align-items:center;margin:8px 6px 0 0}.dc .dbtn.g{background:#248046}.dc .dbtn.b{background:#5865F2}
+.coin{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFF1B0,#F2B33D 60%,#B07A10);box-shadow:0 0 10px rgba(242,179,61,.6);font-size:11px;font-weight:900;color:#6A4708;display:grid;place-items:center}
+.fly{animation:fly 1.1s cubic-bezier(.4,.1,.3,1) forwards;animation-delay:var(--d,0s);opacity:0}
+@keyframes fly{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:1;transform:translate(var(--x),var(--y)) scale(1)}}
+.cli{font-family:'IBM Plex Mono',monospace;color:#39FF6A;text-shadow:0 0 8px rgba(57,255,106,.6)}
+.glow{animation:glw 1.6s ease-in-out infinite}@keyframes glw{50%{box-shadow:0 0 0 4px rgba(255,90,90,.25)}}
+@media (prefers-reduced-motion:reduce){.a,.bar i,.float,.stamp,.draw,.fly,.go,.ccard{animation-duration:.01s!important;animation-delay:0s!important}.cursor{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><i></i>룽잉닷컴 <small>체험</small></a>
+  <nav class="chaps" id="chaps" aria-label="체험 장"></nav>
+  <a class="home" href="/">홈으로</a>
+</header>
+
+<main>
+  <section class="intro" id="intro">
+    <span class="kick">커뮤니티 관리자를 위한 3분 투어</span>
+    <h1>내전 운영의 모든 것,<br><b>룽잉닷컴 체험</b></h1>
+    <p class="sub">멤버 모집부터 팀 짜기 · 대진표 · 결과 기록, 전적 분석, 멸망전 대회,<br>커뮤니티 전용 포인트까지 실제 화면처럼 움직이는 애니메이션으로 보여드릴게요.</p>
+    <button class="go" onclick="T.start(0)">▶ 체험 시작하기</button>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="player" id="player" aria-live="polite">
+    <div>
+      <div class="stagewrap" id="stagewrap">
+        <div class="stage" id="stage">
+          <div class="chrome"><i></i><i></i><i></i><div class="url" id="url">roonging.com</div></div>
+          <div class="scene" id="scene"></div>
+          <svg class="cursor hide" id="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 11-6.5 1.2L16 21l-3 1.4-3.4-6.6L4 20z" fill="#fff" stroke="#0A1628" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="cap" id="cap"></div>
+      <div class="segs" id="segs"></div>
+      <div class="ctrl">
+        <button onclick="T.prev()" aria-label="이전 장면">⏮</button>
+        <button class="pp" id="pp" onclick="T.toggle()">⏸ 일시정지</button>
+        <button onclick="T.next()" aria-label="다음 장면">⏭</button>
+        <span class="n" id="cnt"></span>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="hint">← → 로 넘기고, 스페이스로 멈춰요 · 화면 속 모습은 설명용 예시예요</div>
+    </aside>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // ══ 장 · 장면 ══
+  //   scene: { ch, t(제목), url, d(재생 ms), cap(설명 HTML), html(화면), cur([[ms, 선택자, 클릭?]]), run(clock) }
+  var CH = [
+    { k: 'naejeon', ic: '⚔️', t: '내전 진행', s: '멤버 등록 → 종류 선택 → 팀 짜기 → 대진표 → 결과까지 5단계' },
+    { k: 'stats', ic: '📊', t: '전적 페이지', s: '전적 · 레이팅 · AI 분석 · 통계 · 스카우트 · 롤토체스' },
+    { k: 'doom', ic: '🏆', t: '멸망전 지원', s: '대회 모집 · 팀 승인 · 대진표 · 관전 라운지 · 스크림' },
+    { k: 'points', ic: '🪙', t: '커뮤니티 포인트', s: '지갑 · 내전 보상 · 상점 · 경제 대시보드' },
+    { k: 'start', ic: '🚀', t: '시작하기', s: '커뮤니티 신청부터 첫 내전까지' }
+  ];
+  var LN = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
+  var PEOPLE = [
+    ['루', '루나솔#KR1', 'D', '다이아 2', 'top', '#8CC8FF'], ['칼', '칼바람장인#KR1', 'E', '에메랄드 1', 'jg', '#7EE0AE'],
+    ['별', '별빛미드#KR2', 'M', '마스터', 'mid', '#D5B3FF'], ['원', '원딜의정석#KR1', 'P', '플래티넘 1', 'bot', '#6FE7DA'],
+    ['서', '서폿하는곰#KR1', 'G', '골드 1', 'sup', '#F0D48A'], ['탑', '탑신병자#KR2', 'E', '에메랄드 3', 'top', '#7EE0AE'],
+    ['정', '정글러김씨#KR1', 'D', '다이아 4', 'jg', '#8CC8FF'], ['미', '미드는내꺼#KR1', 'P', '플래티넘 2', 'mid', '#6FE7DA'],
+    ['봇', '봇듀오#KR3', 'E', '에메랄드 2', 'bot', '#7EE0AE'], ['와', '와드박이#KR1', 'P', '플래티넘 3', 'sup', '#6FE7DA']
+  ];
+  function mem(p, d, extra) { return '<div class="mem a" style="--d:' + d + 's"><span class="av" style="background:' + p[5] + '">' + p[0] + '</span><div style="flex:1;min-width:0"><b>' + p[1] + '</b><div class="lane">' + LN[p[4]] + '</div></div><span class="tier t' + p[2] + '">' + p[3] + '</span>' + (extra || '') + '</div>'; }
+  function bar(w, c, d) { return '<div class="bar"><i style="--w:' + w + '%;background:' + c + ';--d:' + (d || 0) + 's"></i></div>'; }
+
+  var S = [
+    // ─── 내전 진행 ───
+    { ch: 0, t: '내전 만들기', url: 'roonging.com/#/c/우리-커뮤니티', d: 7000,
+      cap: '관리자로 로그인하면 우리 커뮤니티의 내전 목록이 보여요. <b>+ 내전 생성</b>으로 이름 · 시간 · 진행자를 넣으면 바로 시작이에요.<ul><li>비회원도 <b>관전 링크</b> 하나로 실시간으로 볼 수 있어요</li><li>디스코드 서버를 연결하면 참가 모집 포스트가 자동으로 올라가요</li></ul>',
+      html: '<div class="row" style="justify-content:space-between;align-items:center"><div><div class="h a">🏠 우리 커뮤니티 <small>내전 목록</small></div><div class="sub a" style="--d:.1s">진행 중 · 예정된 내전</div></div><span class="btn g a" id="mk" style="--d:.3s">+ 내전 생성</span></div>' +
+        '<div class="col" id="lst"><div class="pn a" style="--d:.4s;display:flex;justify-content:space-between;align-items:center"><div><b>목요 번개 내전</b><div class="sub" style="margin:4px 0 0">어제 22:00 · 진행자 하늘바람</div></div><span class="chip">종료</span></div>' +
+        '<div class="pn a" style="--d:.5s;display:flex;justify-content:space-between;align-items:center"><div><b>주말 경매 내전</b><div class="sub" style="margin:4px 0 0">토 20:00 · 진행자 별빛</div></div><span class="chip g">예정</span></div></div>' +
+        '<div class="pn" id="new" style="display:none;margin-top:10px;border-color:rgba(200,170,110,.6);box-shadow:0 0 0 3px rgba(200,170,110,.15)"><div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:15px">🔥 금요 정기 내전</b><div class="sub" style="margin:4px 0 0">오늘 21:00 · 진행자 나 · 20명 모집</div></div><span class="chip t">1단계 · 멤버 등록</span></div></div>',
+      cur: [[900, '#mk', 1]],
+      run: function (at) { at(1500, function () { var n = $('#new'); n.style.display = 'block'; n.className = 'pn a z'; }); } },
+    { ch: 0, t: '1단계 · 멤버 등록', url: 'roonging.com/#/m/금요-정기-내전', d: 9000,
+      cap: '소환사를 <b>닉네임#태그</b>로 검색하면 티어 · 최고 티어 · 주 라인이 바로 붙어요.<ul><li>디스코드 포스트의 <b>참가</b> 버튼으로 멤버가 직접 신청할 수도 있어요</li><li>출석 체크 · 블랙리스트 경고 · 임시 티어 조정까지</li></ul>',
+      html: '<div class="h a">1단계 · 멤버 등록 <small>10 / 10명</small></div><div class="sub a">검색하거나, 디스코드에서 들어온 신청을 확인해요</div>' +
+        '<div class="row"><div class="col" style="width:330px"><div class="pn a" style="--d:.2s"><div style="display:flex;gap:8px"><div id="q" style="flex:1;height:36px;border-radius:8px;background:#0A1628;border:1px solid #2A3A50;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#fff"></div><span class="btn t" id="sb">검색</span></div>' +
+        '<div id="res" style="display:none;margin-top:12px"><div class="mem a z" style="border-color:rgba(43,217,197,.5)"><span class="av" style="background:#D5B3FF">H</span><div style="flex:1"><b>Hide on bush#KR1</b><div class="lane">최고 챌린저 · 주 라인 미드</div></div><span class="tier tM">마스터</span></div><div style="display:flex;gap:5px;margin-top:8px">' + ['탑', '정글', '미드', '원딜', '서폿'].map(function (l, i) { return '<span class="chip' + (i === 2 ? ' g' : '') + '">' + l + '</span>'; }).join('') + '<span class="btn g" id="addb" style="height:26px;margin-left:auto;font-size:11.5px">추가</span></div></div></div>' +
+        '<div class="dc a" style="--d:1.2s"><span class="who">룽잉봇</span><span class="bot">BOT</span><div class="emb"><b>🔥 금요 정기 내전 참가 모집</b><div style="font-size:11.5px;color:#B5BAC1;margin-top:4px">오늘 21:00 · 7/20명</div><span class="dbtn g">✋ 참가</span><span class="dbtn">🎮 소환사 등록</span></div></div></div>' +
+        '<div class="col" style="flex:1" id="ml">' + PEOPLE.slice(0, 9).map(function (p, i) { return mem(p, .3 + i * .12, i % 3 === 0 ? '<span class="chip b" style="height:18px;font-size:9.5px">디코</span>' : ''); }).join('') + '</div></div>',
+      cur: [[700, '#q', 1], [3300, '#sb', 1], [5200, '#addb', 1]],
+      run: function (at) { at(1000, function () { typeIn($('#q'), 'Hide on bush#KR1', 1800); }); at(3600, function () { $('#res').style.display = 'block'; }); at(5500, function () { $('#ml').insertAdjacentHTML('afterbegin', mem(['H', 'Hide on bush#KR1', 'M', '마스터', 'mid', '#D5B3FF'], 0)); }); } },
+    { ch: 0, t: '2단계 · 내전 종류 고르기', url: 'roonging.com/#/m/금요-정기-내전', d: 6500,
+      cap: '세 가지 방식 중에 골라요.<ul><li><b>일반</b> — 자유롭게 팀 편성 + 자동 밸런스</li><li><b>라인 고정</b> — 탑 · 정글 · 미드 · 원딜 · 서폿을 한 명씩 보장</li><li><b>경매</b> — 팀장이 포인트로 선수를 낙찰</li></ul>10명이면 2팀, 20명이면 4팀처럼 인원에 맞춰 팀 수도 정해져요.',
+      html: '<div class="h a">2단계 · 내전 종류</div><div class="sub a">어떤 방식으로 팀을 만들까요?</div><div class="row" style="margin-top:20px">' +
+        [['⚔️', '일반 내전', '드래그로 자유롭게 · 자동 밸런스'], ['🎯', '라인 고정 내전', '라인마다 한 명씩 보장'], ['🔨', '경매 내전', '팀장이 포인트로 낙찰']].map(function (o, i) {
+          return '<div class="pn a" id="k' + i + '" style="--d:' + (.2 + i * .15) + 's;flex:1;text-align:center;padding:30px 16px;transition:all .3s"><div style="font-size:40px">' + o[0] + '</div><b style="display:block;font-size:17px;margin:12px 0 6px">' + o[1] + '</b><div class="sub" style="margin:0">' + o[2] + '</div></div>'; }).join('') + '</div>',
+      cur: [[1500, '#k0', 0], [2600, '#k1', 1]],
+      run: function (at) { at(2900, function () { var k = $('#k1'); k.style.borderColor = 'rgba(200,170,110,.8)'; k.style.boxShadow = '0 0 0 4px rgba(200,170,110,.2)'; k.style.transform = 'translateY(-6px)'; }); } },
+    { ch: 0, t: '3단계 · 팀 짜기와 자동 밸런스', url: 'roonging.com/#/m/금요-정기-내전', d: 9000,
+      cap: '대기 명단에서 팀으로 끌어다 놓거나, <b>자동 밸런스</b> 한 번으로 실력이 비슷하게 나눠요.<ul><li>티어 점수 · 내전 레이팅을 함께 봐요</li><li><b>AI 밸런스 진단</b>이 예상 승률과 아쉬운 점을 알려 줘요</li><li>팀장 지정 · 팀 이름 · 라인 교체도 여기서</li></ul>',
+      html: '<div class="row" style="justify-content:space-between;align-items:center"><div class="h a">3단계 · 팀 짜기</div><span class="btn t a" id="ab" style="--d:.2s">⚖️ 자동 밸런스</span></div><div class="sub a">대기 명단 → 팀</div>' +
+        '<div class="row"><div class="col" style="width:200px;gap:5px" id="pool">' + PEOPLE.map(function (p, i) { return mem(p, .1 + i * .05); }).join('').replace(/class="mem a"/g, 'class="mem a pm" data-sm="1"') + '</div>' +
+        '<div class="row" style="flex:1;align-items:flex-start"><div class="pn" style="flex:1;border-top:3px solid #5AB0FF;padding:10px"><b>🔵 블루팀</b><div class="col" id="tA" style="margin-top:8px;min-height:40px;gap:6px"></div></div><div class="pn" style="flex:1;border-top:3px solid #FF6B6B;padding:10px"><b>🔴 레드팀</b><div class="col" id="tB" style="margin-top:8px;min-height:40px;gap:6px"></div></div></div>' +
+        '<div class="col" style="width:190px"><div class="pn a" id="ai" style="--d:6s"><b>🤖 AI 밸런스 진단</b><div style="font-size:30px;font-weight:800;margin:10px 0 4px;color:#fff">50.8<small style="font-size:14px">%</small> : 49.2<small style="font-size:14px">%</small></div><div class="sub" style="margin:0 0 8px">예상 승률 · 매우 균형</div>' + bar(51, 'linear-gradient(90deg,#5AB0FF,#FF6B6B)', 6.3) + '<div style="font-size:11.5px;color:#A6B0BD;margin-top:10px;line-height:1.6">✓ 라인별 체급 비슷<br>△ 레드 정글 내전 경험 적음</div></div></div></div>',
+      cur: [[1100, '#ab', 1]],
+      run: function (at) {
+        at(1500, function () {
+          var pm = document.querySelectorAll('#pool .mem'), A = $('#tA'), B = $('#tB');
+          [0, 6, 2, 8, 4].forEach(function (x, i) { setTimeout(function () { move(pm[x], A); }, i * 380); });
+          [5, 1, 7, 3, 9].forEach(function (x, i) { setTimeout(function () { move(pm[x], B); }, 190 + i * 380); });
+        });
+      } },
+    { ch: 0, t: '경매 내전', url: 'roonging.com/#/m/주말-경매-내전', d: 8500,
+      cap: '팀장들이 정해진 포인트로 선수를 사 가는 방식이에요.<ul><li>팀장은 로그인 없이 <b>관전 링크 + 팀장 코드</b>로 호가해요</li><li>현재가 · 남은 포인트 · 경매 로그가 실시간으로 보여요</li><li>유찰된 선수는 모아서 수동 배정</li></ul>',
+      html: '<div class="h a">🔨 경매 진행 중 <small>3 / 15번째 선수</small></div><div class="row" style="margin-top:14px"><div class="pn a z" style="--d:.2s;flex:1;text-align:center;padding:26px"><span class="av" style="width:70px;height:70px;font-size:30px;margin:0 auto;background:#D5B3FF">별</span><b style="display:block;font-size:20px;margin:12px 0 4px">별빛미드#KR2</b><span class="tier tM">마스터</span> <span class="chip">미드</span>' +
+        '<div style="margin-top:20px;font-size:13px;color:#A6B0BD">현재가</div><div id="bid" style="font-size:52px;font-weight:900;color:var(--gold-l);font-family:Bebas Neue;letter-spacing:2px">100</div><div id="who" class="chip g" style="font-size:13px;height:28px">시작가</div></div>' +
+        '<div class="col" style="width:280px"><b class="a" style="--d:.3s">팀장 남은 포인트</b>' + [['🔵 하늘팀', 820], ['🔴 바다팀', 900], ['🟢 숲팀', 640], ['🟡 해팀', 1000]].map(function (t, i) { return '<div class="mem a" style="--d:' + (.4 + i * .1) + 's;justify-content:space-between"><b>' + t[0] + '</b><span>' + t[1] + 'P</span></div>'; }).join('') +
+        '<div class="pn a" style="--d:.9s;font-size:11.5px;line-height:1.8;color:#A6B0BD" id="log"><b style="color:#fff">경매 로그</b><br></div></div></div><div class="stamp" style="left:300px;top:200px;--d:6.3s">낙찰!</div>',
+      run: function (at) {
+        [[1600, 150, '🔴 바다팀'], [2600, 220, '🟢 숲팀'], [3500, 310, '🔴 바다팀'], [4400, 360, '🟡 해팀'], [5400, 420, '🔴 바다팀']].forEach(function (b) {
+          at(b[0], function () { var e = $('#bid'); e.textContent = b[1]; press(e); $('#who').textContent = b[2]; $('#log').insertAdjacentHTML('beforeend', b[2] + ' · ' + b[1] + 'P 호가<br>'); });
+        });
+      } },
+    { ch: 0, t: '4단계 · 대진표', url: 'roonging.com/#/m/금요-정기-내전', d: 6500,
+      cap: '팀이 정해지면 대진표가 그려져요. 재추첨 · 수동 교체 · 추가 경기도 돼요.<ul><li><b>이미지 복사</b>로 디스코드에 바로 공유</li><li><b>관전 링크</b>로 멤버들이 내 팀과 일정을 확인</li><li>방송한다면 <b>OBS 오버레이</b>도 이 화면에서 제어해요</li></ul>',
+      html: '<div class="row" style="justify-content:space-between"><div class="h a">4단계 · 대진표</div><div><span class="btn a" style="--d:.2s">🎲 재추첨</span> <span class="btn a" style="--d:.3s" id="cp">🔗 관전 링크 복사</span></div></div>' +
+        '<svg width="900" height="440" viewBox="0 0 900 500" style="margin-top:6px"><g fill="none" stroke="#2BD9C5" stroke-width="2.5">' +
+        '<path class="draw" style="--d:.6s;--len:300" d="M210 80 H300 V160 H380"/><path class="draw" style="--d:.8s;--len:300" d="M210 240 H300 V160"/><path class="draw" style="--d:1s;--len:300" d="M210 300 H300 V380 H380"/><path class="draw" style="--d:1.2s;--len:300" d="M210 440 H300 V380"/>' +
+        '<path class="draw" style="--d:1.6s;--len:400" d="M560 160 H640 V270 H700"/><path class="draw" style="--d:1.8s;--len:400" d="M560 380 H640 V270"/></g>' +
+        [['🔵 하늘팀', 55], ['🔴 바다팀', 215], ['🟢 숲팀', 275], ['🟡 해팀', 415]].map(function (t, i) { return '<g class="a l" style="--d:' + (.2 + i * .1) + 's"><rect x="20" y="' + t[1] + '" width="190" height="50" rx="10" fill="#112035" stroke="#1E2D40"/><text x="40" y="' + (t[1] + 31) + '" fill="#E8E0D0" font-size="15" font-weight="700">' + t[0] + '</text></g>'; }).join('') +
+        '<g class="a" style="--d:1.4s"><rect x="380" y="135" width="180" height="50" rx="10" fill="#0D1B2E" stroke="#2A3A50"/><text x="400" y="166" fill="#7A8594" font-size="14">1경기 승자</text><rect x="380" y="355" width="180" height="50" rx="10" fill="#0D1B2E" stroke="#2A3A50"/><text x="400" y="386" fill="#7A8594" font-size="14">2경기 승자</text></g>' +
+        '<g class="a z" style="--d:2.2s"><rect x="700" y="235" width="180" height="70" rx="12" fill="rgba(200,170,110,.15)" stroke="#C8AA6E" stroke-width="2"/><text x="790" y="277" fill="#F0E6D3" font-size="17" font-weight="800" text-anchor="middle">🏆 결승</text></g></svg>' +
+        '<div id="toast" style="display:none;position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:#0E151D;border:1px solid var(--teal2);color:var(--teal2);font-weight:800;font-size:13px" class="a">✓ 관전 링크를 복사했어요</div>',
+      cur: [[3400, '#cp', 1]],
+      run: function (at) { at(3700, function () { $('#toast').style.display = 'block'; }); } },
+    { ch: 0, t: '5단계 · 결과 입력과 레이팅', url: 'roonging.com/#/m/금요-정기-내전', d: 8000,
+      cap: '이긴 팀을 고르고 저장하면 끝이에요.<ul><li>라이엇 <b>매치 ID</b>를 찾아 붙이면 실제 게임 스탯이 함께 기록돼요</li><li>내전 결과로 <b>레이팅</b>이 자동으로 오르내려요 (상대 체급에 따라 차등)</li><li>결과 디스코드 공유 · 참가자 후기 DM까지</li></ul>',
+      html: '<div class="h a">5단계 · 결과 입력</div><div class="sub a">1경기 · 🔵 하늘팀 vs 🔴 바다팀</div><div class="row"><div class="pn a" id="wa" style="--d:.2s;flex:1;text-align:center;padding:22px;transition:all .3s"><b style="font-size:18px">🔵 하늘팀</b><div class="sub" style="margin:6px 0 0">루나솔 · 정글러김씨 · 별빛미드 · 봇듀오 · 서폿하는곰</div></div><div style="align-self:center;font-weight:900;color:#5B6474">VS</div><div class="pn a" style="--d:.3s;flex:1;text-align:center;padding:22px"><b style="font-size:18px">🔴 바다팀</b><div class="sub" style="margin:6px 0 0">탑신병자 · 칼바람장인 · 미드는내꺼 · 원딜의정석 · 와드박이</div></div></div>' +
+        '<div class="pn a" style="--d:.6s;margin-top:12px;display:flex;align-items:center;gap:10px"><span>🔗 매치 ID</span><span class="chip t" id="mid" style="font-family:IBM Plex Mono">자동으로 찾는 중…</span><span class="btn g" id="sv" style="margin-left:auto">결과 저장</span></div>' +
+        '<div class="pn" id="rt" style="display:none;margin-top:12px"><b>⭐ 레이팅 변화</b><table class="tbl" style="margin-top:6px"><tr><th>소환사</th><th>K/D/A</th><th class="n">레이팅</th></tr>' +
+        [['루나솔', '7/2/9', '+18', 1], ['별빛미드', '11/3/6', '+16', 1], ['탑신병자', '3/6/4', '-14', 0], ['미드는내꺼', '4/8/5', '-15', 0]].map(function (r, i) { return '<tr class="a" style="--d:' + (i * .12) + 's"><td><b>' + r[0] + '</b></td><td>' + r[1] + '</td><td class="n" style="font-weight:800;color:' + (r[3] ? '#5BE38B' : '#FF8A8A') + '">' + r[2] + '</td></tr>'; }).join('') + '</table></div>',
+      cur: [[1000, '#wa', 1], [3200, '#sv', 1]],
+      run: function (at) {
+        at(1300, function () { var w = $('#wa'); w.style.borderColor = '#5BE38B'; w.style.boxShadow = '0 0 0 4px rgba(91,227,139,.2)'; w.insertAdjacentHTML('beforeend', '<div class="chip t a z" style="margin-top:10px">🏆 승리</div>'); });
+        at(2300, function () { $('#mid').textContent = 'KR_8492853400 · 31분 · 연결됨'; });
+        at(3500, function () { $('#rt').style.display = 'block'; });
+      } },
+    { ch: 0, t: '디스코드 · 방송까지 한 번에', url: 'discord.com/channels/우리-서버', d: 8000,
+      cap: '디스코드 서버를 연결하면 반복 작업이 자동이 돼요.<ul><li>내전 <b>참가 모집 포스트</b> · 시작 알림 · 결과 공유</li><li>소환사 등록 · 라인 선택을 디스코드 안에서</li><li>참가자에게 <b>후기 DM</b></li><li>방송 중이면 <b>OBS 장면 · 오버레이</b>를 룽잉닷컴에서 바로 전환</li></ul>',
+      html: '<div class="row" style="height:100%"><div style="width:190px;background:#2B2D31;border-radius:10px;padding:12px;font-size:12.5px;color:#949BA4" class="a l"><b style="color:#F2F3F5">우리 커뮤니티</b><div style="margin-top:12px"># 공지<br><span style="color:#F2F3F5"># 내전-모집</span><br># 내전-결과<br><br>🔊 내전 대기실<br>🔊 1경기 블루<br>🔊 1경기 레드</div></div>' +
+        '<div class="col" style="flex:1"><div class="dc a" style="--d:.3s"><span class="who">룽잉봇</span><span class="bot">BOT</span> <span style="font-size:11px;color:#949BA4">오늘 오후 8:00</span><div class="emb"><b>⏰ 금요 정기 내전 1시간 전이에요!</b><div style="font-size:12px;color:#B5BAC1;margin-top:4px">참가자 10/10 · 21:00 시작 · 관전 링크 ↗</div></div></div>' +
+        '<div class="dc a" style="--d:1.6s"><span class="who">룽잉봇</span><span class="bot">BOT</span><div class="emb" style="border-color:#5BE38B"><b>🏆 금요 정기 내전 결과</b><div style="font-size:12px;color:#B5BAC1;margin-top:4px;line-height:1.7">1경기 🔵 하늘팀 승 · MVP 별빛미드 (11/3/6)<br>2경기 🟡 해팀 승 · 결승 🔵 하늘팀 우승</div></div></div>' +
+        '<div class="dc a" style="--d:3s"><span class="who">룽잉봇</span><span class="bot">BOT</span> <span style="font-size:11px;color:#949BA4">DM</span><div style="margin-top:6px">오늘 내전 어땠나요? 한 줄 후기를 남겨 주세요 ✍️</div><span class="dbtn b">후기 쓰기</span></div></div>' +
+        '<div class="pn a r" style="--d:4.3s;width:230px;align-self:flex-start"><b>🎥 OBS 연결됨</b><div class="col" style="margin-top:10px;gap:6px">' + ['대기 화면', '밴픽', '인게임', '하이라이트'].map(function (x, i) { return '<div class="mem" id="ob' + i + '" style="padding:7px 10px">' + (i === 2 ? '🔴 ' : '◻️ ') + x + '</div>'; }).join('') + '</div></div></div>',
+      cur: [[5200, '#ob3', 1]],
+      run: function (at) { at(5500, function () { $('#ob2').innerHTML = '◻️ 인게임'; var o = $('#ob3'); o.innerHTML = '🔴 하이라이트'; o.style.borderColor = '#FF6B6B'; }); } },
+    // ─── 전적 ───
+    { ch: 1, t: '전적 탭', url: 'roonging.com/stats.html?c=우리-커뮤니티', d: 7500,
+      cap: '커뮤니티 멤버 전원의 내전 성적을 한 표로 봐요.<ul><li>현재 · 최고 티어, <b>내전 레이팅</b>, 모스트 챔피언, KDA, 승률</li><li>라인 필터 · 정렬 · 검색</li><li>멤버는 디스코드 로그인으로 <b>내 소환사</b>를 연결해요</li></ul>',
+      html: '<div class="row" style="justify-content:space-between;align-items:center"><div class="h a">📊 커뮤니티 전적</div><div class="a" style="--d:.2s">' + ['전체', '탑', '정글', '미드', '원딜', '서폿'].map(function (l, i) { return '<span class="chip' + (i ? '' : ' g') + '" style="margin-left:4px">' + l + '</span>'; }).join('') + '</div></div>' +
+        '<table class="tbl" style="margin-top:14px"><tr><th>#</th><th>소환사</th><th>티어</th><th>레이팅 ⭐</th><th>모스트</th><th>승률</th><th class="n">KDA</th><th class="n">게임</th></tr>' +
+        PEOPLE.slice(0, 8).map(function (p, i) { var wr = [68, 64, 61, 58, 55, 53, 51, 47][i]; return '<tr class="a l" style="--d:' + (.2 + i * .08) + 's"><td style="color:#5B6474">' + (i + 1) + '</td><td><b>' + p[1].split('#')[0] + '</b></td><td><span class="tier t' + p[2] + '">' + p[3] + '</span></td><td style="font-weight:800;color:' + (i < 2 ? '#F0D48A' : '#E8E0D0') + '">' + (2280 - i * 64) + '</td><td>' + ['아리 · 사일러스', '리신 · 비에고', '아칼리 · 요네', '진 · 케이틀린', '쓰레쉬 · 나미', '레넥톤 · 잭스', '그레이브즈', '오리아나'][i] + '</td><td style="width:140px">' + bar(wr, wr > 55 ? '#5BE38B' : '#5AB0FF', .6 + i * .08) + '<small style="color:#A6B0BD">' + wr + '%</small></td><td class="n">' + (4.8 - i * .3).toFixed(1) + '</td><td class="n">' + (120 - i * 9) + '</td></tr>'; }).join('') + '</table>' },
+    { ch: 1, t: '개인 상세 전적', url: 'roonging.com/stats.html#루나솔', d: 8000,
+      cap: '이름을 누르면 그 사람만의 분석 창이 열려요.<ul><li>챔피언별 승률 · 라인 분포 · 최근 경기</li><li><b>궁합</b> — 같이 하면 잘 이기는 아군 · 이기기 힘든 상대</li><li>레이팅 변화 기록 · 요일/시간대 <b>히트맵</b> · 닉네임 변경 이력</li></ul>',
+      html: '<div class="pn a z" style="padding:18px;height:100%"><div class="row" style="align-items:center"><span class="av" style="width:54px;height:54px;font-size:24px;background:#8CC8FF">루</span><div><b style="font-size:19px">루나솔#KR1</b><div><span class="tier tD">다이아 2</span> <span class="chip g">⭐ 2280</span> <span class="chip">120판 · 승률 68%</span></div></div></div>' +
+        '<div class="row" style="margin-top:16px"><div class="col" style="flex:1"><b style="font-size:13px">🎯 챔피언</b>' + [['아리', 74, 31], ['사일러스', 62, 22], ['오리아나', 55, 18]].map(function (c, i) { return '<div class="a" style="--d:' + (.4 + i * .12) + 's;font-size:12px"><div style="display:flex;justify-content:space-between"><span>' + c[0] + ' · ' + c[2] + '판</span><b>' + c[1] + '%</b></div>' + bar(c[1], '#2BD9C5', .5 + i * .12) + '</div>'; }).join('') +
+        '<b style="font-size:13px;margin-top:8px">🤝 궁합</b><div class="a" style="--d:1s;font-size:12px;line-height:1.9">같이 하면 강해요 <span class="chip t">칼바람장인 78%</span> <span class="chip t">와드박이 71%</span><br>상대하기 어려워요 <span class="chip r">별빛미드 36%</span></div></div>' +
+        '<div style="width:330px"><b style="font-size:13px">🗺️ 언제 내전을 하나요?</b><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:8px">' +
+        (function () { var h = '', r = 3; for (var i = 0; i < 84; i++) { r = (r * 37 + 11) % 97; var v = (i % 12 > 7 ? .35 : 0) + (Math.floor(i / 12) > 4 ? .35 : 0) + (r % 10) / 30; h += '<i class="a z" style="--d:' + (.5 + i * .012) + 's;display:block;height:18px;border-radius:3px;background:rgba(43,217,197,' + Math.min(.95, v).toFixed(2) + ')"></i>'; } return h; })() +
+        '</div><div class="sub" style="margin:6px 0 0">가로: 시간대 · 세로: 요일 · 진할수록 자주</div></div></div></div>' },
+    { ch: 1, t: 'AI 분석 · 라인 핵심 지표', url: 'roonging.com/stats.html#루나솔/ai', d: 8000,
+      cap: '내전 기록으로 학습한 모델이 <b>같은 라인 사람들과 비교</b>해 등급을 매겨요.<ul><li>라인마다 다른 핵심 지표 (예: 정글 — 오브젝트 · 킬 관여 · 시야 · 성장 · 생존)</li><li>판수가 적으면 평균 쪽으로 보정해서 과장되지 않게</li><li>팀 밸런스의 <b>예상 승률</b>에도 같은 모델을 써요</li></ul>',
+      html: '<div class="h a">🧠 AI 분석 <small>정글 · 같은 라인 237명 기준</small></div><div class="row" style="margin-top:6px;align-items:center"><svg width="440" height="420" viewBox="0 0 440 420">' +
+        (function () { var cx = 220, cy = 215, R = 150, pt = function (i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r]; }; var poly = function (rs) { return rs.map(function (r, i) { return pt(i, r).map(function (v) { return v.toFixed(1); }).join(','); }).join(' '); };
+          var h = ''; [1, .75, .5, .25].forEach(function (r) { h += '<polygon points="' + poly([r, r, r, r, r]) + '" fill="rgba(255,255,255,.025)" stroke="rgba(255,255,255,.08)"/>'; });
+          h += '<polygon points="' + poly([.575, .575, .575, .575, .575]) + '" fill="rgba(200,205,215,.1)" stroke="rgba(200,205,215,.6)" stroke-width="1.5"/>';
+          h += '<polygon class="a z" style="--d:.5s;transform-origin:220px 215px" points="' + poly([.88, .74, .6, .81, .52]) + '" fill="rgba(43,217,197,.22)" stroke="#2BD9C5" stroke-width="2.5"/>';
+          [['오브젝트', 'S'], ['킬 관여', 'A'], ['시야', 'B+'], ['성장', 'A+'], ['생존', 'B']].forEach(function (a, i) { var p = pt(i, 1.2); h += '<g class="a" style="--d:' + (1 + i * .15) + 's"><text x="' + p[0] + '" y="' + (p[1] - 6) + '" text-anchor="middle" font-size="19" font-weight="800" fill="' + (a[1][0] === 'S' ? '#F4C84A' : a[1][0] === 'A' ? '#2BD9C5' : '#E6E9EF') + '">' + a[1] + '</text><text x="' + p[0] + '" y="' + (p[1] + 12) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#C9CFDA">' + a[0] + '</text></g>'; });
+          return h; })() + '</svg><div class="col" style="flex:1"><div class="pn a r" style="--d:1.8s"><b>💡 이런 점이 좋아요</b><div style="font-size:12.5px;color:#A6B0BD;margin-top:6px;line-height:1.7">용 · 전령 관여가 같은 라인 상위 10%예요. 초반 갱킹 뒤 오브젝트로 잘 이어가요.</div></div><div class="pn a r" style="--d:2.3s"><b>🔧 이건 아쉬워요</b><div style="font-size:12.5px;color:#A6B0BD;margin-top:6px;line-height:1.7">중반 이후 데스가 많아요. 시야 없는 정글 진입을 줄여 보세요.</div></div></div></div>' },
+    { ch: 1, t: '레이팅 · 통계 · 스카우트', url: 'roonging.com/stats.html#community', d: 7500,
+      cap: '커뮤니티 전체 흐름도 한눈에 봐요.<ul><li><b>레이팅 변화</b> — 시즌 동안 많이 오른 · 내린 사람</li><li><b>커뮤니티 통계</b> — 시간대 · 요일별 경기 수, 챔피언 픽률, MVP · 개근상</li><li><b>스카우트 보고서</b> — 경매 전에 선수 분석</li><li>주간 미션 · 시즌 관리 · 임시 티어도 관리자 도구로</li></ul>',
+      html: '<div class="row" style="height:100%"><div class="pn a" style="flex:1"><b>🕐 시간대별 내전 수</b><div style="display:flex;align-items:flex-end;gap:8px;height:200px;margin-top:14px">' + [10, 14, 22, 38, 62, 88, 100, 74, 40, 18].map(function (v, i) { return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><i class="a" style="--d:' + (.3 + i * .07) + 's;display:block;width:100%;height:' + v + '%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#2BD9C5,#0397AB);transform-origin:bottom;animation-name:grw"></i><small style="font-size:10px;color:#5B6474">' + (15 + i) + '시</small></div>'; }).join('') + '</div>' +
+        '<b style="display:block;margin-top:16px">🏅 많이 고른 챔피언</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">' + ['리신 64', '아리 51', '진 47', '쓰레쉬 45', '레넥톤 40', '케이틀린 38'].map(function (c, i) { return '<span class="chip g a" style="--d:' + (1 + i * .08) + 's">' + c + '판</span>'; }).join('') + '</div></div>' +
+        '<div class="col" style="width:330px"><div class="pn a r" style="--d:.4s"><b>📈 이번 시즌 레이팅 상승</b>' + [['별빛미드', '+312'], ['원딜의정석', '+248'], ['와드박이', '+201']].map(function (r, i) { return '<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px"><span>' + (i + 1) + '. ' + r[0] + '</span><b style="color:#5BE38B">' + r[1] + '</b></div>'; }).join('') + '</div>' +
+        '<div class="pn a r" style="--d:.9s"><b>🔭 스카우트 · 칼바람장인</b><div style="font-size:12px;color:#A6B0BD;margin-top:8px;line-height:1.8">포지션 적합도 정글 92 · 탑 61<br>챔피언 풀 리신 · 비에고 · 녹턴<br>최근 10경기 7승 3패 ↗</div></div></div></div><style>@keyframes grw{from{opacity:0;transform:scaleY(0)}to{opacity:1;transform:none}}</style>' },
+    { ch: 1, t: '롤토체스 랭킹 · 전략 시뮬레이터', url: 'roonging.com/stats.html#tft', d: 8000,
+      cap: '전적 페이지에는 놀거리도 있어요.<ul><li><b>롤토체스 랭킹</b> — 버튼 하나로 화면이 바뀌고, 커뮤니티 멤버들의 TFT 티어 순위를 따로 봐요</li><li><b>전략 시뮬레이터</b> — 맵 위에 말 · 와드 · 화살표 · 펜으로 작전을 그리고 장면별로 재생해요</li></ul>',
+      html: '<div class="row" style="height:100%"><div class="pn a" style="flex:1;background:#020803;border-color:#1F5A2A;position:relative;overflow:hidden"><div class="cli a f" style="--d:.2s;font-size:13px">C:\\ROONGING&gt; run tft.exe</div><div class="cli a z" style="--d:.8s;font-size:34px;font-weight:700;margin:18px 0">롤토체스.EXE 실행.</div>' +
+        [['1', '전략가곰#KR1', '그랜드마스터 412LP'], ['2', '별빛미드#KR2', '마스터 288LP'], ['3', '칼바람장인#KR1', '다이아 1 77LP'], ['4', '와드박이#KR1', '다이아 3 12LP']].map(function (r, i) { return '<div class="cli a l" style="--d:' + (1.5 + i * .25) + 's;font-size:14px;margin:8px 0">[' + r[0] + '] ' + r[1] + '  ......  ' + r[2] + '</div>'; }).join('') + '</div>' +
+        '<div class="pn a r" style="--d:.5s;width:380px"><b>🗺️ 전략 시뮬레이터</b><svg viewBox="0 0 340 340" width="340" height="340" style="margin-top:8px;border-radius:10px;background:#16301F"><path d="M20 320 L320 20" stroke="#3A5A43" stroke-width="26" stroke-linecap="round"/><path d="M20 40 L20 320 L300 320" stroke="#3A5A43" stroke-width="22" fill="none"/><path d="M40 20 L320 20 L320 300" stroke="#3A5A43" stroke-width="22" fill="none"/>' +
+        '<circle cx="70" cy="270" r="11" fill="#5AB0FF" class="a z" style="--d:1s"/><circle cx="120" cy="225" r="11" fill="#5AB0FF" class="a z" style="--d:1.1s"/><circle cx="250" cy="90" r="11" fill="#FF6B6B" class="a z" style="--d:1.2s"/><circle cx="200" cy="140" r="9" fill="#F4C84A" class="a z" style="--d:1.6s"/>' +
+        '<path class="draw" style="--d:2.2s;--len:260" d="M120 225 Q150 150 205 145" stroke="#F4C84A" stroke-width="4" fill="none" stroke-dasharray="260"/><path class="draw" style="--d:3s;--len:200" d="M70 270 Q120 190 190 150" stroke="#2BD9C5" stroke-width="4" fill="none"/><text x="160" y="125" fill="#fff" font-size="13" font-weight="700" class="a" style="--d:3.6s">용 한타 →</text></svg></div></div>' },
+    // ─── 멸망전 ───
+    { ch: 2, t: '멸망전 대회 열기', url: 'roonging.com/doom#/d/겨울-멸망전', d: 7500,
+      cap: '커뮤니티 대회(멸망전)를 따로 운영할 수 있어요.<ul><li>대회 안내 · 일정 · 상금 · 참가 조건 페이지</li><li>링크 미리보기 이미지 · 후원 배너 · 팀 로고</li><li>디스코드 대회 포스트와 알림이 자동으로</li></ul>',
+      html: '<div class="pn a" style="padding:24px;background:linear-gradient(135deg,#1A1033,#0D1B2E);border-color:rgba(176,122,232,.4)"><span class="chip p">모집 중</span><div style="font-size:34px;font-weight:900;margin:10px 0 6px;letter-spacing:-.5px">❄️ 겨울 멸망전 2026</div><div class="sub" style="margin:0">티어 점수 상한 팀 대회 · 결승 1월 10일</div>' +
+        '<div class="row" style="margin-top:18px">' + [['12', '참가 팀', '#F0D48A'], ['5', '신청 대기', '#fff'], ['12.20 ~ 1.10', '기간', '#fff'], ['#스크림', '스크림 채널', '#fff']].map(function (s, i) { return '<div class="a" style="--d:' + (.3 + i * .12) + 's;flex:1;padding:12px;border-radius:10px;background:rgba(255,255,255,.04)"><b style="font-size:22px;color:' + s[2] + '">' + s[0] + '</b><div class="sub" style="margin:2px 0 0">' + s[1] + '</div></div>'; }).join('') + '</div></div>' +
+        '<div class="row a" style="--d:1s;margin-top:14px;gap:6px">' + ['대회 안내', '참가 신청서', '팀', '최종 라인업', '대진표', '관전 라운지', '스크림'].map(function (t, i) { return '<span class="chip' + (i === 1 ? ' g' : '') + '" style="height:30px;font-size:12px">' + t + '</span>'; }).join('') + '</div>' +
+        '<div class="row" style="margin-top:14px"><div class="pn a" style="--d:1.3s;flex:1"><b>📅 대회 일정</b><div style="font-size:12px;color:#A6B0BD;margin-top:6px;line-height:1.8">12.20 신청 마감 · 12.27 조별 · 1.10 결승</div></div><div class="pn a" style="--d:1.5s;flex:1"><b>💰 상금</b><div style="font-size:12px;color:#A6B0BD;margin-top:6px;line-height:1.8">우승 30만 · 준우승 10만 · MVP 5만</div></div><div class="pn a" style="--d:1.7s;flex:1"><b>📋 참가 조건</b><div style="font-size:12px;color:#A6B0BD;margin-top:6px;line-height:1.8">팀 티어 점수 합 160 이하 · 5+1명</div></div></div>' },
+    { ch: 2, t: '참가 신청 · 팀 승인', url: 'roonging.com/doom#/d/겨울-멸망전/apps', d: 8000,
+      cap: '팀 신청과 개인 신청을 받아요.<ul><li>라인별 티어를 넣으면 <b>점수표</b>로 팀 점수를 자동 계산해서 상한을 넘는지 바로 보여요</li><li>관리자는 수락 · 거절 · 최종 출전 확정</li><li>디스코드로 결과 알림 DM</li></ul>',
+      html: '<div class="h a">참가 신청서 <small>5건 대기</small></div><div class="col" style="margin-top:10px">' +
+        [['🐺 늑대들', [38, 33, 31, 27, 24], 153, 1], ['🦊 여우굴', [42, 37, 35, 29, 26], 169, 0], ['🐻 곰돌이단', [33, 31, 30, 28, 22], 144, 1]].map(function (t, i) {
+          return '<div class="pn a l" id="ap' + i + '" style="--d:' + (.2 + i * .2) + 's;display:flex;align-items:center;gap:14px;position:relative"><b style="width:120px;font-size:15px">' + t[0] + '</b><div style="flex:1;display:flex;gap:6px">' + ['탑', '정글', '미드', '원딜', '서폿'].map(function (l, k) { return '<span class="chip">' + l + ' ' + t[1][k] + '</span>'; }).join('') + '</div><b style="font-size:18px;color:' + (t[3] ? '#5BE38B' : '#FF8A8A') + '">' + t[2] + '<small style="font-size:11px;color:#7A8594"> / 160</small></b><span class="btn ' + (t[3] ? 'g' : '') + '" id="ok' + i + '">' + (t[3] ? '수락' : '거절') + '</span></div>'; }).join('') + '</div>',
+      cur: [[2000, '#ok0', 1], [3600, '#ok1', 1], [5200, '#ok2', 1]],
+      run: function (at) {
+        at(2300, function () { $('#ap0').insertAdjacentHTML('beforeend', '<div class="stamp" style="right:120px;top:8px;font-size:16px">승인</div>'); });
+        at(3900, function () { $('#ap1').insertAdjacentHTML('beforeend', '<div class="stamp" style="right:120px;top:8px;font-size:16px;color:#FF8A8A;border-color:#FF8A8A">상한 초과</div>'); });
+        at(5500, function () { $('#ap2').insertAdjacentHTML('beforeend', '<div class="stamp" style="right:120px;top:8px;font-size:16px">승인</div>'); });
+      } },
+    { ch: 2, t: '대진표 · 관전 라운지', url: 'roonging.com/doom#/d/겨울-멸망전/lounge', d: 7500,
+      cap: '대회가 시작되면 대진표와 <b>관전 라운지</b>가 열려요.<ul><li>경기 결과 · 세트 스코어 기록</li><li>관전자는 <b>우승 팀 예측</b> · <b>매치 배팅</b>(재미용 포인트)으로 함께 즐겨요</li><li>최종 라인업과 교체 인원도 관리</li></ul>',
+      html: '<div class="row" style="height:100%"><div class="pn a" style="flex:1"><b>🏆 8강 대진</b>' + [['🐺 늑대들', '2', '🐻 곰돌이단', '1'], ['🦁 사자후', '0', '🐯 호랑이굴', '2'], ['🦅 독수리', '2', '🐢 거북선', '1']].map(function (m, i) { return '<div class="a l" style="--d:' + (.3 + i * .2) + 's;display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:10px;background:#112035"><b style="flex:1">' + m[0] + '</b><b style="font-size:20px;color:' + (m[1] > m[3] ? '#5BE38B' : '#7A8594') + '">' + m[1] + '</b><span style="color:#5B6474">:</span><b style="font-size:20px;color:' + (m[3] > m[1] ? '#5BE38B' : '#7A8594') + '">' + m[3] + '</b><b style="flex:1;text-align:right">' + m[2] + '</b></div>'; }).join('') + '</div>' +
+        '<div class="col" style="width:360px"><div class="pn a r" style="--d:.5s"><b>🎲 매치 배팅 · 늑대들 vs 호랑이굴</b><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:10px"><span>🐺 62%</span><span>🐯 38%</span></div><div class="bar" style="height:12px;margin-top:4px"><i style="--w:62%;background:linear-gradient(90deg,#5AB0FF,#8CC8FF);--d:1s"></i></div><div class="sub" style="margin:6px 0 0">48명 참여 · 배당 1.6 / 2.6</div></div>' +
+        '<div class="pn a r" style="--d:1s"><b>🏆 우승 팀 예측</b>' + [['🐺 늑대들', 41], ['🐯 호랑이굴', 33], ['🦅 독수리', 26]].map(function (t, i) { return '<div style="font-size:12px;margin-top:9px"><div style="display:flex;justify-content:space-between"><span>' + t[0] + '</span><b>' + t[1] + '%</b></div>' + bar(t[1], '#F0D48A', 1.3 + i * .15) + '</div>'; }).join('') + '</div></div></div>' },
+    { ch: 2, t: '스크림 · 방송 · 부캐 검증', url: 'roonging.com/doom#/d/겨울-멸망전/scrims', d: 8000,
+      cap: '대회 준비도 도와줘요.<ul><li><b>스크림</b> 모집 — 디스코드 스레드 · 팀 신청 · 결과 기록</li><li>스크림을 <b>OBS 오버레이</b>와 유튜브 대기 화면으로 바로 방송</li><li><b>팀 음성방</b> — 팀원과 관리자만 들어갈 수 있게 자동 생성</li><li><b>부캐 · 티어 검증</b> 리포트로 공정한 대회 운영</li></ul>',
+      html: '<div class="row" style="height:100%"><div class="col" style="flex:1"><div class="pn a"><div style="display:flex;justify-content:space-between;align-items:center"><b>⚔️ 스크림 · 오늘 22:00</b><span class="chip t">모집 중 1/2</span></div><div style="font-size:12px;color:#A6B0BD;margin-top:6px">🐺 늑대들 · 상대 팀 신청 받는 중 · 디스코드 스레드 연결됨</div></div>' +
+        '<div class="pn a" style="--d:.4s"><b>🎥 방송</b><div class="row" style="margin-top:8px;gap:6px"><span class="chip r glow">🔴 방송 시작</span><span class="chip">OBS 오버레이 5개 연결</span><span class="chip">▶️ 유튜브 대기 화면</span></div></div>' +
+        '<div class="pn a" style="--d:.8s"><b>🔊 팀 음성방</b><div style="font-size:12.5px;line-height:2;margin-top:6px">🔒 🐺 늑대들 — 팀원 5 · 관리자<br>🔒 🐯 호랑이굴 — 팀원 6 · 관리자<br><span style="color:#7A8594">다른 사람은 보기만 가능</span></div></div></div>' +
+        '<div class="pn a r" style="--d:1.2s;width:360px"><b>🕵️ 부캐 · 티어 검증 리포트</b><div class="sub" style="margin:4px 0 10px">신청서 티어와 실제 기록 비교</div>' + [['봇듀오#KR3', 12, '#5BE38B', '정상'], ['새벽미드#KR7', 71, '#FF8A8A', '확인 필요'], ['서폿하는곰#KR1', 23, '#5BE38B', '정상']].map(function (p, i) { return '<div style="font-size:12.5px;margin-top:10px"><div style="display:flex;justify-content:space-between"><b>' + p[0] + '</b><span style="color:' + p[2] + '">' + p[3] + ' · ' + p[1] + '%</span></div>' + bar(p[1], p[2], 1.6 + i * .2) + '</div>'; }).join('') + '<div class="sub" style="margin:12px 0 0;line-height:1.6">근거: 챔피언 숙련도 · 라인전 지표 · 계정 나이를 함께 봐요</div></div></div>' },
+    // ─── 포인트 ───
+    { ch: 3, t: '커뮤니티 전용 포인트 · 지갑', url: 'roonging.com/stats.html#wallet', d: 7500,
+      cap: '우리 커뮤니티만의 화폐를 만들 수 있어요. 이름과 단위도 직접 정해요 (예: 룽코인 RC).<ul><li>멤버는 디스코드 로그인으로 <b>지갑</b>을 열어요</li><li>하루 한 번 <b>출석 보상</b> · 멤버끼리 <b>송금</b>(수수료 소각)</li><li>모든 흐름은 기록으로 남아 화면에서 조작할 수 없어요</li></ul>',
+      html: '<div class="row" style="height:100%;align-items:center;justify-content:center"><div class="pn a z" style="width:420px;padding:22px;border-color:rgba(242,179,61,.5)"><div style="display:flex;justify-content:space-between"><b>🪙 내 룽코인 지갑</b><span class="chip">루나솔#KR1</span></div><div style="text-align:center;margin:24px 0 8px"><div class="sub" style="margin:0">잔액</div><div style="font-size:48px;font-weight:900;color:#FFE08A;font-variant-numeric:tabular-nums"><span id="bal">1,240</span> <small style="font-size:18px">RC</small></div></div>' +
+        '<div class="row" style="gap:8px"><span class="btn g" id="att" style="flex:1">📅 출석 +10</span><span class="btn" style="flex:1">💸 보내기</span></div><div class="col" style="margin-top:16px;gap:6px;font-size:12.5px" id="hist">' +
+        [['⚔️ 내전 보상 · 금요 정기 내전', '+130', '#5BE38B'], ['🛍️ 상점 구매 · 경고 차감권', '-3,000', '#FF8A8A'], ['💸 송금 받음 · 칼바람장인', '+500', '#5BE38B']].map(function (h, i) { return '<div class="a" style="--d:' + (.6 + i * .12) + 's;display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:#112035"><span>' + h[0] + '</span><b style="color:' + h[2] + '">' + h[1] + '</b></div>'; }).join('') + '</div></div></div>' +
+        '<div class="coin" id="c1" style="left:460px;top:200px;opacity:0">+10</div>',
+      cur: [[2000, '#att', 1]],
+      run: function (at) { at(2300, function () { countTo($('#bal'), 1240, 1250, 600); $('#hist').insertAdjacentHTML('afterbegin', '<div class="a z" style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:#112035;border:1px solid rgba(91,227,139,.4)"><span>📅 출석 보상</span><b style="color:#5BE38B">+10</b></div>'); }); } },
+    { ch: 3, t: '내전 보상 자동 지급', url: 'roonging.com/#/m/금요-정기-내전', d: 7500,
+      cap: '설정을 켜 두면 5단계에서 결과가 정해진 판마다 자동으로 보상해요.<ul><li><b>이긴 판 · 진 판</b> 금액을 따로</li><li>부계정으로 뛴 판은 연결된 <b>본계정 지갑</b>으로</li><li>결과를 고치면 차이만큼만 바로잡고, 같은 판은 두 번 주지 않아요</li><li>자동 기록이 안 된 경기는 <b>매치 ID로 수동 보상</b></li></ul>',
+      html: '<div class="h a">⚔️ 1경기 결과 저장 → 보상</div><div class="sub a">이긴 판 100 RC · 진 판 30 RC</div><div class="row" style="margin-top:10px"><div class="col" style="flex:1"><b class="a" style="color:#5BE38B">🏆 이긴 팀</b>' + PEOPLE.slice(0, 5).map(function (p, i) { return mem(p, .3 + i * .1, '<b class="a" style="--d:' + (2 + i * .15) + 's;color:#5BE38B;margin-left:8px">+100</b>'); }).join('') + '</div>' +
+        '<div class="col" style="flex:1"><b class="a" style="color:#FF9C94">💧 진 팀</b>' + PEOPLE.slice(5, 10).map(function (p, i) { return mem(i === 2 ? ['부', '새벽부캐#KR9', 'P', '플래티넘 2', 'mid', '#6FE7DA'] : p, .35 + i * .1, i === 2 ? '<span class="chip p a" style="--d:2.6s;margin-left:6px">→ 본계 미드는내꺼</span><b class="a" style="--d:2.8s;color:#5BE38B;margin-left:6px">+30</b>' : '<b class="a" style="--d:' + (2.2 + i * .15) + 's;color:#5BE38B;margin-left:8px">+30</b>'); }).join('') + '</div></div>' +
+        (function () { var h = ''; for (var i = 0; i < 10; i++) { h += '<div class="coin fly" style="left:440px;top:40px;--x:' + ((i < 5 ? -250 : 200) + (i % 5) * 4) + 'px;--y:' + (110 + (i % 5) * 48) + 'px;--d:' + (1.2 + i * .08) + 's">' + (i < 5 ? '100' : '30') + '</div>'; } return h; })() },
+    { ch: 3, t: '커뮤니티 상점', url: 'roonging.com/shop?cid=우리-커뮤니티', d: 9000,
+      cap: '모은 포인트를 쓸 상점도 열 수 있어요.<ul><li>카테고리 · 태그 · 상품 이미지 · 할인 · 재고 · 1인 한도</li><li><b>가격 규칙</b> — 살 때마다 2배처럼 사람마다 다른 가격</li><li><b>조건</b> — 예: 내전 500판 이상만 구매</li><li>산 물건은 보관함 → 사용 요청 → 관리자 처리</li></ul>',
+      html: '<div style="position:absolute;inset:0;background:url(/shop-bg.webp) center/cover;opacity:.28"></div><div style="position:relative"><div class="h a">🛍️ 룽코인 상점 <small>잔액 1,250 RC</small></div><div class="row a" style="--d:.1s;gap:6px;margin:8px 0 14px">' + ['전체', '이용권', '꾸미기', '이벤트'].map(function (c, i) { return '<span class="chip' + (i ? '' : ' g') + '">' + c + '</span>'; }).join('') + '<span class="chip r">#한정판</span><span class="chip g">#인기</span></div>' +
+        '<div class="row">' + [['🎫', '경고 차감권', '3,000 → 6,000', '살 때마다 ×2', 1], ['🎨', '닉네임 색상 변경권', '1,200', '-20% 할인 · 남은 8개', 1], ['⚡', '내전 우선 참가권', '500', '내전 100판 이상', 0], ['👑', '시즌 한정 칭호', '10,000', '품절', 0]].map(function (it, i) {
+          return '<div class="pn a" id="it' + i + '" style="--d:' + (.3 + i * .12) + 's;flex:1;padding:0;overflow:hidden;background:rgba(13,27,46,.92)"><div style="height:110px;display:grid;place-items:center;font-size:44px;background:linear-gradient(135deg,#141C26,#0B1017)">' + it[0] + '</div><div style="padding:10px 12px"><b style="font-size:13.5px">' + it[1] + '</b><div style="font-size:11px;color:#A6B0BD;margin:4px 0 8px">' + it[3] + '</div><b style="color:#FFE08A;font-size:16px">' + it[2] + ' RC</b><span class="btn ' + (it[4] ? 'g' : '') + '" style="width:100%;margin-top:10px;height:30px;' + (it[4] ? '' : 'opacity:.45') + '" id="bb' + i + '">' + (it[4] ? '구매하기' : '구매 불가') + '</span></div></div>'; }).join('') + '</div></div>' +
+        '<div id="cf" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:5"><div class="pn a z" style="width:400px;margin:70px auto 0;padding:18px;border-color:rgba(255,213,74,.4)"><b>🛍️ 구매 확인 · 닉네임 색상 변경권</b><div style="margin-top:12px;font-size:13px;line-height:2"><div style="display:flex;justify-content:space-between"><span>지금 잔액</span><b>1,250 RC</b></div><div style="display:flex;justify-content:space-between"><span>상품 가격</span><b style="color:#FF9C94">- 1,200 RC</b></div><div style="display:flex;justify-content:space-between;border-top:1px dashed #2A3A50;padding-top:4px"><span>구매 후 잔액</span><b style="color:#FFE08A;font-size:17px">50 RC</b></div></div>' +
+        '<div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.35);color:#FFD9A0;font-size:12px">⚠️ 구매한 상품은 교환 · 환불이 어려워요</div><div id="ag" style="margin-top:10px;display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;border:2px solid rgba(255,255,255,.18);font-size:12.5px;font-weight:700;transition:all .2s"><span id="agb" style="width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.3);display:grid;place-items:center"></span>교환 · 환불이 어렵다는 것에 동의해요</div><span class="btn g" id="go2" style="width:100%;margin-top:10px;height:40px;opacity:.4">1,200 RC 구매하기</span></div></div>',
+      cur: [[2000, '#bb1', 1], [3800, '#ag', 1], [5200, '#go2', 1]],
+      run: function (at) {
+        at(2300, function () { $('#cf').style.display = 'block'; });
+        at(4100, function () { var a = $('#ag'); a.style.borderColor = '#5BE38B'; a.style.background = 'rgba(91,227,139,.1)'; var b = $('#agb'); b.style.background = '#5BE38B'; b.style.borderColor = '#5BE38B'; b.innerHTML = '<b style="color:#06210F">✓</b>'; b.className = 'a z'; $('#go2').style.opacity = 1; });
+        at(5500, function () { $('#cf').innerHTML = '<div class="pn a z" style="width:400px;margin:120px auto 0;padding:24px;text-align:center;border-color:#5BE38B"><div style="font-size:40px">🎒</div><b style="font-size:16px;display:block;margin-top:8px">구매했어요! 보관함에 들어갔어요</b><div class="sub" style="margin:6px 0 0">사용 요청 → 관리자가 처리하면 끝</div></div>'; });
+      } },
+    { ch: 3, t: '경제 대시보드 · 관리 도구', url: 'roonging.com/points?cid=우리-커뮤니티', d: 8500,
+      cap: '관리자는 경제가 건강한지 한눈에 봐요.<ul><li>유통량 · 발행 · 소각 · 송금량 그래프와 <b>자동 진단 · 조언</b></li><li>설정한 금액 이상이 움직이면 <b>🚨 강조 + 디스코드 알림</b></li><li>엑셀 · 구글 시트 <b>CSV</b>로 옮기기, 소환사 지갑, 권한 위임</li><li>처음이라면 화면 속 <b>🧭 가이드</b>가 하나씩 알려 줘요</li></ul>',
+      html: '<div class="h a">💰 포인트 경제 <small>룽코인 (RC)</small></div><div class="row" style="margin-top:10px">' + [['유통량', 182400, 'RC'], ['지갑', 214, '개'], ['30일 발행', 41250, ''], ['30일 소각', 28900, '']].map(function (k, i) { return '<div class="pn a" style="--d:' + (.1 + i * .1) + 's;flex:1"><div class="sub" style="margin:0">' + k[0] + '</div><b style="font-size:24px" class="cnt" data-to="' + k[1] + '">0</b> <small style="color:#7A8594">' + k[2] + '</small></div>'; }).join('') + '</div>' +
+        '<div class="row" style="margin-top:12px"><div class="pn a" style="--d:.5s;flex:1"><b>유통량 변화 (30일)</b><svg viewBox="0 0 420 160" width="100%" height="170" style="margin-top:6px"><path class="draw" style="--d:.8s;--len:520" d="M0 140 C40 130 70 120 100 112 S160 96 200 90 S270 70 300 66 S370 50 420 40" stroke="#FFD34D" stroke-width="3" fill="none"/><path class="a f" style="--d:1.8s" d="M0 140 C40 130 70 120 100 112 S160 96 200 90 S270 70 300 66 S370 50 420 40 V160 H0Z" fill="rgba(255,211,77,.12)"/></svg></div>' +
+        '<div class="col" style="width:340px"><div class="pn a r" style="--d:1s;border-left:3px solid #5BE38B"><b>✅ 경제가 안정적이에요</b><div style="font-size:12px;color:#A6B0BD;margin-top:4px">발행과 소각이 비슷하고, 분배도 무난해요</div></div>' +
+        '<div class="a r" style="--d:2.2s"><div class="pn glow" style="background:rgba(255,80,80,.08);border-color:rgba(255,90,90,.5)"><b>🚨 큰 금액 이동</b><div style="font-size:12px;color:#FFB3AD;margin-top:4px">💸 송금 12,000 RC · 별빛미드 → 봇듀오</div></div></div>' +
+        '<div class="pn a r" style="--d:2.8s"><b>📄 CSV 반영 미리보기</b><div style="font-size:12px;color:#A6B0BD;margin-top:4px">바뀜 48명 · 못 찾음 2 → 검색해서 지갑 만들기</div></div></div></div>',
+      run: function (at) { at(600, function () { document.querySelectorAll('#scene .cnt').forEach(function (e) { countTo(e, 0, +e.getAttribute('data-to'), 1400); }); }); } },
+    // ─── 시작하기 ───
+    { ch: 4, t: '우리 커뮤니티에서 시작하기', url: 'roonging.com', d: 9000,
+      cap: '시작은 간단해요.<ul><li>홈에서 <b>커뮤니티 신청</b> → 승인되면 관리자 계정 초대 링크를 받아요</li><li>디스코드 서버를 연결하고 첫 내전을 만들어 보세요</li><li>자세한 사용법은 <b>이용 가이드</b>에, 궁금한 건 언제든 문의해 주세요</li></ul>',
+      html: '<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div class="a z" style="font-size:64px">🚀</div><div class="a" style="--d:.2s;font-size:34px;font-weight:900;margin:12px 0 8px">이제 우리 커뮤니티 차례예요</div><div class="sub a" style="--d:.3s;font-size:14px">커뮤니티 신청 → 관리자 초대 → 디스코드 연결 → 첫 내전</div>' +
+        '<div class="row" style="margin-top:26px">' + [['1', '커뮤니티 신청'], ['2', '관리자 계정 받기'], ['3', '디스코드 연결'], ['4', '첫 내전 시작']].map(function (s, i) { return '<div class="pn a" style="--d:' + (.5 + i * .25) + 's;width:170px;text-align:center"><div style="width:34px;height:34px;border-radius:50%;margin:0 auto;background:linear-gradient(135deg,#F0D48A,#C8AA6E);color:#1A1205;font-weight:900;display:grid;place-items:center">' + s[0] + '</div><b style="display:block;margin-top:10px">' + s[1] + '</b></div>'; }).join('') + '</div>' +
+        '<div class="row a" style="--d:1.8s;margin-top:28px"><a class="btn g" style="height:44px;padding:0 22px;font-size:14px;text-decoration:none" href="/?apply=1" target="_top">🏛 커뮤니티 신청하기</a><a class="btn" style="height:44px;padding:0 22px;font-size:14px;text-decoration:none" href="/guide" target="_top">📖 이용 가이드 보기</a></div></div>' }
+  ];
+
+  // ══ 재생 ══
+  var stage = document.getElementById('stage'), scene = document.getElementById('scene'), cur = document.getElementById('cursor');
+  var T = { i: 0, playing: true, el: 0, last: 0, raf: 0, acts: [], curs: [], busy: false, newActs: [] };
+  T.add = function (a) { if (T.busy) T.newActs.push(a); else T.acts.push(a); };
+  window.T = T;
+  function $(s) { return scene.querySelector(s); }
+  // 화면을 960×600 기준으로 그리고 크기에 맞춰 줄여요
+  function fit() { var w = document.getElementById('stagewrap').clientWidth; stage.style.transform = 'scale(' + (w / 960) + ')'; }
+  window.addEventListener('resize', fit);
+  function typeIn(el, text, ms) { el.classList.add('typing'); var n = 0, step = ms / text.length; T.add({ t: T.el, every: step, fn: function () { n++; el.textContent = text.slice(0, n); if (n >= text.length) { el.classList.remove('typing'); return true; } } }); }
+  function countTo(el, a, b, ms) { var t0 = T.el; T.add({ t: t0, every: 30, fn: function () { var k = Math.min(1, (T.el - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(a + (b - a) * e).toLocaleString('ko-KR'); return k >= 1; } }); }
+  function move(el, to) { if (!el) return; var a = el.getBoundingClientRect(); to.appendChild(el); var b = el.getBoundingClientRect(), s = stage.getBoundingClientRect().width / 960; el.style.transition = 'none'; el.style.transform = 'translate(' + ((a.left - b.left) / s) + 'px,' + ((a.top - b.top) / s) + 'px)'; el.style.animation = 'none'; el.style.opacity = 1; void el.offsetWidth; el.style.transition = 'transform .55s cubic-bezier(.3,.8,.3,1)'; el.style.transform = ''; }
+  function press(el) { try { el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93)' }, { transform: 'scale(1)' }], { duration: 260 }); } catch (x) {} }
+  window.press = press;
+  window.typeIn = typeIn; window.countTo = countTo; window.move = move;
+  function pos(el) { var s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), k = s.width / 960; return [(r.left - s.left + r.width / 2) / k, (r.top - s.top + r.height / 2) / k]; }
+  function show(i, keepPlay) {
+    i = Math.max(0, Math.min(S.length - 1, i)); T.i = i; T.el = 0; T.last = performance.now(); T.acts = [];
+    var sc = S[i];
+    document.getElementById('url').textContent = sc.url || 'roonging.com';
+    scene.innerHTML = sc.html;
+    cur.classList.add('hide');
+    // 커서 · 장면 동작 예약
+    (sc.cur || []).forEach(function (c) {
+      T.acts.push({ t: c[0] - 750, fn: function () { var e = $(c[1]); if (!e) return true; var p = pos(e); cur.classList.remove('hide'); cur.style.left = (p[0] - 4) + 'px'; cur.style.top = (p[1] - 2) + 'px'; return true; } });
+      if (c[2]) T.acts.push({ t: c[0], fn: function () { var e = $(c[1]); if (!e) return true; var p = pos(e), r = document.createElement('i'); r.className = 'ripple'; r.style.left = p[0] + 'px'; r.style.top = p[1] + 'px'; stage.appendChild(r); setTimeout(function () { r.remove(); }, 700); press(e); return true; } });
+    });
+    if (sc.run) sc.run(function (t, fn) { T.acts.push({ t: t, fn: function () { fn(); return true; } }); });
+    var cap = document.getElementById('cap');
+    cap.className = 'cap'; void cap.offsetWidth; cap.className = 'cap swap';
+    cap.innerHTML = '<div class="ch">' + CH[sc.ch].ic + ' ' + CH[sc.ch].t + ' · ' + (S.filter(function (x, k) { return x.ch === sc.ch && k <= i; }).length) + '/' + S.filter(function (x) { return x.ch === sc.ch; }).length + '</div><h2>' + sc.t + '</h2><div class="tx">' + sc.cap + '</div>';
+    document.getElementById('cnt').textContent = (i + 1) + ' / ' + S.length;
+    document.querySelectorAll('#segs i').forEach(function (s, k) { s.className = k < i ? 'done' : ''; s.firstChild.style.width = k < i ? '100%' : '0'; });
+    document.querySelectorAll('#list button[data-i]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-i') === i); });
+    document.querySelectorAll('#chaps button').forEach(function (b, k) { b.classList.toggle('on', k === sc.ch); });
+    if (!keepPlay) setPlay(true);
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function tick(now) {
+    var dt = now - T.last; T.last = now;
+    if (T.playing && document.getElementById('player').classList.contains('on')) {
+      T.el += Math.min(dt, 100);
+      T.busy = true; T.newActs = [];
+      T.acts = T.acts.filter(function (a) {
+        if (T.el < a.t) return true;
+        if (a.every) { a.n = a.n || 0; var due = Math.floor((T.el - a.t) / a.every); while (a.n <= due) { a.n++; if (a.fn()) return false; } return true; }
+        return !a.fn();
+      }).concat(T.newActs);
+      T.busy = false;
+      var d = S[T.i].d, seg = document.querySelectorAll('#segs i')[T.i];
+      if (seg) seg.firstChild.style.width = Math.min(100, T.el / d * 100) + '%';
+      if (T.el >= d) { if (T.i < S.length - 1) show(T.i + 1, true); else setPlay(false); }
+    }
+    T.raf = requestAnimationFrame(tick);
+  }
+  function setPlay(v) { T.playing = v; stage.classList.toggle('paused', !v); document.getElementById('pp').textContent = v ? '⏸ 일시정지' : '▶ 재생'; T.last = performance.now(); }
+  T.toggle = function () { if (!T.playing && T.el >= S[T.i].d) show(T.i); else setPlay(!T.playing); };
+  T.next = function () { show(T.i + 1); };
+  T.prev = function () { show(T.i - 1); };
+  T.chap = function (c) { for (var k = 0; k < S.length; k++) if (S[k].ch === c) return T.start(k); };
+  T.start = function (i) {
+    document.getElementById('intro').style.display = 'none';
+    document.getElementById('player').classList.add('on');
+    window.scrollTo(0, 0); fit(); show(i || 0);
+  };
+  // 목차 · 진행 칸 · 장 버튼 · 시작 카드
+  document.getElementById('segs').innerHTML = S.map(function (s, k) { return '<i title="' + s.t + '" onclick="T.start(' + k + ')"><b></b></i>'; }).join('');
+  var lh = ''; CH.forEach(function (c, ci) { lh += '<div class="gh">' + c.ic + ' ' + c.t + '</div>'; S.forEach(function (s, k) { if (s.ch === ci) lh += '<button data-i="' + k + '" onclick="T.start(' + k + ')">' + s.t + '</button>'; }); });
+  document.getElementById('list').innerHTML = lh;
+  document.getElementById('chaps').innerHTML = CH.map(function (c, k) { return '<button onclick="T.chap(' + k + ')">' + c.ic + ' ' + c.t + '</button>'; }).join('');
+  document.getElementById('cards').innerHTML = CH.slice(0, 4).map(function (c, k) { return '<div class="ccard" style="animation-delay:' + (.3 + k * .08) + 's" onclick="T.chap(' + k + ')"><em>' + S.filter(function (s) { return s.ch === k; }).length + '장면</em><div class="ic">' + c.ic + '</div><b>' + c.t + '</b><span>' + c.s + '</span></div>'; }).join('');
+  document.addEventListener('keydown', function (e) {
+    if (!document.getElementById('player').classList.contains('on')) { if (e.key === 'Enter') T.start(0); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); T.next(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); T.prev(); } else if (e.key === ' ') { e.preventDefault(); T.toggle(); }
+  });
+  T.raf = requestAnimationFrame(tick);
+  var h = parseInt((location.hash || '').slice(1), 10); if (h > 0 && h <= S.length) T.start(h - 1);
+})();
+</script>
+</body>
+</html>

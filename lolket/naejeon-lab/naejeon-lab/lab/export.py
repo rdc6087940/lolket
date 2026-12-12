@@ -213,6 +213,7 @@ def champion_stats(db, run_id=None):
 #   vs_champ: [[맞라인 상대 챔피언, 판, 승], ...]                    VS_MIN 판 이상, 판수 많은 순 VS_MAX 개
 #   recent: [[시각(ms), 라인, 챔피언, 승(1/0), 킬, 데스, 어시], ...]  최근 RECENT_MAX 판
 CHAMP_MAX, DUO_MIN, DUO_MAX, VS_MIN, VS_MAX, RECENT_MAX = 15, 3, 6, 2, 10, 10
+ACT_BASE = 18262   # 1970-01-01부터 2020-01-01까지 날 수 (act 날짜 기준점)
 
 
 def _custom_extras(db, accounts, cid=None):
@@ -227,6 +228,7 @@ def _custom_extras(db, accounts, cid=None):
     for r in rows:
         by_match.setdefault(r[0], []).append(r)
     champ, duo, vs, vsc, recent = {}, {}, {}, {}, {}
+    act = {}   # 내전 참여 잔디용: 날짜(한국 시간)별 판수 · 승수 — 전체 기간
     for mid, ps in by_match.items():
         for (_, pu, t, team, role, win, ch, k, d, a) in ps:
             if pu not in want:
@@ -236,6 +238,9 @@ def _custom_extras(db, accounts, cid=None):
             c[0] += 1; c[1] += w; c[2] += k or 0; c[3] += d or 0; c[4] += a or 0
             c[5][role] = c[5].get(role, 0) + 1
             recent.setdefault(pu, []).append([int(t or 0), role, ch, w, k or 0, d or 0, a or 0])
+            if t:
+                dk = int((int(t) // 1000 + 9 * 3600) // 86400) - ACT_BASE   # 2020-01-01(KST)부터 며칠째
+                x = act.setdefault(pu, {}).setdefault(dk, [0, 0]); x[0] += 1; x[1] += w
             for (_, pu2, _t, team2, role2, _w, ch2, *_r) in ps:
                 if pu2 == pu or not pu2:
                     continue
@@ -281,6 +286,9 @@ def _custom_extras(db, accounts, cid=None):
         rc = recent.get(pu)
         if rc:
             e["recent"] = rc[-RECENT_MAX:][::-1]
+        ac = act.get(pu)
+        if ac:   # "며칠째:판수:승수,…" (짧게) — 웹 stats 상세의 🌱 내전 참여 기록에서 씀
+            e["act"] = ",".join(f"{dk}:{v[0]}:{v[1]}" for dk, v in sorted(ac.items()))
         if e:
             out[pu] = e
     return out

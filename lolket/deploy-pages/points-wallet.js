@@ -27,12 +27,26 @@
     ".ptw-it .p{color:#5BE38B}.ptw-it .m{color:#FF8A8A}" +
     ".ptw-empty{padding:26px 10px;text-align:center;color:#8B95A3;font-size:13px;line-height:1.7}.ptw-empty b{display:block;color:#E8EDF3;font-size:15px;margin-bottom:4px}" +
     ".ptw-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:1px solid rgba(255,255,255,.06)}.ptw-tabs button{flex:1;height:32px;border:0;border-radius:8px 8px 0 0;background:transparent;color:#8B95A3;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.ptw-tabs button.on{background:rgba(255,213,74,.12);color:#FFE08A}" +
-    ".ptw-b > .ptw-btn{flex:none;min-height:42px;width:100%}" +
+    ".ptw-load{padding:18px 4px 6px;text-align:center}" +
+    ".ptw-coin{width:54px;height:54px;margin:0 auto;perspective:200px}.ptw-coin span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;font-size:30px;background:radial-gradient(circle at 35% 30%,rgba(255,241,176,.35),rgba(242,179,61,.12) 60%,transparent 70%);animation:ptwFlip 1.2s cubic-bezier(.45,.05,.55,.95) infinite,ptwBob 1.2s ease-in-out infinite}" +
+    "@keyframes ptwFlip{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}@keyframes ptwBob{50%{filter:drop-shadow(0 0 10px rgba(255,213,74,.55))}}" +
+    ".ptw-lt{margin-top:10px;font-size:12.5px;font-weight:700;color:#FFE08A}.ptw-lt i{font-style:normal;animation:ptwDot 1.2s infinite}.ptw-lt i:nth-child(2){animation-delay:.2s}.ptw-lt i:nth-child(3){animation-delay:.4s}@keyframes ptwDot{0%,60%,100%{opacity:.2}30%{opacity:1}}" +
+    ".ptw-sk{border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.1) 37%,rgba(255,255,255,.04) 63%);background-size:400% 100%;animation:ptwSk 1.3s ease infinite}@keyframes ptwSk{0%{background-position:100% 50%}100%{background-position:0 50%}}" +
+    ".ptw-ovin{animation:ptwOvIn .22s ease both}@keyframes ptwOvIn{from{background:rgba(2,5,9,0);backdrop-filter:blur(0)}}" +
+    ".ptw-pop{animation:ptwPop .38s cubic-bezier(.2,.9,.25,1.05) both}@keyframes ptwPop{from{opacity:0;transform:translateY(14px) scale(.96)}}" +
+    ".ptw-rise{animation:ptwRise .5s cubic-bezier(.2,.8,.2,1) both}@keyframes ptwRise{from{opacity:0;transform:translateY(10px)}}" +
+    ".ptw-load.out{animation:ptwOut .16s ease both}@keyframes ptwOut{to{opacity:0;transform:scale(.97)}}" +
+    ".ptw-send.on{animation:ptwRise .32s cubic-bezier(.2,.8,.2,1) both}" +
+    ".ptw-card.glow{animation:ptwRise .5s cubic-bezier(.2,.8,.2,1) both,ptwGlow 1.4s ease .25s}@keyframes ptwGlow{40%{box-shadow:0 0 0 1px rgba(255,213,74,.5),0 0 26px rgba(255,213,74,.28)}}" +
+    "@media (prefers-reduced-motion:reduce){.ptw-coin span,.ptw-lt i,.ptw-sk,.ptw-ovin,.ptw-pop,.ptw-rise,.ptw-send.on,.ptw-card.glow{animation:none}}" +
+    ".ptw-b > *{flex-shrink:0}.ptw-b > .ptw-btn{flex:none;min-height:42px;width:100%}" +
+    ".ptw-frz{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.38);color:#FFB4B4;font-size:12px;line-height:1.55}.ptw-frz i{font-style:normal;font-size:18px;line-height:1.2}.ptw-frz b{display:block;color:#FFD0D0;font-size:13px;margin-bottom:1px}" +
+    ".ptw-card.frz .ptw-bal{color:#C9B27A;opacity:.75}.ptw-card.frz{filter:saturate(.55)}" +
     ".ptw-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9900;padding:9px 16px;border-radius:9px;background:#0E151D;border:1px solid rgba(255,213,74,.45);color:#FFE08A;font-size:13px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif}";
   if (!document.getElementById('ptw-css')) { var st = document.createElement('style'); st.id = 'ptw-css'; st.textContent = CSS; document.head.appendChild(st); }
 
   var W = { cid: '', data: null, dir: null, to: null, busy: false, tab: 'w' };
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=8'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=10'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
@@ -49,7 +63,7 @@
     return j;
   }
   function toast(m) { var d = document.createElement('div'); d.className = 'ptw-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
-  var KIND = { create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '거래 정지 해제'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
   function ago(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function shell() {
@@ -57,16 +71,53 @@
     if (!ov) { ov = document.createElement('div'); ov.id = 'ptw-ov'; ov.className = 'ptw-ov'; ov.onclick = function (e) { if (e.target === ov) close(); }; document.body.appendChild(ov); }
     return ov;
   }
-  function close() { var ov = document.getElementById('ptw-ov'); if (ov) ov.remove(); }
+  // ── 부드럽게 보여주기: 창 높이는 미끄러지듯, 내용은 위에서부터 차례로 떠오르게 ──
+  var RM = false; try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var RISE = '.ptw-b > .ptw-card, .ptw-b > .ptw-acts, .ptw-b > .ptw-hh, .ptw-hl > .ptw-it, .ptw-hl > .ptw-empty, .ptw-b > .ptw-empty, .ptw-b > .ptw-send:not(#ptw-send), .ptw-b > .ptw-btn, .ptw-b > .ptw-err, ' +
+    '#ptw-sub .sh-fl, #ptw-sub .sh-grid > *, #ptw-sub .sh-mini > .sh-empty, #ptw-sub .sh-mini > div:last-child, #ptw-sub > .sh-row, #ptw-sub > .sh-empty';
+  function slide(ptw, fromH) {
+    if (RM || !ptw || !fromH || !ptw.animate) return;
+    var toH = ptw.offsetHeight; if (Math.abs(toH - fromH) < 4) return;
+    ptw.animate([{ height: fromH + 'px' }, { height: toH + 'px' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  function rise(root) {
+    if (RM) return;
+    var L = root.querySelectorAll(RISE), n = 0;
+    for (var i = 0; i < L.length; i++) { var el = L[i]; if (el.closest('.ptw-load')) continue; el.style.animationDelay = Math.min(n, 10) * 45 + 'ms'; el.classList.add(el.classList.contains('ptw-card') ? 'glow' : 'ptw-rise'); n++; }
+  }
+  function countUp(el, from, to) {
+    if (!el) return;
+    var unit = el.querySelector('em'), node = el.firstChild;
+    if (RM || from === to || !window.requestAnimationFrame) return;
+    var t0 = 0, dur = Math.min(900, 450 + Math.abs(to - from) / 50);
+    node.nodeValue = fmt(from);
+    function step(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3); node.nodeValue = fmt(Math.round(from + (to - from) * e)); if (k < 1 && el.isConnected) requestAnimationFrame(step); }
+    setTimeout(function () { requestAnimationFrame(step); }, 120);
+  }
+  // 상점 · 보관함은 다른 스크립트가 채우므로, 로딩이 끝나 내용이 들어오는 첫 순간만 잡아서 부드럽게
+  function watchSub(sub, ptw) {
+    if (!window.MutationObserver) return;
+    var h = ptw.offsetHeight, mo = new MutationObserver(function () {
+      if (sub.querySelector('.ptw-load, .sh-loading')) { h = ptw.offsetHeight; return; }
+      mo.disconnect(); slide(ptw, h); rise(sub);
+    });
+    mo.observe(sub, { childList: true });
+  }
+  function close() { W.shownBal = null; W.shownTab = null; var ov = document.getElementById('ptw-ov'); if (ov) ov.remove(); }
   function render() {
+    var old = document.querySelector('#ptw-ov .ptw'), oldH = old ? old.offsetHeight : 0, oldTab = W.shownTab, wasLoad = !!(old && old.querySelector('.ptw-load'));
     var ov = shell(), d = W.data, cfg = (d && d.cfg) || { unit: 'RC', name: '룽코인', feePct: 0, attend: {} };
     var h = '<div class="ptw"><div class="ptw-h">🪙 <b>내 ' + esc(cfg.name) + ' 지갑</b><button class="x" onclick="ptWalletClose()">✕</button></div>' +
       '<div class="ptw-tabs">' + [['w', '🪙 지갑'], ['s', '🛍️ 상점'], ['i', '🎒 보관함']].map(function (t) { return '<button class="' + (W.tab === t[0] ? 'on' : '') + '" onclick="ptWalletTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div><div class="ptw-b">';
-    if (W.tab !== 'w') { ov.innerHTML = h + '<div id="ptw-sub"></div></div></div>'; var sub = document.getElementById('ptw-sub'); needShop(function () { if (W.tab === 's') window.ptShopEmbed(sub, W.cid); else window.ptShopInv(sub, W.cid); }); return; }
+    if (W.tab !== 'w') { ov.innerHTML = h + '<div id="ptw-sub"><div class="ptw-load" role="status"><div class="ptw-coin" aria-hidden="true"><span>' + (W.tab === 's' ? '🛍️' : '🎒') + '</span></div><div class="ptw-lt">' + (W.tab === 's' ? '상점' : '보관함') + '을 여는 중<i>.</i><i>.</i><i>.</i></div></div></div></div></div>'; var sub = document.getElementById('ptw-sub'); after(ov, oldH, !old); watchSub(sub, ov.querySelector('.ptw')); needShop(function () { if (W.tab === 's') window.ptShopEmbed(sub, W.cid); else window.ptShopInv(sub, W.cid); }); return; }
     if (!myId() || !dtoken()) {
       h += '<div class="ptw-empty"><b>디스코드 로그인이 필요해요</b>' + (myId() ? '지갑을 쓰려면 디스코드에 한 번 다시 로그인해 주세요' : '오른쪽 위 디스코드 로그인 후 이용할 수 있어요') + '</div>';
     } else if (!d) {
-      h += '<div class="ptw-empty">불러오는 중…</div>';
+      // 불러오는 동안: 도는 코인 + 잔액 · 내역 자리 표시(스켈레톤)
+      h += '<div class="ptw-load" role="status" aria-live="polite"><div class="ptw-coin" aria-hidden="true"><span>🪙</span></div><div class="ptw-lt">지갑을 여는 중<i>.</i><i>.</i><i>.</i></div>' +
+        '<div class="ptw-sk" style="width:46%;height:34px;margin:14px auto 6px"></div><div class="ptw-sk" style="width:30%;height:12px;margin:0 auto 16px"></div>' +
+        '<div style="display:flex;gap:8px"><div class="ptw-sk" style="flex:1;height:38px"></div><div class="ptw-sk" style="flex:1;height:38px"></div></div>' +
+        [0, 1, 2].map(function (k) { return '<div class="ptw-sk" style="height:34px;margin-top:8px;opacity:' + (1 - k * .25) + '"></div>'; }).join('') + '</div>';
     } else if (!d.wallet && d.linked === false) {
       // 소환사 등록이 아직 없으면: 닉네임#태그로 라이엇 계정을 확인하고 바로 등록 + 지갑 만들기
       h += '<div class="ptw-empty"><b>소환사 계정을 등록하고 지갑을 만들어요</b>이 커뮤니티의 ' + esc(cfg.name) + '(' + esc(cfg.unit) + ')를 받고 쓰려면 내 소환사 계정이 필요해요.<br><small>내전을 안 해 봤어도 라이엇 계정만 있으면 돼요 · 관리자가 미리 만들어 둔 같은 소환사 지갑이 있으면 자동으로 합쳐져요</small></div>' +
@@ -76,24 +127,37 @@
       h += '<div class="ptw-empty"><b>아직 지갑이 없어요</b>이 커뮤니티의 ' + esc(cfg.name) + '(' + esc(cfg.unit) + ')를 받고 보내려면 지갑을 만들어 주세요.</div>' +
         '<div class="ptw-err" id="ptw-err"></div><button class="ptw-btn ptw-pri" onclick="ptWalletCreate()">지갑 만들기</button>';
     } else {
-      var w = d.wallet, att = cfg.attend || {}, attDone = w.lastAtt === d.today;
-      h += '<div class="ptw-card"><small>' + esc(cfg.name) + ' 잔액</small><div class="ptw-bal">' + fmt(w.bal) + '<em>' + esc(cfg.unit) + '</em></div>' +
+      var w = d.wallet, att = cfg.attend || {}, attDone = w.lastAtt === d.today, fz = !!w.frz;
+      if (fz) h += '<div class="ptw-frz" role="alert"><i>🔒</i><div><b>거래가 정지된 지갑이에요</b>정지가 풀릴 때까지 ' + esc(cfg.name) + '를 받거나 쓸 수 없어요 (송금 · 출석 · 내전 보상 · 상점)<br>잔액은 그대로 남아 있어요 · 궁금한 점은 관리자에게 문의해 주세요' + (w.frz.t ? '<br><small style="color:#C98A8A">' + ago(w.frz.t) + '부터</small>' : '') + '</div></div>';
+      h += '<div class="ptw-card' + (fz ? ' frz' : '') + '"><small>' + esc(cfg.name) + ' 잔액</small><div class="ptw-bal">' + fmt(w.bal) + '<em>' + esc(cfg.unit) + '</em></div>' +
         '<div class="ptw-sub">' + esc(w.ln || '') + ' · 받은 ' + fmt(w.inS) + ' · 쓴 ' + fmt(w.outS) + '</div></div>' +
-        '<div class="ptw-acts">' + (att.on && att.amt > 0 ? '<button class="' + (attDone ? '' : 'ptw-pri') + '" onclick="ptWalletAttend()"' + (attDone ? ' disabled' : '') + '>' + (attDone ? '✓ 오늘 출석 완료' : '📅 출석 +' + fmt(att.amt)) + '</button>' : '') +
-        (cfg.sendOn === false ? '<button disabled title="관리자가 유저 간 송금을 꺼 두었어요">💸 보내기 (꺼짐)</button>' : '<button onclick="ptWalletSendToggle()">💸 보내기</button>') + '</div>' +
+        '<div class="ptw-acts">' + (att.on && att.amt > 0 ? (fz ? '<button disabled title="거래 정지 중이에요">📅 출석 (정지)</button>' : '<button class="' + (attDone ? '' : 'ptw-pri') + '" onclick="ptWalletAttend()"' + (attDone ? ' disabled' : '') + '>' + (attDone ? '✓ 오늘 출석 완료' : '📅 출석 +' + fmt(att.amt)) + '</button>') : '') +
+        (fz ? '<button disabled title="거래 정지 중이에요">💸 보내기 (정지)</button>' : cfg.sendOn === false ? '<button disabled title="관리자가 유저 간 송금을 꺼 두었어요">💸 보내기 (꺼짐)</button>' : '<button onclick="ptWalletSendToggle()">💸 보내기</button>') + '</div>' +
         '<div class="ptw-send" id="ptw-send"><input id="ptw-q" placeholder="받는 사람 소환사 이름 검색" oninput="ptWalletFind(this.value)"><div class="ptw-sug" id="ptw-sug"></div><div class="ptw-to" id="ptw-to"></div>' +
           '<input id="ptw-amt" type="number" min="1" placeholder="보낼 금액 (' + esc(cfg.unit) + ')" oninput="ptWalletFee()"><input id="ptw-memo" maxlength="60" placeholder="메모 (선택)">' +
           '<div class="ptw-fee" id="ptw-fee">' + (cfg.feePct > 0 ? '송금 수수료 ' + cfg.feePct + '% (수수료는 사라져요)' : '수수료 없음') + '</div><div class="ptw-err" id="ptw-err"></div>' +
           '<button class="ptw-btn ptw-pri" onclick="ptWalletSend()">보내기</button></div>' +
         '<div class="ptw-hh">최근 내역</div><div class="ptw-hl">' + (d.hist.length ? d.hist.map(function (x) {
           var k = KIND[x.k] || ['•', x.k], me = myId(), plus = x.to === me && x.k !== 'revoke', minus = x.fr === me;
-          var amt = x.k === 'create' ? '' : (minus ? '<span class="m">-' + fmt((x.a || 0) + (x.f || 0)) + '</span>' : plus ? '<span class="p">+' + fmt(x.a) + '</span>' : '');
+          var nm = x.k === 'freeze' || x.k === 'unfreeze'; if (nm) x = Object.assign({}, x, { m: '' });
+          var amt = x.k === 'create' || nm ? '' : (minus ? '<span class="m">-' + fmt((x.a || 0) + (x.f || 0)) + '</span>' : plus ? '<span class="p">+' + fmt(x.a) + '</span>' : '');
           var who = x.k === 'send' ? (minus ? '→ ' + (x.tn || '') : '← ' + (x.fn || '')) : x.by ? '관리자 ' + x.by : '';
           var bal = minus ? x.b1 : x.b2;
           return '<div class="ptw-it"><i>' + k[0] + '</i><div><b>' + k[1] + (who ? ' <small>' + esc(who) + '</small>' : '') + '</b><small>' + ago(x.t) + (x.m ? ' · ' + esc(x.m) : '') + (x.f ? ' · 수수료 ' + fmt(x.f) : '') + '</small></div><div class="am">' + amt + (bal != null ? '<small>잔액 ' + fmt(bal) + '</small>' : '') + '</div></div>';
         }).join('') : '<div class="ptw-empty">아직 내역이 없어요</div>') + '</div>';
     }
     ov.innerHTML = h + '</div></div>';
+    after(ov, oldH, !old);
+    if (!ov.querySelector('.ptw-load') && (wasLoad || !old || oldTab !== W.tab)) {
+      rise(ov);
+      var bal = ov.querySelector('.ptw-bal');
+      if (bal && d && d.wallet) { var to = Number(d.wallet.bal || 0), from = W.shownBal == null ? 0 : W.shownBal; W.shownBal = to; countUp(bal, from, to); }
+    }
+  }
+  function after(ov, oldH, fresh) {
+    var ptw = ov.querySelector('.ptw'); W.shownTab = W.tab;
+    if (fresh) { if (!RM) { ov.classList.add('ptw-ovin'); ptw.classList.add('ptw-pop'); } }
+    else slide(ptw, oldH);
   }
   async function load() {
     W.data = null; render();
