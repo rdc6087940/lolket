@@ -1167,6 +1167,46 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .lbet-pool{height:5px;border-radius:3px;background:#3a2230;overflow:hidden;margin-top:8px}
 .lbet-pool i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .5s}
 .lbet-my{margin-top:8px;font-size:12px;color:var(--muted)}.lbet-my b{color:var(--text)}
+.lb-wd{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:8px;border:1px solid rgba(240,198,97,.45);background:rgba(240,198,97,.1);color:var(--gold-l,#F0C661);font:800 11.5px var(--kr);cursor:pointer;transition:background .15s,transform .15s}.lb-wd:hover{background:rgba(240,198,97,.2);transform:translateY(-1px)}.lb-wdn{display:block;margin-top:4px;font-size:10.5px;opacity:.65}
+.lb-lk{display:inline-flex;align-items:center;gap:3px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font:800 12.5px var(--kr);letter-spacing:.02em;color:#E9ECF1;text-shadow:none;white-space:nowrap;vertical-align:middle}
+/* 🎲 배팅 확인 팝업 */
+.bcf{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,3,6,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
+.bcf.on{opacity:1}
+.bcf-box{width:100%;max-width:380px;border-radius:20px;padding:20px 18px 16px;background:radial-gradient(120% 70% at 50% -10%,rgba(240,198,97,.16),transparent 60%),linear-gradient(180deg,#161d2a,#0f141d);border:1px solid rgba(240,198,97,.28);box-shadow:0 30px 70px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.03) inset;transform:translateY(16px) scale(.94);transition:transform .32s cubic-bezier(.2,1.3,.4,1)}
+.bcf.on .bcf-box{transform:none}
+.bcf.wd .bcf-box{border-color:rgba(79,168,255,.3);background:radial-gradient(120% 70% at 50% -10%,rgba(79,168,255,.16),transparent 60%),linear-gradient(180deg,#161d2a,#0f141d)}
+.bcf-hd{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px}
+.bcf-hd b{font:900 17px var(--kr);letter-spacing:-.01em}
+.bcf-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--gold-s);font-size:17px;animation:bcfIc .6s cubic-bezier(.2,1.4,.4,1) .08s both}
+.bcf.wd .bcf-ic{background:rgba(79,168,255,.14)}
+@keyframes bcfIc{from{transform:scale(.4) rotate(-25deg);opacity:0}}
+.bcf-tm{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.bcf-tm .vs-logo{width:46px;height:46px;border-radius:13px;flex-shrink:0}
+.bcf-tm div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.bcf-tm b{font:900 16px var(--kr);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcf-tm small{font-size:12px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcf-amt{text-align:center;margin:16px 0 12px}
+.bcf-amt small{display:block;font-size:12px;opacity:.6;margin-bottom:2px}
+.bcf-amt strong{font:900 32px/1.1 var(--num);color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 0 22px rgba(240,198,97,.35)}
+.bcf.wd .bcf-amt strong{color:#8CC8FF;text-shadow:0 0 22px rgba(79,168,255,.35)}
+.bcf-rows{display:flex;flex-direction:column;gap:1px;border-radius:12px;overflow:hidden;margin-bottom:12px}
+.bcf-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:rgba(255,255,255,.035);font-size:13px}
+.bcf-r span{opacity:.7}
+.bcf-r b{font:800 14px var(--num);font-variant-numeric:tabular-nums}
+.bcf-r.up b{color:var(--ok)}.bcf-r.down b{color:#FF8A99}
+.bcf-note{padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;font-weight:700}
+.bcf-note.warn{background:var(--red-s);border:1px solid rgba(255,61,87,.3);color:#FFB3BD}
+.bcf-note.info{background:rgba(79,168,255,.1);border:1px solid rgba(79,168,255,.28);color:#A9D3FF}
+.bcf-act{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:14px}
+.bcf-act button{height:46px;border-radius:12px;font:900 14.5px var(--kr);cursor:pointer;transition:transform .15s,filter .15s,background .15s}
+.bcf-no{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#C9CFD9}
+.bcf-no:hover{background:rgba(255,255,255,.1)}
+.bcf-ok{border:0;color:#1a1204;background:linear-gradient(180deg,#FFD877,#E3A93A);box-shadow:0 8px 22px -8px rgba(240,198,97,.7)}
+.bcf.wd .bcf-ok{color:#06121f;background:linear-gradient(180deg,#9FD1FF,#4FA8FF);box-shadow:0 8px 22px -8px rgba(79,168,255,.7)}
+.bcf-ok:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.bcf-act button:active{transform:scale(.97)}
+@media (max-width:560px){.bcf{align-items:flex-end;padding:0}.bcf-box{max-width:none;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));transform:translateY(60px)}}
+@media (prefers-reduced-motion:reduce){.bcf,.bcf-box,.bcf-ic{transition:none;animation:none}}
 .lbet-my.up{color:var(--ok);font-weight:700}.lbet-my.down{color:var(--red);font-weight:700}
 .lg-rk{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line)}.lg-rk:last-child{border-bottom:0}
 .lg-rk b{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-rk b em{font-style:normal;font-size:10px;color:#1A1204;background:var(--gold);padding:0 5px;border-radius:4px;margin-left:4px}
@@ -1283,6 +1323,10 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .fz.bd{border-left:1px dashed rgba(255,255,255,.1)}
 .fz>span{position:absolute;left:12px;right:12px;top:12px;height:32px;border-radius:99px;display:grid;place-items:center;background:linear-gradient(180deg,#F6F8FB,#D9DEE6);color:#0B0F16;font:900 15px var(--disp);letter-spacing:.5px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .fz>span:empty{display:none}
+.flw.edit .fz>span{pointer-events:auto;cursor:pointer;z-index:2;transition:box-shadow .15s,transform .15s}
+.flw.edit .fz>span:hover{transform:translateY(-1px);box-shadow:0 0 0 2px rgba(240,198,97,.55),0 6px 20px rgba(0,0,0,.35)}
+.flw.edit .fz.sel{background:rgba(240,198,97,.05);box-shadow:inset 0 0 0 2px rgba(240,198,97,.45)}
+.flw.edit .fz.sel>span{box-shadow:0 0 0 2px var(--gold),0 6px 20px rgba(0,0,0,.35)}
 .fn{position:absolute;z-index:2}
 .fn .bm{background:linear-gradient(180deg,#141B26,#0F141C);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .fl-ph{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 0}
@@ -1316,7 +1360,8 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .fli-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.fli-act .sp{flex:1}
 .fli-act label.hint{flex-direction:row;align-items:center;gap:6px}
 .fli-zones{display:flex;flex-direction:column;gap:6px}
-.fli-z{display:grid;grid-template-columns:minmax(100px,1fr) 100px 100px auto;gap:6px;align-items:end}
+.fli-z{display:grid;grid-template-columns:minmax(100px,1fr) 100px 100px auto;gap:6px;align-items:end;padding:6px;border-radius:10px;border:1px solid transparent;transition:background .2s,border-color .2s}
+.fli-z.on{background:rgba(240,198,97,.08);border-color:rgba(240,198,97,.4)}
 @media (max-width:640px){.fli-z{grid-template-columns:1fr 1fr}.flw{max-height:none}}
 
 /* 경기 목록: VS 카드 */
@@ -3157,10 +3202,11 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function brData() { return S.bracket || { stages: [] }; }
   async function brLoad(rerender) {
     if (BR.loading || !S.doom) return; BR.loading = true;
-    var before = JSON.stringify(S.bracket || null);
-    try { var j = await api('bracket-get', { doomId: S.doom.id }); S.bracket = j.bracket || { stages: [] }; } catch (e) { if (!S.bracket) S.bracket = { stages: [] }; }
+    // 화면을 그릴 때 자유 대진 데이터가 정리(fNorm)되며 S.bracket 모양이 바뀌어서, 그걸 기준으로 비교하면 매번 "바뀜"으로 보여 무한히 다시 그렸어요 → 서버 원본끼리 비교해요
+    var before = BR.raw != null ? BR.raw : JSON.stringify(S.bracket || null), after = before;
+    try { var j = await api('bracket-get', { doomId: S.doom.id }); S.bracket = j.bracket || { stages: [] }; after = BR.raw = JSON.stringify(j.bracket || { stages: [] }); } catch (e) { if (!S.bracket) S.bracket = { stages: [] }; }
     BR.loading = false;
-    if (rerender && before !== JSON.stringify(S.bracket) && (S.tab === 'bracket' || S.tab === 'lounge') && !BR.edit) renderPanel(false);
+    if (rerender && before !== after && (S.tab === 'bracket' || S.tab === 'lounge') && !BR.edit) renderPanel(false);
   }
   function roundName(n, total, ri) { var left = total - ri; return left === 1 ? '결승' : left === 2 ? '4강' : left === 3 ? '8강' : left === 4 ? '16강' : left === 5 ? '32강' : (ri + 1) + '라운드'; }
   function mCard(m, lbl) {
@@ -3265,7 +3311,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.brM = function (si, ri, mi, f, v) {
     var m = mRef(si, ri, mi); if (!m) return;
     if (f === 'at' || f === 'lock') { var t = v ? new Date(v).getTime() : null; m[f] = t && isFinite(t) ? t : null; }
-    else if (f === 'hide') m.hide = !!v;
+    else if (f === 'hide') { if (!S.isMaster) return; m.hide = !!v; }
     else if (f === 'bo') m.bo = +v || 1;
     else if (f === 'a' || f === 'b') m[f] = v || null;
     else m[f] = v;
@@ -3298,7 +3344,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<input class="in sm" type="datetime-local" value="' + dtLocal(m.at) + '" onchange="brM(' + a + ',\'at\',this.value)" title="경기 시작 시간">' +
       '<select class="in sm" onchange="brM(' + a + ',\'bo\',this.value)">' + [1, 3, 5].map(function (b) { return '<option value="' + b + '"' + ((m.bo || 1) === b ? ' selected' : '') + '>Bo' + b + '</option>'; }).join('') + '</select>' +
       '<label class="bed-lk" title="배팅 마감 시각 · 비우면 경기 시작 3시간 전">🔒<input class="in sm" type="datetime-local" value="' + dtLocal(m.lock) + '" onchange="brM(' + a + ',\'lock\',this.value)"></label>' +
-      '<label class="bed-hd" title="결과가 나올 때까지 유저에게 팀별 배팅 금액 · 배율을 가리고 총액만 보여줘요"><input type="checkbox"' + (m.hide ? ' checked' : '') + ' onchange="brM(' + a + ',\'hide\',this.checked)">🙈 배율 비공개</label>' +
+      '<label class="bed-hd" title="' + (S.isMaster ? '결과가 나올 때까지 팀별 배팅 금액 · 배율을 마스터만 보고, 나머지는 총액만 봐요' : '비공개는 마스터 관리자만 켜고 끌 수 있어요') + '"' + (S.isMaster ? '' : ' style="opacity:.55;cursor:not-allowed"') + '><input type="checkbox"' + (m.hide ? ' checked' : '') + (S.isMaster ? '' : ' disabled') + ' onchange="brM(' + a + ',\'hide\',this.checked)">🙈 배율 비공개</label>' +
       (m.winner ? '<em class="bed-done">결과 있음</em>' : '') +
       (ri < 0 && !/^3위/.test(lbl || '') ? '<button type="button" class="btn sm ghost" onclick="brMDel(' + si + ',' + mi + ')" title="경기 삭제">✕</button>' : '') + '</div>';
   }
@@ -3418,7 +3464,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var sel = edit && FL.si === si && FL.sel;
     var isSel = function (k, id) { return sel && sel.k === k && sel.id === id ? ' sel' : ''; };
     var nodeAttr = function (k, n) { return ' data-k="' + k + '" data-id="' + esc(n.id) + '" style="left:' + (n.x || 0) + 'px;top:' + (n.y || 0) + 'px;width:' + (n.w || 220) + 'px"'; };
-    var h = st.zones.map(function (z, zi) { return '<div class="fz' + (zi ? ' bd' : '') + '" style="left:' + z.x + 'px;width:' + z.w + 'px"><span>' + esc(z.title || '') + '</span></div>'; }).join('');
+    var h = st.zones.map(function (z, zi) { return '<div class="fz' + (zi ? ' bd' : '') + isSel('z', z.id) + '" style="left:' + z.x + 'px;width:' + z.w + 'px"' + (edit ? ' data-zid="' + esc(z.id) + '"' : '') + '><span' + (edit ? ' title="눌러서 구역 고치기" onclick="flZSel(' + si + ',\'' + esc(z.id) + '\')"' : '') + '>' + esc(z.title || (edit ? '(제목 없음)' : '')) + '</span></div>'; }).join('');
     h += '<svg class="fl-svg" width="100%" height="100%"></svg>';
     h += st.texts.map(function (t) { return '<div class="fn ft s-' + (t.size || 'm') + (t.color ? ' c-' + t.color : '') + isSel('t', t.id) + '"' + nodeAttr('t', t) + '>' + esc(t.text || '') + '</div>'; }).join('');
     h += st.boxes.map(function (b) { return '<div class="fn fb' + (b.style ? ' st-' + b.style : '') + isSel('b', b.id) + '"' + nodeAttr('b', b) + '>' + fBox(b, R) + '</div>'; }).join('');
@@ -3434,7 +3480,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function flowArrows(cv) {
     if (!cv) return;
     var si = +cv.getAttribute('data-si'), edit = cv.closest('.flw').classList.contains('edit');
-    var br = edit ? BR.edit : brData(), st = br && br.stages && br.stages[si]; if (!st) return;
+    var br = edit ? BR.edit : brData(), st = br && br.stages && br.stages[si]; if (!st || st.type !== 'flow') return;
+    fNorm(st);   // 서버에서 새로 받은 데이터는 아직 정리 전일 수 있어요 (빈 배열이 빠진 상태)
     var svg = cv.querySelector('.fl-svg'); if (!svg) return;
     var cr = cv.getBoundingClientRect(), sc = cr.width / cv.offsetWidth || 1;
     var pt = function (el, side) { var r = el.getBoundingClientRect(); return { x: ((side === 'r' ? r.right : r.left) - cr.left) / sc, y: (r.top + r.height / 2 - cr.top) / sc }; };
@@ -3472,7 +3519,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
 
   // ── 편집 ──
   function fSt() { return BR.edit && BR.edit.stages[FL.si]; }
-  function fFind(st, k, id) { var L = k === 'm' ? st.matches : k === 'b' ? st.boxes : st.texts; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
+  function fFind(st, k, id) { var L = k === 'z' ? st.zones : k === 'm' ? st.matches : k === 'b' ? st.boxes : st.texts; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
   function fRedraw(si) {
     var cv = $('flc-' + si), st = BR.edit && BR.edit.stages[si]; if (!cv || !st) return;
     cv.style.width = fCanvasW(st) + 'px'; cv.style.height = st.h + 'px';
@@ -3500,7 +3547,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   var F_W = [160, 180, 200, 210, 220, 240, 280, 320, 400];
   function fWSel(n, f) { return '<label>너비 <select class="in sm" onchange="' + f + '">' + F_W.map(function (w) { return '<option' + ((n.w || 220) === w ? ' selected' : '') + '>' + w + '</option>'; }).join('') + '</select></label>'; }
   function fInspector(st, si) {
-    var sel = FL.si === si && FL.sel, n = sel ? fFind(st, sel.k, sel.id) : null, h = '';
+    var sel = FL.si === si && FL.sel, n = sel && sel.k !== 'z' ? fFind(st, sel.k, sel.id) : null, h = '', zSel = sel && sel.k === 'z' ? sel.id : null;
     if (n) {
       var A = '\'' + sel.k + '\',\'' + n.id + '\'';
       var tail = '<div class="fli-act"><button type="button" class="btn sm" onclick="flDup(' + A + ')">⧉ 복제</button><button type="button" class="btn sm danger" onclick="flDel(' + A + ')">삭제</button><span class="sp"></span><button type="button" class="btn sm ghost" onclick="flSel(null)">선택 해제</button></div>';
@@ -3510,7 +3557,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
           '<label>시작 시간<input class="in sm" type="datetime-local" value="' + dtLocal(n.at) + '" onchange="flSet(' + A + ',\'at\',this.value)"></label>' +
           '<label>세트<select class="in sm" onchange="flSet(' + A + ',\'bo\',this.value)">' + [1, 3, 5].map(function (b) { return '<option value="' + b + '"' + ((n.bo || 1) === b ? ' selected' : '') + '>Bo' + b + '</option>'; }).join('') + '</select></label>' + fWSel(n, 'flSet(' + A + ',\'w\',this.value)') + '</div>' +
           '<div class="fli-g"><label>🔒 배팅 마감 <small style="font-weight:500;opacity:.65">(비우면 시작 3시간 전)</small><input class="in sm" type="datetime-local" value="' + dtLocal(n.lock) + '" onchange="flSet(' + A + ',\'lock\',this.value)"></label>' +
-          '<label class="bed-hd" style="align-self:end"><input type="checkbox"' + (n.hide ? ' checked' : '') + ' onchange="flSet(' + A + ',\'hide\',this.checked)">🙈 배율 비공개 <small style="font-weight:500;opacity:.65">(결과 전까지 총액만)</small></label></div>' +
+          '<label class="bed-hd" style="align-self:end' + (S.isMaster ? '' : ';opacity:.55;cursor:not-allowed') + '"' + (S.isMaster ? '' : ' title="비공개는 마스터 관리자만 켜고 끌 수 있어요"') + '><input type="checkbox"' + (n.hide ? ' checked' : '') + (S.isMaster ? '' : ' disabled') + ' onchange="flSet(' + A + ',\'hide\',this.checked)">🙈 배율 비공개 <small style="font-weight:500;opacity:.65">(' + (S.isMaster ? '결과 전까지 마스터만 보여요' : '마스터만 바꿀 수 있어요') + ')</small></label></div>' +
           '<div class="fli-g2"><label>윗칸 팀' + fSrcSel(n.src && n.src.a, 'flSrc(' + A + ',\'a\',this.value)', n.id) + '</label><label>아랫칸 팀' + fSrcSel(n.src && n.src.b, 'flSrc(' + A + ',\'b\',this.value)', n.id) + '</label></div>' +
           (n.winner ? '<div class="note">결과가 들어간 경기라 팀은 그대로 둬요 (결과를 지우면 다시 따라가요)</div>' : '') + tail;
       } else if (sel.k === 'b') {
@@ -3527,9 +3574,10 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
           '<label>색<select class="in sm" onchange="flSet(' + A + ',\'color\',this.value)">' + [['', '흰색'], ['blue', '파랑'], ['orange', '주황'], ['gold', '금색'], ['purple', '보라'], ['red', '빨강']].map(function (x) { return '<option value="' + x[0] + '"' + ((n.color || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' + fWSel(n, 'flSet(' + A + ',\'w\',this.value)') + '</div>' + tail;
       }
     } else {
-      h = '<div class="fli-h">🧭 구역 (DAY 띠) <span>캔버스 위쪽 제목 띠 · 칸을 고르면 여기서 고칠 수 있어요</span></div><div class="fli-zones">' +
-        st.zones.map(function (z, zi) { return '<div class="fli-z"><input class="in sm" maxlength="20" value="' + esc(z.title) + '" placeholder="DAY 1" oninput="flZ(' + zi + ',\'title\',this.value)"><label>시작 x<input class="in sm" type="number" step="10" value="' + z.x + '" onchange="flZ(' + zi + ',\'x\',this.value)"></label><label>너비<input class="in sm" type="number" step="10" value="' + z.w + '" onchange="flZ(' + zi + ',\'w\',this.value)"></label><button type="button" class="btn sm ghost" onclick="flZDel(' + zi + ')" title="구역 삭제">✕</button></div>'; }).join('') +
-        '</div><div class="fli-act"><button type="button" class="btn sm" onclick="flZAdd()">＋ 구역</button><label class="hint">캔버스 높이 <input class="in sm" type="number" step="20" min="300" max="3000" value="' + st.h + '" style="width:90px" onchange="flH(this.value)"></label></div>';
+      h = '<div class="fli-h">🧭 구역 (DAY 띠) <span>캔버스 위쪽 제목 띠 · 띠를 누르면 그 구역을 바로 고칠 수 있어요</span></div><div class="fli-zones">' +
+        (st.zones.length ? '' : '<div class="hint">구역이 없어요 · ＋ 구역으로 만들어 주세요</div>') +
+        st.zones.map(function (z, zi) { return '<div class="fli-z' + (zSel === z.id ? ' on' : '') + '" data-zrow="' + esc(z.id) + '"><input class="in sm" maxlength="20" value="' + esc(z.title || '') + '" placeholder="DAY 1" oninput="flZ(' + si + ',' + zi + ',\'title\',this.value)"><label>시작 x<input class="in sm" type="number" step="10" min="0" value="' + z.x + '" onchange="flZ(' + si + ',' + zi + ',\'x\',this.value)"></label><label>너비<input class="in sm" type="number" step="10" min="80" value="' + z.w + '" onchange="flZ(' + si + ',' + zi + ',\'w\',this.value)"></label><button type="button" class="btn sm ghost" onclick="flZDel(' + si + ',' + zi + ')" title="구역 삭제">✕</button></div>'; }).join('') +
+        '</div><div class="fli-act"><button type="button" class="btn sm" onclick="flZAdd(' + si + ')">＋ 구역</button><label class="hint">캔버스 높이 <input class="in sm" type="number" step="20" min="300" max="3000" value="' + st.h + '" style="width:90px" onchange="flH(' + si + ',this.value)"></label>' + (zSel ? '<span class="sp"></span><button type="button" class="btn sm ghost" onclick="flSel(null)">선택 해제</button>' : '') + '</div>';
     }
     return h;
   }
@@ -3543,7 +3591,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.flSet = function (k, id, f, v) {
     var st = fSt(), n = st && fFind(st, k, id); if (!n) return;
     if (f === 'at' || f === 'lock') { var t = v ? new Date(v).getTime() : null; n[f] = t && isFinite(t) ? t : null; }
-    else if (f === 'hide') n.hide = !!v;
+    else if (f === 'hide') { if (!S.isMaster) return; n.hide = !!v; }
     else if (f === 'bo' || f === 'w') n[f] = +v;
     else n[f] = v;
     var cv = $('flc-' + FL.si);
@@ -3580,10 +3628,13 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var L = k === 'm' ? st.matches : k === 'b' ? st.boxes : st.texts; L.splice(L.indexOf(n), 1);
     FL.sel = null; fRedraw(FL.si);
   };
-  window.flZ = function (zi, f, v) { var st = fSt(); if (!st) return; var z = st.zones[zi]; if (f === 'title') z.title = v; else z[f] = Math.max(f === 'w' ? 80 : 0, Math.round(+v || 0)); var cv = $('flc-' + FL.si); if (cv) { cv.style.width = fCanvasW(st) + 'px'; cv.innerHTML = flowInner(st, FL.si, true); flowArrows(cv); } };
-  window.flZAdd = function () { var st = fSt(); if (!st) return; var x = st.zones.reduce(function (a, z) { return Math.max(a, z.x + z.w); }, 0); st.zones.push({ id: nid('z'), x: x, w: 300, title: 'DAY ' + (st.zones.length + 1) }); fRedraw(FL.si); };
-  window.flZDel = function (zi) { var st = fSt(); if (!st) return; st.zones.splice(zi, 1); fRedraw(FL.si); };
-  window.flH = function (v) { var st = fSt(); if (!st) return; st.h = Math.max(300, Math.min(3000, Math.round(+v || 760))); fRedraw(FL.si); };
+  // 구역 · 캔버스 높이: 어느 스테이지인지(si)를 직접 받아요 (칸을 한 번도 안 눌렀으면 FL.si 가 -1 이라 아무것도 안 되던 문제)
+  function fStAt(si) { if (si != null && si >= 0) FL.si = si; var st = fSt(); if (st) fNorm(st); return st; }
+  window.flZSel = function (si, zid) { if (FL.drag) return; FL.si = si; FL.sel = { k: 'z', id: zid }; fRedraw(si); var r = document.querySelector('#fli-' + si + ' [data-zrow="' + zid + '"]'); if (r) { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); var i = r.querySelector('input'); if (i) i.focus(); } };
+  window.flZ = function (si, zi, f, v) { var st = fStAt(si); if (!st) return; var z = st.zones[zi]; if (!z) return; if (f === 'title') z.title = v; else z[f] = Math.max(f === 'w' ? 80 : 0, Math.round(+v || 0)); var cv = $('flc-' + si); if (cv) { cv.style.width = fCanvasW(st) + 'px'; cv.innerHTML = flowInner(st, si, true); flowArrows(cv); } };
+  window.flZAdd = function (si) { var st = fStAt(si); if (!st) return; var x = st.zones.reduce(function (a, z) { return Math.max(a, z.x + z.w); }, 0), z = { id: nid('z'), x: x, w: 300, title: 'DAY ' + (st.zones.length + 1) }; st.zones.push(z); FL.sel = { k: 'z', id: z.id }; fRedraw(si); var cv = $('flc-' + si); if (cv && cv.parentNode) cv.parentNode.scrollLeft = Math.max(0, x - 40); };
+  window.flZDel = function (si, zi) { var st = fStAt(si); if (!st) return; var z = st.zones[zi]; st.zones.splice(zi, 1); if (FL.sel && FL.sel.k === 'z' && z && FL.sel.id === z.id) FL.sel = null; fRedraw(si); };
+  window.flH = function (si, v) { var st = fStAt(si); if (!st) return; st.h = Math.max(300, Math.min(3000, Math.round(+v || 760))); fRedraw(si); };
   // 끌어서 옮기기 (10px 칸에 맞춰요) · 살짝 누르면 고르기
   document.addEventListener('pointerdown', function (ev) {
     var fn = ev.target.closest && ev.target.closest('.flw.edit .fn'); if (!fn || ev.button > 0) return;
@@ -3613,6 +3664,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   });
   document.addEventListener('keydown', function (ev) {
     if (!FL.sel || !BR.edit || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+    if (FL.sel.k === 'z') { if (ev.key === 'Escape') { FL.sel = null; fRedraw(FL.si); } return; }
     var st = fSt(), n = st && fFind(st, FL.sel.k, FL.sel.id); if (!n) return;
     var mv = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[ev.key];
     if (mv) { ev.preventDefault(); n.x = Math.max(0, (n.x || 0) + mv[0]); n.y = Math.max(0, (n.y || 0) + mv[1]); fRedraw(FL.si); }
@@ -3799,6 +3851,40 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   function oddsOf(p, side) { if (p.hidden) return null; var T = (p.pa || 0) + (p.pb || 0), s = side === 'a' ? p.pa : p.pb; return s > 0 ? T / s : null; }
   function lockOf(m) { return (m.lock && m.at) ? Math.min(m.lock, m.at) : (m.at ? m.at - 3 * 3600 * 1000 : 0); }   // 배팅 마감 (경기마다 · 비우면 3시간 전)
+  // 🙈 블라인드 배팅: 마감 전에는 건 돈을 일부 · 전부 뺄 수 있어요 (서버가 다시 확인해요)
+  function wdBtn(m, p, st, D) {
+    if (!m.hide || m.winner || st !== 'open' || !p.mine || p.settled || !(p.mine.amt > 0) || !D || !D.wallet) return '';
+    return '<button type="button" class="lb-wd" onclick="event.stopPropagation();lgWd(\'' + esc(m.id) + '\')">↩️ 배팅 빼기</button><small class="lb-wdn">블라인드 배팅이라 ' + fmtAt(lockOf(m)) + ' 마감 전까지 뺄 수 있어요</small>';
+  }
+  window.lgWd = function (mid) {
+    var D = LG.data, e = D && allM(D.bracket || S.bracket).find(function (x) { return x.m.id === mid; }); if (!e) return;
+    var m = e.m, p = bhPool(D, mid); if (!p.mine) return;
+    var max = p.mine.amt, fromHub = BH.open && !!$('mbox').querySelector('.lbh'), side = p.mine.side;
+    var back = function () { if (fromHub) bhDraw(); else closeModal(); };
+    openModal('<h2>↩️ 배팅 빼기</h2><div class="sub">' + esc(tName(m.a)) + ' vs ' + esc(tName(m.b)) + ' · 마감 ' + fmtAt(lockOf(m)) + '</div>' +
+      '<div class="form"><div class="f"><label>뺄 금액 (<b>' + esc(tName(m[side])) + '</b>에 건 ' + won(max) + ')</label><input class="in" id="wd-amt" type="number" min="1" max="' + max + '" inputmode="numeric" placeholder="0"></div>' +
+      '<div class="bet-q">' + [[.25, '25%'], [.5, '50%'], [1, '전액']].map(function (q) { return '<button type="button" class="btn sm" onclick="_wdQ(' + q[0] + ')">' + q[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="bet-est">뺀 돈은 바로 보유 금액으로 돌아와요 · 전부 빼면 이 경기 배팅이 없어져서 다른 팀에 다시 걸 수 있어요</div></div>' +
+      '<div class="mact"><button class="btn ghost" id="wd-no">취소</button><button class="btn gold" id="wd-go">빼기</button></div>');
+    $('wd-no').onclick = back;
+    window._wdQ = function (q) { $('wd-amt').value = Math.max(1, Math.floor(max * q)); };
+    $('wd-go').onclick = async function () {
+      var v = Math.floor(+$('wd-amt').value || 0);
+      if (v < 1) { toast('금액을 입력해 주세요', true); return; }
+      if (v > max) { toast('건 금액보다 많이 뺄 수 없어요', true); return; }
+      if (!(await betPop({ icon: '↩️', title: '배팅 빼기 확인', kind: 'wd', team: m[side], sub: 'vs ' + esc(tName(m[side === 'a' ? 'b' : 'a'])) + ' · 마감 ' + fmtAt(lockOf(m)),
+        amtLabel: '뺄 금액', amt: v, rows: [['지금 건 금액', won(max)], ['빼고 남는 금액', won(max - v)]], ok: won(v) + ' 빼기',
+        note: v === max ? '전부 빼서 이 경기 배팅이 없어져요. 다른 팀에 다시 걸 수 있어요.' : '뺀 돈은 바로 보유 금액으로 돌아와요.', noteKind: 'info' }))) return;
+      var b = $('wd-go'); b.disabled = true;
+      try {
+        await api('bet-withdraw', { doomId: S.doom.id, matchId: mid, amt: v });
+        toast(won(v) + '을 뺐어요' + (v === max ? ' · 이 경기 배팅이 없어졌어요' : ''));
+        if (fromHub) { if (v === max) { BH.side = ''; } BH.amt = ''; delete BH.log[mid]; await loungeLoad(); bhDraw(); bhLog(mid); }
+        else { closeModal(); loungeLoad(); }
+      } catch (er) { toast(er.message, true); b.disabled = false; }
+    };
+    setTimeout(function () { var i = $('wd-amt'); if (i) i.focus(); }, 50);
+  };
   function betCard(e, D) {
     var m = e.m, p = bhPool(D, m.id), st = betState(m, p);
     var T = pT(p), ra = (T && !p.hidden) ? p.pa / T : .5;
@@ -3812,8 +3898,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       return '<div class="lbet-side ' + s + (mine ? ' mine' : '') + (w ? ' win' : '') + (m.winner && !w ? ' lose' : '') + '">' +
         (w ? '<span class="lb-crown">👑</span>' : '') + (mine ? '<span class="lb-mine">내 픽</span>' : '') +
         vsLogo(m[s]) + '<b class="lb-name">' + esc(tName(m[s])) + '</b>' +
-        '<span class="lbet-odds">' + (o ? '<small>x</small>' + o.toFixed(2) : '—') + (under ? '<em class="lb-under">역배</em>' : '') + '</span>' +
-        '<small class="lb-pool">' + (p.hidden ? '🙈 비공개' : won(s === 'a' ? p.pa : p.pb) + ' · ' + (s === 'a' ? p.na : p.nb) + '명') + '</small>' +
+        '<span class="lbet-odds">' + (p.hidden ? '<span class="lb-lk">🔒 비공개</span>' : o ? '<small>x</small>' + o.toFixed(2) : '—') + (under ? '<em class="lb-under">역배</em>' : '') + '</span>' +
+        '<small class="lb-pool">' + (p.hidden ? '🔒 금액 비공개' : won(s === 'a' ? p.pa : p.pb) + ' · ' + (s === 'a' ? p.na : p.nb) + '명') + '</small>' +
         (st === 'open' && D.wallet && (!p.mine || p.mine.side === s) ? '<button class="lb-btn" onclick="lgBet(\'' + m.id + '\',\'' + s + '\')">' + (mine ? '더 걸기' : '걸기') + '</button>' : '') + '</div>';
     };
     var my = '';
@@ -3824,7 +3910,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         my = '<div class="lbet-my ' + (pay > p.mine.amt ? 'up' : pay < p.mine.amt ? 'down' : '') + '">내 배팅 ' + won(p.mine.amt) + ' → ' + (pay > p.mine.amt ? '+' + won(pay - p.mine.amt) + ' 획득' : pay === p.mine.amt ? '환불' : '-' + won(p.mine.amt) + ' 잃음') + '</div>';
       } else {
         var oo = oddsOf(p, p.mine.side);
-        my = '<div class="lbet-my">내 배팅: <b>' + esc(tName(m[p.mine.side])) + '</b> ' + won(p.mine.amt) + (oo ? ' · 지금 배율이면 ' + won(Math.floor(p.mine.amt * oo)) + ' 받아요' : '') + '</div>';
+        my = '<div class="lbet-my">내 배팅: <b>' + esc(tName(m[p.mine.side])) + '</b> ' + won(p.mine.amt) + (oo ? ' · 지금 배율이면 ' + won(Math.floor(p.mine.amt * oo)) + ' 받아요' : '') + wdBtn(m, p, st, D) + '</div>';
       }
     }
     var pc = Math.round(ra * 100);
@@ -3832,7 +3918,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="lbet-h"><span>' + esc(e.st.name) + (m.label ? ' · ' + esc(m.label) : '') + (m.bo > 1 ? ' <i>Bo' + m.bo + '</i>' : '') + hidTag(m, p) + '</span><em>' + (st === 'open' ? '<b class="lb-dot"></b>' : '') + stTxt + '</em></div>' +
       '<div class="lbet-vs">' + side('a') + '<div class="lbet-x"><div class="vs-mark"><span>VS</span></div><span class="vs-at">' + fmtAt(m.at) + '</span></div>' + side('b') + '</div>' +
       '<div class="lbet-pool"><i style="width:' + (ra * 100).toFixed(1) + '%"></i></div>' +
-      '<div class="lb-pct"><span>' + (T && !p.hidden ? pc + '%' : '—') + '</span><small>총 ' + won(T) + (p.hidden ? ' · ' + pN(p) + '명' : '') + '</small><span>' + (T && !p.hidden ? (100 - pc) + '%' : '—') + '</span></div>' + my + '</div>';
+      '<div class="lb-pct"><span>' + (p.hidden ? '🔒' : T ? pc + '%' : '—') + '</span><small>총 ' + won(T) + (p.hidden ? ' · ' + pN(p) + '명' : '') + '</small><span>' + (p.hidden ? '🔒' : T ? (100 - pc) + '%' : '—') + '</span></div>' + my + '</div>';
   }
   // ── 매치 배팅: 라운지에는 캐러셀 한 장 · 누르면 배팅 센터(왼쪽 경기 목록 · 오른쪽 상세 · 배팅 로그 · 계산기) ──
   var BH = { open: false, mid: null, side: '', amt: '', log: {}, logBusy: {}, detail: false };
@@ -3846,13 +3932,13 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   // 🙈 비공개 경기: 결과 전까지 팀별 금액 · 배율을 가리고 총액 · 인원만 (관리자는 다 보여요)
   function bhPool(D, mid) {
     var p = (D.pools || {})[mid] || { pa: 0, pb: 0, na: 0, nb: 0 };
-    if (!p.hidden && !S.isAdmin) { var e = allM(D.bracket || S.bracket).find(function (x) { return x.m.id === mid; }); if (e && e.m.hide && !e.m.winner) p = { hidden: true, T: (p.pa || 0) + (p.pb || 0), n: (p.na || 0) + (p.nb || 0), mine: p.mine, settled: null }; }
+    if (!p.hidden && !S.isMaster) { var e = allM(D.bracket || S.bracket).find(function (x) { return x.m.id === mid; }); if (e && e.m.hide && !e.m.winner) p = { hidden: true, T: (p.pa || 0) + (p.pb || 0), n: (p.na || 0) + (p.nb || 0), mine: p.mine, settled: null }; }
     if (p.hidden) { p.pa = 0; p.pb = 0; p.na = 0; p.nb = 0; }
     return p;
   }
   function pT(p) { return p.hidden ? (p.T || 0) : (p.pa || 0) + (p.pb || 0); }
   function pN(p) { return p.hidden ? (p.n || 0) : (p.na || 0) + (p.nb || 0); }
-  function hidTag(m, p) { return p.hidden ? '<span class="lb-hid" title="결과가 나올 때까지 팀별 금액 · 배율이 비공개예요">🙈 배율 비공개</span>' : (p.hide || (S.isAdmin && m.hide && !m.winner)) ? '<span class="lb-hid adm" title="유저에게는 팀별 금액 · 배율이 가려져 보여요">🙈 비공개 중 (관리자만 보임)</span>' : ''; }
+  function hidTag(m, p) { return p.hidden ? '<span class="lb-hid" title="결과가 나올 때까지 팀별 금액 · 배율이 비공개예요">🙈 배율 비공개</span>' : (p.hide || (S.isMaster && m.hide && !m.winner)) ? '<span class="lb-hid adm" title="유저와 일반 관리자에게는 팀별 금액 · 배율이 가려져 보여요">🙈 비공개 중 (마스터만 보임)</span>' : ''; }
   var BH_ST = { open: '배팅 중', locked: '배팅 마감', done: '경기 종료', wait: '대진 미정', notime: '시간 미정' };
   function bhChip(st) { return '<span class="bh-chip ' + st + '">' + (st === 'open' ? '<i></i>' : '') + BH_ST[st] + '</span>'; }
   function bhColors(m) { var ta = tById(m.a), tb = tById(m.b); return '--ca:' + esc((ta && ta.color) || '#4FA8FF') + ';--cb:' + esc((tb && tb.color) || '#FF5A6A'); }
@@ -3867,7 +3953,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="lg-ch">🎲 매치 배팅 <span>' + (nOpen ? '<b class="lbc-on">' + nOpen + '경기 배팅 중</b>' : ms.length + '경기') + '</span><em class="lbc-more">배팅 센터 열기 ›</em></div>' +
       '<div class="lbc-track">' + show.map(function (e, i) {
         var m = e.m, p = bhPool(D, m.id), T = pT(p), ra = (T && !p.hidden) ? p.pa / T : .5;
-        var side = function (s) { var w = m.winner === s; return '<div class="lbc-t ' + s + (m.winner && !w ? ' lose' : '') + '">' + vsLogo(m[s]) + '<span><b>' + esc(tName(m[s])) + (w ? ' 👑' : '') + '</b><em>' + bhOdds(oddsOf(p, s)) + '</em></span></div>'; };
+        var side = function (s) { var w = m.winner === s; return '<div class="lbc-t ' + s + (m.winner && !w ? ' lose' : '') + '">' + vsLogo(m[s]) + '<span><b>' + esc(tName(m[s])) + (w ? ' 👑' : '') + '</b><em>' + (p.hidden ? '🔒 비공개' : bhOdds(oddsOf(p, s))) + '</em></span></div>'; };
         return '<div class="lbc-s' + (i === LG.ci ? ' on' : '') + '" data-mid="' + esc(m.id) + '" style="' + bhColors(m) + '">' +
           '<div class="lbc-top"><span>' + esc(m.label || e.st.name) + (m.bo > 1 ? ' · Bo' + m.bo : '') + '</span>' + bhChip(e.bs) + '</div>' +
           '<div class="lbc-row">' + side('a') + '<div class="lbc-mid"><b>VS</b><small>' + fmtAt(m.at) + '</small></div>' + side('b') + '</div>' +
@@ -3909,7 +3995,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (!L) return '<div class="bh-empty">배팅 기록을 불러오는 중…</div>';
     if (!L.log.length) return '<div class="bh-empty">아직 아무도 걸지 않았어요 · 첫 배팅의 주인공이 되어 보세요</div>';
     return L.log.map(function (x) {
-      return '<div class="bh-lr ' + x.side + (x.me ? ' me' : '') + '"><i></i><b>' + esc(x.name || '익명') + (x.me ? ' <em>나</em>' : '') + '</b><span class="bh-lt">' + (x.side ? esc(tName(e.m[x.side])) : '🙈 비공개') + '</span><span class="bh-la">' + won(x.amt) + '</span><small>' + ago(x.at) + '</small></div>';
+      return '<div class="bh-lr ' + x.side + (x.me ? ' me' : '') + '"><i></i><b>' + esc(x.name || '익명') + (x.me ? ' <em>나</em>' : '') + '</b><span class="bh-lt">' + (x.side ? esc(tName(e.m[x.side])) : '🙈 비공개') + '</span><span class="bh-la">' + (x.amt < 0 ? '↩️ -' + won(-x.amt) : won(x.amt)) + '</span><small>' + ago(x.at) + '</small></div>';
     }).join('');
   }
   function bhCalc(m, p, st) {
@@ -3917,7 +4003,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var canBet = st === 'open' && D.wallet && D.linked;
     var tgl = ['a', 'b'].map(function (s) {
       var dis = p.mine && p.mine.side !== s;
-      return '<button type="button" class="bh-sd ' + s + (side === s ? ' on' : '') + '"' + (dis ? ' disabled title="이미 다른 팀에 걸었어요"' : '') + ' onclick="bhSide(\'' + s + '\')">' + vsLogo(m[s]) + '<b>' + esc(tName(m[s])) + '</b><em>' + bhOdds(oddsOf(p, s)) + '</em></button>';
+      return '<button type="button" class="bh-sd ' + s + (side === s ? ' on' : '') + '"' + (dis ? ' disabled title="이미 다른 팀에 걸었어요"' : '') + ' onclick="bhSide(\'' + s + '\')">' + vsLogo(m[s]) + '<b>' + esc(tName(m[s])) + '</b><em>' + (p.hidden ? '🔒 비공개' : bhOdds(oddsOf(p, s))) + '</em></button>';
     }).join('');
     var res = '';
     if (!side) res = '<div class="bh-res muted">위에서 이길 것 같은 팀을 골라 주세요</div>';
@@ -3947,7 +4033,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var lock = lockOf(m);
     var side = function (s) {
       var w = m.winner === s, mine = p.mine && p.mine.side === s;
-      return '<div class="bh-team ' + s + (w ? ' win' : '') + (m.winner && !w ? ' lose' : '') + (mine ? ' mine' : '') + '">' + (w ? '<span class="lb-crown">👑</span>' : '') + (mine ? '<span class="lb-mine">내 픽</span>' : '') + vsLogo(m[s]) + '<b>' + esc(tName(m[s])) + '</b><span class="lbet-odds">' + (oddsOf(p, s) ? '<small>x</small>' + oddsOf(p, s).toFixed(2) : '—') + '</span><small>' + won(s === 'a' ? p.pa : p.pb) + ' · ' + ((s === 'a' ? p.na : p.nb) || 0) + '명</small></div>';
+      return '<div class="bh-team ' + s + (w ? ' win' : '') + (m.winner && !w ? ' lose' : '') + (mine ? ' mine' : '') + '">' + (w ? '<span class="lb-crown">👑</span>' : '') + (mine ? '<span class="lb-mine">내 픽</span>' : '') + vsLogo(m[s]) + '<b>' + esc(tName(m[s])) + '</b><span class="lbet-odds">' + (p.hidden ? '<span class="lb-lk">🔒 비공개</span>' : oddsOf(p, s) ? '<small>x</small>' + oddsOf(p, s).toFixed(2) : '—') + '</span><small>' + (p.hidden ? '금액 · 인원 비공개' : won(s === 'a' ? p.pa : p.pb) + ' · ' + ((s === 'a' ? p.na : p.nb) || 0) + '명') + '</small></div>';
     };
     var my = '';
     if (p.mine) {
@@ -3955,13 +4041,13 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         var pw = p.settled.winner === 'a' ? p.settled.pa : p.settled.pb, Tt = p.settled.pa + p.settled.pb;
         var pay = pw === 0 ? p.mine.amt : p.mine.side === p.settled.winner ? Math.floor(p.mine.amt * Tt / pw) : 0;
         my = '<div class="lbet-my ' + (pay > p.mine.amt ? 'up' : pay < p.mine.amt ? 'down' : '') + '">내 배팅 ' + won(p.mine.amt) + ' → ' + (pay > p.mine.amt ? '+' + won(pay - p.mine.amt) + ' 획득' : pay === p.mine.amt ? '환불' : '-' + won(p.mine.amt) + ' 잃음') + '</div>';
-      } else { var oo = oddsOf(p, p.mine.side); my = '<div class="lbet-my">내 배팅: <b>' + esc(tName(m[p.mine.side])) + '</b> ' + won(p.mine.amt) + (oo ? ' · 지금 배율이면 ' + won(Math.floor(p.mine.amt * oo)) + ' 받아요' : '') + '</div>'; }
+      } else { var oo = oddsOf(p, p.mine.side); my = '<div class="lbet-my">내 배팅: <b>' + esc(tName(m[p.mine.side])) + '</b> ' + won(p.mine.amt) + (oo ? ' · 지금 배율이면 ' + won(Math.floor(p.mine.amt * oo)) + ' 받아요' : '') + wdBtn(m, p, st, D) + '</div>'; }
     }
     return '<div class="bh-d" style="' + bhColors(m) + '">' +
       '<button type="button" class="bh-back" onclick="bhBack()">‹ 경기 목록</button>' +
       '<div class="bh-dh"><span>' + esc(e.st.name) + (m.label ? ' · ' + esc(m.label) : '') + (m.bo > 1 ? ' · Bo' + m.bo : '') + hidTag(m, p) + '</span>' + bhChip(st) + '</div>' +
       '<div class="bh-vs"><div class="lb-bg"></div>' + side('a') + '<div class="lbet-x"><div class="vs-mark"><span>VS</span></div><span class="vs-at">' + fmtAt(m.at) + '</span></div>' + side('b') + '</div>' +
-      '<div class="lbet-pool"><i style="width:' + (ra * 100).toFixed(1) + '%"></i></div><div class="lb-pct"><span>' + (T && !p.hidden ? pc + '%' : '—') + '</span><small>' + (p.hidden ? '🙈 결과가 나올 때까지 비공개' : '양 팀에 걸린 돈 비율') + '</small><span>' + (T && !p.hidden ? (100 - pc) + '%' : '—') + '</span></div>' +
+      '<div class="lbet-pool"><i style="width:' + (ra * 100).toFixed(1) + '%"></i></div><div class="lb-pct"><span>' + (p.hidden ? '🔒' : T ? pc + '%' : '—') + '</span><small>' + (p.hidden ? '🙈 결과가 나올 때까지 비공개' : '양 팀에 걸린 돈 비율') + '</small><span>' + (p.hidden ? '🔒' : T ? (100 - pc) + '%' : '—') + '</span></div>' +
       '<div class="bh-stats"><div><small>총 배팅 금액</small><b>' + won(T) + '</b></div><div><small>참여 인원</small><b>' + pN(p) + '명</b></div><div><small>' + (st === 'open' ? '배팅 마감' : '경기 시작') + '</small><b class="t">' + (st === 'open' ? fmtAt(lock) : fmtAt(m.at)) + '</b></div></div>' +
       my + (st === 'done' ? '' : bhCalc(m, p, st)) +
       '<div class="bh-lh">📜 배팅 로그 <span>최근 60건</span></div><div class="bh-log" id="bh-log">' + bhLogHtml(m.id) + '</div></div>';
@@ -3978,7 +4064,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         var m = x.m, p = bhPool(D, m.id), T = pT(p);
         return '<button type="button" class="bh-i' + (m.id === BH.mid ? ' on' : '') + (m.winner ? ' done' : '') + '" style="' + bhColors(m) + '" onclick="bhSel(\'' + esc(m.id) + '\')">' +
           '<span class="bh-il">' + vsLogo(m.a) + vsLogo(m.b) + '</span><span class="bh-in"><b>' + esc(tName(m.a)) + ' <i>vs</i> ' + esc(tName(m.b)) + '</b><small>' + esc(m.label || x.st.name) + ' · ' + fmtAt(m.at) + '</small></span>' +
-          '<span class="bh-io"><b>' + (p.hidden ? '🙈 비공개' : bhOdds(oddsOf(p, 'a')) + ' · ' + bhOdds(oddsOf(p, 'b'))) + '</b><small>' + won(T) + (p.mine ? ' · 내 픽' : '') + '</small></span></button>';
+          '<span class="bh-io"><b>' + (p.hidden ? '🔒 비공개' : bhOdds(oddsOf(p, 'a')) + ' · ' + bhOdds(oddsOf(p, 'b'))) + '</b><small>' + won(T) + (p.mine ? ' · 내 픽' : '') + '</small></span></button>';
       }).join('');
     }).join('');
     var wal = D.wallet ? '<div class="bh-wal"><span>보유 <b>' + won(D.wallet.bal) + '</b></span><span>걸어 둔 <b>' + won(D.wallet.staked) + '</b></span></div>' : '';
@@ -4001,19 +4087,49 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
   window.bhJoin = async function () { await lgJoin(); };
   // 배팅 확인 (취소 불가 안내 + 기대 수익)
+  // 🎲 배팅 확인 팝업 (기본 confirm 대신 디자인된 팝업 · Promise<boolean>)
+  function betPop(o) {
+    return new Promise(function (res) {
+      var old = document.getElementById('bcf'); if (old) old.remove();
+      var el = document.createElement('div'); el.id = 'bcf'; el.className = 'bcf' + (o.kind ? ' ' + o.kind : '');
+      el.innerHTML = '<div class="bcf-box" role="dialog" aria-modal="true">' +
+        '<div class="bcf-hd"><span class="bcf-ic">' + o.icon + '</span><b>' + o.title + '</b></div>' +
+        '<div class="bcf-tm">' + vsLogo(o.team) + '<div><b>' + esc(tName(o.team)) + '</b><small>' + o.sub + '</small></div></div>' +
+        '<div class="bcf-amt"><small>' + o.amtLabel + '</small><strong>' + won(o.amt) + '</strong></div>' +
+        (o.rows && o.rows.length ? '<div class="bcf-rows">' + o.rows.map(function (r) { return '<div class="bcf-r' + (r[2] ? ' ' + r[2] : '') + '"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>' : '') +
+        '<div class="bcf-note ' + (o.noteKind || '') + '">' + o.note + '</div>' +
+        '<div class="bcf-act"><button type="button" class="bcf-no">취소</button><button type="button" class="bcf-ok">' + o.ok + '</button></div></div>';
+      document.body.appendChild(el);
+      var done = function (v) { if (!el.parentNode) return; document.removeEventListener('keydown', key, true); el.classList.remove('on'); setTimeout(function () { el.remove(); }, 200); res(v); };
+      var key = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(true); } };
+      document.addEventListener('keydown', key, true);
+      el.addEventListener('click', function (e) { if (e.target === el) done(false); });
+      el.querySelector('.bcf-no').onclick = function () { done(false); };
+      el.querySelector('.bcf-ok').onclick = function () { done(true); };
+      requestAnimationFrame(function () { el.classList.add('on'); var b = el.querySelector('.bcf-ok'); if (b) b.focus(); });
+    });
+  }
   function betConfirm(m, p, side, v) {
-    var est = '배율 비공개';
+    var rows = [], opp = side === 'a' ? 'b' : 'a';
     if (!p.hidden) {
       var mine = p.mine && p.mine.side === side ? p.mine.amt : 0, T2 = (p.pa || 0) + (p.pb || 0) + v, s2 = (side === 'a' ? (p.pa || 0) : (p.pb || 0)) + v;
       var pay = Math.floor((mine + v) * T2 / s2), prof = pay - mine - v;
-      est = (prof > 0 ? '+' + won(prof) : won(prof)) + ' · 이기면 ' + won(pay) + ' 받아요 (지금 배율 x' + (T2 / s2).toFixed(2) + ' 기준' + (mine ? ' · 이미 건 ' + won(mine) + ' 포함' : '') + ')';
-    }
-    return confirm('배팅은 취소가 불가능합니다.\n\n정말 "' + tName(m[side]) + '" 팀에 ' + won(v) + '을 배팅하시겠습니까?\n(기대 수익 : ' + est + ')');
+      if (mine) rows.push(['이미 건 금액', won(mine)]);
+      rows.push(['지금 배율', 'x' + (T2 / s2).toFixed(2)]);
+      rows.push(['이기면 받는 돈', won(pay)]);
+      rows.push(['기대 수익', (prof > 0 ? '+' : '') + won(prof), prof > 0 ? 'up' : prof < 0 ? 'down' : '']);
+    } else rows.push(['배율', '<span class="lb-lk">🔒 비공개</span>']);
+    return betPop({
+      icon: '🎲', title: '배팅 확인', team: m[side], sub: 'vs ' + esc(tName(m[opp])) + ' · ' + fmtAt(m.at) + ' 시작',
+      amtLabel: '걸 금액', amt: v, rows: rows, ok: won(v) + ' 걸기',
+      note: m.hide ? '🙈 블라인드 배팅이라 마감(' + fmtAt(lockOf(m)) + ') 전까지는 건 돈을 뺄 수 있어요.' : '⚠️ 배팅은 취소가 불가능합니다. 정말 이 팀에 거시겠어요?',
+      noteKind: m.hide ? 'info' : 'warn'
+    });
   }
   window.bhGo = async function () {
     var v = Math.floor(+BH.amt || 0), s = BH.side, mid = BH.mid; if (!s || v < 1) return;
     var e = allM(LG.data.bracket || S.bracket).find(function (x) { return x.m.id === mid; });
-    if (!e || !betConfirm(e.m, bhPool(LG.data, mid), s, v)) return;
+    if (!e || !(await betConfirm(e.m, bhPool(LG.data, mid), s, v))) return;
     var b = $('bh-go'); if (b) b.disabled = true;
     try { await api('bet-place', { doomId: S.doom.id, matchId: mid, side: s, amt: v }); toast((e ? tName(e.m[s]) : '') + '에 ' + won(v) + ' 걸었어요'); BH.amt = ''; delete BH.log[mid]; await loungeLoad(); bhLog(mid); }
     catch (er) { toast(er.message, true); if (b) b.disabled = false; }
@@ -4088,7 +4204,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     window._betGo = async function () {
       var v = Math.floor(+$('bet-amt').value || 0); if (v < 1) { toast('금액을 입력해 주세요', true); return; }
       if (v > bal) { toast('보유 금액보다 많이 걸 수 없어요', true); return; }
-      if (!betConfirm(m, p, side, v)) return;
+      if (!(await betConfirm(m, p, side, v))) return;
       var b = $('bet-go'); if (b) b.disabled = true;
       try { await api('bet-place', { doomId: S.doom.id, matchId: mid, side: side, amt: v }); closeModal(); toast(tName(m[side]) + '에 ' + won(v) + ' 걸었어요'); loungeLoad(); }
       catch (er) { toast(er.message, true); if (b) b.disabled = false; }

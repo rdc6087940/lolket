@@ -277,7 +277,7 @@
     var h = '<div class="sh-tabs">' + tabs.map(function (t) { return '<button class="' + (M.tab === t[0] ? 'on' : '') + '" onclick="ptSmTab(\'' + t[0] + '\')">' + t[1] + (t[0] === 'orders' && M.orders ? ' (' + M.orders.filter(function (o) { return o.st === 'req'; }).length + ')' : '') + '</button>'; }).join('') + '</div>';
     if (!can) h += '<div class="sh-empty" style="padding:10px">🔒 조회만 할 수 있어요 · 상품 · 처리는 마스터나 포인트 경제 권한을 받은 관리자만</div>';
     if (M.tab === 'items') {
-      if (d.orig && d.orig.length) h += '<div class="sh-orig"><div class="sh-orig-h"><b>🏷️ 룽잉 오리지널</b><span>룽잉닷컴이 주는 공용 상품이에요 · 상점에 추가한 뒤 가격을 정하고 <b>판매 중</b>으로 바꾸면 이 커뮤니티 전적(stats)의 해당 탭이 잠기고, 산 사람만 30일 동안 열려요 (관리자는 늘 열려요)</span></div><div class="sh-orig-l">' +
+      if (d.orig && d.orig.length) h += '<div class="sh-orig"><div class="sh-orig-h"><b>🏷️ 룽잉 오리지널</b><span>룽잉닷컴이 주는 공용 상품이에요 · 상점에 추가한 뒤 가격을 정하고 <b>판매 중</b>으로 바꾸면 이 커뮤니티 전적(stats)의 해당 탭이 잠기고, 산 사람만 30일 동안 열려요 (관리자 · 마스터도 이용권이 있어야 열려요)</span></div><div class="sh-orig-l">' +
         d.orig.map(function (o) {
           return '<div class="sh-orig-c"><img src="' + esc(o.img) + '" alt="" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(o.name) + '</b><small>#룽잉 #구독 · ' + o.days + '일</small>' +
             '<em>' + (o.itemId ? (o.on ? '<span class="sh-st done">판매 중 · 탭 잠김</span>' : '<span class="sh-st refund">추가됨 · 판매 중지</span>') : '<span style="color:#7A8594">아직 안 올림</span>') + '</em></div>' +
@@ -377,7 +377,7 @@
     ['e-name', 'e-cat', 'e-use'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.disabled = true; el.title = '룽잉 오리지널 상품은 바꿀 수 없어요'; } });
     var md = document.getElementById('sm-edit'); if (!md) return;
     md.querySelectorAll('.sh-sec').forEach(function (sec) { var b = sec.querySelector('b'); if (b && /이미지/.test(b.textContent)) sec.innerHTML = '<b>🖼️ 이미지</b><p>룽잉 오리지널 이미지를 써요</p><img src="' + esc(E.img) + '" style="width:88px;height:88px;border-radius:12px;object-fit:cover">'; });
-    var h3 = md.querySelector('h3'); if (h3 && !md.querySelector('.sh-orig-note')) h3.insertAdjacentHTML('afterend', '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널</b> · 판매 중이면 이 커뮤니티 stats 의 ' + (E.orig === 'doomsim' ? '멸망전 시뮬레이션' : '전략 시뮬레이터') + ' 탭이 잠기고, 산 사람만 30일 동안 열려요 · 산 즉시 적용돼요 (사용 요청 없음)</div>');
+    var h3 = md.querySelector('h3'); if (h3 && !md.querySelector('.sh-orig-note')) h3.insertAdjacentHTML('afterend', '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널</b> · 판매 중이면 이 커뮤니티 stats 의 ' + ({ doomsim: '멸망전 시뮬레이션', strategy: '전략 시뮬레이터', ailab: '유저 상세 AI 분석', makgora: '유저 상세 막고라' }[E.orig] || '') + ' 탭이 잠기고, 산 사람만 30일 동안 열려요 · 산 즉시 적용돼요 (사용 요청 없음)</div>');
   }
   function eDraw0() {
     var md = document.getElementById('sm-edit'); if (!md || !E) return; var d = M.d, r = E.price;

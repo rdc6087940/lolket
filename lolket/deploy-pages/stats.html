@@ -7059,14 +7059,14 @@ function switchDetailTab(tab) {
       labTab.style.background   = 'rgba(244,200,74,.08)';
       labTab.style.color        = '#F4C84A';
     }
-    if (labEl) { labEl.style.display = ''; renderLabTab(_currentMember); }
+    if (labEl) { labEl.style.display = ''; if (!(window._featGate && _featGate('ai', labEl, function () { switchDetailTab('lab'); }))) renderLabTab(_currentMember); }
   } else if (tab === 'makgora') {
     if (mgTab) {
       mgTab.style.borderBottom = '2px solid #FF8A4C';
       mgTab.style.background   = 'rgba(255,138,76,.08)';
       mgTab.style.color        = '#FF8A4C';
     }
-    if (mgEl) { mgEl.style.display = ''; renderMakgoraTab(_currentMember); }
+    if (mgEl) { mgEl.style.display = ''; if (!(window._featGate && _featGate('makgora', mgEl, function () { switchDetailTab('makgora'); }))) renderMakgoraTab(_currentMember); }
   } else if (tab === 'rating-log') {
     if (!document.body.classList.contains('admin-unlocked')) {
       // 비관리자 접근 차단 — 분석 탭 유지
@@ -7401,7 +7401,7 @@ function openPtShop() {
 }
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=15';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=17';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -9134,282 +9134,456 @@ function mobileSortBy(key) {
 
 
 // ── 주간 미션 ──
-var _weeklyMissionConfig = null; // [{ threshold, emoji, label }]
-var _weeklyRewardsCache = {};    // { puuId: [수령한 threshold들] }
+// ══ 🎯 주간 미션 ══
+//   종류: 딥롤 판수(games) · 사이트 내전 기록 · 포인트 · 멸망전 · 사법부 · 디스코드 — 달성 확인과 지급은 서버가 해요
+var WM_KIND = {
+  games:  { i: '🎮', n: '내전 판수',        u: '판',  c: '#2BD9C5', d: '딥롤 기준 이번 주 내전 판수' },
+  wins:   { i: '🏆', n: '내전 승리',        u: '승',  c: '#E8CB86', d: '사이트 내전 결과 기준 승리 수' },
+  host:   { i: '🎙️', n: '내전 진행',        u: '회',  c: '#B48CFF', d: '진행자로 연결된 내전 (4단계 이상 · 쫑 제외)' },
+  lane:   { i: '🧭', n: '라인 플레이',      u: '판',  c: '#5AA9FF', d: '라인고정 배정 라인, 아니면 참가할 때 고른 주 라인' },
+  type:   { i: '🗂️', n: '종류별 내전',      u: '판',  c: '#4FD1A1', d: '칼바람 · 일반 · 내전 종류별 판수' },
+  dcjoin: { i: '💬', n: '디스코드 참가',    u: '회',  c: '#7C8CFF', d: '디스코드 내전 포스트에서 참가한 내전 수 (대기 포함)' },
+  attend: { i: '📅', n: '지갑 출석',        u: '일',  c: '#FFB547', d: '이번 주 지갑 출석 보상을 받은 날 수' },
+  send:   { i: '💸', n: '송금',             u: '명',  c: '#FF8FB1', d: '이번 주 포인트를 보낸 서로 다른 사람 수' },
+  buy:    { i: '🛍️', n: '상점 구매',        u: '회',  c: '#FF9F6B', d: '이번 주 본인이 직접 산 횟수' },
+  bet:    { i: '🎲', n: '멸망전 배팅',      u: '경기', c: '#F7D154', d: '이번 주 배팅한 경기 수 (전부 뺀 경기는 제외)' },
+  bethit: { i: '🎯', n: '배팅 적중',        u: '회',  c: '#FF6B6B', d: '이번 주 정산된 경기 중 맞힌 수' },
+  clean:  { i: '🕊️', n: '클린 내전',        u: '판',  c: '#9BE15D', d: '이번 주 사법부 처분 없이 내전 판수 (처분이 생기면 못 받아요)' }
+};
+var WM_ORDER = ['games', 'wins', 'host', 'lane', 'type', 'dcjoin', 'attend', 'send', 'buy', 'bet', 'bethit', 'clean'];
+var WM_LANE = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
+var _weeklyMissionConfig = null;  // [{ id, kind, param, threshold, emoji, label, ptsOn, pts }]
+var _weeklyRewardsCache = {};     // { puuId: [수령한 미션 id (예전: 판수)] }
+var _wmTypes = [];                // 내전 종류 [{ id, name }]
+function _wmNormList(arr) {
+  return (Array.isArray(arr) ? arr : []).filter(function (m) { return m && m.threshold >= 1; }).map(function (m) {
+    var k = WM_KIND[m.kind] ? m.kind : 'games';
+    return { id: m.id || ('g' + m.threshold), kind: k, param: m.param || (k === 'lane' ? 'jg' : k === 'type' ? 'normal' : ''), threshold: +m.threshold, emoji: m.emoji || '', label: m.label || '', ptsOn: !!m.ptsOn, pts: +m.pts || 0 };
+  });
+}
+function _wmClaimed(list, m) { return Array.isArray(list) && (list.indexOf(m.id) >= 0 || (m.kind === 'games' && m.id === 'g' + m.threshold && list.indexOf(m.threshold) >= 0)); }
+function _wmTypeName(p) { if (p === 'aram') return '칼바람'; if (p === 'normal') return '일반'; var t = _wmTypes.find(function (x) { return x.id === p; }); return t ? t.name : '내전'; }
+function _wmAuto(m) {
+  var K = WM_KIND[m.kind];
+  if (m.kind === 'lane') return (WM_LANE[m.param] || '라인') + '로 ' + m.threshold + '판';
+  if (m.kind === 'type') return _wmTypeName(m.param) + ' 내전 ' + m.threshold + '판';
+  if (m.kind === 'games') return '내전 ' + m.threshold + '판 참여';
+  if (m.kind === 'clean') return '처분 없이 내전 ' + m.threshold + '판';
+  if (m.kind === 'send') return m.threshold + '명에게 송금';
+  return K.n + ' ' + m.threshold + K.u;
+}
+function _wmFmtLeft() {
+  var a = _getMondayTs() + 7 * 864e5, s = Math.max(0, a - Date.now()), d = Math.floor(s / 864e5), h = Math.floor(s % 864e5 / 36e5), mi = Math.floor(s % 36e5 / 6e4);
+  return d > 0 ? d + '일 ' + h + '시간' : h > 0 ? h + '시간 ' + mi + '분' : mi + '분';
+}
+// 🎯 주간 미션 포인트 보상: 화폐 단위 (지갑 설정) · 본인 확인
+var _wmUnit = null;
+async function _wmUnitGet() {
+  if (_wmUnit) return _wmUnit;
+  try { var r = await fetch(WORKER_URL + '/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: COMMUNITY_ID, op: 'cfg' }) }); var j = await r.json(); _wmUnit = (j && j.cfg && j.cfg.unit) || 'P'; } catch (e) { _wmUnit = 'P'; }
+  return _wmUnit;
+}
+function _wmIsMe(member) {
+  if (!member || !_discordLinkData || !_discordLinkData.riotName) return false;
+  var key = (_discordLinkData.riotName || '').toLowerCase() + '#' + (_discordLinkData.riotTag || '').toLowerCase();
+  var my = _discordLinkData.dlPuuid || (window._puuIdMap && window._puuIdMap[key]);
+  if (my && member.puu_id === my) return true;
+  var mk = String(member.riot_name || '').toLowerCase() + '#' + String(member.riot_tag || '').toLowerCase();
+  if (mk === key) return true;
+  var subs = _discordLinkData.subAccounts || {};
+  return Object.keys(subs).some(function (k) { var a = subs[k]; return a && ((a.dlPuuid && a.dlPuuid === member.puu_id) || (String(a.riotName || '').toLowerCase() + '#' + String(a.riotTag || '').toLowerCase()) === mk); });
+}
+function _wmDtoken() {
+  var t = null; try { t = sessionStorage.getItem('discord_dtoken'); } catch (e) {}
+  if (!t) { try { var j = JSON.parse(localStorage.getItem('doom_discord') || 'null'); if (j && j.dtoken && j.user && _discordUser && String(j.user.id) === String(_discordUser.id)) t = j.dtoken; } catch (e) {} }
+  return t;
+}
+function _wmToast(msg, bad) {
+  var t = document.createElement('div'); t.className = 'wmx-toast' + (bad ? ' bad' : ''); t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(function () { t.classList.add('on'); });
+  setTimeout(function () { t.classList.remove('on'); setTimeout(function () { t.remove(); }, 300); }, 2900);
+}
+// ── 스타일 (한 번만) ──
+(function () {
+  if (document.getElementById('wmx-css')) return;
+  var css = [
+    // 공통
+    '.wmx{--wg:#E8CB86;--wl:rgba(255,255,255,.07);font-family:"IBM Plex Sans KR",sans-serif;color:#E9ECF1}',
+    '@keyframes wmxRise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}',
+    '@keyframes wmxShine{0%{transform:translateX(-120%)}60%,100%{transform:translateX(220%)}}',
+    '@keyframes wmxPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,203,134,.0),0 6px 18px -8px rgba(232,203,134,.6)}50%{box-shadow:0 0 0 6px rgba(232,203,134,.10),0 6px 22px -6px rgba(232,203,134,.8)}}',
+    '@keyframes wmxSpin{to{transform:rotate(360deg)}}',
+    '@keyframes wmxStamp{0%{opacity:0;transform:scale(1.8) rotate(-14deg)}60%{opacity:1;transform:scale(.92) rotate(-8deg)}100%{transform:scale(1) rotate(-8deg)}}',
+    '@keyframes wmxCoin{0%{opacity:1;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.1) rotate(var(--r))}}',
+    '@keyframes wmxFill{from{width:0}}',
+    // 히어로
+    '.wmx-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;margin-bottom:12px;background:radial-gradient(120% 140% at 100% 0,rgba(232,203,134,.16),transparent 55%),radial-gradient(90% 120% at 0 100%,rgba(43,217,197,.10),transparent 60%),linear-gradient(180deg,#141A24,#0F141C);border:1px solid rgba(232,203,134,.18);animation:wmxRise .45s cubic-bezier(.2,.8,.2,1) both}',
+    '.wmx-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.06) 50%,transparent 60%);animation:wmxShine 5s ease-in-out 1s infinite;pointer-events:none}',
+    '.wmx-ring{position:relative;width:64px;height:64px;flex-shrink:0}',
+    '.wmx-ring svg{transform:rotate(-90deg)}.wmx-ring circle{fill:none;stroke-width:6}.wmx-ring .bg{stroke:rgba(255,255,255,.08)}.wmx-ring .fg{stroke:url(#wmxg);stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}',
+    '.wmx-ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 15px "IBM Plex Sans KR",sans-serif}.wmx-ring b small{display:block;font-size:9px;color:#7D8797;font-weight:700;margin-top:-14px}',
+    '.wmx-hi{flex:1;min-width:0}.wmx-wk{font-size:10.5px;color:#7D8797;font-weight:700;letter-spacing:.04em}',
+    '.wmx-big{font-size:24px;font-weight:800;line-height:1.15;margin:2px 0}.wmx-big em{font-style:normal;background:linear-gradient(180deg,#5FF0DF,#2BD9C5);-webkit-background-clip:text;background-clip:text;color:transparent}.wmx-big span{font-size:12px;color:#7D8797;font-weight:700;margin-left:4px}',
+    '.wmx-left{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:10.5px;color:#A3ACBA;font-weight:700}',
+    '.wmx-note{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:11px;margin-bottom:10px;font-size:11px;line-height:1.5;color:#A9D3FF;background:rgba(79,168,255,.08);border:1px solid rgba(79,168,255,.22);animation:wmxRise .4s .05s both}',
+    // 미션 카드
+    '.wmx-card{position:relative;overflow:hidden;padding:12px 12px 11px;border-radius:14px;margin-bottom:8px;background:linear-gradient(180deg,#131922,#0F141B);border:1px solid var(--wl);transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s;animation:wmxRise .45s cubic-bezier(.2,.8,.2,1) both}',
+    '.wmx-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.13);box-shadow:0 10px 26px -14px rgba(0,0,0,.9)}',
+    '.wmx-card.ok{border-color:rgba(232,203,134,.38);background:radial-gradient(120% 100% at 100% 0,rgba(232,203,134,.10),transparent 60%),linear-gradient(180deg,#151A22,#10141B)}',
+    '.wmx-card.done{border-color:rgba(74,222,128,.26);background:linear-gradient(180deg,#121A17,#0E1512)}',
+    '.wmx-row{display:flex;align-items:center;gap:10px}',
+    '.wmx-ic{position:relative;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex-shrink:0;background:color-mix(in srgb,var(--kc) 14%,transparent);border:1px solid color-mix(in srgb,var(--kc) 32%,transparent);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}',
+    '.wmx-card:hover .wmx-ic{transform:scale(1.07) rotate(-4deg)}',
+    '.wmx-ic i{position:absolute;right:-5px;bottom:-5px;font-style:normal;font-size:12px;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;background:#0E1219;border:1px solid rgba(255,255,255,.1)}',
+    '.wmx-t{flex:1;min-width:0}.wmx-t b{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.wmx-t small{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:2px;font-size:10.5px;color:#7D8797;font-weight:600}',
+    '.wmx-kd{color:color-mix(in srgb,var(--kc) 80%,#fff);font-weight:800}',
+    '.wmx-pt{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:99px;font-weight:800;color:#FFD54A;background:rgba(255,213,74,.10);border:1px solid rgba(255,213,74,.32)}',
+    '.wmx-st{flex-shrink:0;text-align:right}',
+    '.wmx-cnt{font:800 12px "IBM Plex Sans KR",sans-serif;color:#A3ACBA;font-variant-numeric:tabular-nums}.wmx-cnt em{font-style:normal;color:#E9ECF1;font-size:14px}',
+    '.wmx-btn{position:relative;overflow:hidden;padding:7px 13px;border-radius:10px;border:0;cursor:pointer;font:800 11.5px "IBM Plex Sans KR",sans-serif;color:#1A1204;background:linear-gradient(180deg,#F6DCA0,#D9AF5E);animation:wmxPulse 2.2s ease-in-out infinite;transition:transform .15s,filter .15s}',
+    '.wmx-btn:before{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-120%);animation:wmxShine 2.6s ease-in-out infinite}',
+    '.wmx-btn:hover{transform:translateY(-1px) scale(1.03);filter:brightness(1.07)}.wmx-btn:active{transform:scale(.96)}',
+    '.wmx-btn[disabled]{animation:none;filter:saturate(.4) brightness(.85);cursor:wait}',
+    '.wmx-btn .sp{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid rgba(26,18,4,.25);border-top-color:#1A1204;vertical-align:-2px;margin-right:5px;animation:wmxSpin .7s linear infinite}',
+    '.wmx-done{display:inline-block;padding:4px 9px;border-radius:8px;font-size:10.5px;font-weight:800;color:#4ADE80;border:1.5px solid rgba(74,222,128,.55);transform:rotate(-8deg);background:rgba(74,222,128,.06)}.wmx-done.new{animation:wmxStamp .55s cubic-bezier(.2,1.2,.4,1) both}',
+    '.wmx-wait{font-size:10px;font-weight:800;color:#E8CB86;padding:3px 8px;border-radius:99px;background:rgba(232,203,134,.08);border:1px solid rgba(232,203,134,.25)}',
+    '.wmx-bar{position:relative;height:6px;border-radius:99px;margin-top:10px;background:rgba(255,255,255,.06);overflow:hidden}',
+    '.wmx-bar u{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--kc) 70%,#000),var(--kc));animation:wmxFill 1s cubic-bezier(.2,.8,.2,1) both}',
+    '.wmx-card.ok .wmx-bar u{background:linear-gradient(90deg,#B98A35,#F6DCA0)}.wmx-card.done .wmx-bar u{background:linear-gradient(90deg,#1F8A4C,#4ADE80)}',
+    '.wmx-bar u:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-120%);animation:wmxShine 2.4s ease-in-out 1s infinite}',
+    '.wmx-coin{position:fixed;z-index:9999;pointer-events:none;font-size:16px;animation:wmxCoin .9s cubic-bezier(.2,.7,.3,1) forwards}',
+    '.wmx-empty{text-align:center;padding:2.2rem 1rem;color:#7D8797;font-size:12px}.wmx-empty b{display:block;font-size:30px;margin-bottom:6px}',
+    '.wmx-sk{height:64px;border-radius:14px;margin-bottom:8px;background:linear-gradient(90deg,#121821 25%,#18202B 50%,#121821 75%);background-size:200% 100%;animation:wmxSk 1.2s linear infinite}@keyframes wmxSk{to{background-position:-200% 0}}',
+    '.wmx-toast{position:fixed;left:50%;bottom:28px;z-index:9990;transform:translate(-50%,14px) scale(.97);opacity:0;padding:11px 16px;border-radius:12px;background:rgba(14,21,29,.96);border:1px solid rgba(255,213,74,.45);color:#FFE08A;font:800 13px "IBM Plex Sans KR",sans-serif;box-shadow:0 14px 40px -12px rgba(0,0,0,.8);transition:opacity .25s,transform .3s cubic-bezier(.2,1.2,.4,1);max-width:90vw;text-align:center}',
+    '.wmx-toast.on{opacity:1;transform:translate(-50%,0) scale(1)}.wmx-toast.bad{border-color:rgba(255,107,107,.5);color:#FFB4B4}',
+    // 설정 팝업
+    '#weekly-mission-modal{opacity:0;transition:opacity .22s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:rgba(4,6,10,.72)!important}#weekly-mission-modal.on{opacity:1}',
+    '.wme{width:min(640px,94vw);max-height:90vh;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:radial-gradient(120% 60% at 100% 0,rgba(232,203,134,.10),transparent 55%),linear-gradient(180deg,#141A23,#0E1219);border:1px solid rgba(232,203,134,.2);box-shadow:0 40px 90px -30px rgba(0,0,0,.9);transform:translateY(18px) scale(.97);transition:transform .38s cubic-bezier(.2,1.2,.4,1);font-family:"IBM Plex Sans KR",sans-serif;color:#E9ECF1}',
+    '#weekly-mission-modal.on .wme{transform:none}',
+    '.wme-hd{display:flex;align-items:center;gap:12px;padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,.06)}',
+    '.wme-hd .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:linear-gradient(180deg,rgba(232,203,134,.25),rgba(232,203,134,.08));border:1px solid rgba(232,203,134,.35)}',
+    '.wme-hd h3{margin:0;font-size:16px;font-weight:800}.wme-hd p{margin:2px 0 0;font-size:11px;color:#7D8797}',
+    '.wme-x{margin-left:auto;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#A3ACBA;cursor:pointer;font-size:14px;transition:background .15s,transform .2s,color .15s}.wme-x:hover{background:rgba(255,255,255,.09);color:#fff;transform:rotate(90deg)}',
+    '.wme-bd{flex:1;overflow-y:auto;padding:14px 16px 6px;scrollbar-width:thin}',
+    '.wme-card{position:relative;padding:12px;border-radius:15px;margin-bottom:10px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.07);transition:border-color .2s,box-shadow .2s,transform .25s,opacity .25s,max-height .3s,margin .3s,padding .3s;animation:wmxRise .4s cubic-bezier(.2,.8,.2,1) both}',
+    '.wme-card:hover{border-color:rgba(255,255,255,.14);box-shadow:0 10px 26px -16px rgba(0,0,0,.9)}',
+    '.wme-card:focus-within{border-color:color-mix(in srgb,var(--kc) 55%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--kc) 14%,transparent)}',
+    '.wme-card.bye{opacity:0;transform:translateX(24px) scale(.97)}',
+    '.wme-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wme-r+.wme-r{margin-top:9px}',
+    '.wme-kind{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border-radius:11px;cursor:pointer;background:color-mix(in srgb,var(--kc) 12%,transparent);border:1px solid color-mix(in srgb,var(--kc) 35%,transparent);color:#E9ECF1;font:800 12px "IBM Plex Sans KR",sans-serif;transition:transform .15s,background .15s}',
+    '.wme-kind:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--kc) 20%,transparent)}.wme-kind span{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(0,0,0,.25);font-size:14px}.wme-kind:after{content:"▾";opacity:.55;font-size:10px;margin-left:2px}',
+    '.wme-sel,.wme-in{height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#0B0F15;color:#E9ECF1;font:600 12px "IBM Plex Sans KR",sans-serif;padding:0 10px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}',
+    '.wme-sel:hover,.wme-in:hover{border-color:rgba(255,255,255,.2)}.wme-sel:focus,.wme-in:focus{border-color:rgba(232,203,134,.6);box-shadow:0 0 0 3px rgba(232,203,134,.12);background:#0D121A}',
+    '.wme-in::placeholder{color:#55606F}',
+    '.wme-step{display:inline-flex;align-items:center;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#0B0F15;overflow:hidden}',
+    '.wme-step button{width:28px;height:100%;border:0;background:transparent;color:#A3ACBA;cursor:pointer;font-size:15px;transition:background .15s,color .15s}.wme-step button:hover{background:rgba(255,255,255,.07);color:#fff}.wme-step button:active{background:rgba(255,255,255,.12)}',
+    '.wme-step input{width:42px;height:100%;border:0;background:transparent;color:#E9ECF1;text-align:center;font:800 13px "IBM Plex Sans KR",sans-serif;outline:none;-moz-appearance:textfield}.wme-step input::-webkit-inner-spin-button{-webkit-appearance:none}',
+    '.wme-step em{font-style:normal;font-size:11px;color:#7D8797;padding-right:9px;font-weight:700}',
+    '.wme-del{margin-left:auto;width:30px;height:30px;border-radius:9px;border:1px solid transparent;background:transparent;color:#7D8797;cursor:pointer;font-size:13px;transition:background .15s,color .15s,border-color .15s,transform .15s}.wme-del:hover{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.35);color:#FF8A8A;transform:scale(1.05)}',
+    '.wme-emo{width:46px;text-align:center;font-size:16px;padding:0}',
+    '.wme-lbl{flex:1;min-width:150px}',
+    '.wme-pts{display:flex;align-items:center;gap:10px;margin-top:9px;padding:8px 10px;border-radius:11px;border:1px dashed rgba(255,255,255,.1);transition:background .2s,border-color .2s}',
+    '.wme-pts.on{background:rgba(255,213,74,.06);border:1px solid rgba(255,213,74,.3)}',
+    '.wme-sw{position:relative;width:38px;height:22px;flex-shrink:0;cursor:pointer}.wme-sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}',
+    '.wme-sw i{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.12);transition:background .2s}.wme-sw i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#E9ECF1;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}',
+    '.wme-sw input:checked+i{background:linear-gradient(90deg,#D9AF5E,#FFD54A)}.wme-sw input:checked+i:after{transform:translateX(16px)}.wme-sw input:focus-visible+i{box-shadow:0 0 0 3px rgba(255,213,74,.25)}',
+    '.wme-pts b{font-size:12px;font-weight:800;color:#A3ACBA;transition:color .2s}.wme-pts.on b{color:#FFD54A}',
+    '.wme-amt{display:flex;align-items:center;gap:6px;margin-left:auto;transition:opacity .2s}.wme-amt .wme-in{width:110px;text-align:right;font-weight:800}.wme-amt small{font-size:11px;color:#A3ACBA;font-weight:700}.wme-pts:not(.on) .wme-amt{opacity:.35;pointer-events:none}',
+    '.wme-help{font-size:10.5px;color:#6E7888;margin-top:7px;padding-left:2px;line-height:1.45}',
+    '.wme-add{width:100%;height:46px;border-radius:14px;border:1.5px dashed rgba(232,203,134,.35);background:rgba(232,203,134,.04);color:#E8CB86;font:800 13px "IBM Plex Sans KR",sans-serif;cursor:pointer;transition:background .2s,border-color .2s,transform .15s;margin-bottom:10px}',
+    '.wme-add:hover{background:rgba(232,203,134,.1);border-color:rgba(232,203,134,.6);transform:translateY(-1px)}',
+    '.wme-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:7px;margin-bottom:12px;animation:wmxRise .3s both}',
+    '.wme-pk{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border-radius:12px;cursor:pointer;text-align:left;background:color-mix(in srgb,var(--kc) 7%,#0F141B);border:1px solid color-mix(in srgb,var(--kc) 22%,transparent);color:#E9ECF1;font-family:inherit;transition:transform .18s cubic-bezier(.2,1.4,.4,1),background .15s,border-color .15s;animation:wmxRise .35s both}',
+    '.wme-pk:hover{transform:translateY(-2px) scale(1.02);background:color-mix(in srgb,var(--kc) 16%,#0F141B);border-color:color-mix(in srgb,var(--kc) 50%,transparent)}',
+    '.wme-pk span{font-size:19px}.wme-pk b{font-size:12px;font-weight:800}.wme-pk small{font-size:10px;color:#7D8797;line-height:1.35}',
+    '.wme-ft{display:flex;align-items:center;gap:8px;padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.06)}',
+    '.wme-ft .hint{font-size:10.5px;color:#6E7888;margin-right:auto}',
+    '.wme-b{height:40px;padding:0 18px;border-radius:12px;font:800 13px "IBM Plex Sans KR",sans-serif;cursor:pointer;transition:transform .15s,filter .15s,background .15s}',
+    '.wme-b.g{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#A3ACBA}.wme-b.g:hover{background:rgba(255,255,255,.08);color:#fff}',
+    '.wme-b.p{border:0;color:#1A1204;background:linear-gradient(180deg,#F6DCA0,#D9AF5E);box-shadow:0 8px 22px -10px rgba(232,203,134,.8);position:relative;overflow:hidden;min-width:96px}',
+    '.wme-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid rgba(26,18,4,.25);border-top-color:#1A1204;vertical-align:-2px;margin-right:6px;animation:wmxSpin .7s linear infinite}',
+    '.wme-b.p:hover{transform:translateY(-1px);filter:brightness(1.06)}.wme-b:active{transform:scale(.97)}.wme-b[disabled]{filter:saturate(.4);cursor:wait}',
+    '.wme-pop{position:absolute;z-index:5;top:calc(100% + 6px);left:0;width:260px;max-height:300px;overflow:auto;padding:6px;border-radius:14px;background:#121822;border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 50px -14px rgba(0,0,0,.9);animation:wmxRise .2s both}',
+    '.wme-pop button{display:flex;align-items:center;gap:9px;width:100%;padding:8px;border:0;border-radius:9px;background:transparent;color:#E9ECF1;font:700 12px "IBM Plex Sans KR",sans-serif;cursor:pointer;text-align:left;transition:background .12s}.wme-pop button:hover,.wme-pop button.on{background:color-mix(in srgb,var(--kc) 16%,transparent)}.wme-pop button span{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 18%,transparent)}',
+    '@media (max-width:560px){.wme{width:100vw;max-height:94vh;border-radius:20px 20px 0 0;align-self:flex-end}#weekly-mission-modal{align-items:flex-end!important;padding:0!important}.wme-lbl{min-width:100%}}',
+    '@media (prefers-reduced-motion:reduce){.wmx *,.wme,.wme *{animation:none!important;transition:none!important}}'
+  ].join('\n');
+  var st = document.createElement('style'); st.id = 'wmx-css'; st.textContent = css; document.head.appendChild(st);
+})();
+
+async function _wmLoadConfig(force) {
+  if (force) { delete _clientCache['wm_config_' + COMMUNITY_ID]; _weeklyMissionConfig = null; }
+  if (_weeklyMissionConfig && !force) return _weeklyMissionConfig;
+  var cfgJson = await _cachedFetch('wm_config_' + COMMUNITY_ID, 21600, async () => {
+    var r = await fetch(WORKER_URL + '/weekly-mission-config-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ communityId: COMMUNITY_ID }) });
+    return await r.json();
+  });
+  _wmTypes = Array.isArray(cfgJson.types) ? cfgJson.types : [];
+  _weeklyMissionConfig = _wmNormList(cfgJson.data);
+  return _weeklyMissionConfig;
+}
 
 // 주간 미션 탭 로드
-async function loadWeeklyMission(member) {
+async function loadWeeklyMission(member, fresh) {
   var el = document.getElementById('dm-weekly');
   if (!el || !member || !COMMUNITY_ID) return;
-  el.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:1.5rem;"><div class="spinner" style="margin:0 auto 8px;"></div>로딩 중...</div>';
-
+  if (!fresh) el.innerHTML = '<div class="wmx"><div class="wmx-sk" style="height:96px"></div><div class="wmx-sk"></div><div class="wmx-sk"></div></div>';
   try {
-    // 미션 설정 로드 (캐시 우선)
-    if (!_weeklyMissionConfig || !_weeklyMissionConfig.length) {
-      var cfgJson = await _cachedFetch('wm_config_' + COMMUNITY_ID, 21600, async () => {
-        var r = await fetch(WORKER_URL + '/weekly-mission-config-read', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ communityId: COMMUNITY_ID })
-        });
-        return await r.json();
-      });
-      _weeklyMissionConfig = Array.isArray(cfgJson.data) ? cfgJson.data : [];
-    }
+    var missions = await _wmLoadConfig();
+    if (!missions.length) { el.innerHTML = '<div class="wmx"><div class="wmx-empty"><b>🎯</b>이번 주 미션이 아직 없어요</div></div>'; return; }
 
-    if (!_weeklyMissionConfig.length) {
-      el.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:2rem;">주간 미션이 설정되지 않았습니다</div>';
-      return;
-    }
-
-    // 캐시된 매치로 이번 주 게임 수 계산
+    // 딥롤 판수 (기존 방식: 캐시 → 분석 데이터)
     var count = _calcWeeklyCountFromCache(member.puu_id);
     if (count === null) {
-      // 캐시된 Firebase 데이터에서 weeklyCount 읽기
       var _fbCached2 = _fbAnalysisCache[member.puu_id + '_custom'];
-      if (_fbCached2 && _fbCached2.meta && _fbCached2.meta.weeklyTs >= _getMondayTs()) {
-        count = _fbCached2.meta.weeklyCount || 0;
-      } else {
-        // 캐시 없으면 직접 조회
+      if (_fbCached2 && _fbCached2.meta && _fbCached2.meta.weeklyTs >= _getMondayTs()) count = _fbCached2.meta.weeklyCount || 0;
+      else {
         try {
-          var _fbRes = await fetch(WORKER_URL + '/member-analysis-read', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ communityId: COMMUNITY_ID, puuId: member.puu_id, mode: 'custom' })
-          });
+          var _fbRes = await fetch(WORKER_URL + '/member-analysis-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ communityId: COMMUNITY_ID, puuId: member.puu_id, mode: 'custom' }) });
           var _fbJ = await _fbRes.json();
-          if (_fbJ.ok && _fbJ.data) {
-            _fbAnalysisCache[member.puu_id + '_custom'] = _fbJ.data;
-            if (_fbJ.data.meta && _fbJ.data.meta.weeklyTs >= _getMondayTs()) {
-              count = _fbJ.data.meta.weeklyCount || 0;
-            } else { count = 0; }
-          } else { count = 0; }
-        } catch(e) { count = 0; }
+          if (_fbJ.ok && _fbJ.data) { _fbAnalysisCache[member.puu_id + '_custom'] = _fbJ.data; count = (_fbJ.data.meta && _fbJ.data.meta.weeklyTs >= _getMondayTs()) ? (_fbJ.data.meta.weeklyCount || 0) : 0; } else count = 0;
+        } catch (e) { count = 0; }
       }
     }
     count = count || 0;
-    var weekKey = (function() {
-      var now = new Date();
-      var kst = new Date(now.getTime() + 9*3600*1000);
-      var dow = kst.getUTCDay();
-      var monday = new Date(kst);
-      monday.setUTCDate(kst.getUTCDate() - ((dow+6)%7));
-      var y = monday.getUTCFullYear();
-      var start = new Date(Date.UTC(y,0,1));
-      var week = Math.ceil(((monday-start)/86400000+start.getUTCDay()+1)/7);
-      return y+'_W'+String(week).padStart(2,'0');
-    })();
-
-    // 이번 주 수령 현황
-    var rewardRes = await fetch(WORKER_URL + '/weekly-mission-rewards-read', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ communityId: COMMUNITY_ID })
-    });
-    var rewardJson = await rewardRes.json();
-    var collected = (rewardJson.ok && rewardJson.data && rewardJson.data[member.puu_id]) || [];
+    var needOther = missions.some(function (m) { return m.kind !== 'games'; });
+    var res = await Promise.all([
+      fetch(WORKER_URL + '/weekly-mission-rewards-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ communityId: COMMUNITY_ID }) }).then(function (r) { return r.json(); }),
+      needOther ? fetch(WORKER_URL + '/weekly-mission-progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ communityId: COMMUNITY_ID, puuId: member.puu_id }) }).then(function (r) { return r.json(); }).catch(function () { return null; }) : null,
+      missions.some(function (m) { return m.ptsOn && m.pts > 0; }) ? _wmUnitGet() : ''
+    ]);
+    var collected = (res[0].ok && res[0].data && res[0].data[member.puu_id]) || [];
     _weeklyRewardsCache[member.puu_id] = collected;
-
-    // 미션 설정 정렬 (낮은 threshold 순)
-    var missions = _weeklyMissionConfig.slice().sort(function(a,b){ return a.threshold - b.threshold; });
-
-    // 주 날짜 표시
-    var now = new Date();
-    var kst = new Date(now.getTime() + 9*3600*1000);
-    var dow = kst.getUTCDay();
-    var mondayKST = new Date(kst);
-    mondayKST.setUTCDate(kst.getUTCDate() - ((dow+6)%7));
-    var sundayKST = new Date(mondayKST);
-    sundayKST.setUTCDate(mondayKST.getUTCDate() + 6);
-    var fmt = function(d){ return (d.getUTCMonth()+1)+'/'+(d.getUTCDate()); };
-    var weekLabel = fmt(mondayKST) + ' ~ ' + fmt(sundayKST);
-
-    var html = '<div style="margin-bottom:.75rem;">' +
-      '<div style="font-family:IBM Plex Sans KR,sans-serif;font-size:10px;color:var(--muted);margin-bottom:.25rem;">' + weekLabel + ' 주간 미션</div>' +
-      '<div style="font-family:IBM Plex Sans KR,sans-serif;font-size:22px;font-weight:700;color:var(--white);">' +
-        '<span style="color:var(--blue);">' + count + '</span>' +
-        '<span style="font-size:12px;color:var(--muted);margin-left:4px;">판 완료</span>' +
-      '</div>' +
-    '</div>';
-
-    // 미션 목록
-    missions.forEach(function(m) {
-      var achieved = count >= m.threshold;
-      var isCollected = Array.isArray(collected) && collected.includes(m.threshold);
-      var pct = Math.min(100, Math.round(count / m.threshold * 100));
-
-      html += '<div style="background:var(--bg-dark);border:1px solid ' + (isCollected ? 'rgba(34,197,94,.3)' : (achieved ? 'rgba(200,170,110,.3)' : 'var(--border-subtle)')) + ';border-radius:6px;padding:.75rem;margin-bottom:.5rem;">';
-      html += '<div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">';
-      html += '<span style="font-size:20px;">' + (m.emoji || '🎯') + '</span>';
-      html += '<div style="flex:1;">';
-      html += '<div style="font-family:IBM Plex Sans KR,sans-serif;font-size:12px;font-weight:700;color:var(--white);">' + esc(m.label || (m.threshold+'판 달성')) + '</div>';
-      html += '<div style="font-family:IBM Plex Sans KR,sans-serif;font-size:10px;color:var(--muted);">' + m.threshold + '판 내전 참여</div>';
-      html += '</div>';
-      if (isCollected) {
-        html += '<span style="font-family:IBM Plex Sans KR,sans-serif;font-size:10px;font-weight:700;color:#22C55E;background:rgba(34,197,94,.1);padding:3px 8px;border-radius:10px;">✓ 수령 완료</span>';
-      } else if (achieved) {
-        html += '<button data-threshold="' + m.threshold + '" data-puuid="' + esc(member.puu_id) + '" class="wm-collect-btn" ' +
-          'style="padding:5px 12px;border-radius:10px;border:1px solid #22C55E;background:rgba(34,197,94,.1);color:#22C55E;font-family:IBM Plex Sans KR,sans-serif;font-size:10px;font-weight:700;cursor:pointer;">리워드 수령</button>';
-      } else {
-        html += '<span style="font-family:IBM Plex Sans KR,sans-serif;font-size:10px;color:var(--muted);">' + count + '/' + m.threshold + '</span>';
-      }
-      html += '</div>';
-      // 진행 바
-      html += '<div style="height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;">';
-      html += '<div style="height:100%;width:' + pct + '%;background:' + (isCollected ? '#22C55E' : (achieved ? 'var(--gold)' : 'var(--blue)')) + ';border-radius:2px;transition:width .3s;"></div>';
-      html += '</div></div>';
+    var prog = res[1] && res[1].ok ? res[1] : null, P = prog && prog.progress, linked = !!(prog && prog.linked), U = res[2];
+    var me = _wmIsMe(member);
+    var valOf = function (m) {
+      if (m.kind === 'games') return count;
+      if (!P) return null;
+      if (m.kind === 'lane') return (P.lane && P.lane[m.param]) || 0;
+      if (m.kind === 'type') return (P.type && P.type[m.param]) || 0;
+      if (m.kind === 'clean') return P.pen ? 0 : (P.games || 0);
+      return P[m.kind] || 0;
+    };
+    var list = missions.slice().sort(function (a, b) { return WM_ORDER.indexOf(a.kind) - WM_ORDER.indexOf(b.kind) || a.threshold - b.threshold; });
+    var nDone = list.filter(function (m) { return _wmClaimed(collected, m); }).length, nTot = list.length;
+    var C = 2 * Math.PI * 26, off = C * (1 - (nTot ? nDone / nTot : 0));
+    var now = new Date(), kst = new Date(now.getTime() + 9 * 3600e3), dow = kst.getUTCDay();
+    var mon = new Date(kst); mon.setUTCDate(kst.getUTCDate() - ((dow + 6) % 7)); var sun = new Date(mon); sun.setUTCDate(mon.getUTCDate() + 6);
+    var fmt = function (d) { return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
+    var h = '<div class="wmx"><div class="wmx-hero">' +
+      '<div class="wmx-ring"><svg width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="wmxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6DCA0"/><stop offset="1" stop-color="#2BD9C5"/></linearGradient></defs><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '" data-off="' + off.toFixed(1) + '"/></svg><b>' + nDone + '/' + nTot + '</b></div>' +
+      '<div class="wmx-hi"><div class="wmx-wk">' + fmt(mon) + ' ~ ' + fmt(sun) + ' 주간 미션</div><div class="wmx-big"><em>' + count + '</em><span>판 완료 (딥롤)</span></div><span class="wmx-left">⏳ 초기화까지 ' + _wmFmtLeft() + '</span></div></div>';
+    if (needOther && !linked) h += '<div class="wmx-note"><span>🔗</span><span>디스코드 연동 정보가 없어서 판수 외 미션 진행도를 볼 수 없어요. 디스코드에서 소환사 계정을 등록하면 함께 세요.</span></div>';
+    else if (!me && list.some(function (m) { return !_wmClaimed(collected, m); })) h += '<div class="wmx-note"><span>🔒</span><span>리워드는 본인만 받을 수 있어요 · 디스코드로 로그인한 본인 상세에서 수령 버튼이 보여요</span></div>';
+    list.forEach(function (m, i) {
+      var K = WM_KIND[m.kind], v = valOf(m), done = _wmClaimed(collected, m), ok = v != null && v >= m.threshold, pct = v == null ? 0 : Math.min(100, Math.round(v / m.threshold * 100));
+      var right;
+      if (done) right = '<span class="wmx-done">✓ 수령 완료</span>';
+      else if (m.kind === 'clean' && P && P.pen) right = '<span class="wmx-cnt" title="이번 주 사법부 처분이 있어요">⚖️ 처분 ' + P.pen + '건</span>';
+      else if (ok && me) right = '<button class="wmx-btn" data-mid="' + esc(m.id) + '">' + (m.ptsOn && m.pts > 0 ? '🪙 받기' : '리워드 수령') + '</button>';
+      else if (ok) right = '<span class="wmx-wait">달성 · 본인 수령 대기</span>';
+      else right = '<span class="wmx-cnt"><em>' + (v == null ? '—' : v) + '</em> / ' + m.threshold + K.u + '</span>';
+      h += '<div class="wmx-card' + (done ? ' done' : ok ? ' ok' : '') + '" style="--kc:' + K.c + ';animation-delay:' + (80 + i * 55) + 'ms" data-card="' + esc(m.id) + '">' +
+        '<div class="wmx-row"><div class="wmx-ic">' + K.i + (m.emoji ? '<i>' + esc(m.emoji) + '</i>' : '') + '</div>' +
+        '<div class="wmx-t"><b>' + esc(m.label || _wmAuto(m)) + '</b><small><span class="wmx-kd">' + K.n + '</span><span>·</span><span>' + esc(_wmAuto(m)) + '</span>' +
+        (m.ptsOn && m.pts > 0 ? '<span class="wmx-pt">🪙 +' + Number(m.pts).toLocaleString('ko-KR') + ' ' + esc(U) + '</span>' : '') + '</small></div>' +
+        '<div class="wmx-st">' + right + '</div></div>' +
+        '<div class="wmx-bar" title="' + esc(K.d) + '"><u style="width:' + (done ? 100 : pct) + '%;animation-delay:' + (200 + i * 55) + 'ms"></u></div></div>';
     });
+    h += '</div>';
+    el.innerHTML = h;
+    requestAnimationFrame(function () { setTimeout(function () { var fg = el.querySelector('.wmx-ring .fg'); if (fg) fg.style.strokeDashoffset = fg.getAttribute('data-off'); }, 120); });
 
-    el.innerHTML = html;
-
-    // 수령 버튼 이벤트
-    el.querySelectorAll('.wm-collect-btn').forEach(function(btn) {
-      btn.addEventListener('click', async function() {
-        var threshold = parseInt(this.getAttribute('data-threshold'));
-        var puuId = this.getAttribute('data-puuid');
-        this.disabled = true;
-        this.textContent = '처리 중...';
+    // 수령
+    el.querySelectorAll('.wmx-btn').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var mid = this.getAttribute('data-mid'), b = this, label = b.innerHTML;
+        var dt = _wmDtoken();
+        if (!_discordUser || !dt) { _wmToast('디스코드 로그인 후 본인만 수령할 수 있어요', true); return; }
+        b.disabled = true; b.innerHTML = '<span class="sp"></span>확인 중';
         try {
-          var res = await fetch(WORKER_URL + '/weekly-mission-reward', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ communityId: COMMUNITY_ID, puuId, threshold })
-          });
-          var j = await res.json();
+          var r = await fetch(WORKER_URL + '/points', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cid: COMMUNITY_ID, op: 'wm-claim', dtoken: dt, puuId: member.puu_id, mid: mid, platform: member.platform || member.platform_id || 'KR' }) });
+          var j = await r.json();
           if (j.ok) {
-            _weeklyRewardsCache[puuId] = j.collected;
-            // 닉네임 옆 이모지 업데이트
-            _weeklyMissionConfig = null; // 캐시 갱신
-            loadWeeklyMission(member);
-            // allData 이모지 업데이트
-            _applyWeeklyEmojis();
+            _weeklyRewardsCache[member.puu_id] = j.collected;
+            delete _clientCache['wm_rewards_' + COMMUNITY_ID];
+            _wmBurst(b, j.pts > 0);
+            var card = b.closest('.wmx-card'); if (card) { card.classList.remove('ok'); card.classList.add('done'); b.outerHTML = '<span class="wmx-done new">✓ 수령 완료</span>'; var bu = card.querySelector('.wmx-bar u'); if (bu) bu.style.width = '100%'; }
+            _wmToast(j.pts > 0 ? '🎯 리워드 수령 · 🪙 +' + Number(j.pts).toLocaleString('ko-KR') + ' ' + (j.unit || '') + ' 지갑에 들어왔어요' : '🎯 리워드를 수령했어요');
+            setTimeout(function () { loadWeeklyMission(member, true); loadAllWeeklyEmojis(true); }, 1400);
+          } else {
+            b.disabled = false; b.innerHTML = label;
+            if (j.nowallet) { _wmToast(j.error || '먼저 지갑을 만들어 주세요', true); setTimeout(function () { if (typeof openPtWallet === 'function') openPtWallet(); }, 650); }
+            else if (j.relogin) _wmToast('디스코드 로그인이 만료됐어요 · 다시 로그인해 주세요', true);
+            else _wmToast(j.error || '수령하지 못했어요', true);
           }
-        } catch(e) { this.textContent = '오류'; }
+        } catch (e) { b.disabled = false; b.innerHTML = label; _wmToast('네트워크 오류 · 잠시 후 다시 해 주세요', true); }
       });
     });
-
-  } catch(e) {
-    el.innerHTML = '<div style="text-align:center;color:var(--red);font-size:12px;padding:1.5rem;">오류: ' + esc(e.message) + '</div>';
+  } catch (e) {
+    el.innerHTML = '<div class="wmx"><div class="wmx-empty"><b>⚠️</b>불러오지 못했어요 · ' + esc(e.message) + '</div></div>';
+  }
+}
+function _wmBurst(from, coins) {
+  var r = from.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (var i = 0; i < (coins ? 14 : 9); i++) {
+    var c = document.createElement('span'); c.className = 'wmx-coin'; c.textContent = coins ? (i % 3 ? '🪙' : '✨') : (i % 2 ? '✨' : '🎉');
+    var a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 60;
+    c.style.cssText = 'left:' + (cx - 8) + 'px;top:' + (cy - 8) + 'px;--dx:' + Math.cos(a) * d + 'px;--dy:' + (Math.sin(a) * d - 30) + 'px;--r:' + (Math.random() * 240 - 120) + 'deg;animation-delay:' + (i * 18) + 'ms';
+    document.body.appendChild(c); setTimeout(function (x) { x.remove(); }.bind(null, c), 1200);
   }
 }
 
 // 닉네임 옆 이모지 적용
-var _weeklyEmojis = {}; // { puuId: '🔥⚡' }
-
+var _weeklyEmojis = {}; // { puuId: [{ emoji, label }] }
 var _weeklyEmojiLastLoaded = 0;
-
 async function loadAllWeeklyEmojis(force) {
   if (!COMMUNITY_ID) return;
-  // 5분 캐시 (강제 갱신이 아닌 경우)
   if (!force && Date.now() - _weeklyEmojiLastLoaded < 5 * 60 * 1000 && Object.keys(_weeklyEmojis).length) return;
   try {
-    var [cfgRes, rwdRes] = await Promise.all([
-      fetch(WORKER_URL + '/weekly-mission-config-read', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ communityId: COMMUNITY_ID })
-      }),
-      _cachedFetch('wm_rewards_' + COMMUNITY_ID, 21600, async () => {
-        var r = await fetch(WORKER_URL + '/weekly-mission-rewards-read', {
-          method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ communityId: COMMUNITY_ID })
-        });
-        return await r.json();
-      })
-    ]);
-    var cfg = await cfgRes.json();
-    var rwd = await rwdRes.json();
-    _weeklyMissionConfig = Array.isArray(cfg.data) ? cfg.data : [];
-    var rewards = (rwd.ok && rwd.data) ? rwd.data : {};
-    var missions = _weeklyMissionConfig.slice().sort(function(a,b){ return a.threshold - b.threshold; });
-
+    if (force) delete _clientCache['wm_rewards_' + COMMUNITY_ID];
+    var res = await Promise.all([_wmLoadConfig(force), _cachedFetch('wm_rewards_' + COMMUNITY_ID, 21600, async () => {
+      var r = await fetch(WORKER_URL + '/weekly-mission-rewards-read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ communityId: COMMUNITY_ID }) });
+      return await r.json();
+    })]);
+    var missions = res[0] || [], rwd = res[1], rewards = (rwd && rwd.ok && rwd.data) ? rwd.data : {};
     _weeklyEmojis = {};
-    Object.entries(rewards).forEach(function(kv) {
-      var puuId = kv[0], collected = kv[1];
+    Object.keys(rewards).forEach(function (puuId) {
+      var collected = rewards[puuId];
       if (!Array.isArray(collected) || !collected.length) return;
-      var matched = missions.filter(function(m){ return collected.includes(m.threshold); });
-      if (!matched.length) return;
-      _weeklyEmojis[puuId] = matched.map(function(m){
-        return { emoji: m.emoji || '🎯', label: m.label || (m.threshold+'판 달성') };
-      });
+      var matched = missions.filter(function (m) { return m.emoji && _wmClaimed(collected, m); });
+      if (matched.length) _weeklyEmojis[puuId] = matched.map(function (m) { return { emoji: m.emoji, label: m.label || _wmAuto(m) }; });
     });
     _weeklyEmojiLastLoaded = Date.now();
     renderPage();
-  } catch(e) {}
+  } catch (e) {}
 }
+function _applyWeeklyEmojis() { loadAllWeeklyEmojis(); }
 
-function _applyWeeklyEmojis() {
-  loadAllWeeklyEmojis();
-}
-
-// 주간 미션 설정 UI (관리자용 - 초기 레이팅 계산 모달 옆)
+// ══ 주간 미션 설정 (관리자) ══
 var _weeklyMissionEditList = [];
-
+var _wmePick = false;
 async function openWeeklyMissionModal() {
   if (!_statsAdminRole) { alert('관리자 로그인이 필요합니다'); return; }
   var modal = document.getElementById('weekly-mission-modal');
   if (!modal) return;
   modal.style.display = 'flex';
-  // 현재 설정 로드
-  var j = await _cachedFetch('wm_config_' + COMMUNITY_ID, 21600, async () => {
-    var r = await fetch(WORKER_URL + '/weekly-mission-config-read', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ communityId: COMMUNITY_ID })
-    });
-    return await r.json();
-  });
-  _weeklyMissionEditList = Array.isArray(j.data) ? j.data.slice() : [];
+  modal.innerHTML = '<div class="wme" onclick="event.stopPropagation()"><div class="wme-hd"><div class="ic">🎯</div><div><h3>주간 미션 설정</h3><p>매주 월요일 0시에 초기화 · 달성 확인과 지급은 서버가 해요</p></div><button class="wme-x" onclick="closeWeeklyMissionModal()" title="닫기 (Esc)">✕</button></div>' +
+    '<div class="wme-bd" id="wm-edit-list"><div class="wmx-sk"></div><div class="wmx-sk"></div></div>' +
+    '<div class="wme-ft"><span class="hint" id="wme-cnt"></span><button class="wme-b g" onclick="closeWeeklyMissionModal()">취소</button><button class="wme-b p" id="wm-save-btn" onclick="saveWeeklyMissions()">저장</button></div></div>';
+  requestAnimationFrame(function () { modal.classList.add('on'); });
+  _wmePick = false;
+  try { await _wmLoadConfig(true); } catch (e) {}
+  _weeklyMissionEditList = JSON.parse(JSON.stringify(_weeklyMissionConfig || []));
   renderWeeklyMissionEditor();
 }
-
-function renderWeeklyMissionEditor() {
-  var listEl = document.getElementById('wm-edit-list');
-  if (!listEl) return;
-  listEl.innerHTML = _weeklyMissionEditList.map(function(m, i) {
-    return '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
-      '<input type="number" value="' + m.threshold + '" min="1" data-idx="' + i + '" data-field="threshold" ' +
-        'style="width:60px;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;color:var(--white);font-size:11px;outline:none;" placeholder="판수">' +
-      '<input type="text" value="' + esc(m.emoji||'') + '" maxlength="4" data-idx="' + i + '" data-field="emoji" ' +
-        'style="width:50px;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;color:var(--white);font-size:14px;outline:none;text-align:center;" placeholder="🎯">' +
-      '<input type="text" value="' + esc(m.label||'') + '" data-idx="' + i + '" data-field="label" ' +
-        'style="flex:1;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;color:var(--white);font-size:11px;outline:none;" placeholder="미션 이름">' +
-      '<button onclick="removeWeeklyMission(' + i + ')" style="background:transparent;border:none;color:var(--muted);font-size:14px;cursor:pointer;">✕</button>' +
-    '</div>';
-  }).join('') +
-  '<button onclick="addWeeklyMission()" style="width:100%;padding:5px;border-radius:3px;border:1px dashed var(--border-subtle);background:transparent;color:var(--muted);font-family:IBM Plex Sans KR,sans-serif;font-size:11px;cursor:pointer;">+ 미션 추가</button>';
-
-  // input 변경 이벤트
-  listEl.querySelectorAll('input').forEach(function(inp) {
-    inp.addEventListener('input', function() {
-      var idx = parseInt(this.getAttribute('data-idx'));
-      var field = this.getAttribute('data-field');
-      if (field === 'threshold') _weeklyMissionEditList[idx].threshold = parseInt(this.value)||0;
-      else _weeklyMissionEditList[idx][field] = this.value;
+function closeWeeklyMissionModal() {
+  var modal = document.getElementById('weekly-mission-modal'); if (!modal) return;
+  modal.classList.remove('on'); setTimeout(function () { modal.style.display = 'none'; }, 220);
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var modal = document.getElementById('weekly-mission-modal');
+  if (!modal || modal.style.display === 'none') return;
+  var pop = document.querySelector('.wme-pop'); if (pop) { pop.remove(); return; }
+  closeWeeklyMissionModal();
+});
+function _wmeParam(m, i) {
+  if (m.kind === 'lane') return '<select class="wme-sel" data-i="' + i + '" data-f="param">' + Object.keys(WM_LANE).map(function (k) { return '<option value="' + k + '"' + (m.param === k ? ' selected' : '') + '>' + WM_LANE[k] + '</option>'; }).join('') + '</select>';
+  if (m.kind === 'type') return '<select class="wme-sel" data-i="' + i + '" data-f="param">' + [['normal', '일반 (칼바람 아님)'], ['aram', '칼바람']].concat(_wmTypes.map(function (t) { return [t.id, '종류: ' + t.name]; })).map(function (x) { return '<option value="' + esc(x[0]) + '"' + (m.param === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>';
+  return '';
+}
+function renderWeeklyMissionEditor(newIdx) {
+  var listEl = document.getElementById('wm-edit-list'); if (!listEl) return;
+  var U = _wmUnit || 'P'; if (!_wmUnit) _wmUnitGet().then(function () { if (_wmUnit !== 'P') renderWeeklyMissionEditor(); });
+  var h = _weeklyMissionEditList.map(function (m, i) {
+    var K = WM_KIND[m.kind];
+    return '<div class="wme-card" style="--kc:' + K.c + ';animation-delay:' + (i === newIdx ? 0 : i * 40) + 'ms" data-card="' + i + '">' +
+      '<div class="wme-r"><div style="position:relative"><button type="button" class="wme-kind" onclick="_wmeKindPop(' + i + ',this)"><span>' + K.i + '</span>' + K.n + '</button></div>' + _wmeParam(m, i) +
+        '<div class="wme-step"><button type="button" onclick="_wmeStep(' + i + ',-1)" aria-label="빼기">−</button><input type="number" min="1" max="500" value="' + m.threshold + '" data-i="' + i + '" data-f="threshold"><em>' + K.u + '</em><button type="button" onclick="_wmeStep(' + i + ',1)" aria-label="더하기">+</button></div>' +
+        '<button type="button" class="wme-del" onclick="removeWeeklyMission(' + i + ')" title="미션 삭제">🗑</button></div>' +
+      '<div class="wme-r"><input class="wme-in wme-emo" maxlength="4" value="' + esc(m.emoji || '') + '" placeholder="🎯" data-i="' + i + '" data-f="emoji" title="닉네임 옆에 붙는 이모지 (비우면 안 붙어요)"><input class="wme-in wme-lbl" maxlength="40" value="' + esc(m.label || '') + '" placeholder="' + esc(_wmAuto(m)) + '" data-i="' + i + '" data-f="label"></div>' +
+      '<div class="wme-pts' + (m.ptsOn ? ' on' : '') + '"><label class="wme-sw"><input type="checkbox"' + (m.ptsOn ? ' checked' : '') + ' data-i="' + i + '" data-f="ptsOn"><i></i></label><b>🪙 포인트도 주기</b>' +
+        '<div class="wme-amt"><input class="wme-in" type="number" min="1" step="1" value="' + (m.pts || '') + '" placeholder="금액" data-i="' + i + '" data-f="pts"><small>' + esc(U) + '</small></div></div>' +
+      '<div class="wme-help">' + K.i + ' ' + esc(K.d) + '</div></div>';
+  }).join('');
+  if (!_weeklyMissionEditList.length) h += '<div class="wmx-empty" style="padding:1.4rem"><b>🎯</b>아직 미션이 없어요 · 아래에서 종류를 골라 추가해 주세요</div>';
+  h += _wmePick ? '<div class="wme-pick">' + WM_ORDER.map(function (k, j) { var K = WM_KIND[k]; return '<button type="button" class="wme-pk" style="--kc:' + K.c + ';animation-delay:' + j * 25 + 'ms" onclick="addWeeklyMission(\'' + k + '\')"><span>' + K.i + '</span><b>' + K.n + '</b><small>' + esc(K.d) + '</small></button>'; }).join('') + '</div><button type="button" class="wme-add" onclick="_wmePick=false;renderWeeklyMissionEditor()">닫기</button>'
+    : '<button type="button" class="wme-add" onclick="_wmePick=true;renderWeeklyMissionEditor();setTimeout(function(){var p=document.querySelector(\'.wme-pick\');if(p)p.scrollIntoView({behavior:\'smooth\',block:\'nearest\'});},30)">＋ 미션 추가</button>';
+  listEl.innerHTML = h;
+  var cnt = document.getElementById('wme-cnt'); if (cnt) { var np = _weeklyMissionEditList.filter(function (m) { return m.ptsOn && m.pts > 0; }).length; cnt.textContent = '미션 ' + _weeklyMissionEditList.length + '개' + (np ? ' · 포인트 ' + np + '개' : ''); }
+  listEl.querySelectorAll('[data-f]').forEach(function (inp) {
+    var ev = inp.type === 'checkbox' || inp.tagName === 'SELECT' ? 'change' : 'input';
+    inp.addEventListener(ev, function () {
+      var i = +this.getAttribute('data-i'), f = this.getAttribute('data-f'), m = _weeklyMissionEditList[i]; if (!m) return;
+      if (f === 'threshold') m.threshold = Math.max(0, parseInt(this.value) || 0);
+      else if (f === 'pts') { m.pts = Math.max(0, parseInt(this.value) || 0); _wmeCnt(); }
+      else if (f === 'ptsOn') { m.ptsOn = this.checked; if (m.ptsOn && !(m.pts > 0)) m.pts = 100; var box = this.closest('.wme-pts'); box.classList.toggle('on', m.ptsOn); var a = box.querySelector('[data-f="pts"]'); a.value = m.pts || ''; if (m.ptsOn) setTimeout(function () { a.focus(); a.select(); }, 120); _wmeCnt(); }
+      else if (f === 'param') { m.param = this.value; _wmeLbl(i); }
+      else m[f] = this.value;
+      if (f === 'threshold') _wmeLbl(i);
     });
   });
+  if (newIdx != null) setTimeout(function () { var c = listEl.querySelector('[data-card="' + newIdx + '"]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); var l = c.querySelector('.wme-lbl'); if (l) l.focus(); } }, 60);
 }
-
-function addWeeklyMission() {
-  _weeklyMissionEditList.push({ threshold: 10, emoji: '🎯', label: '주간 미션' });
-  renderWeeklyMissionEditor();
+function _wmeCnt() { var cnt = document.getElementById('wme-cnt'); if (cnt) { var np = _weeklyMissionEditList.filter(function (m) { return m.ptsOn && m.pts > 0; }).length; cnt.textContent = '미션 ' + _weeklyMissionEditList.length + '개' + (np ? ' · 포인트 ' + np + '개' : ''); } }
+function _wmeLbl(i) { var c = document.querySelector('.wme-card[data-card="' + i + '"] .wme-lbl'); if (c) c.placeholder = _wmAuto(_weeklyMissionEditList[i]); }
+function _wmeStep(i, d) {
+  var m = _weeklyMissionEditList[i]; if (!m) return;
+  m.threshold = Math.max(1, Math.min(500, (m.threshold || 0) + d));
+  var inp = document.querySelector('.wme-card[data-card="' + i + '"] [data-f="threshold"]'); if (inp) { inp.value = m.threshold; inp.animate && inp.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }
+  _wmeLbl(i);
 }
-
+function _wmeKindPop(i, btn) {
+  var old = document.querySelector('.wme-pop'); if (old) { var same = old.getAttribute('data-i') == i; old.remove(); if (same) return; }
+  var m = _weeklyMissionEditList[i], pop = document.createElement('div'); pop.className = 'wme-pop'; pop.setAttribute('data-i', i);
+  pop.innerHTML = WM_ORDER.map(function (k) { var K = WM_KIND[k]; return '<button type="button" style="--kc:' + K.c + '" class="' + (m.kind === k ? 'on' : '') + '" data-k="' + k + '"><span>' + K.i + '</span>' + K.n + '</button>'; }).join('');
+  btn.parentNode.appendChild(pop);
+  pop.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var k = this.getAttribute('data-k'); if (m.kind !== k) { m.kind = k; m.param = k === 'lane' ? 'jg' : k === 'type' ? 'normal' : ''; if (m.id && /^g\d+$/.test(m.id)) delete m.id; } pop.remove(); renderWeeklyMissionEditor(); }; });
+  setTimeout(function () { document.addEventListener('click', function cl(e) { if (!pop.contains(e.target) && e.target !== btn) { pop.remove(); document.removeEventListener('click', cl); } }); }, 0);
+}
+function addWeeklyMission(kind) {
+  kind = WM_KIND[kind] ? kind : 'games';
+  var th = { games: 10, wins: 3, host: 2, lane: 3, type: 3, dcjoin: 3, attend: 5, send: 3, buy: 1, bet: 3, bethit: 2, clean: 5 }[kind] || 3;
+  _weeklyMissionEditList.push({ kind: kind, param: kind === 'lane' ? 'jg' : kind === 'type' ? 'normal' : '', threshold: th, emoji: WM_KIND[kind].i, label: '', ptsOn: false, pts: 0 });
+  _wmePick = false;
+  renderWeeklyMissionEditor(_weeklyMissionEditList.length - 1);
+}
 function removeWeeklyMission(idx) {
-  _weeklyMissionEditList.splice(idx, 1);
-  renderWeeklyMissionEditor();
+  var c = document.querySelector('.wme-card[data-card="' + idx + '"]');
+  var go = function () { _weeklyMissionEditList.splice(idx, 1); renderWeeklyMissionEditor(-1); };
+  if (!c) return go();
+  c.style.maxHeight = c.offsetHeight + 'px'; c.offsetHeight; c.classList.add('bye');
+  setTimeout(function () { c.style.maxHeight = '0px'; c.style.marginBottom = '0px'; c.style.paddingTop = '0px'; c.style.paddingBottom = '0px'; }, 140);
+  setTimeout(go, 420);
 }
-
 async function saveWeeklyMissions() {
   if (!_statsAdminRole) { alert('관리자 로그인이 필요합니다'); return; }
+  var L = _weeklyMissionEditList;
+  var bad = L.find(function (m) { return m.ptsOn && !(m.pts > 0); });
+  if (bad) { _wmToast('"' + (bad.label || _wmAuto(bad)) + '" 미션의 포인트 금액을 넣어 주세요', true); return; }
+  var b0 = L.find(function (m) { return !(m.threshold >= 1 && m.threshold <= 500); });
+  if (b0) { _wmToast('목표 숫자는 1~500 사이로 넣어 주세요', true); return; }
+  var sigs = L.map(function (m) { return m.kind + ':' + (m.param || '') + ':' + m.threshold; });
+  if (sigs.some(function (s, i) { return sigs.indexOf(s) !== i; })) { _wmToast('종류 · 목표가 똑같은 미션이 두 개 있어요', true); return; }
   var btn = document.getElementById('wm-save-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '저장 중...'; }
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="wme-spin"></span>저장 중'; }
   try {
-    var res = await fetch(WORKER_URL + '/weekly-mission-config-write', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ communityId: COMMUNITY_ID, missions: _weeklyMissionEditList, token: _statsAdminToken, adminId: _statsAdminId, adminPw: _statsAdminPw })
-    });
+    var res = await fetch(WORKER_URL + '/weekly-mission-config-write', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ communityId: COMMUNITY_ID, missions: L, token: _statsAdminToken }) });
     var j = await res.json();
     if (j.ok) {
-      _weeklyMissionConfig = null;
-      document.getElementById('weekly-mission-modal').style.display = 'none';
-      loadAllWeeklyEmojis();
-    }
-  } catch(e) {}
+      _weeklyMissionConfig = null; delete _clientCache['wm_config_' + COMMUNITY_ID];
+      _wmToast('🎯 주간 미션을 저장했어요');
+      closeWeeklyMissionModal();
+      loadAllWeeklyEmojis(true);
+      var cur = typeof _detailCurrentMemberForLog !== 'undefined' && _detailCurrentMemberForLog, wk = document.getElementById('dm-weekly');
+      if (cur && wk && wk.style.display !== 'none') loadWeeklyMission(cur);
+    } else _wmToast(j.error || '저장하지 못했어요', true);
+  } catch (e) { _wmToast('저장하지 못했어요 (네트워크 오류)', true); }
   if (btn) { btn.disabled = false; btn.textContent = '저장'; }
 }
 
@@ -14598,21 +14772,7 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
 
 
 <!-- ── 주간 미션 설정 모달 ── -->
-<div id="weekly-mission-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:2000;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
-  <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;padding:1.25rem;width:90%;max-width:480px;">
-    <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;color:#22C55E;margin-bottom:1rem;">🎯 주간 미션 설정</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:.75rem;font-family:'IBM Plex Sans KR',sans-serif;">
-      판수 기준으로 이번 주 달성 가능한 미션을 설정하세요. 매주 월요일 자정에 초기화됩니다.
-    </div>
-    <div id="wm-edit-list" style="margin-bottom:1rem;"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button onclick="document.getElementById('weekly-mission-modal').style.display='none'"
-        style="padding:6px 14px;border-radius:3px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;cursor:pointer;">취소</button>
-      <button id="wm-save-btn" onclick="saveWeeklyMissions()"
-        style="padding:6px 14px;border-radius:3px;border:1px solid rgba(34,197,94,.4);background:rgba(34,197,94,.1);color:#22C55E;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;">저장</button>
-    </div>
-  </div>
-</div>
+<div id="weekly-mission-modal" style="display:none;position:fixed;inset:0;z-index:2000;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)closeWeeklyMissionModal()"></div>
 
 
 <!-- ── 임시 점검 오버레이 ── -->
@@ -17363,8 +17523,10 @@ var _balTierScore = window._balTierScore;
 </style>
 <script>
 var _FEAT = { lock: {}, until: {}, admin: false, loaded: false, busy: null };
-var _FEAT_NAME = { 'doom-sim': '멸망전 시뮬레이션', 'strategy': '전략 시뮬레이터' };
-function _featOpen(f) { if (!_FEAT.lock[f] || _FEAT.admin) return true; try { if (isStatsAdmin()) return true; } catch (e) {} return (_FEAT.until[f] || 0) > Date.now(); }
+var _FEAT_NAME = { 'doom-sim': '멸망전 시뮬레이션', 'strategy': '전략 시뮬레이터', 'ai': 'AI 전적', 'makgora': '막고라' };
+var _FEAT_TABS = { 'tab-doom-sim': 'doom-sim', 'tab-strategy': 'strategy', 'dm-tab-lab': 'ai', 'dm-tab-makgora': 'makgora' };
+// 관리자 · 마스터도 예외 없이 이용권이 있어야 열려요
+function _featOpen(f) { if (!_FEAT.lock[f]) return true; return (_FEAT.until[f] || 0) > Date.now(); }
 function _featLoad() {
   if (_FEAT.busy) return _FEAT.busy;
   _FEAT.busy = (async function () {
@@ -17379,22 +17541,23 @@ function _featLoad() {
   return _FEAT.busy;
 }
 function _featTabs() {
-  ['doom-sim', 'strategy'].forEach(function (f) {
-    var b = document.getElementById('tab-' + f); if (!b) return;
+  Object.keys(_FEAT_TABS).forEach(function (bid) {
+    var f = _FEAT_TABS[bid], b = document.getElementById(bid); if (!b) return;
     var lk = !!_FEAT.lock[f], open = _featOpen(f), ic = b.querySelector('.feat-lk');
     b.classList.toggle('feat-locked', lk && !open);
     if (lk) { if (!ic) { ic = document.createElement('span'); ic.className = 'feat-lk'; b.insertBefore(ic, b.firstChild); } ic.textContent = open ? '🎟️' : '🔒'; b.title = open ? '이용권으로 열려 있어요' : '이용권이 필요해요'; }
     else if (ic) { ic.remove(); b.title = ''; }
   });
 }
-// 탭을 열 때: 잠겨 있으면 안내만 보여주고 true (true 면 원래 화면을 그리지 않아요)
+// 탭을 열 때: 잠겨 있으면 안내만 보여주고 true (true 면 원래 화면을 그리지 않아요) · tab: 메인 탭 이름 또는 다시 열 함수
 function _featGate(f, view, tab) {
+  var rerun = typeof tab === 'function' ? tab : function () { switchMainTab(tab); };
   if (!view) return false;
   var old = view.querySelector(':scope > .feat-gate');
   if (!_FEAT.loaded) {
     view.classList.add('feat-gated'); if (old) old.remove();
     view.insertAdjacentHTML('afterbegin', '<div class="feat-gate"><div class="ic">⏳</div><p>이용 권한을 확인하는 중…</p></div>');
-    _featLoad().then(function () { var btn = document.getElementById('tab-' + tab); if (view.style.display !== 'none') switchMainTab(tab); });
+    _featLoad().then(function () { if (view.style.display !== 'none') rerun(); });
     return true;
   }
   if (_featOpen(f)) { view.classList.remove('feat-gated'); if (old) old.remove(); return false; }
@@ -17406,11 +17569,159 @@ function _featGate(f, view, tab) {
     '<p>이 커뮤니티 상점에서 <b style="color:#E9ECF1">' + String(L.name || (_FEAT_NAME[f] + ' 한 달 이용권')).replace(/[<>&]/g, '') + '</b>을 사면<br>바로 30일 동안 쓸 수 있어요.</p>' +
     (d ? '<span class="exp">이용 기간이 끝났어요 (' + (d.getMonth() + 1) + '/' + d.getDate() + '까지)</span>' : '') +
     '<div class="acts">' + (logged ? '<button type="button" class="pri" onclick="openPtShop()">🛍️ 상점에서 이용권 사기</button>' : '<button type="button" class="pri" onclick="openPtShop()">🛍️ 상점 보기</button>') +
-    '<button type="button" onclick="_FEAT.loaded=false;_FEAT.busy=null;switchMainTab(\'' + tab + '\')">↻ 다시 확인</button></div>' +
+    '<button type="button" onclick="_featRecheck(this)">↻ 다시 확인</button></div>' +
     (logged ? '' : '<p style="margin-top:12px;font-size:11.5px">이미 샀다면 디스코드로 로그인한 뒤 다시 확인해 주세요</p>') + '</div>');
+  view._featRerun = rerun;
   return true;
 }
+function _featRecheck(btn) { var v = btn.closest('.feat-gate').parentNode; _FEAT.loaded = false; _FEAT.busy = null; if (v && v._featRerun) v._featRerun(); }
 try { _featLoad(); } catch (e) {}
 </script>
+<!-- ══ ✨ 유저 상세 팝업 고급 연출 (디자인 · 모션만 · 기능은 그대로) ══ -->
+<style id="dmx-css">
+@keyframes dmxBackIn{from{opacity:0}to{opacity:1}}
+@keyframes dmxIn{0%{opacity:0;transform:translateY(26px) scale(.96);filter:blur(6px)}60%{filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes dmxOut{to{opacity:0;transform:translateY(14px) scale(.975);filter:blur(4px)}}
+@keyframes dmxRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dmxPaneR{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes dmxPaneL{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes dmxSpinRing{to{transform:rotate(360deg)}}
+@keyframes dmxGlow{0%,100%{opacity:.55}50%{opacity:.9}}
+@keyframes dmxSheen{0%{transform:translateX(-130%)}55%,100%{transform:translateX(230%)}}
+/* 배경 · 열기/닫기 */
+.detail-overlay.open{animation:dmxBackIn .28s ease both}
+.detail-overlay.dmx-closing{animation:dmxBackIn .22s ease reverse both}
+.detail-overlay.open .detail-modal{animation:dmxIn .5s cubic-bezier(.16,1,.3,1) both!important}
+.detail-overlay.dmx-closing .detail-modal{animation:dmxOut .22s cubic-bezier(.4,0,1,1) both!important}
+.detail-modal{position:relative;background:radial-gradient(130% 60% at 0% 0%,rgba(43,217,197,.07),transparent 55%),radial-gradient(90% 50% at 100% 0%,rgba(232,203,134,.07),transparent 60%),var(--rg-s1,#11151D)!important;box-shadow:0 40px 100px -30px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.05)!important}
+/* 헤더 */
+.detail-modal .dm-header{position:relative;overflow:hidden;isolation:isolate}
+.detail-modal .dm-header:before{content:"";position:absolute;inset:-40% -10% auto -10%;height:180%;z-index:-1;background:radial-gradient(40% 55% at 12% 40%,rgba(43,217,197,.16),transparent 70%),radial-gradient(35% 50% at 70% 0%,rgba(232,203,134,.10),transparent 70%);animation:dmxGlow 6s ease-in-out infinite;pointer-events:none}
+.detail-modal .dm-header:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(43,217,197,.45),rgba(232,203,134,.35),transparent);pointer-events:none}
+.detail-modal .dm-avatar{position:relative;box-shadow:0 0 0 2px var(--rg-s1,#11151D),0 0 0 4px rgba(43,217,197,.55),0 10px 26px -8px rgba(43,217,197,.55)!important;transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .3s}
+.detail-modal .dm-avatar:hover{transform:scale(1.06) rotate(-3deg);box-shadow:0 0 0 2px var(--rg-s1,#11151D),0 0 0 4px rgba(232,203,134,.75),0 12px 30px -8px rgba(232,203,134,.55)!important}
+.detail-overlay.open .dm-avatar{animation:dmxRise .5s .08s cubic-bezier(.16,1,.3,1) both}
+.detail-overlay.open .dm-name,.detail-overlay.open .dm-tag{animation:dmxRise .5s .14s cubic-bezier(.16,1,.3,1) both}
+.detail-overlay.open .dm-tier{animation:dmxRise .5s .2s cubic-bezier(.16,1,.3,1) both}
+.detail-modal .dm-name{letter-spacing:-.01em;text-shadow:0 2px 18px rgba(43,217,197,.18)}
+.detail-modal #dm-weekly-badge{border-radius:999px!important;transition:transform .2s}
+.detail-modal #dm-weekly-badge:hover{transform:translateY(-1px)}
+.detail-modal .dm-stats>*{animation:dmxRise .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.18s + var(--i,0)*.06s);transition:transform .2s}
+.detail-modal .dm-stats>*:hover{transform:translateY(-2px)}
+.detail-modal .dm-stat-val{background:linear-gradient(180deg,#7FF3E6,#2BD9C5);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+/* 내전 / 전체 큐 토글 */
+.detail-modal div:has(> #dm-toggle-custom){position:relative;border-radius:999px!important;padding:3px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.detail-modal #dm-toggle-custom,.detail-modal #dm-toggle-all{border-radius:999px!important;padding:5px 12px!important;font-size:11px!important;transition:background .25s,color .25s,box-shadow .25s,transform .15s!important}
+.detail-modal #dm-toggle-custom:hover,.detail-modal #dm-toggle-all:hover{transform:translateY(-1px)}
+.detail-modal #dm-toggle-custom:active,.detail-modal #dm-toggle-all:active{transform:scale(.95)}
+.detail-modal #dm-toggle-custom[style*="var(--blue)"],.detail-modal #dm-toggle-all[style*="var(--blue)"]{box-shadow:0 4px 14px -4px rgba(43,217,197,.7)}
+/* 닫기 */
+.detail-modal .dm-close{transition:background-color .15s,transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .2s!important}
+.detail-modal .dm-close:hover{box-shadow:0 0 0 4px rgba(255,255,255,.05)}
+.detail-modal .dm-close:active{transform:rotate(90deg) scale(.9)!important}
+/* 탭: 움직이는 밑줄 · 호버 알약 */
+.detail-modal .dmx-tabs{position:relative!important}
+.detail-modal .dmx-ink{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:2px;background:var(--dmx-c,#2BD9C5);box-shadow:0 0 12px var(--dmx-c,#2BD9C5),0 0 2px var(--dmx-c,#2BD9C5);transition:transform .42s cubic-bezier(.16,1,.3,1),width .42s cubic-bezier(.16,1,.3,1),background .3s,box-shadow .3s;pointer-events:none;z-index:2}
+.detail-modal .dmx-tabs.dmx-on button[id^="dm-tab-"]{box-shadow:none!important}
+.detail-modal button[id^="dm-tab-"]{position:relative;border-radius:10px 10px 0 0!important;transition:color .2s,background-color .2s!important}
+.detail-modal button[id^="dm-tab-"]:hover{background:rgba(255,255,255,.045)!important;color:var(--rg-t1,#E9ECF1)!important}
+.detail-modal button[id^="dm-tab-"]:active{transform:translateY(1px)}
+/* 탭 내용 전환 */
+.detail-modal .dmx-pr{animation:dmxPaneR .38s cubic-bezier(.16,1,.3,1) both}
+.detail-modal .dmx-pl{animation:dmxPaneL .38s cubic-bezier(.16,1,.3,1) both}
+/* 분석 카드 등장 · 호버 */
+.detail-modal .dm-section{animation:dmxRise .48s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*.05s);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,background-color .25s!important}
+.detail-modal .dm-section:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.07)!important;background-color:var(--rg-s3,#1A202B)!important}
+.detail-modal .stat-bar-fill{transition:width .9s cubic-bezier(.16,1,.3,1)!important}
+.detail-modal .match-row{transition:transform .2s cubic-bezier(.16,1,.3,1),background-color .2s,box-shadow .2s!important}
+.detail-modal .match-row:hover{box-shadow:0 8px 20px -14px rgba(0,0,0,.9)}
+/* 로딩 */
+.detail-modal .dm-loading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px;color:var(--rg-t3,#8B95A7);font-size:13px;letter-spacing:.02em}
+.detail-modal .dm-loading .spinner{width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(43,217,197,.15)!important;border-top-color:#2BD9C5!important;animation:dmxSpinRing .8s linear infinite!important}
+/* 스크롤바 */
+.detail-modal ::-webkit-scrollbar{width:8px;height:8px}.detail-modal ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:99px;border:2px solid transparent;background-clip:padding-box}.detail-modal ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.16);background-clip:padding-box}
+.detail-modal *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.1) transparent}
+/* 주간 미션 설정 팝업: 공통 팝업 스타일이 덮어쓰던 금색 테두리 되살리기 */
+#weekly-mission-modal > .wme{border:1px solid rgba(232,203,134,.2)!important;border-radius:20px!important;animation:none!important}
+@media (max-width:600px){
+  .detail-overlay.open .detail-modal{animation:rgSheetUp .42s cubic-bezier(.32,.72,0,1) both!important}
+  .detail-overlay.dmx-closing .detail-modal{animation:dmxSheetDown .24s cubic-bezier(.4,0,1,1) both!important}
+  @keyframes dmxSheetDown{to{transform:translateY(100%)}}
+}
+@media (prefers-reduced-motion:reduce){.detail-overlay,.detail-overlay *{animation:none!important;transition:none!important}}
+</style>
+<script>
+(function () {
+  var ORDER = ['analysis', 'lab', 'makgora', 'rating-log', 'weekly', 'comments', 'memo', 'nickname', 'heatmap', 'achievements'];
+  var PANE = { analysis: 'dm-content', lab: 'dm-lab', makgora: 'dm-makgora', 'rating-log': 'dm-rating-log', weekly: 'dm-weekly', comments: 'dm-comments', memo: 'dm-memo', nickname: 'dm-nickname', heatmap: 'dm-heatmap', achievements: 'dm-achievements' };
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur = 'analysis';
+  function row() { var t = document.getElementById('dm-tab-analysis'); return t && t.parentNode; }
+  function ink() {
+    var r = row(); if (!r) return null;
+    if (!r.classList.contains('dmx-tabs')) { r.classList.add('dmx-tabs', 'dmx-on'); if (!r.id) r.id = 'dm-tab-row'; }
+    var k = r.querySelector('.dmx-ink'); if (!k) { k = document.createElement('i'); k.className = 'dmx-ink'; r.appendChild(k); r.addEventListener('scroll', place, { passive: true }); }
+    return k;
+  }
+  function place() {
+    var k = ink(); if (!k) return;
+    var a = document.getElementById('dm-tab-' + cur);
+    if (!a || a.offsetParent === null) { k.style.width = '0px'; return; }
+    var col = a.style.color && a.style.color.indexOf('muted') < 0 ? a.style.color : '#2BD9C5';
+    k.style.setProperty('--dmx-c', col);
+    k.style.width = a.offsetWidth + 'px';
+    k.style.transform = 'translateX(' + (a.offsetLeft) + 'px)';
+  }
+  // 탭 전환: 방향에 맞춰 내용이 밀려 들어와요 · 밑줄이 따라가요
+  if (typeof window.switchDetailTab === 'function') {
+    var orig = window.switchDetailTab;
+    window.switchDetailTab = function (tab) {
+      var from = ORDER.indexOf(cur), to = ORDER.indexOf(tab);
+      var r = orig.apply(this, arguments);
+      // 권한 등으로 다른 탭으로 되돌아갔으면 실제로 열린 탭을 찾아요
+      var open = ORDER.find(function (t) { var el = document.getElementById(PANE[t]); return el && el.style.display !== 'none'; }) || tab;
+      if (open !== tab) to = ORDER.indexOf(open);
+      cur = open;
+      var pane = document.getElementById(PANE[open]);
+      if (pane && !RM && from !== to) {
+        pane.classList.remove('dmx-pr', 'dmx-pl'); void pane.offsetWidth;
+        pane.classList.add(to >= from ? 'dmx-pr' : 'dmx-pl');
+      }
+      requestAnimationFrame(place);
+      var a = document.getElementById('dm-tab-' + open);
+      if (a && a.scrollIntoView) { var rr = row(); if (rr && (a.offsetLeft < rr.scrollLeft || a.offsetLeft + a.offsetWidth > rr.scrollLeft + rr.clientWidth)) rr.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' }); }
+      return r;
+    };
+  }
+  // 닫기: 살짝 내려가며 사라진 뒤 닫혀요
+  if (typeof window.closeDetail === 'function') {
+    var origClose = window.closeDetail;
+    window.closeDetail = function () {
+      var ov = document.getElementById('detail-overlay');
+      if (!ov || !ov.classList.contains('open') || RM) return origClose.apply(this, arguments);
+      if (ov.classList.contains('dmx-closing')) return;
+      var args = arguments, self = this;
+      ov.classList.add('dmx-closing');
+      setTimeout(function () { ov.classList.remove('dmx-closing'); origClose.apply(self, args); }, 230);
+    };
+  }
+  // 열릴 때 · 내용이 새로 그려질 때: 카드가 차례로 올라와요
+  function stagger(root) {
+    if (!root) return;
+    var L = root.querySelectorAll('.dm-section'); for (var i = 0; i < L.length; i++) L[i].style.setProperty('--i', Math.min(i, 12));
+    var st = document.getElementById('dm-stats'); if (st) for (var j = 0; j < st.children.length; j++) st.children[j].style.setProperty('--i', j);
+  }
+  function boot() {
+    var ov = document.getElementById('detail-overlay'); if (!ov) return;
+    new MutationObserver(function () { if (ov.classList.contains('open')) { cur = cur || 'analysis'; setTimeout(place, 60); setTimeout(place, 420); } }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    var pend = 0, mo = new MutationObserver(function () { if (pend) return; pend = requestAnimationFrame(function () { pend = 0; stagger(document.getElementById('detail-modal')); }); });
+    var dm = document.getElementById('detail-modal'); if (dm) mo.observe(dm, { childList: true, subtree: true });
+    window.addEventListener('resize', place);
+    ink();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+
 </body>
 </html>

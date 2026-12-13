@@ -974,6 +974,9 @@ const _WORKER = {
     if (path === '/weekly-mission-reward' && request.method === 'POST') {
       return handleWeeklyMissionReward(request, env);
     }
+    if (path === '/weekly-mission-progress' && request.method === 'POST') {
+      return handleWeeklyMissionProgress(request, env);
+    }
     if (path === '/weekly-mission-rewards-read' && request.method === 'POST') {
       return handleWeeklyMissionRewardsRead(request, env);
     }
@@ -5551,7 +5554,8 @@ async function handleDoom(request, env) {
       // 결과(승자 · 점수)는 'match-result' 로만 바꿔요 (배팅 정산과 함께)
       const lk = Number(m.lock);
       // hide: 결과 전까지 팀별 금액 · 배율 비공개 (총액만) · lock: 배팅 마감 시각 (비우면 경기 3시간 전)
-      return { id: m.id, a: tid(m.a), b: tid(m.b), at: isFinite(at) && at > 1e12 ? at : null, bo, label: String(m.label || '').slice(0, 24), hide: !!m.hide, lock: isFinite(lk) && lk > 1e12 ? lk : null,
+      return { id: m.id, a: tid(m.a), b: tid(m.b), at: isFinite(at) && at > 1e12 ? at : null, bo, label: String(m.label || '').slice(0, 24), hide: isMaster ? !!m.hide : !!o.hide,   // 🙈 비공개 토글은 마스터만 바꿀 수 있어요
+        lock: isFinite(lk) && lk > 1e12 ? lk : null,
         winner: o.winner === 'a' || o.winner === 'b' ? o.winner : null, score: String(o.score || '').slice(0, 12) };
     };
     const stages = (Array.isArray(x && x.stages) ? x.stages : []).slice(0, 12).map(st => {
@@ -5721,7 +5725,7 @@ async function handleDoom(request, env) {
   }
 
   // 관전 라운지: 디스코드 로그인 + 소환사 계정 등록한 사람만 (관리자는 둘러보기 가능)
-  if (action === 'lounge' || action === 'bet-log' || action === 'bet-join' || action === 'bet-place' || action === 'cheer-pick' || action === 'cheer-send' || action === 'predict' || action === 'wallet-adjust') {
+  if (action === 'lounge' || action === 'bet-log' || action === 'bet-join' || action === 'bet-place' || action === 'bet-withdraw' || action === 'cheer-pick' || action === 'cheer-send' || action === 'predict' || action === 'wallet-adjust') {
     const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
     if (LOUNGE_ST.indexOf(d.status) < 0 && !isAdmin) return json({ ok: false, error: '팀 확정 단계부터 열려요' }, 400);
     const prof = dUser ? await profOf(dUser.did) : null;
@@ -5746,7 +5750,7 @@ async function handleDoom(request, env) {
       ]);
       const me = dUser ? String(dUser.did) : '';
       const hm = (allMatches(brL).find(e => e.m.id === mid) || {}).m;
-      const hid = !!(hm && hm.hide && !hm.winner && !isAdmin);   // 비공개 경기: 남이 어느 팀에 걸었는지 가려요 (내 것은 보여요)
+      const hid = !!(hm && hm.hide && !hm.winner && !isMaster);   // 비공개 경기 (마스터만 다 보여요): 남이 어느 팀에 걸었는지 가려요 (내 것은 보여요)
       if (hid) {
         const log = Object.values(lg || {}).filter(x => x && (x.side === 'a' || x.side === 'b')).map(x => ({ name: String(x.name || ''), side: x.did === me ? x.side : null, amt: Number(x.amt) || 0, at: Number(x.at) || 0, me: x.did === me })).sort((a, b) => b.at - a.at);
         const bettors = Object.entries(bs || {}).filter(([k, v]) => k !== '_settled' && v && (v.side === 'a' || v.side === 'b')).map(([k, v]) => ({ name: String(v.name || ''), side: k === me ? v.side : null, amt: Number(v.amt) || 0, at: Number(v.at) || 0, me: k === me })).sort((a, b) => b.amt - a.amt);
@@ -5779,14 +5783,48 @@ async function handleDoom(request, env) {
       if (!m.at) return json({ ok: false, error: '경기 시작 시간이 정해지면 배팅할 수 있어요' }, 400);
       if (Date.now() > lockOf(m)) return json({ ok: false, error: `배팅이 마감됐어요 (${fmtK(lockOf(m))} 마감)` }, 400);
       if (amt > (Number(w.bal) || 0)) return json({ ok: false, error: '보유 금액보다 많이 걸 수 없어요' }, 400);
-      const prevBet = await rd(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`);
+      const BU = `${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`, WU = `${W}/${dUser.did}.json${authQ}`;
+      const prevBet = await rd(BU);
       if (prevBet && prevBet.side !== side) return json({ ok: false, error: '이미 다른 팀에 걸었어요. 같은 팀에만 더 걸 수 있어요' }, 400);
-      const bet = { side, amt: (prevBet ? prevBet.amt : 0) + amt, name: myName, at: Date.now() };
-      w.bal = (Number(w.bal) || 0) - amt;
-      await put(`${W}/${dUser.did}.json${authQ}`, w);
-      await put(`${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`, bet);
+      // 동시에 걸기 · 빼기가 와도 돈이 새거나 생기지 않게: 지갑에서 먼저 빼고(트랜잭션) → 배팅에 더해요(트랜잭션) · 실패하면 지갑에 되돌려요
+      const wt = await _fbTx(WU, cur => !cur ? { abort: 'nowallet' } : (Number(cur.bal) || 0) < amt ? { abort: 'short' } : { value: Object.assign({}, cur, { bal: (Number(cur.bal) || 0) - amt }), result: 1 });
+      if (wt.aborted) return json({ ok: false, error: wt.result === 'short' ? '보유 금액보다 많이 걸 수 없어요' : '먼저 "배팅 참여하기"를 눌러 주세요' }, 400);
+      let bt;
+      try { bt = await _fbTx(BU, cur => (cur && cur.side !== side) ? { abort: 'side' } : { value: { side, amt: (cur ? Number(cur.amt) || 0 : 0) + amt, name: myName, at: Date.now() }, result: 1 }); }
+      catch (e) { bt = { aborted: true, result: 'err' }; }
+      if (bt.aborted) {
+        await _fbTx(WU, cur => cur ? { value: Object.assign({}, cur, { bal: (Number(cur.bal) || 0) + amt }), result: 1 } : { abort: 1 }).catch(() => {});
+        return json({ ok: false, error: bt.result === 'side' ? '이미 다른 팀에 걸었어요. 같은 팀에만 더 걸 수 있어요' : '배팅을 저장하지 못했어요. 잠시 후 다시 시도해 주세요' }, 400);
+      }
+      const bet = bt.value; Object.assign(w, wt.value);
       try { await fetch(`${C}/doom_bet_log/${d.id}/${m.id}.json${authQ}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: dUser.did, name: myName, side, amt, at: Date.now() }) }); } catch (e) {}
       return json({ ok: true, wallet: w, bet });
+    }
+    // 🙈 블라인드(비공개) 경기: 마감 전에는 건 돈을 일부 또는 전부 뺄 수 있어요 (다 빼면 배팅이 없어져서 다른 팀에 다시 걸 수 있어요)
+    if (action === 'bet-withdraw') {
+      const amt = Math.floor(Number(body.amt));
+      if (!isFinite(amt) || amt < 1) return json({ ok: false, error: '뺄 금액을 확인해 주세요' }, 400);
+      const br = await bracketOf(d.id);
+      const hit = allMatches(br).find(e => e.m.id === body.matchId); if (!hit) return json({ ok: false, error: '없는 경기예요' }, 404);
+      const m = hit.m;
+      if (!m.hide) return json({ ok: false, error: '블라인드 배팅 경기만 뺄 수 있어요 · 일반 배팅은 취소할 수 없어요' }, 400);
+      if (m.winner) return json({ ok: false, error: '이미 끝난 경기예요' }, 400);
+      if (!m.at || Date.now() > lockOf(m)) return json({ ok: false, error: `배팅이 마감돼서 뺄 수 없어요${m.at ? ` (${fmtK(lockOf(m))} 마감)` : ''}` }, 400);
+      const BU = `${C}/doom_bets/${d.id}/${m.id}/${dUser.did}.json${authQ}`, WU = `${W}/${dUser.did}.json${authQ}`;
+      const setl = await rd(`${C}/doom_bets/${d.id}/${m.id}/_settled.json${authQ}`);
+      if (setl) return json({ ok: false, error: '이미 정산된 경기예요' }, 400);
+      // 배팅에서 먼저 빼고(트랜잭션) → 지갑에 더해요(트랜잭션)
+      let side = '';
+      const bt = await _fbTx(BU, cur => {
+        if (!cur || !(Number(cur.amt) > 0)) return { abort: 'none' };
+        if (amt > Number(cur.amt)) return { abort: 'over' };
+        side = cur.side; const left = Number(cur.amt) - amt;
+        return { value: left > 0 ? Object.assign({}, cur, { amt: left }) : null, result: left };
+      });
+      if (bt.aborted) return json({ ok: false, error: bt.result === 'over' ? '건 금액보다 많이 뺄 수 없어요' : '이 경기에 건 돈이 없어요' }, 400);
+      const wt = await _fbTx(WU, cur => cur ? { value: Object.assign({}, cur, { bal: (Number(cur.bal) || 0) + amt }), result: 1 } : { value: { name: myName, tag: prof ? prof.riotTag || '' : '', bal: amt, joinedAt: Date.now(), won: 0, lost: 0 }, result: 1 });
+      try { await fetch(`${C}/doom_bet_log/${d.id}/${m.id}.json${authQ}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: dUser.did, name: myName, side, amt: -amt, wd: true, at: Date.now() }) }); } catch (e) {}
+      return json({ ok: true, wallet: wt.value, bet: bt.value || null, left: bt.result });
     }
     if (action === 'cheer-pick') {
       const ts = await teamsOf(d.id); const t = ts.find(x => x.id === body.teamId && (x.status || 'approved') === 'approved' && x.entry === 'confirmed');   // 최종 출전 확정 팀만
@@ -5833,7 +5871,7 @@ async function handleDoom(request, env) {
       Object.entries(bs || {}).forEach(([did, v]) => { if (did === '_settled' || !v) return; if (v.side === 'a') { pa += v.amt; na++; } else if (v.side === 'b') { pb += v.amt; nb++; } if (did === me) mine = { side: v.side, amt: v.amt }; });
       const mm = mById[mid];
       // 🙈 비공개 경기 (결과 전 · 관리자 아니면): 총액 · 인원만
-      if (mm && mm.hide && !mm.winner && !isAdmin) pools[mid] = { hidden: true, T: pa + pb, n: na + nb, mine, settled: null };
+      if (mm && mm.hide && !mm.winner && !isMaster) pools[mid] = { hidden: true, T: pa + pb, n: na + nb, mine, settled: null };
       else pools[mid] = { pa, pb, na, nb, mine, settled: (bs || {})._settled || null, hide: !!(mm && mm.hide && !mm.winner) };
     });
     const myW = me && wallets && wallets[me] ? wallets[me] : null;
@@ -7424,14 +7462,37 @@ async function handleWeeklyMissionConfigRead(request, env) {
     },
     21600 // 6시간
   );
-  return json({ ok:true, data: data || [] });
+  // 내전 종류 (미션 "종류별 내전" 고르기용)
+  const types = await cachedFetch(`wm-types-${communityId}`, async () => {
+    const r = await fetch(`${dbUrl}/communities/${communityId}/match_types.json${authQ}`); const t = r.ok ? await r.json() : null;
+    return Object.entries(t || {}).map(([id, v]) => ({ id, name: String((v && (v.name || v.label)) || id).slice(0, 30) })).filter(x => /^[A-Za-z0-9_-]{1,60}$/.test(x.id));
+  }, 600).catch(() => []);
+  return json({ ok:true, data: data || [], types });
 }
 
 // 미션 설정 저장 (마스터만)
 async function handleWeeklyMissionConfigWrite(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
-  const { communityId, missions } = body;
-  if (!communityId) return json({ok:false,error:'communityId 없음'},400);
+  const { communityId } = body;
+  if (!communityId || !/^[A-Za-z0-9_-]{1,80}$/.test(String(communityId))) return json({ok:false,error:'communityId 없음'},400);
+  // 🔒 포인트 보상이 걸려 있어서 관리자(이 커뮤니티) · 마스터만 저장할 수 있어요
+  const ses = body.token ? getSession(body.token) : null;
+  const okAdm = ses && (ses.role === 'master' || (ses.role === 'admin' && (!ses.communityId || String(ses.communityId) === String(communityId))));
+  if (!okAdm) return json({ok:false,error:'관리자 로그인이 필요해요 (다시 로그인해 주세요)'},403);
+  const seen = new Set(), ids = new Set();
+  const missions = (Array.isArray(body.missions) ? body.missions : []).slice(0, 30).map(m => {
+    const th = Math.floor(Number(m && m.threshold));
+    const kind = _WM_KINDS[m && m.kind] ? m.kind : 'games';
+    let param = '';
+    if (kind === 'lane') { param = _WM_LANES.includes(m.param) ? m.param : ''; if (!param) return null; }
+    if (kind === 'type') param = /^[A-Za-z0-9_-]{1,60}$/.test(String(m.param || '')) ? String(m.param) : 'normal';
+    const sig = kind + ':' + param + ':' + th;
+    if (!(th >= 1 && th <= 500) || seen.has(sig)) return null; seen.add(sig);
+    let id = /^[A-Za-z0-9_-]{1,24}$/.test(String(m.id || '')) ? String(m.id) : (kind === 'games' ? 'g' + th : 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    if (ids.has(id)) id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); ids.add(id);
+    const pts = Math.max(0, Math.min(1e9, Math.floor(Number(m.pts) || 0)));
+    return { id, kind, param, threshold: th, emoji: String(m.emoji || '').slice(0, 8), label: String(m.label || '').slice(0, 40), ptsOn: !!(m.ptsOn && pts > 0), pts: m.ptsOn && pts > 0 ? pts : 0 };
+  }).filter(Boolean);
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
   await fetch(`${dbUrl}/communities/${communityId}/weekly_missions/config.json${authQ}`, {
@@ -7447,7 +7508,11 @@ async function handleWeeklyMissionCount(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
   const { communityId, puuId, platform } = body;
   if (!communityId || !puuId) return json({ok:false,error:'필수 파라미터 없음'},400);
-
+  const r = await _wmCount(env, communityId, puuId, platform, false);
+  return json(Object.assign({ ok:true }, r));
+}
+// 서버가 직접 세는 이번 주 판수 (force: 1시간 캐시 무시 · 포인트 보상 확인용)
+async function _wmCount(env, communityId, puuId, platform, force) {
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
   const weekKey = getWeekKey(new Date());
@@ -7455,8 +7520,8 @@ async function handleWeeklyMissionCount(request, env) {
   // 캐시 확인 (1시간)
   const cacheRes = await fetch(`${dbUrl}/communities/${communityId}/weekly_missions/counts/${puuId}/${weekKey}.json${authQ}`);
   const cached = await cacheRes.json();
-  if (cached && cached.updatedAt && Date.now() - cached.updatedAt < 3600000) {
-    return json({ ok:true, count: cached.count, weekKey, cached: true });
+  if (!force && cached && cached.updatedAt && Date.now() - cached.updatedAt < 3600000) {
+    return { count: cached.count, weekKey, cached: true };
   }
 
   // KST 이번주 월요일 00:00 타임스탬프
@@ -7523,30 +7588,14 @@ async function handleWeeklyMissionCount(request, env) {
     body: JSON.stringify({ count, updatedAt: Date.now() })
   });
 
-  return json({ ok:true, count, weekKey, cached: false });
+  return { count, weekKey, cached: false };
 }
 
 // 리워드 수령
 async function handleWeeklyMissionReward(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
-  const { communityId, puuId, threshold } = body;
-  if (!communityId || !puuId || threshold === undefined) return json({ok:false,error:'필수 파라미터 없음'},400);
-
-  const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-  const authQ = secret ? '?auth='+secret : '';
-  const weekKey = getWeekKey(new Date());
-  const path = `communities/${communityId}/weekly_missions/rewards/${puuId}/${weekKey}`;
-
-  // 기존 수령 목록 가져와서 추가
-  const existing = await (await fetch(`${dbUrl}/${path}.json${authQ}`)).json() || [];
-  const list = Array.isArray(existing) ? existing : [];
-  if (!list.includes(threshold)) list.push(threshold);
-
-  await fetch(`${dbUrl}/${path}.json${authQ}`, {
-    method: 'PUT', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify(list)
-  });
-  return json({ ok:true, collected: list });
+  // 🔒 이제 본인만 (디스코드 로그인) 받을 수 있어요 → points API 의 op 'wm-claim' 으로 받아요 (포인트 보상 함께)
+  return json({ ok:false, error:'페이지를 새로고침한 뒤 다시 수령해 주세요', reload:true }, 410);
 }
 
 // 리워드 현황 읽기 (allData용 배치)
@@ -7565,6 +7614,137 @@ async function handleWeeklyMissionRewardsRead(request, env) {
     if (weeks && weeks[weekKey]) result[puuId] = weeks[weekKey];
   });
   return json({ ok:true, data: result, weekKey });
+}
+
+// ══ 🎯 주간 미션 종류 ══
+//   games: 딥롤 내전 판수(기존) · 나머지는 사이트 · 포인트 · 멸망전 · 사법부 · 디스코드 기록으로 서버가 직접 세요
+const _WM_KINDS = {
+  games:  { name: '내전 판수', unit: '판' },
+  wins:   { name: '내전 승리', unit: '승' },
+  host:   { name: '내전 진행', unit: '회' },
+  lane:   { name: '라인 플레이', unit: '판' },
+  type:   { name: '종류별 내전', unit: '판' },
+  dcjoin: { name: '디스코드 내전 참가', unit: '회' },
+  attend: { name: '출석', unit: '일' },
+  send:   { name: '송금', unit: '명' },
+  buy:    { name: '상점 구매', unit: '회' },
+  bet:    { name: '멸망전 배팅 참여', unit: '경기' },
+  bethit: { name: '멸망전 배팅 적중', unit: '회' },
+  clean:  { name: '클린 내전', unit: '판' },
+};
+const _WM_LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
+function _wmLane(v) { const s = String(v || '').trim(); return LANE_MAP[s] || LANE_MAP[s.toLowerCase()] || ({ jungle: 'jg', middle: 'mid', bottom: 'bot', utility: 'sup', adc: 'bot', support: 'sup' })[s.toLowerCase()] || ''; }
+// 설정 정리 (예전 설정: kind 없음 → 판수 미션 · id 는 'g'+판수)
+function _wmNorm(cfg) {
+  const L = Array.isArray(cfg) ? cfg : Object.values(cfg || {});
+  return L.filter(m => m && Math.floor(Number(m.threshold)) >= 1).map(m => {
+    const kind = _WM_KINDS[m.kind] ? m.kind : 'games', th = Math.floor(Number(m.threshold));
+    return { id: /^[A-Za-z0-9_-]{1,24}$/.test(String(m.id || '')) ? String(m.id) : 'g' + th, kind, threshold: th, param: String(m.param || ''),
+      emoji: String(m.emoji || ''), label: String(m.label || ''), ptsOn: !!m.ptsOn, pts: Math.max(0, _ptInt(m.pts)) };
+  });
+}
+function _wmClaimed(list, m) { return Array.isArray(list) && (list.includes(m.id) || (m.kind === 'games' && m.id === 'g' + m.threshold && list.includes(m.threshold))); }
+function _wmWeek() {
+  const now = Date.now(), kst = new Date(now + 9 * 3600e3), dow = kst.getUTCDay();
+  const mon = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() - ((dow + 6) % 7)) - 9 * 3600e3;
+  return { a: mon, z: mon + 7 * 864e5, key: getWeekKey(new Date(now)) };
+}
+// 딥롤 puu_id → 디스코드 (본계정 · 부계정)
+async function _wmDidOfPuu(env, cid, puuId) {
+  const profs = await cachedFetch(`wm-profs-${cid}`, async () => await _amRd(env, `communities/${cid}/discord_profiles`) || {}, 300);
+  for (const [k, p] of Object.entries(profs || {})) if (p && p.dlPuuid === puuId) return String(p.discordId || k);
+  for (const [k, p] of Object.entries(profs || {})) { if (!p) continue; const blk = p.subBlock || {}; if (Object.entries(p.subAccounts || {}).some(([sk, a]) => a && !blk[sk] && a.dlPuuid === puuId)) return String(p.discordId || k); }
+  return null;
+}
+// 한 사람(디스코드)의 이번 주 기록 → 미션 종류별 숫자
+async function _wmProgress(env, cid, did) {
+  const W = _wmWeek();
+  return await cachedFetch(`wm-prog-${cid}-${did}-${W.key}`, async () => {
+    const { dbUrl, authQ } = _amBase(env), QS = authQ ? authQ + '&' : '?';
+    const prof = await _amRd(env, `communities/${cid}/discord_profiles/${did}`) || {};
+    const P = new Set(), K = new Set(), key = (n, t) => (String(n || '') + '#' + String(t || '')).toLowerCase().replace(/\s+/g, '');
+    if (prof.riotPuuid) P.add(String(prof.riotPuuid)); if (prof.riotName) K.add(key(prof.riotName, prof.riotTag));
+    const blk = prof.subBlock || {};
+    Object.entries(prof.subAccounts || {}).forEach(([sk, a]) => { if (!a || blk[sk]) return; if (a.riotPuuid) P.add(String(a.riotPuuid)); if (a.riotName) K.add(key(a.riotName, a.riotTag)); });
+    const isMe = (x, f) => !!x && ((x.puuid && P.has(String(x.puuid))) || (f && f.puuid && P.has(String(f.puuid))) || K.has(key(x.name || (f && f.name), x.tag || (f && f.tag))) || (f && f.discordId && String(f.discordId) === did) || (x.discordId && String(x.discordId) === did));
+    const mk = (n) => String(Math.floor(n)).padStart(13, '0');
+    const [ms, hosts, wl, jus, doomBets, doomLogs] = await Promise.all([
+      cachedFetch(`wm-matches-${cid}-${W.key}`, async () => { const r = await fetch(`${dbUrl}/communities/${cid}/matches.json${QS}orderBy="$key"&startAt="match_${W.a - 30 * 864e5}"`); return r.ok ? (await r.json() || {}) : {}; }, 180),
+      cachedFetch(`wm-hosts-${cid}`, async () => await _amRd(env, `communities/${cid}/hosts`) || {}, 600),
+      fetch(`${dbUrl}/points/${cid}/wlog/${did}.json${QS}orderBy="$key"&startAt="${W.a.toString(36).padStart(9, '0')}"`).then(r => r.ok ? r.json() : null).catch(() => null),
+      _amRd(env, `justice/${cid}/users/${did}`),
+      cachedFetch(`wm-doombets-${cid}`, async () => await _amRd(env, `communities/${cid}/doom_bets`) || {}, 180),
+      cachedFetch(`wm-doomlog-${cid}`, async () => await _amRd(env, `communities/${cid}/doom_bet_log`) || {}, 180),
+    ]);
+    const out = { wins: 0, host: 0, games: 0, lane: { top: 0, jg: 0, mid: 0, bot: 0, sup: 0 }, type: { aram: 0, normal: 0 }, dcjoin: 0, attend: 0, send: 0, buy: 0, bet: 0, bethit: 0, pen: 0 };
+    // 진행자 이름 (호스트 등록에 이 디스코드가 연결된 이름)
+    const myHosts = new Set(Object.values(hosts || {}).filter(h => h && h.name && h.discord && String(h.discord.id) === did).map(h => String(h.name)));
+    for (const [mid, m] of Object.entries(ms || {})) {
+      if (!m || _isJjong(m)) continue;
+      const created = Number(m.createdAt) || Number((/^match_(\d+)/.exec(mid) || [])[1]) || 0;
+      const tm = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(m.time || ''));
+      const t = tm ? Date.UTC(+tm[1], +tm[2] - 1, +tm[3], +tm[4], +tm[5]) - 9 * 3600e3 : created;
+      const mem = {}; _amList(m._members).forEach(x => { if (x && x.id != null) mem[String(x.id)] = x; });
+      // 디스코드 내전 포스트 참가 (이번 주에 디스코드로 넣은 기록 · 대기 포함)
+      if ([].concat(_amList(m._members), _amList(m._waitlist).map(w => (w && w.waiter) || w)).some(x => x && String(x.discordId || '') === did && Number(x.joinedAt) >= W.a && Number(x.joinedAt) < W.z)) out.dcjoin++;
+      if (!t || t < W.a || t >= W.z) continue;
+      // 진행 (진행자 랭킹과 같은 기준: 4단계 이상)
+      const scr = String(m._currentScreen || '');
+      if (myHosts.size && (m.status === '내전 종료' || m.status === '내전 진행' || scr === 'screen-4' || scr === 'screen-5') && String(m.admin || '').split(/\s*,\s*/).some(n => myHosts.has(n.trim()))) out.host++;
+      // 판 (결과가 들어간 게임)
+      const slot = {}; _amList(m._laneTeams).forEach(tt => _WM_LANES.forEach(s => { const x = tt && tt.slots && tt.slots[s]; if (x && x.id != null) slot[String(x.id)] = s; }));
+      for (const rm of _amList(m._resultMatches)) {
+        if (!rm || (rm.winner !== 'a' && rm.winner !== 'b')) continue;
+        let side = null, me = null;
+        for (const [sd, tt] of [['a', rm.teamA], ['b', rm.teamB]]) for (const x of _amList(tt && tt.members)) { if (isMe(x, mem[String(x.id)])) { side = sd; me = x; break; } }
+        if (!side) continue;
+        out.games++;
+        if (rm.winner === side) out.wins++;
+        if (m.isAram === true) out.type.aram++; else out.type.normal++;
+        if (m.matchType) out.type[String(m.matchType)] = (out.type[String(m.matchType)] || 0) + 1;
+        const f = mem[String(me.id)] || {};
+        const ln = slot[String(me.id)] || _wmLane(me.lane || me.pos || me._lane) || _wmLane(f.mainLane);
+        if (ln && out.lane[ln] != null && m.isAram !== true) out.lane[ln]++;
+      }
+    }
+    // 포인트 (출석 날 · 송금 받은 사람 · 상점 구매)
+    const days = new Set(), tos = new Set();
+    Object.values(wl || {}).forEach(e => {
+      if (!e || !(e.t >= W.a && e.t < W.z)) return;
+      if (e.k === 'attend' && String(e.to) === did) days.add(_ptDay(e.t));
+      if (e.k === 'send' && String(e.fr) === did && e.to) tos.add(String(e.to));
+      if (e.k === 'buy' && String(e.fr) === did && !e.by) out.buy++;
+    });
+    out.attend = days.size; out.send = tos.size;
+    // 멸망전 배팅 (이번 주에 건 경기 수 · 이번 주에 정산된 적중)
+    // 블라인드 배팅에서 걸었다가 전부 뺀 경기는 세지 않아요 (이번 주 순수하게 건 금액 > 0)
+    Object.entries(doomLogs || {}).forEach(([dId, mm]) => Object.entries(mm || {}).forEach(([mId, lg]) => {
+      let net = 0, any = false;
+      Object.values(lg || {}).forEach(x => { if (x && String(x.did) === did && x.at >= W.a && x.at < W.z) { net += Number(x.amt) || 0; if (Number(x.amt) > 0) any = true; } });
+      if (any && net > 0) out.bet++;
+    }));
+    Object.values(doomBets || {}).forEach(mm => Object.values(mm || {}).forEach(b => { const st = b && b._settled, mine = b && b[did]; if (st && mine && mine.side && st.winner === mine.side && st.at >= W.a && st.at < W.z) out.bethit++; }));
+    // 사법부: 이번 주에 받은 처분 (시스템 전환 제외)
+    Object.values((jus && jus.pens) || {}).forEach(p => { if (p && p.t >= W.a && p.t < W.z && p.by !== '시스템') out.pen++; });
+    return out;
+  }, 60);
+}
+function _wmValue(m, pr) {
+  if (!pr) return 0;
+  if (m.kind === 'lane') return (pr.lane && pr.lane[m.param]) || 0;
+  if (m.kind === 'type') return (pr.type && pr.type[m.param || 'normal']) || 0;
+  if (m.kind === 'clean') return pr.pen ? 0 : pr.games || 0;
+  return pr[m.kind] || 0;
+}
+// 이번 주 진행 상황 (누구나 · 딥롤 puu_id 기준)
+async function handleWeeklyMissionProgress(request, env) {
+  let body; try { body = await request.json(); } catch { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(body.communityId || ''), puuId = String(body.puuId || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || !/^[A-Za-z0-9_-]{10,120}$/.test(puuId)) return json({ ok: false, error: '잘못된 요청이에요' }, 400);
+  const did = await _wmDidOfPuu(env, cid, puuId);
+  if (!did) return json({ ok: true, linked: false });
+  const pr = await _wmProgress(env, cid, did);
+  return json({ ok: true, linked: true, progress: pr, week: _wmWeek() });
 }
 
 // 주간 미션 초기화 Cron (매주 월요일 KST = UTC 일요일 15:00)
@@ -14329,7 +14509,7 @@ async function _ptMatchReward(env, cid, mid) {
   return { ok: true, changed: changes.length, mint, burn };
 }
 // 🚨 큰 금액 이동 감시 — 설정한 금액 이상이 움직이면 로그에 big 표시 + 디스코드 알림
-const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영' };
+const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상' };
 function _ptIsBig(cfg, e) { const al = cfg && cfg.alert; return !!(al && al.on && _ptInt(al.amt) > 0 && _PT_BIG_NAME[e.k] && _ptInt(e.a) >= _ptInt(al.amt)); }
 function _ptBigLine(cfg, e) {
   const u = cfg.unit || '', f = (n) => _ptInt(n).toLocaleString('en-US');
@@ -14498,7 +14678,7 @@ async function handlePoints(request, env) {
   }
 
   // ── 유저 (디스코드 로그인) ──
-  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create') {
+  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create' || op === 'wm-claim') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
     const did = String(du.did), cfg = await cfgOf();
     // 지갑 창에서 바로 소환사 등록 (닉네임#태그 · 라이엇 계정 확인) → 지갑 만들기 (같은 소환사의 소환사 지갑이 있으면 합쳐요)
@@ -14534,8 +14714,75 @@ async function handlePoints(request, env) {
       }
       return json({ ok: true, cfg, wallet: w && w.frz ? Object.assign({}, w, { frz: { t: w.frz.t || 0 } }) : w, hist, today: _ptDay(), linked, merged: mg });   // 정지 사유(관리자 메모)는 본인에게 안 보내요
     }
-    const prof = await _getSummonerProfile(env, cid, did, false);
+    const prof = await _getSummonerProfile(env, cid, did, op === 'wm-claim');
     if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
+    // 🎯 주간 미션 리워드 수령 (본인만 · 판수는 서버가 다시 세요 · 포인트 보상이 있으면 내 지갑으로)
+    if (op === 'wm-claim') {
+      const puuId = String(body.puuId || ''), wantId = String(body.mid || ''), th = Math.floor(Number(body.threshold));
+      if (!/^[A-Za-z0-9_-]{10,120}$/.test(puuId) || (!wantId && !(th >= 1))) return json({ ok: false, error: '잘못된 요청이에요' }, 400);
+      // 본인 확인: 내 소환사(본계정 · 부계정)의 딥롤 계정이어야 해요
+      let mine = prof.dlPuuid === puuId;
+      if (!mine) {
+        const blk = prof.subBlock || {};
+        for (const [sk, a] of Object.entries(prof.subAccounts || {}).slice(0, 6)) {
+          if (!a || blk[sk] || !a.riotName) continue;
+          const dl = a.dlPuuid || await _dlPuuidByRiotId(env, a.riotName, a.riotTag).catch(() => null);
+          if (dl === puuId) { mine = true; break; }
+        }
+      }
+      if (!mine) return json({ ok: false, error: '본인 소환사의 미션만 수령할 수 있어요' }, 403);
+      const C0 = `${dbUrl}/communities/${cid}/weekly_missions`;
+      const cfgM = await fetch(`${C0}/config.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+      const all = _wmNorm(cfgM);
+      const ms = wantId ? all.find(m => m.id === wantId) : all.find(m => m.kind === 'games' && m.threshold === th);
+      if (!ms) return json({ ok: false, error: '없는 미션이에요 (설정이 바뀌었을 수 있어요 · 새로고침해 주세요)' }, 400);
+      const pts = ms.ptsOn ? Math.max(0, _ptInt(ms.pts)) : 0;
+      const weekKey = getWeekKey(new Date());
+      const RU = `${C0}/rewards/${puuId}/${weekKey}.json${authQ}`, DU = `${C0}/dclaim/${did}/${weekKey}/${ms.id}.json${authQ}`;
+      const got0 = await fetch(RU).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (_wmClaimed(got0, ms)) return json({ ok: false, error: '이번 주에 이미 받은 미션이에요', collected: got0 }, 400);
+      if (await fetch(DU).then(r => r.ok ? r.json() : null).catch(() => null)) return json({ ok: false, error: '이번 주에 이미 받은 미션이에요 (다른 계정으로 받았어요)' }, 400);
+      // 포인트가 걸린 미션이면 지갑부터 확인 (없으면 만들라고 알려줘요)
+      if (pts > 0) {
+        const w0 = await rd(`wallets/${did}`);
+        if (!w0) return json({ ok: false, error: `포인트 보상(${pts.toLocaleString('ko-KR')} ${cfg.unit})을 받으려면 먼저 지갑을 만들어 주세요`, nowallet: true }, 400);
+        if (w0.frz) return json({ ok: false, error: '거래가 정지된 지갑이라 포인트 보상 미션을 수령할 수 없어요 · 관리자에게 문의해 주세요', frozen: true }, 400);
+      }
+      // 달성 확인: 서버가 직접 세요
+      const KN = _WM_KINDS[ms.kind];
+      if (ms.kind === 'games') {
+        let cnt = await _wmCount(env, cid, puuId, body.platform, false).catch(() => null);
+        if (!cnt || cnt.count < ms.threshold) cnt = await _wmCount(env, cid, puuId, body.platform, true).catch(() => null);
+        if (!cnt || cnt.count < ms.threshold) return json({ ok: false, error: `아직 달성하지 못했어요 (서버 확인 ${cnt ? cnt.count : 0}/${ms.threshold}판 · 최근 판은 반영까지 시간이 걸릴 수 있어요)` }, 400);
+      } else {
+        try { await invalidateCache(`wm-prog-${cid}-${did}-${weekKey}`); await invalidateCache(`wm-matches-${cid}-${weekKey}`); await invalidateCache(`wm-doombets-${cid}`); await invalidateCache(`wm-doomlog-${cid}`); } catch (e) {}
+        const pr = await _wmProgress(env, cid, did);
+        if (ms.kind === 'clean' && pr.pen) return json({ ok: false, error: `이번 주에 사법부 처분이 ${pr.pen}건 있어서 클린 미션을 받을 수 없어요` }, 400);
+        const v = _wmValue(ms, pr);
+        if (v < ms.threshold) return json({ ok: false, error: `아직 달성하지 못했어요 (서버 확인 ${v}/${ms.threshold}${KN.unit})` }, 400);
+      }
+      // 수령 표시 (디스코드 기준 한 번 · 동시에 눌러도 한 번만)
+      const dt0 = await _fbTx(DU, cur => cur ? { abort: 'done' } : { value: { t: Date.now(), puu: puuId, pts }, result: 1 });
+      if (dt0.aborted) return json({ ok: false, error: '이번 주에 이미 받은 미션이에요' }, 400);
+      const rt = await _fbTx(RU, cur => { const L = Array.isArray(cur) ? cur.slice() : []; if (!L.includes(ms.id)) L.push(ms.id); return { value: L, result: L }; });
+      const undo = async () => {
+        await _fbTx(DU, () => ({ value: null, result: 1 })).catch(() => {});
+        await _fbTx(RU, cur => { const L = (Array.isArray(cur) ? cur : []).filter(x => x !== ms.id); return { value: L.length ? L : null, result: 1 }; }).catch(() => {});
+      };
+      if (rt.aborted) { await undo(); return json({ ok: false, error: '수령 표시에 실패했어요 · 다시 시도해 주세요' }, 500); }
+      let bal = null;
+      if (pts > 0) {
+        const mv = await move(did, pts);
+        if (mv.aborted) {   // 지갑 문제면 수령 표시도 되돌려요
+          await undo();
+          return json({ ok: false, error: mv.result === 'frozen' ? '거래가 정지된 지갑이라 수령할 수 없어요' : '먼저 지갑을 만들어 주세요', nowallet: mv.result === 'nowallet' || undefined, frozen: mv.result === 'frozen' || undefined }, 400);
+        }
+        bal = mv.result.bal;
+        await record({ k: 'wm', a: pts, to: did, tn: (prof.riotName || '') + '#' + (prof.riotTag || ''), b2: bal, m: `🎯 주간 미션 · ${String(ms.label || (KN.name + ' ' + ms.threshold + KN.unit)).slice(0, 40)} (${weekKey})` }, { mint: pts, tx: 1 });
+      }
+      try { await invalidateCache(`wm-rewards-${cid}`); } catch (e) {}
+      return json({ ok: true, collected: rt.result, pts, bal, unit: cfg.unit });
+    }
     const ln = (prof.riotName || '') + '#' + (prof.riotTag || '');
     if (op === 'create') {
       const mg = await _ptSwMerge(env, cid, did, prof).catch(() => null);
@@ -14985,13 +15232,17 @@ async function handlePoints(request, env) {
 // ══════════════════════════════════════════════════════════════
 const _SHOP_IMG_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/';
 // ══ 🏷️ 룽잉 오리지널 — 룽잉닷컴이 주는 공용 상품 (모든 커뮤니티가 상점에 올릴 수 있어요 · 가격 · 판매 여부는 각 커뮤니티 관리자가) ══
-//   상품으로 올려 '판매 중'이면 그 커뮤니티 stats 의 해당 탭이 잠기고, 산 사람만 days 일 동안 열려요 (관리자는 늘 열려요)
+//   상품으로 올려 '판매 중'이면 그 커뮤니티 stats 의 해당 탭이 잠기고, 산 사람만 days 일 동안 열려요 (관리자 · 마스터도 예외 없음)
 //   이용 기간: points/{cid}/subs/{디스코드 ID}/{key} = { until, n }
 const _SHOP_ORIG = {
   doomsim: { name: '멸망전 시뮬레이터 한 달 이용권', feat: 'doom-sim', days: 30, img: 'https://roonging.com/shop-orig-doomsim.webp',
     desc: '전적(stats) 페이지의 🧪 멸망전 시뮬레이션 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
   strategy: { name: '전략 시뮬레이터 한 달 이용권', feat: 'strategy', days: 30, img: 'https://roonging.com/shop-orig-strategy.webp',
     desc: '전적(stats) 페이지의 🗺️ 전략 시뮬레이터 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
+  ailab: { name: 'AI 전적 한 달 이용권', feat: 'ai', days: 30, img: 'https://roonging.com/shop-orig-ailab.webp',
+    desc: '전적(stats) 페이지 유저 상세의 🤖 AI 분석 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
+  makgora: { name: '막고라 한 달 이용권', feat: 'makgora', days: 30, img: 'https://roonging.com/shop-orig-makgora.webp',
+    desc: '전적(stats) 페이지 유저 상세의 ⚔️ 막고라 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
 };
 const _SHOP_ORIG_CAT = 'rgorig', _SHOP_ORIG_TAGS = { rgtag1: { name: '룽잉', color: '#A78BFA' }, rgtag2: { name: '구독', color: '#FFD54A' } };
 const _SHOP_PER = { all: 0, day: 86400e3, week: 7 * 86400e3, month: 30 * 86400e3 };
@@ -15136,7 +15387,7 @@ async function handleShop(request, env, body, ctx) {
     const orig = isAdmin ? Object.entries(_SHOP_ORIG).map(([k, o]) => { const hit = Object.entries(cat.items).find(([, v]) => v && v.orig === k); return { key: k, name: o.name, desc: o.desc, img: o.img, feat: o.feat, days: o.days, itemId: hit ? hit[0] : '', on: !!(hit && hit[1].on) }; }) : undefined;
     return json({ ok: true, cfg, shop: { folder: sc.folder, notifyCh: canManage ? sc.notifyCh : undefined }, cats: cat.cats, tags: cat.tags, items, wallet: wallet ? { bal: wallet.bal, frz: wallet.frz ? 1 : 0 } : null, me, canManage, isMaster, now, orig, subs });
   }
-  // 🔒 stats 탭 잠금 상태 (누구나) — 판매 중인 룽잉 오리지널 이용권이 있는 탭은 잠기고, 이용권이 있으면 열려요 · 관리자는 늘 열려요
+  // 🔒 stats 탭 잠금 상태 (누구나) — 판매 중인 룽잉 오리지널 이용권이 있는 탭은 잠기고, 이용권이 있어야 열려요 (관리자 · 마스터도 같아요)
   if (op === 'feat') {
     const cat = await catalog(), lock = {}, until = {};
     Object.entries(cat.items).forEach(([id, v]) => { if (v && v.on && v.orig && _SHOP_ORIG[v.orig]) lock[_SHOP_ORIG[v.orig].feat] = { item: id, name: v.name }; });

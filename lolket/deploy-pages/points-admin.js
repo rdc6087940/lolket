@@ -68,9 +68,9 @@
   ].join('\n');
   if (!document.getElementById('pta-css')) { var st = document.createElement('style'); st.id = 'pta-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=11'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=14'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'] };
   function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(Number(n || 0)).toLocaleString('ko-KR'); }
@@ -626,7 +626,7 @@
       '<label>디스코드 알림 채널<select id="pta-alch">' + chOpts(al.ch || '') + '</select></label></div>' +
       '<div class="pta-rw-d">수수료는 빼고 옮긴 금액 기준이에요 · 알림은 봇이 그 채널에 글을 쓸 수 있어야 해요 · 관리자만 볼 수 있는 채널을 추천해요</div></div></div>';
   }
-  function isBig(x) { var al = A.cfg && A.cfg.alert; return !!(x.big || (al && al.on && al.amt > 0 && x.a >= al.amt && KIND[x.k] && ['send', 'grant', 'revoke', 'buy', 'refund', 'attend', 'match', 'csv'].indexOf(x.k) >= 0)); }
+  function isBig(x) { var al = A.cfg && A.cfg.alert; return !!(x.big || (al && al.on && al.amt > 0 && x.a >= al.amt && KIND[x.k] && ['send', 'grant', 'revoke', 'buy', 'refund', 'attend', 'match', 'csv', 'wm'].indexOf(x.k) >= 0)); }
   // 🔑 권한 관리 (마스터만): 이 커뮤니티 일반 관리자에게 포인트 경제 권한 주기 / 빼기
   function permHtml() {
     var L = A.admins;
@@ -667,11 +667,11 @@
       '<div class="pta-tw"><table class="pta-t"><tr><th>시각</th><th>종류</th><th>보낸 쪽</th><th>받는 쪽</th><th class="n">금액</th><th class="n">수수료</th><th>처리</th><th>메모 · 사유</th></tr>' +
       (L.length ? L.map(function (x) {
         var k = KIND[x.k] || ['•', x.k];
-        var src = x.k === 'grant' || x.k === 'attend' || ((x.k === 'match' || x.k === 'csv') && x.to) ? '<span class="pta-p">발행</span>' : x.fn ? esc(x.fn) : '-';
+        var src = x.k === 'grant' || x.k === 'attend' || x.k === 'wm' || ((x.k === 'match' || x.k === 'csv') && x.to) ? '<span class="pta-p">발행</span>' : x.fn ? esc(x.fn) : '-';
         var dst = x.k === 'revoke' || ((x.k === 'match' || x.k === 'csv') && x.fr) ? '<span class="pta-m">소각</span>' : x.k === 'buy' ? '<span class="pta-m">상점</span>' : x.tn ? esc(x.tn) : '-';
         if (x.k === 'refund') src = '<span class="pta-p">상점 환불</span>';
         var big = isBig(x);
-        return '<tr' + (big ? ' class="pta-big" title="큰 금액 이동"' : '') + '><td class="pta-dim">' + (big ? '<span class="pta-big-b">🚨</span> ' : '') + new Date(x.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + k[0] + ' ' + k[1] + '</td><td>' + src + '</td><td>' + dst + '</td><td class="n"><b>' + (x.a ? fmt(x.a) + ' ' + u : '-') + '</b></td><td class="n pta-m">' + (x.f ? fmt(x.f) : '') + '</td><td class="pta-dim">' + esc(x.by || (x.k === 'send' || x.k === 'attend' || x.k === 'create' ? '본인' : x.k === 'match' ? '자동' : '')) + '</td><td>' + esc(x.m || '') + '</td></tr>';
+        return '<tr' + (big ? ' class="pta-big" title="큰 금액 이동"' : '') + '><td class="pta-dim">' + (big ? '<span class="pta-big-b">🚨</span> ' : '') + new Date(x.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + k[0] + ' ' + k[1] + '</td><td>' + src + '</td><td>' + dst + '</td><td class="n"><b>' + (x.a ? fmt(x.a) + ' ' + u : '-') + '</b></td><td class="n pta-m">' + (x.f ? fmt(x.f) : '') + '</td><td class="pta-dim">' + esc(x.by || (x.k === 'send' || x.k === 'attend' || x.k === 'wm' || x.k === 'create' ? '본인' : x.k === 'match' ? '자동' : '')) + '</td><td>' + esc(x.m || '') + '</td></tr>';
       }).join('') : '<tr><td colspan="8" class="pta-dim">' + (A.logLoading ? '불러오는 중…' : '기록이 없어요') + '</td></tr>') + '</table></div>' +
       (A.more ? '<div style="text-align:center;margin-top:8px"><button class="pta-b" onclick="ptAdminMore()">더 보기</button></div>' : '') + '</div>';
   }
