@@ -22545,11 +22545,23 @@ function obsConnect(silent) {
   if (urlEl) urlEl.value = url;
   var pw = (pwEl && pwEl.value !== undefined && pwEl.value !== '') ? pwEl.value : (_obsLS('pw') || '');
   if (OBS.connecting) return Promise.resolve(false);
+  // 자동(조용한) 연결은 연속 5번 실패하면 멈춰요 · 연결 버튼으로 직접 누르면 다시 시작
+  if (silent && (OBS.autoFail || 0) >= 5) return Promise.resolve(false);
+  if (!silent) OBS.autoFail = 0;
   if (OBS.ws) try { OBS.ws.close(); } catch (e) {}
   OBS.connecting = true; _obsDraw('연결 중…');
   return new Promise(function (resolve) {
     var done = false, ws;
-    var fin = function (ok, msg) { if (done) return; done = true; OBS.connecting = false; if (!ok) { OBS.ok = false; _obsDraw(msg); if (!silent) toast('OBS 연결 실패 — ' + msg, 'err'); } resolve(ok); };
+    var fin = function (ok, msg) {
+      if (done) return; done = true; OBS.connecting = false;
+      if (ok) OBS.autoFail = 0;
+      else {
+        OBS.ok = false;
+        if (silent) { OBS.autoFail = (OBS.autoFail || 0) + 1; if (OBS.autoFail >= 5) msg = '자동 연결을 5번 실패해서 멈췄어요 · OBS를 켠 뒤 "연결"을 눌러 주세요'; }
+        _obsDraw(msg); if (!silent) toast('OBS 연결 실패 — ' + msg, 'err');
+      }
+      resolve(ok);
+    };
     try { ws = new WebSocket(url); } catch (e) { fin(false, '주소가 올바르지 않아요'); return; }
     OBS.ws = ws;
     var to = setTimeout(function () { try { ws.close(); } catch (e) {} fin(false, 'OBS가 켜져 있는지, WebSocket 서버가 켜져 있는지 확인해 주세요'); }, 5000);
@@ -34980,6 +34992,143 @@ async function _hrLoad() {
 }
 </script>
 
+
+<style id="rg-v3-stage">
+/* ══ 내전 1~5단계 UI v3 — 깔끔 · 은은한 모션 (기능 · 구조는 그대로, 보이는 것만) ══ */
+:root{--v3-r:12px;--v3-r-sm:9px;--v3-line:rgba(255,255,255,.07);--v3-line2:rgba(255,255,255,.11);--v3-card:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));--v3-ease:cubic-bezier(.2,.8,.2,1);--v3-teal:#0AC8B9}
+/* 단계 전환: 화면이 살짝 떠오르며 나타나요 */
+#screen-1.screen.active,#screen-2.screen.active,[id^="screen-3"].screen.active,#screen-4.screen.active,#screen-5.screen.active{animation:v3ScreenIn .45s var(--v3-ease) both}
+@keyframes v3ScreenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* 단계 표시 (헤더) */
+.stage-pip{transition:color .25s,background .25s,border-color .25s,transform .2s var(--v3-ease)}
+.stage-pip:hover{transform:translateY(-1px)}
+.stage-pip.active .stage-pip-dot{box-shadow:0 0 0 3px rgba(10,200,185,.18);animation:v3Pulse 2.4s ease-in-out infinite}
+@keyframes v3Pulse{50%{box-shadow:0 0 0 5px rgba(10,200,185,.06)}}
+
+/* ── 1단계: 대기 멤버 ── */
+#screen-1 .panel,#screen-1 .match-bar{border-radius:16px!important;border-color:var(--v3-line)!important}
+#screen-1 .member-grid{grid-auto-rows:auto!important;gap:10px!important}
+/* 카드 아래 줄(레이팅 · 내전 점수)이 잘리지 않게: overflow 를 풀어야 줄 높이가 내용만큼 커져요 */
+#screen-1 .member-card{height:auto!important;min-height:auto!important;overflow:visible!important;border-radius:var(--v3-r)!important;border:1px solid var(--v3-line)!important;background:var(--v3-card),#0F1620!important;transition:transform .22s var(--v3-ease),border-color .22s,box-shadow .22s,opacity .2s!important}
+#screen-1 .member-card:hover{transform:translateY(-2px);border-color:var(--v3-line2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.9)}
+#screen-1 .member-card.present{box-shadow:inset 3px 0 0 var(--v3-teal)}
+#screen-1 .member-card.present:hover{box-shadow:inset 3px 0 0 var(--v3-teal),0 10px 24px -14px rgba(0,0,0,.9)}
+#screen-1 .member-card.absent{opacity:.6}
+#screen-1 .member-card.present::after{background:linear-gradient(90deg,rgba(10,200,185,.05),transparent 55%)!important;border-radius:inherit}
+#screen-1 .avatar{border-radius:10px!important;border-color:var(--v3-line2)!important;background:radial-gradient(circle at 50% 35%,#1B2838,#0D141D)!important}
+#screen-1 .btn-attend{border-radius:999px!important;transition:all .2s var(--v3-ease)!important}
+#screen-1 .btn-attend:active,#screen-1 .btn-delete:active{transform:scale(.94)}
+#screen-1 .btn-delete{border-radius:8px!important}
+#screen-1 .lane-filter-btn{transition:all .18s var(--v3-ease)}
+#screen-1 .filter-search-input,#screen-1 .search-box-wrap input{border-radius:10px!important}
+#screen-1 .search-box-wrap input:focus,[id^="screen-3"] .filter-search-input:focus{box-shadow:0 0 0 3px rgba(10,200,185,.14)}
+/* 예비 대기자 줄 */
+#waitlist-section>div{border-top-color:rgba(251,146,60,.18)!important;background:linear-gradient(90deg,rgba(251,146,60,.06),transparent 70%)!important}
+#waitlist-section>div>div:last-child>div{border-radius:999px!important;padding:5px 8px 5px 12px!important;transition:border-color .2s,transform .2s var(--v3-ease);animation:v3Pop .3s var(--v3-ease) both}
+#waitlist-section>div>div:last-child>div:hover{transform:translateY(-1px);border-color:rgba(251,146,60,.45)!important}
+#waitlist-section>div>div:last-child>div button{border-radius:50%!important;width:20px;height:20px}
+#waitlist-section>div>div:last-child>div button:hover{background:rgba(255,90,90,.15)!important;color:#FF8A8A!important}
+@keyframes v3Pop{from{opacity:0;transform:scale(.94)}}
+/* 아래 고정 바 */
+.next-wrap{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn-next{transition:transform .2s var(--v3-ease),box-shadow .25s,filter .2s,opacity .2s!important}
+.btn-next:not(:disabled):hover{transform:translateY(-1px)}
+.btn-next:not(:disabled):active{transform:scale(.98)}
+.cond-dot{transition:background .3s,box-shadow .3s}
+.cond-dot.met{box-shadow:0 0 0 3px rgba(10,200,185,.16)}
+
+/* ── 2단계: 종류 선택 ── */
+#screen-2 .type-card{transition:transform .35s var(--v3-ease),opacity .35s,border-color .25s,box-shadow .3s!important}
+#screen-2 .type-card:hover .type-card-icon{transform:translateY(-2px) rotate(-4deg)}
+#screen-2 .type-card-icon{transition:transform .3s var(--v3-ease)}
+
+/* ── 3단계: 팀 짜기 (대기칸 · 팀 패널) ── */
+[id^="screen-3"] .pool-panel,[id^="screen-3"] .team-panel,[id^="screen-3"] .auction-panel{border-radius:16px!important;border:1px solid var(--v3-line)!important;background:linear-gradient(180deg,#101822,#0C121A)!important;box-shadow:0 18px 40px -28px rgba(0,0,0,.95)}
+[id^="screen-3"] .pool-header{border-bottom:1px solid var(--v3-line)!important;background:rgba(255,255,255,.015)!important}
+[id^="screen-3"] .pool-body{gap:8px!important;padding:10px!important}
+[id^="screen-3"] .team-panel{overflow:hidden;transition:border-color .25s,box-shadow .3s,transform .25s var(--v3-ease);animation:v3Rise .45s var(--v3-ease) both}
+[id^="screen-3"] .teams-grid>.team-panel:nth-child(2){animation-delay:.05s}[id^="screen-3"] .teams-grid>.team-panel:nth-child(3){animation-delay:.1s}[id^="screen-3"] .teams-grid>.team-panel:nth-child(4){animation-delay:.15s}[id^="screen-3"] .teams-grid>.team-panel:nth-child(n+5){animation-delay:.2s}
+@keyframes v3Rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+[id^="screen-3"] .team-panel:hover{border-color:var(--v3-line2)!important}
+[id^="screen-3"] .team-header{display:flex!important;align-items:center!important;gap:8px!important;padding:12px 14px!important;border-bottom:1px solid var(--v3-line)!important;background:linear-gradient(90deg,rgba(10,200,185,.08),transparent 70%)!important;position:relative}
+[id^="screen-3"] .team-header::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,var(--v3-teal),transparent)}
+[id^="screen-3"] .team-panel .team-header .team-name{flex:1;min-width:0;text-align:left!important;font-size:15px!important;font-weight:700!important;letter-spacing:-.2px!important;color:#EEF3F7!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[id^="screen-3"] .team-count{font:700 11px 'Space Grotesk','IBM Plex Sans KR',sans-serif!important;padding:3px 9px!important;border-radius:999px!important;background:rgba(10,200,185,.12)!important;color:var(--v3-teal)!important;border:0!important}
+[id^="screen-3"] .team-header button{border-radius:999px!important;transition:all .18s!important}
+[id^="screen-3"] .team-slots{display:flex!important;flex-direction:column;gap:6px!important;padding:10px!important}
+/* 멤버 카드 (대기칸 · 팀 · 라인 슬롯 공통) */
+[id^="screen-3"] .mini-card{display:flex!important;align-items:center!important;gap:10px!important;padding:8px 10px!important;border-radius:var(--v3-r)!important;border:1px solid var(--v3-line)!important;background:var(--v3-card),#121A24!important;cursor:grab;transition:transform .2s var(--v3-ease),border-color .2s,box-shadow .2s,background .2s,opacity .2s!important}
+[id^="screen-3"] .mini-card:hover{transform:translateY(-1px);border-color:rgba(10,200,185,.35)!important;box-shadow:0 8px 20px -14px rgba(0,0,0,.9)}
+[id^="screen-3"] .mini-card:active{cursor:grabbing}
+[id^="screen-3"] .mini-card.dragging,[id^="screen-3"] .mini-card.is-dragging{opacity:.45!important;transform:scale(.98)}
+[id^="screen-3"] .mini-card.captain{border-color:rgba(200,170,110,.35)!important;background:linear-gradient(90deg,rgba(200,170,110,.09),transparent 60%),#121A24!important;box-shadow:inset 3px 0 0 #C8AA6E}
+[id^="screen-3"] .mini-avatar{width:36px!important;height:36px!important;border-radius:10px!important;border:1px solid var(--v3-line2)!important;background:radial-gradient(circle at 50% 30%,#223246,#0E151E)!important;overflow:hidden;position:relative}
+[id^="screen-3"] .mini-avatar:not(:has(img[style*="inline"])):not(:has(img:not([style*="none"])))::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23415064'%3E%3Ccircle cx='12' cy='9' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E") center 70%/62% no-repeat}
+[id^="screen-3"] .mini-info{display:flex!important;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px}
+[id^="screen-3"] .mini-name{flex:1 1 100%;font-size:13px!important;font-weight:700!important;color:#EEF3F7!important;min-width:0}
+[id^="screen-3"] .mini-meta{display:inline-flex!important;margin:0!important}
+[id^="screen-3"] .mini-tier{font-size:10px!important;font-weight:700!important;padding:2px 7px!important;border-radius:999px!important;letter-spacing:.2px}
+[id^="screen-3"] .mini-info>div:nth-child(3){margin-top:0!important}
+[id^="screen-3"] .mini-lane{font-size:9.5px!important;font-weight:700!important;padding:2px 6px!important;border-radius:6px!important}
+[id^="screen-3"] .mini-info>div[style*="border-top"]{flex:1 1 100%;border-top-color:rgba(255,255,255,.04)!important;margin-top:3px!important;padding-top:4px!important}
+[id^="screen-3"] .captain-badge{border-radius:999px!important}
+[id^="screen-3"] .team-slot-empty{border-radius:var(--v3-r)!important;border:1px dashed rgba(255,255,255,.1)!important;background:repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 8px,transparent 8px 16px)!important;color:#4D5A6B!important;min-height:52px;display:flex!important;align-items:center;justify-content:center;font-size:11.5px!important;transition:border-color .2s,background .2s,color .2s}
+[id^="screen-3"] .drag-over,[id^="screen-3"] .team-slots.drag-over,[id^="screen-3"] .pool-body.drag-over{background:rgba(10,200,185,.06)!important;outline:1px dashed rgba(10,200,185,.5);outline-offset:-4px;border-radius:12px}
+[id^="screen-3"] .drag-over .team-slot-empty{border-color:rgba(10,200,185,.5)!important;color:var(--v3-teal)!important}
+[id^="screen-3"] .add-team-btn{border-radius:14px!important;border:1px dashed rgba(255,255,255,.12)!important;transition:all .2s var(--v3-ease)!important}
+[id^="screen-3"] .add-team-btn:hover{border-color:rgba(10,200,185,.5)!important;color:var(--v3-teal)!important;background:rgba(10,200,185,.05)!important}
+[id^="screen-3"] .team-points{border-top:1px solid var(--v3-line)!important}
+/* 라인 고정: 라인 이름 칸 · 슬롯 줄 */
+#screen-3-lane .team-panel>div:not(.team-header){border-bottom-color:rgba(255,255,255,.04)!important;padding:5px 10px!important;transition:background .2s}
+#screen-3-lane .team-panel>div:not(.team-header):hover{background:rgba(255,255,255,.015)}
+#screen-3-lane .team-panel>div:not(.team-header)>div:first-child{width:34px!important;border-radius:8px!important;padding:4px 0!important;font-size:10px!important}
+#screen-3-lane .team-panel>div:not(.team-header)>button{border-radius:8px!important}
+/* 위쪽 도구 줄 */
+[id^="screen-3"] .builder-topbar-row{border-radius:16px!important}
+[id^="screen-3"] .builder-topbar-row button{border-radius:9px!important;transition:transform .18s var(--v3-ease),filter .2s,border-color .2s,background .2s!important}
+[id^="screen-3"] .builder-topbar-row button:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.12)}
+[id^="screen-3"] .builder-topbar-row button:not(:disabled):active{transform:scale(.97)}
+/* 경매 */
+#screen-3-auction .on-sale-card{border-radius:16px!important;transition:border-color .3s,box-shadow .3s}
+#screen-3-auction .on-sale-card.active{animation:v3Glow 2.6s ease-in-out infinite}
+@keyframes v3Glow{50%{box-shadow:0 0 0 1px rgba(10,200,185,.35),0 0 26px -6px rgba(10,200,185,.45)}}
+#screen-3-auction .fail-zone{border-radius:12px!important}
+
+/* ── 4단계: 대진표 ── */
+#screen-4 .bracket-topbar{gap:14px!important;align-items:center!important}
+#screen-4 .bracket-title{white-space:nowrap}
+#screen-4 .bracket-actions{flex-wrap:wrap;gap:6px!important}
+#screen-4 .bracket-actions button{white-space:nowrap;border-radius:10px!important;transition:transform .18s var(--v3-ease),filter .2s,border-color .2s!important}
+#screen-4 .bracket-actions button:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.12)}
+#screen-4 .bracket-scroll{border-radius:16px!important;animation:v3Rise .5s var(--v3-ease) .05s both}
+#screen-4 .ar-timer,#screen-5 .ar-timer{border-radius:14px!important}
+
+/* ── 5단계: 결과 ── */
+#screen-5 .uv-team-card{border-radius:14px!important;transition:transform .22s var(--v3-ease),border-color .22s!important;animation:v3Rise .4s var(--v3-ease) both}
+#screen-5 .uv-team-card:nth-child(2){animation-delay:.04s}#screen-5 .uv-team-card:nth-child(3){animation-delay:.08s}#screen-5 .uv-team-card:nth-child(n+4){animation-delay:.12s}
+#screen-5 .uv-team-card:hover{transform:translateY(-1px)}
+#screen-5 .uv-team-card:has(.uv-win-tag.win){border-color:rgba(10,200,185,.4)!important}
+#screen-5 .result-match-card{border-radius:16px!important;overflow:hidden;transition:border-color .25s,box-shadow .3s!important;animation:v3Rise .45s var(--v3-ease) both}
+#screen-5 .result-match-card.has-result{box-shadow:0 0 0 1px rgba(10,200,185,.18),0 14px 30px -22px rgba(10,200,185,.5)}
+#screen-5 .win-btn{border-radius:10px!important;transition:transform .18s var(--v3-ease),background .2s,border-color .2s,box-shadow .25s!important}
+#screen-5 .win-btn:hover{transform:translateY(-1px)}
+#screen-5 .win-btn:active{transform:scale(.97)}
+#screen-5 .custom-code-input{border-radius:10px!important}
+#screen-5 .results-topbar button,#screen-5 .btn-fetch-result{border-radius:10px!important;transition:transform .18s var(--v3-ease),filter .2s!important}
+#screen-5 .results-topbar button:hover{transform:translateY(-1px);filter:brightness(1.1)}
+#screen-5 .btn-add-match{border-radius:14px!important;border:1px dashed rgba(255,255,255,.14)!important;transition:all .2s!important}
+#screen-5 .btn-add-match:hover{border-color:rgba(10,200,185,.5)!important;color:var(--v3-teal)!important}
+#screen-5 .uv-tab-btn{border-radius:10px!important;transition:all .2s!important}
+
+@media (max-width:768px){
+  [id^="screen-3"] .mini-card{padding:6px 8px!important;gap:8px!important}
+  [id^="screen-3"] .mini-avatar{width:30px!important;height:30px!important;border-radius:8px!important}
+  [id^="screen-3"] .mini-name{font-size:12.5px!important}
+  [id^="screen-3"] .team-header{padding:10px 12px!important}
+  #screen-4 .bracket-topbar{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){#screen-1.screen.active,#screen-2.screen.active,[id^="screen-3"].screen.active,#screen-4.screen.active,#screen-5.screen.active,[id^="screen-3"] .team-panel,#screen-5 .uv-team-card,#screen-5 .result-match-card,#screen-4 .bracket-scroll{animation:none!important}}
+</style>
 
 </body>
 </html>

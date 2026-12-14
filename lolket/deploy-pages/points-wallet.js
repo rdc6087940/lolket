@@ -42,6 +42,10 @@
     ".ptw-b > *{flex-shrink:0}.ptw-b > .ptw-btn{flex:none;min-height:42px;width:100%}" +
     ".ptw-frz{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.38);color:#FFB4B4;font-size:12px;line-height:1.55}.ptw-frz i{font-style:normal;font-size:18px;line-height:1.2}.ptw-frz b{display:block;color:#FFD0D0;font-size:13px;margin-bottom:1px}" +
     ".ptw-card.frz .ptw-bal{color:#C9B27A;opacity:.75}.ptw-card.frz{filter:saturate(.55)}" +
+    ".ptw-casino{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(185,140,255,.45);background:linear-gradient(100deg,rgba(18,8,34,.92),rgba(18,8,34,.55)),url(casino-bg-s.webp) center 30%/cover;color:#F2ECFA;font-family:inherit;text-align:left;cursor:pointer;position:relative;overflow:hidden;transition:transform .18s,box-shadow .25s,border-color .25s}" +
+    ".ptw-casino:hover{transform:translateY(-2px);border-color:#FFD36A;box-shadow:0 12px 28px -12px rgba(150,90,255,.8)}" +
+    ".ptw-casino:after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-20deg);animation:ptwShine 3.4s ease-in-out infinite}@keyframes ptwShine{0%,60%{left:-60%}100%{left:130%}}" +
+    ".ptw-casino span{font-size:26px}.ptw-casino div{flex:1}.ptw-casino b{display:block;font-size:14px;background:linear-gradient(90deg,#FFE7A3,#FFD36A 50%,#E9B5FF);-webkit-background-clip:text;background-clip:text;color:transparent}.ptw-casino small{font-size:11px;color:#C9BEDD}.ptw-casino i{font-style:normal;font-size:22px;color:#FFD36A}" +
     ".ptw-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9900;padding:9px 16px;border-radius:9px;background:#0E151D;border:1px solid rgba(255,213,74,.45);color:#FFE08A;font-size:13px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif}";
   if (!document.getElementById('ptw-css')) { var st = document.createElement('style'); st.id = 'ptw-css'; st.textContent = CSS; document.head.appendChild(st); }
 
@@ -63,7 +67,7 @@
     return j;
   }
   function toast(m) { var d = document.createElement('div'); d.className = 'ptw-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '거래 정지 해제'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션 보상'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '거래 정지 해제'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션 보상'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
   function ago(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function shell() {
@@ -73,7 +77,7 @@
   }
   // ── 부드럽게 보여주기: 창 높이는 미끄러지듯, 내용은 위에서부터 차례로 떠오르게 ──
   var RM = false; try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  var RISE = '.ptw-b > .ptw-card, .ptw-b > .ptw-acts, .ptw-b > .ptw-hh, .ptw-hl > .ptw-it, .ptw-hl > .ptw-empty, .ptw-b > .ptw-empty, .ptw-b > .ptw-send:not(#ptw-send), .ptw-b > .ptw-btn, .ptw-b > .ptw-err, ' +
+  var RISE = '.ptw-b > .ptw-card, .ptw-b > .ptw-acts, .ptw-b > .ptw-casino, .ptw-b > .ptw-hh, .ptw-hl > .ptw-it, .ptw-hl > .ptw-empty, .ptw-b > .ptw-empty, .ptw-b > .ptw-send:not(#ptw-send), .ptw-b > .ptw-btn, .ptw-b > .ptw-err, ' +
     '#ptw-sub .sh-fl, #ptw-sub .sh-grid > *, #ptw-sub .sh-mini > .sh-empty, #ptw-sub .sh-mini > div:last-child, #ptw-sub > .sh-row, #ptw-sub > .sh-empty';
   function slide(ptw, fromH) {
     if (RM || !ptw || !fromH || !ptw.animate) return;
@@ -133,6 +137,7 @@
         '<div class="ptw-sub">' + esc(w.ln || '') + ' · 받은 ' + fmt(w.inS) + ' · 쓴 ' + fmt(w.outS) + '</div></div>' +
         '<div class="ptw-acts">' + (att.on && att.amt > 0 ? (fz ? '<button disabled title="거래 정지 중이에요">📅 출석 (정지)</button>' : '<button class="' + (attDone ? '' : 'ptw-pri') + '" onclick="ptWalletAttend()"' + (attDone ? ' disabled' : '') + '>' + (attDone ? '✓ 오늘 출석 완료' : '📅 출석 +' + fmt(att.amt)) + '</button>') : '') +
         (fz ? '<button disabled title="거래 정지 중이에요">💸 보내기 (정지)</button>' : cfg.sendOn === false ? '<button disabled title="관리자가 유저 간 송금을 꺼 두었어요">💸 보내기 (꺼짐)</button>' : '<button onclick="ptWalletSendToggle()">💸 보내기</button>') + '</div>' +
+        (d.casino && d.casino.on && !fz ? '<button class="ptw-casino" onclick="ptWalletCasino()"><span>🎰</span><div><b>룽잉 카지노</b><small>' + (w.bal >= d.casino.minBal ? '포인트로 즐기는 소액 게임 · 입장하기' : fmt(d.casino.minBal) + ' ' + esc(cfg.unit) + ' 이상 보유 시 입장') + '</small></div><i>›</i></button>' : '') +
         '<div class="ptw-send" id="ptw-send"><input id="ptw-q" placeholder="받는 사람 소환사 이름 검색" oninput="ptWalletFind(this.value)"><div class="ptw-sug" id="ptw-sug"></div><div class="ptw-to" id="ptw-to"></div>' +
           '<input id="ptw-amt" type="number" min="1" placeholder="보낼 금액 (' + esc(cfg.unit) + ')" oninput="ptWalletFee()"><input id="ptw-memo" maxlength="60" placeholder="메모 (선택)">' +
           '<div class="ptw-fee" id="ptw-fee">' + (cfg.feePct > 0 ? '송금 수수료 ' + cfg.feePct + '% (수수료는 사라져요)' : '수수료 없음') + '</div><div class="ptw-err" id="ptw-err"></div>' +
@@ -168,6 +173,7 @@
   }
   window.ptWalletOpen = function (cid) { W.tab = 'w'; W.cid = cid || (typeof COMMUNITY_ID !== 'undefined' ? COMMUNITY_ID : ''); W.to = null; if (!W.cid) { alert('커뮤니티 정보가 없어요'); return; } load(); };
   window.ptWalletClose = close;
+  window.ptWalletCasino = function () { location.href = 'casino.html?cid=' + encodeURIComponent(W.cid) + '&back=' + encodeURIComponent(location.pathname + location.search); };   // 돌아갈 때 지금 페이지 주소 그대로 (server_id 등 포함)
   window.ptWalletTab = function (t) { W.tab = t; if (t === 'w') load(); else render(); };
   window.ptWalletLink = async function () {
     var v = (document.getElementById('ptw-riot') || {}).value || '', i = v.lastIndexOf('#'), er = document.getElementById('ptw-err');

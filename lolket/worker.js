@@ -974,6 +974,17 @@ const _WORKER = {
     if (path === '/weekly-mission-reward' && request.method === 'POST') {
       return handleWeeklyMissionReward(request, env);
     }
+    if (path === '/ach-pay-status' && request.method === 'POST') {
+      // 업적 포인트 지급 상태 (보류 · 지급) — 금액과 상태만
+      let b0; try { b0 = await request.json(); } catch { return json({ ok: false }, 400); }
+      const c0 = String(b0.cid || ''), pu = String(b0.puuId || '');
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(c0) || !/^[A-Za-z0-9_-]{6,120}$/.test(pu)) return json({ ok: false }, 400);
+      const K = _ptKit(env, c0);
+      const all = await fetch(`${K.P}/achpay/${pu}.json${K.authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+      const out = {}; Object.entries(all).forEach(([k, v]) => { if (v) out[k] = { st: v.st === 'paying' ? 'pending' : v.st, a: _ptInt(v.a) }; });
+      const cfg0 = await K.rd('cfg') || {};
+      return json({ ok: true, data: out, unit: cfg0.unit || _PT_DEF.unit || 'P' });
+    }
     if (path === '/weekly-mission-progress' && request.method === 'POST') {
       return handleWeeklyMissionProgress(request, env);
     }
@@ -2775,6 +2786,7 @@ async function handleDbWrite(request, env, ctx) {
           return json({ ok: false, error: `multiPath 쓰기 실패 [${p}]: ${res.status} ${txt.slice(0,100)}` }, 500);
         }
       }
+      { const _at = []; for (const [p, d] of Object.entries(multiPath)) _at.push(..._achHookTargets(p, d)); if (_at.length) await _achHookRun(env, _at); }   // 🪙 업적 포인트 (부여 · 취소)
       // 내전 멤버 변경 시 포럼 포스트 참가자 현황 댓글 갱신
       const _ftSeen = new Set();
       for (const [p, d] of Object.entries(multiPath)) {
@@ -2834,6 +2846,7 @@ async function handleDbWrite(request, env, ctx) {
     //   (예: 방송 오버레이 설정을 다 비우고 저장 · 다음 내전 예고 비우기)
     if (resText === 'null' && writeData !== null && writeData !== undefined) return json({ ok: false, error: 'Firebase Rules에 의해 거부됨' }, 403);
     { const _tpm = /^communities\/([^/]+)\/match_templates($|\/)/.exec(dbPath); if (_tpm) { const _p = _tplPanelSync(env, _tpm[1]).catch(() => {}); if (ctx) ctx.waitUntil(_p); else await _p; } }   // 📋 디스코드 템플릿 버튼 목록 맞추기
+    { const _at = _achHookTargets(dbPath, writeData); if (_at.length) await _achHookRun(env, _at); }   // 🪙 업적 포인트 (부여 · 취소)
     if (isMatchRoot) {
       // 내전 종료 · 쫑 → 음성방 정리 · 토너먼트 코드 반납 (방이 없으면 아무 일도 안 해요)
       if (writeData && (writeData.status === '내전 종료' || writeData.status === '내전 쫑')) {
@@ -3063,6 +3076,7 @@ async function handleDbDelete(request, env, ctx) {
     // DB 삭제를 먼저 함 — 포스트 검색이 호출 한도(50회)를 다 써도 내전 삭제는 되도록
     const res = await fetch(`${dbUrl}/${dbPath}.json${authQ}`, { method: 'DELETE' });
     if (!res.ok) return json({ ok: false, error: 'DB 삭제 실패: ' + res.status }, 500);
+    { const _at = _achHookTargets(dbPath, null); if (_at.length) await _achHookRun(env, _at); }   // 🪙 업적 취소 → 포인트 회수
     { const _tpm = /^communities\/([^/]+)\/match_templates($|\/)/.exec(dbPath); if (_tpm) { const _p = _tplPanelSync(env, _tpm[1]).catch(() => {}); if (ctx) ctx.waitUntil(_p); else await _p; } }   // 📋 디스코드 템플릿 버튼 목록 맞추기
     if (_matchDelM) { const _p = mdClean(env, _matchDelM[1], _matchDelM[2], 'delete', _delRooms || {}).catch(() => {}); if (ctx) ctx.waitUntil(_p); else await _p; }
     // 저장된 스레드 ID가 없으면 포럼 채널에서 이 내전의 포스트를 찾아봄 (버튼 custom_id에 matchId가 들어 있음)
@@ -5262,13 +5276,22 @@ async function _scSoloLeave(env, cid, doomId, scrimId, did) {
   return { ok: true, scrim: s };
 }
 // 팀장 여러 명: captain(대표 팀장) + coCaptains{did:{did,name}}(관리자가 더 지정한 팀장) — 권한은 모두 같아요
+// 팀의 모든 사람 (클래식: 5명 · 구단전: 고티어 5 + 저티어 5 + 감독 · 코치)
+function _dmPeople(t) {
+  if (!t) return [];
+  const out = Object.values(t.members || {}).filter(Boolean);
+  Object.values(t.low || {}).forEach(m => { if (m) out.push(m); });
+  ['mgr', 'coach'].forEach(k => ((t.staff && t.staff[k]) || []).forEach(m => { if (m) out.push(m); }));
+  return out;
+}
 function _dmCaps(t) {
   const out = [];
   if (t && t.captain && t.captain.did) out.push({ did: String(t.captain.did), name: t.captain.name || '' });
   Object.values((t && t.coCaptains) || {}).forEach(c => { if (c && c.did && !out.some(x => x.did === String(c.did))) out.push({ did: String(c.did), name: c.name || '' }); });
   return out;
 }
-function _dmIsCap(t, did) { return !!did && _dmCaps(t).some(c => c.did === String(did)); }
+// 탈락한 팀의 팀장은 팀장 권한이 없어요 (스크림 개설 · 신청 · 출전 요청 · 팀 수정 등 모두)
+function _dmIsCap(t, did) { return !!did && !(t && t.elim) && _dmCaps(t).some(c => c.did === String(did)); }
 // 스크림 만들기 · 팀 신청 자격: 디스코드 서버 역할(설정의 스크림 개설 역할) + 이 멸망전에서 수락된 팀의 팀장
 //   한 사람이 여러 팀의 팀장일 수 있어요 → teamId 로 고르고(없으면 첫 팀) · 내 팀 목록(teams)도 같이 돌려줘요
 async function _scCaptainOf(env, cid, doom, did, roles, teamId) {
@@ -5500,6 +5523,8 @@ async function handleDoom(request, env) {
   const LOUNGE_ST = ['confirmed', 'running', 'ended'];
   const BET_LOCK = 3 * 3600 * 1000;   // 경기 시작 3시간 전 배팅 마감 (경기마다 lock 으로 바꿀 수 있어요)
   const lockOf = (m) => (m.lock && m.at) ? Math.min(m.lock, m.at) : (m.at ? m.at - BET_LOCK : 0);
+  // 🙈 블라인드 배팅은 배팅 마감 전까지만 가려요 (마감되면 누구에게나 공개)
+  const hidNow = (m) => !!(m && m.hide && !m.winner && (!m.at || Date.now() <= lockOf(m)));
   const fmtK = (t) => { const k = new Date(t + 9 * 3600e3); return `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`; };
   const profOf = async (did) => { const p = did ? await rd(`${C}/discord_profiles/${did}.json${authQ}`) : null; return p && p.riotName ? p : null; };
   const bracketOf = async (doomId) => (await rd(`${C}/doom_bracket/${doomId}.json${authQ}`)) || { stages: [] };
@@ -5689,6 +5714,48 @@ async function handleDoom(request, env) {
     return json({ ok: true, bracket: br });
   }
   // 경기 결과 (관리자) → 배팅 자동 정산 · 토너먼트는 다음 경기에 승자 자동 배치
+  // 📺 멸망전 대진 경기 방송 (OBS 오버레이 · 관리자) — 스크림 방송과 같은 화면 · 같은 설정
+  //   저장: doom_bcast/{멸망전}/{경기}/_ovCfg · _ovSwap · _ovScore · _highlights
+  //   오버레이 링크는 스크림과 같은 모양: &doom=멸망전ID&scrim=bm_경기ID
+  if (action === 'bm-ov') {
+    if (!isAdmin) return json({ ok: false, error: '대진 방송 설정은 관리자만 할 수 있어요' }, 403);
+    const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const mid = String(body.matchId || '');
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(mid)) return json({ ok: false, error: '없는 경기예요' }, 400);
+    const br = await bracketOf(d.id), hit = allMatches(br).find(e => e.m.id === mid);
+    if (!hit) return json({ ok: false, error: '없는 경기예요' }, 404);
+    if (!hit.m.a || !hit.m.b) return json({ ok: false, error: '두 팀이 모두 정해진 경기만 방송 설정을 할 수 있어요' }, 400);
+    const op = String(body.op || 'get'), P = `${C}/doom_bcast/${d.id}/${mid}`;
+    const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+    const cur0 = await rd(`${P}.json${authQ}`) || {};
+    if (op === 'cfg') {
+      const c = body.cfg || {}, names = {};
+      ['h', 'o'].forEach(k => { const v = clean(c.names && c.names[k], 24); if (v) names[k] = v; });
+      const corner = clean(c.corner, 40), top = Math.max(0, Math.min(300, parseInt(c.top, 10) || 0));
+      const cfg = {}; if (Object.keys(names).length) cfg.names = names; if (corner) cfg.corner = corner; if (top) cfg.top = top;
+      await put(`${P}/_ovCfg.json${authQ}`, Object.keys(cfg).length ? cfg : null);
+    } else if (op === 'swap') {
+      await put(`${P}/_ovSwap.json${authQ}`, cur0._ovSwap ? null : true);
+    } else if (op === 'score') {
+      const n = v => Math.max(0, Math.min(9, parseInt(v, 10) || 0));
+      const sc = { h: n(body.score && body.score.h), o: n(body.score && body.score.o) };
+      await put(`${P}/_ovScore.json${authQ}`, sc.h || sc.o ? sc : { h: 0, o: 0, z: 1 });
+    } else if (op === 'hl-add') {
+      const uid = clean(body.uid, 40);
+      if (!/^[A-Za-z0-9]{4,40}$/.test(uid)) return json({ ok: false, error: '치지직 클립 주소가 아니에요' }, 400);
+      const hid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await put(`${P}/_highlights/${hid}.json${authQ}`, { uid, url: clean(body.url, 200), label: clean(body.label, 40), at: Date.now() });
+    } else if (op === 'hl-del') {
+      const hid = clean(body.hid, 40); if (!/^[A-Za-z0-9_-]{1,40}$/.test(hid)) return json({ ok: false, error: '없는 클립이에요' }, 400);
+      await put(`${P}/_highlights/${hid}.json${authQ}`, null);
+    } else if (op === 'next') {
+      const n = body.next || {}, nx = { title: clean(n.title, 60), at: Number(n.at) > 0 ? Math.round(Number(n.at)) : 0, desc: String(n.desc == null ? '' : n.desc).trim().slice(0, 400) };
+      await put(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`, nx.title || nx.at || nx.desc ? nx : null);
+    } else if (op !== 'get') return json({ ok: false, error: '알 수 없는 요청' }, 400);
+    const [f, nxt, adl] = await Promise.all([rd(`${P}.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`), rd(`${dbUrl}/communities_info/${cid}/ovAd.json${authQ}`)]);
+    const fx = f || {};
+    return json({ ok: true, ov: { cfg: fx._ovCfg || {}, swap: !!fx._ovSwap, score: fx._ovScore ? { h: fx._ovScore.h || 0, o: fx._ovScore.o || 0 } : _bmScore(hit.m.score), highlights: fx._highlights || {}, next: nxt || {}, ad: Array.isArray(adl) ? adl : (adl ? Object.values(adl) : []) } });
+  }
   if (action === 'match-result') {
     if (!isAdmin) return json({ ok: false, error: '관리자만 결과를 입력할 수 있어요' }, 403);
     const d = await doomOf(body.doomId); if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
@@ -5750,7 +5817,7 @@ async function handleDoom(request, env) {
       ]);
       const me = dUser ? String(dUser.did) : '';
       const hm = (allMatches(brL).find(e => e.m.id === mid) || {}).m;
-      const hid = !!(hm && hm.hide && !hm.winner && !isMaster);   // 비공개 경기 (마스터만 다 보여요): 남이 어느 팀에 걸었는지 가려요 (내 것은 보여요)
+      const hid = hidNow(hm) && !isMaster;   // 비공개 경기 (마스터만 다 보여요): 남이 어느 팀에 걸었는지 가려요 (내 것은 보여요)
       if (hid) {
         const log = Object.values(lg || {}).filter(x => x && (x.side === 'a' || x.side === 'b')).map(x => ({ name: String(x.name || ''), side: x.did === me ? x.side : null, amt: Number(x.amt) || 0, at: Number(x.at) || 0, me: x.did === me })).sort((a, b) => b.at - a.at);
         const bettors = Object.entries(bs || {}).filter(([k, v]) => k !== '_settled' && v && (v.side === 'a' || v.side === 'b')).map(([k, v]) => ({ name: String(v.name || ''), side: k === me ? v.side : null, amt: Number(v.amt) || 0, at: Number(v.at) || 0, me: k === me })).sort((a, b) => b.amt - a.amt);
@@ -5871,8 +5938,8 @@ async function handleDoom(request, env) {
       Object.entries(bs || {}).forEach(([did, v]) => { if (did === '_settled' || !v) return; if (v.side === 'a') { pa += v.amt; na++; } else if (v.side === 'b') { pb += v.amt; nb++; } if (did === me) mine = { side: v.side, amt: v.amt }; });
       const mm = mById[mid];
       // 🙈 비공개 경기 (결과 전 · 관리자 아니면): 총액 · 인원만
-      if (mm && mm.hide && !mm.winner && !isMaster) pools[mid] = { hidden: true, T: pa + pb, n: na + nb, mine, settled: null };
-      else pools[mid] = { pa, pb, na, nb, mine, settled: (bs || {})._settled || null, hide: !!(mm && mm.hide && !mm.winner) };
+      if (hidNow(mm) && !isMaster) pools[mid] = { hidden: true, T: pa + pb, n: na + nb, mine, settled: null };
+      else pools[mid] = { pa, pb, na, nb, mine, settled: (bs || {})._settled || null, hide: hidNow(mm), opened: !!(mm && mm.hide && !mm.winner && !hidNow(mm)) };
     });
     const myW = me && wallets && wallets[me] ? wallets[me] : null;
     let staked = 0; Object.values(pools).forEach(p => { if (p.mine && !p.settled) staked += p.mine.amt; });
@@ -6051,7 +6118,19 @@ async function handleDoom(request, env) {
     const prev = x.id && idOk(x.id) ? await doomOf(x.id) : null;
     const id = prev ? prev.id : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
-    const d = Object.assign({}, prev || {}, {
+    // 멸망전 종류: classic (클래식 멸망전 · 예전 멸망전 전부) · club (구단전: 고티어 5 + 저티어 5 + 감독 · 코치)
+    const kind = x.kind === 'club' ? 'club' : 'classic', prevKind = prev ? (prev.kind === 'club' ? 'club' : 'classic') : kind;
+    if (prev && kind !== prevKind) {
+      const ts0 = await rd(`${C}/doom_teams/${prev.id}.json${authQ}`);
+      if (ts0 && Object.keys(ts0).length) return json({ ok: false, error: '팀이 있는 멸망전은 종류를 바꿀 수 없어요' }, 400);
+    }
+    const cx = x.club || {}, capN = (v) => (v === '' || v == null || !isFinite(Number(v))) ? null : Math.max(0, Math.min(99999, Math.round(Number(v) * 100) / 100));
+    const club = kind === 'club' ? {
+      mode: ['split', 'sum', 'auction'].indexOf(cx.mode) >= 0 ? cx.mode : 'split',   // split: 고티어 · 저티어 따로 제한 · sum: 합산 제한 · auction: 경매
+      hiMax: capN(cx.hiMax), loMax: capN(cx.loMax), sumMax: capN(cx.sumMax),
+      mgrMax: Math.max(1, Math.min(10, parseInt(cx.mgrMax, 10) || 3)), coachMax: Math.max(1, Math.min(10, parseInt(cx.coachMax, 10) || 3)),
+    } : null;
+    const d = Object.assign({}, prev || {}, { kind, club,
       id, name, desc: String(x.desc || '').slice(0, 500), startDate: dt(x.startDate), endDate: dt(x.endDate),
       status: ['ready', 'open', 'confirmed', 'running', 'ended'].indexOf(x.status) >= 0 ? x.status : 'open',
       betStart: Math.max(0, Math.min(1e9, Math.round(Number(x.betStart)) || 10000)),   // 관전 라운지 배팅 시작 자금
@@ -6187,7 +6266,7 @@ async function handleDoom(request, env) {
     }
     return json({ ok: true, dm });
   }
-  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice' || action === 'team-transfer' || action === 'team-caps') {
+  if (action === 'team-save' || action === 'team-delete' || action === 'team-review' || action === 'team-role' || action === 'team-voice' || action === 'team-transfer' || action === 'team-caps' || action === 'team-elim') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const d = await doomOf(body.doomId);
     if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
@@ -6257,7 +6336,7 @@ async function handleDoom(request, env) {
       if (body.on) {
         if (co[to]) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
         if (Object.keys(co).length >= 9) return json({ ok: false, error: '팀장은 대표 포함 10명까지 지정할 수 있어요' }, 400);
-        const mem = Object.values(prev.members || {}).find(m => m && String(m.did) === to);
+        const mem = _dmPeople(prev).find(m => m && String(m.did) === to);
         const prof = await rd(`${C}/discord_profiles/${to}.json${authQ}`);
         if (!mem && !prof) return json({ ok: false, error: '디스코드 연동된 팀원 중에서 골라 주세요' }, 400);
         co[to] = { did: to, name: String((prof && prof.riotName) || (mem && mem.name) || body.name || '팀장').slice(0, 40), at: Date.now() };
@@ -6277,7 +6356,7 @@ async function handleDoom(request, env) {
       if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
       if (!isAdmin && !isCaptain) return json({ ok: false, error: '팀장 또는 관리자만 팀장을 넘길 수 있어요' }, 403);
       const to = String(body.toDid || '');
-      const mem = Object.values(prev.members || {}).find(m => m && String(m.did) === to);
+      const mem = _dmPeople(prev).find(m => m && String(m.did) === to);
       if (!mem) return json({ ok: false, error: '이 팀의 팀원 중에서 골라 주세요' }, 400);
       if (!/^\d{5,25}$/.test(to) || mem.dc === false) return json({ ok: false, error: '디스코드 연동된 팀원에게만 넘길 수 있어요' }, 400);
       if (prev.captain && String(prev.captain.did) === to) return json({ ok: false, error: '이미 이 팀의 팀장이에요' }, 400);
@@ -6312,6 +6391,7 @@ async function handleDoom(request, env) {
     if (action === 'team-voice') {
       if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
       if (!isAdmin && !isCaptain) return json({ ok: false, error: '관리자 또는 그 팀 팀장만 만들 수 있어요' }, 403);
+      if (prev && prev.elim) return json({ ok: false, error: '탈락한 팀은 음성 채팅방을 만들 수 없어요 · 먼저 탈락을 취소해 주세요' }, 400);
       if (stOf(prev) !== 'approved') return json({ ok: false, error: '수락된 팀만 음성 채팅방을 만들 수 있어요' }, 400);
       if (!BOT) return json({ ok: false, error: '디스코드 봇이 설정돼 있지 않아요' }, 400);
       if (!d.voiceCategoryId) return json({ ok: false, error: '멸망전 설정에서 "팀 음성 채팅방 카테고리"를 먼저 골라 달라고 관리자에게 알려 주세요' }, 400);
@@ -6320,6 +6400,9 @@ async function handleDoom(request, env) {
       // 팀원 (+ 멤버가 아닌 팀장) 중 디스코드 연동된 사람만 권한을 줄 수 있어요
       const people = [], seen = {};
       _DM_LANES.forEach(l => { const m = prev.members && prev.members[l]; if (m) people.push({ did: String(m.did || ''), name: m.name + (m.tag ? '#' + m.tag : ''), lane: l }); });
+      // 🏟️ 구단전: 저티어팀 · 감독 · 코치도 같은 팀방
+      _DM_LANES.forEach(l => { const m = prev.low && prev.low[l]; if (m && !people.some(p => p.did === String(m.did || ''))) people.push({ did: String(m.did || ''), name: m.name + (m.tag ? '#' + m.tag : ''), lane: 'lo-' + l }); });
+      ['mgr', 'coach'].forEach(k => ((prev.staff && prev.staff[k]) || []).forEach(m => { if (m && !people.some(p => p.did === String(m.did || ''))) people.push({ did: String(m.did || ''), name: m.name + (m.tag ? '#' + m.tag : ''), lane: k }); }));
       _dmCaps(prev).forEach(c => { if (!people.some(p => p.did === c.did)) people.push({ did: c.did, name: c.name || '팀장', lane: 'cap' }); });   // 멤버가 아닌 팀장들도
       const ok = [], missing = [];
       for (const p of people) {
@@ -6352,8 +6435,55 @@ async function handleDoom(request, env) {
       await put(`${C}/doom_teams/${d.id}/${prev.id}/voice.json${authQ}`, voice);
       return json({ ok: true, voice, created, url: `https://discord.com/channels/${gid}/${voice.id}`, granted: ok.map(p => p.name), missing });
     }
+    // 💀 관리자: 팀 탈락 처리 · 탈락 취소
+    //   탈락: 팀장 권한(_dmIsCap) 끄기 · 디스코드 스크림 개설 역할 회수 · 팀 음성방 삭제 · 모집 중인 스크림 취소 · 다른 스크림에 넣은 신청 빼기
+    //   취소: 탈락 표시만 풀고 팀장 역할은 다시 붙여요 (음성방은 "음성 채팅방 만들기"로 다시 만들어요)
+    if (action === 'team-elim') {
+      if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+      if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
+      if (stOf(prev) !== 'approved') return json({ ok: false, error: '수락된 팀만 탈락 처리할 수 있어요' }, 400);
+      const TP = `${C}/doom_teams/${d.id}/${prev.id}.json${authQ}`;
+      const tpatch = (v) => fetch(TP, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+      if (body.on === false) {
+        if (!prev.elim) return json({ ok: false, error: '탈락한 팀이 아니에요' }, 400);
+        await tpatch({ elim: null, updatedAt: Date.now() });
+        const back = Object.assign({}, prev, { elim: null });
+        { const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams[ti] = back; }
+        const role = await capRolesAll(back, true).catch(() => null);
+        return json({ ok: true, role });
+      }
+      if (prev.elim) return json({ ok: false, error: '이미 탈락 처리된 팀이에요' }, 400);
+      const elim = { t: Date.now(), by: isMaster ? '마스터' : String((session && session.id) || '관리자').slice(0, 40), reason: String(body.reason || '').trim().slice(0, 200) || null };
+      await tpatch({ elim, updatedAt: Date.now() });
+      const dead = Object.assign({}, prev, { elim });
+      { const ti = teams.findIndex(x => x.id === prev.id); if (ti >= 0) teams[ti] = dead; }
+      // 1) 팀장 디스코드 역할 회수 (다른 팀 · 다른 멸망전에서 아직 팀장이면 그 역할은 남겨요)
+      const role = await capRolesAll(dead, false).catch(() => null);
+      // 2) 팀 음성 채팅방 삭제
+      let voice = false;
+      if (prev.voice && prev.voice.id && BOT) { try { const r = await fetch(`https://discord.com/api/v10/channels/${prev.voice.id}`, { method: 'DELETE', headers: { Authorization: 'Bot ' + BOT } }); voice = r.ok || r.status === 404; } catch (e) {} }
+      if (voice || !BOT || !(prev.voice && prev.voice.id)) await put(`${C}/doom_teams/${d.id}/${prev.id}/voice.json${authQ}`, null);
+      // 3) 스크림 정리: 이 팀이 연 모집 중 스크림은 모집 취소 · 다른 스크림에 넣은 팀 신청은 빼요 (성사 · 끝난 스크림은 그대로)
+      let canceled = 0, withdrawn = 0;
+      try {
+        const SPe = `${C}/doom_scrims/${d.id}`, all = await rd(`${SPe}.json${authQ}`) || {}, touched = [];
+        for (const sc of Object.values(all)) {
+          if (!sc || !sc.id) continue;
+          if (String(sc.teamId) === String(prev.id) && sc.status === 'open') {
+            await fetch(`${SPe}/${sc.id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'canceled', canceledAt: Date.now(), elimCancel: true, updatedAt: Date.now() }) });
+            canceled++; touched.push(sc.id);
+          } else if ((sc.status === 'open' || sc.status === 'canceled') && sc.apps && sc.apps.teams && sc.apps.teams[prev.id]) {
+            await put(`${SPe}/${sc.id}/apps/teams/${prev.id}.json${authQ}`, null);
+            withdrawn++; touched.push(sc.id);
+          }
+        }
+        for (const sid of touched.slice(0, 8)) await _scSync(env, cid, d.id, sid).catch(() => {});
+      } catch (e) {}
+      return json({ ok: true, role, voice: !!(prev.voice && prev.voice.id), voiceDeleted: voice, canceled, withdrawn });
+    }
     if (action === 'team-role') {
       if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
+      if (prev && prev.elim) return json({ ok: false, error: '탈락한 팀에는 팀장 역할을 줄 수 없어요 · 먼저 탈락을 취소해 주세요' }, 400);
       if (!prev) return json({ ok: false, error: '없는 팀이에요' }, 404);
       if (stOf(prev) !== 'approved') return json({ ok: false, error: '수락된 팀만 역할을 부여할 수 있어요' }, 400);
       const role = await capRolesAll(prev, true).catch(() => null);
@@ -6421,7 +6551,7 @@ async function handleDoom(request, env) {
     const prevM = (prev && prev.members) || {};
     for (const l of _DM_LANES) {
       const did = String(lanes[l] || '');
-      if (!did) return json({ ok: false, error: '5개 라인을 모두 채워 주세요' }, 400);
+      if (!did) return json({ ok: false, error: (d.kind === 'club' ? '고티어팀 ' : '') + '5개 라인을 모두 채워 주세요' }, 400);
       const p = byDid[did];
       if (!p) return json({ ok: false, error: '커뮤니티 멤버 목록에 없는 사람이에요' }, 400);
       if (seen[did]) return json({ ok: false, error: p.name + ' 님이 두 라인에 들어가 있어요' }, 400);
@@ -6437,6 +6567,53 @@ async function handleDoom(request, env) {
       } else if (prevM[l] && prevM[l].adj && String(prevM[l].did) === did) adj = { tier: prevM[l].tier, score: prevM[l].score };
       members[l] = adj ? Object.assign(base, { tier: adj.tier, src: 'adj', score: adj.score, adj: true, origTier: p.tier, origSrc: p.src, origScore: p.scores[l] }) : base;
     }
+    // 🏟️ 구단전: 저티어팀 5명 + 감독 · 코치 (각 1명 이상)
+    const isClub = d.kind === 'club', cfgC = d.club || {};
+    let low = null, staff = null, hiBase = null, loBase = null;
+    if (isClub) {
+      const lowIn = t.low || {}, adjLoIn = (isAdmin && t.adjLow && typeof t.adjLow === 'object') ? t.adjLow : {}, prevL = (prev && prev.low) || {};
+      low = {};
+      for (const l of _DM_LANES) {
+        const did = String(lowIn[l] || '');
+        if (!did) return json({ ok: false, error: '저티어팀 5개 라인을 모두 채워 주세요' }, 400);
+        const p = byDid[did];
+        if (!p) return json({ ok: false, error: '커뮤니티 멤버 목록에 없는 사람이에요' }, 400);
+        if (seen[did] || (p.dlPuuid && Object.values(members).concat(Object.values(low)).some(m => m && m.dlPuuid === p.dlPuuid))) return json({ ok: false, error: p.name + ' 님이 두 자리에 들어가 있어요 (고티어 · 저티어는 겹칠 수 없어요)' }, 400);
+        seen[did] = 1;
+        const base = { did, dc: p.dc !== false, name: p.name, tag: p.tag, dlPuuid: p.dlPuuid, riotPuuid: p.riotPuuid, tier: p.tier, src: p.src, score: p.scores[l] };
+        let adj = null;
+        if (isAdmin) { const ti = adjLoIn[l] ? _dmParseTier(String(adjLoIn[l]).slice(0, 40)) : null; if (ti) adj = { tier: _dmTierLabel(ti), score: _dmScore(tbl, ti, l) }; }
+        else if (prevL[l] && prevL[l].adj && String(prevL[l].did) === did) adj = { tier: prevL[l].tier, score: prevL[l].score };
+        low[l] = adj ? Object.assign(base, { tier: adj.tier, src: 'adj', score: adj.score, adj: true, origTier: p.tier, origSrc: p.src, origScore: p.scores[l] }) : base;
+      }
+      // 감독 · 코치: 커뮤니티 멤버 중에서 · 같은 사람이 감독과 코치를 겸할 수는 없어요 (선수를 겸하는 건 괜찮아요)
+      const st0 = t.staff || {}, used = {};
+      staff = { mgr: [], coach: [] };
+      for (const [k, nm, mx] of [['mgr', '감독', cfgC.mgrMax || 3], ['coach', '코치', cfgC.coachMax || 3]]) {
+        const arr = (Array.isArray(st0[k]) ? st0[k] : []).map(String).filter(Boolean);
+        if (!arr.length) return json({ ok: false, error: nm + '을(를) 1명 이상 넣어 주세요' }, 400);
+        if (arr.length > mx) return json({ ok: false, error: nm + '은(는) ' + mx + '명까지 넣을 수 있어요' }, 400);
+        for (const did of arr) {
+          const p = byDid[did];
+          if (!p) return json({ ok: false, error: '커뮤니티 멤버 목록에 없는 사람이에요' }, 400);
+          if (used[did]) return json({ ok: false, error: p.name + ' 님이 감독 · 코치에 두 번 들어가 있어요' }, 400);
+          used[did] = 1;
+          staff[k].push({ did, dc: p.dc !== false, name: p.name, tag: p.tag, dlPuuid: p.dlPuuid || null, riotPuuid: p.riotPuuid || null, tier: p.tier || '' });
+        }
+      }
+      hiBase = Math.round(_DM_LANES.reduce((a, l) => a + (members[l].score || 0), 0) * 100) / 100;
+      loBase = Math.round(_DM_LANES.reduce((a, l) => a + (low[l].score || 0), 0) * 100) / 100;
+      // 점수 제한 (경매 방식은 제한 없음) · 신청자는 막고, 관리자는 확인(force) 후 저장할 수 있어요
+      const over = [];
+      if (cfgC.mode === 'split') {
+        if (cfgC.hiMax != null && hiBase > cfgC.hiMax) over.push(`고티어팀 ${hiBase}점 (제한 ${cfgC.hiMax}점)`);
+        if (cfgC.loMax != null && loBase > cfgC.loMax) over.push(`저티어팀 ${loBase}점 (제한 ${cfgC.loMax}점)`);
+      } else if (cfgC.mode === 'sum') {
+        const sm = Math.round((hiBase + loBase) * 100) / 100;
+        if (cfgC.sumMax != null && sm > cfgC.sumMax) over.push(`합산 ${sm}점 (제한 ${cfgC.sumMax}점)`);
+      }
+      if (over.length && (!isAdmin || !body.force)) return json({ ok: false, error: '점수 제한을 넘어요 · ' + over.join(' · '), over, canForce: isAdmin }, 400);
+    }
     let bonus = prev ? Number(prev.bonus) || 0 : 0, bonusNote = prev ? prev.bonusNote || '' : '';
     if (isAdmin) {
       bonus = Number(t.bonus); if (!isFinite(bonus)) bonus = 0;
@@ -6444,7 +6621,7 @@ async function handleDoom(request, env) {
       bonusNote = String(t.bonusNote || '').trim().slice(0, 100);
     }
     const memo = isAdmin ? (prev ? prev.memo || '' : String(t.memo || '').trim().slice(0, 500)) : String(t.memo || '').trim().slice(0, 500);
-    const base5 = Math.round(_DM_LANES.reduce((s, l) => s + (members[l].score || 0), 0) * 100) / 100;
+    const base5 = isClub ? Math.round((hiBase + loBase) * 100) / 100 : Math.round(_DM_LANES.reduce((s, l) => s + (members[l].score || 0), 0) * 100) / 100;
     const total = Math.round((base5 + bonus) * 100) / 100;
     const id = prev ? prev.id : 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const COLORS = ['#4FA8FF', '#FF6B7A', '#3CE085', '#E8C26A', '#B07CF0', '#FF9F43', '#2BD9C5', '#F368E0'];
@@ -6452,7 +6629,8 @@ async function handleDoom(request, env) {
       id, name, color: COLORS.indexOf(t.color) >= 0 ? t.color : (prev && prev.color) || COLORS[teams.length % COLORS.length],
       captain: prev ? prev.captain : (dUser ? { did: dUser.did, name: (_capProf && _capProf.riotName) || dUser.name } : { did: '', name: '관리자' }),
       coCaptains: prev ? prev.coCaptains || null : null,   // 관리자가 더 지정한 팀장들
-      members, base: base5, bonus: bonus || 0, bonusNote: bonus ? bonusNote : '', memo, total, createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
+      members, base: base5, bonus: bonus || 0,
+      low: isClub ? low : null, staff: isClub ? staff : null, hiBase: isClub ? hiBase : null, loBase: isClub ? loBase : null, bonusNote: bonus ? bonusNote : '', memo, total, createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
       // 관리자가 만들거나 고치면 바로 수락 · 신청자가 신청 / 대기 · 거절된 팀을 고치면 대기
       status: isAdmin ? (prev ? stOf(prev) : 'approved') : 'pending',
       rejectReason: isAdmin && prev ? (prev.rejectReason || null) : null,
@@ -6984,7 +7162,45 @@ function _ovTierText(m) {
 }
 // 스크림 오버레이 데이터: 연 팀(h) vs 상대(o) · 팀 이름은 스크림의 팀 이름 그대로(방송 설정에서 바꿀 수 있음)
 //   세트 스코어 = 방송 설정의 +/- (_ovScore) · ⇄ 좌우 = _ovSwap
+// 대진 경기 점수 "2:1" → { h:2, o:1 } (방송 설정에서 +/- 를 안 눌렀을 때 기본값)
+function _bmScore(v) { const m = /^\s*(\d)\s*[:：\-]\s*(\d)\s*$/.exec(String(v || '')); return m ? { h: +m[1], o: +m[2] } : { h: 0, o: 0 }; }
+// 📺 멸망전 대진 경기 오버레이: &doom=멸망전&scrim=bm_경기ID — 스크림과 같은 모양으로 돌려줘요 (A팀 = h · B팀 = o)
+async function _overlayBracketData(cid, doom, mid, rd) {
+  const [br, bc, community, doomName] = await Promise.all([rd(`communities/${cid}/doom_bracket/${doom}`), rd(`communities/${cid}/doom_bcast/${doom}/${mid}`), rd(`communities_info/${cid}/name`), rd(`communities/${cid}/dooms/${doom}/name`)]);
+  const L = v => Array.isArray(v) ? v : Object.values(v || {});
+  let hit = null;
+  for (const st of L(br && br.stages)) {
+    if (!st) continue;
+    for (const r of L(st.rounds)) for (const m of L(r)) if (m && m.id === mid) hit = { m, st };
+    for (const m of L(st.matches)) if (m && m.id === mid) hit = { m, st };
+    if (hit) break;
+  }
+  if (!hit || !hit.m.a || !hit.m.b) return { idle: true };
+  const ok = x => /^[A-Za-z0-9_-]{1,80}$/.test(String(x || ''));
+  if (!ok(hit.m.a) || !ok(hit.m.b)) return { idle: true };
+  const [ta, tb] = await Promise.all([rd(`communities/${cid}/doom_teams/${doom}/${hit.m.a}`), rd(`communities/${cid}/doom_teams/${doom}/${hit.m.b}`)]);
+  const okImg = v => /^https:\/\/raw\.githubusercontent\.com\/[^?#\s]+$/.test(String(v || '')) ? String(v) : null;
+  const x = bc || {}, cfg = x._ovCfg || {}, names = cfg.names || {}, score = x._ovScore || _bmScore(hit.m.score);
+  const LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
+  const capDids = t => { const s0 = new Set(); if (t && t.captain && t.captain.did) s0.add(String(t.captain.did)); Object.values((t && t.coCaptains) || {}).forEach(c => { if (c && c.did) s0.add(String(c.did)); }); return s0; };
+  const side = (k, t) => {
+    const caps = capDids(t);
+    return {
+      id: k, name: String((names[k] && String(names[k]).trim()) || (t && t.name) || (k === 'h' ? '블루' : '레드')).slice(0, 30), wins: Math.max(0, parseInt(score[k], 10) || 0), logo: okImg(t && t.logo),
+      members: LANES.map(l => { const m = ((t && t.members) || {})[l]; return m && m.name ? { lane: l, name: String(m.name || '?').slice(0, 24), tag: String(m.tag || '').slice(0, 10), tier: _ovTierText(m), cap: !!(m.did && caps.has(String(m.did))) } : null; }).filter(Boolean),
+    };
+  };
+  const h = side('h', ta), o = side('o', tb), sw = !!x._ovSwap;
+  const label = cfg.corner || [hit.st && hit.st.name, hit.m.label].filter(Boolean).join(' · ') || '멸망전';
+  return {
+    top: Math.max(0, Math.min(300, parseInt(cfg.top, 10) || 0)),
+    community: String(community || ''), match: String(doomName || '멸망전').slice(0, 60), matchId: 'bm_' + mid, scrim: true, bracket: true,
+    label: String(label).slice(0, 40), aram: false,
+    blue: sw ? o : h, red: sw ? h : o, at: Date.now(),
+  };
+}
 async function _overlayScrimData(cid, sc, rd) {
+  if (/^bm_/.test(sc.scrim)) return await _overlayBracketData(cid, sc.doom, sc.scrim.slice(3), rd);
   const P = `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}`;
   const [s, community, doomName] = await Promise.all([rd(P), rd(`communities_info/${cid}/name`), rd(`communities/${cid}/dooms/${sc.doom}/name`)]);
   if (!s || !s.match || !s.roster) return { idle: true };
@@ -7080,7 +7296,7 @@ async function handleOverlayHighlightState(request, env) {
   const dbUrl = env.FB_DATABASE_URL, aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const rd = async (path) => { try { const r = await fetch(`${dbUrl}/${path}.json${aq}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
   const data = await cachedFetch('overlay-hl-v1-' + cid + '-' + (sc ? 'sc-' + sc.doom + '-' + sc.scrim : mid) + (all ? '-all' : ''), async () => {
-    const base = sc ? `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}` : `communities/${cid}/matches/${mid}`;
+    const base = sc ? (/^bm_/.test(sc.scrim) ? `communities/${cid}/doom_bcast/${sc.doom}/${sc.scrim.slice(3)}` : `communities/${cid}/doom_scrims/${sc.doom}/${sc.scrim}`) : `communities/${cid}/matches/${mid}`;
     const [name, hl, community] = await Promise.all([rd(sc ? `communities/${cid}/dooms/${sc.doom}/name` : `${base}/name`), rd(`${base}/_highlights`), rd(`communities_info/${cid}/name`)]);
     let list = (Array.isArray(hl) ? hl : Object.values(hl || {})).filter(c => c && /^[A-Za-z0-9]{4,40}$/.test(String(c.uid || '')));
     list.sort((a, b) => (a.at || 0) - (b.at || 0));
@@ -8861,6 +9077,7 @@ async function handleDiscordInteraction(request, env, ctx) {
               method: 'PUT', headers: {'Content-Type':'application/json'},
               body: JSON.stringify({ grantedAt: now, grantedBy: clickerName })
             });
+            await _achPayGrant(env, cid, reqData.puuId, reqData.achId).catch(() => {});   // 🪙 업적 포인트
             await fetch(`${dbUrl}/communities/${cid}/ach_requests/${reqId}/status.json${authQ}`, {
               method: 'PUT', headers: {'Content-Type':'application/json'},
               body: JSON.stringify('approved')
@@ -13990,31 +14207,191 @@ async function handleDiscordLinkList(request, env) {
   return json({ok:true, list});
 }
 
+// ══ 🏆 업적 포인트 보상 ══
+//   업적 정의(communities/{cid}/achievements/{id}) 의 ptsOn · pts 로 정해요
+//   지급 기록: points/{cid}/achpay/{puuId}/{achId} = { st:'paid'|'pending', a, did, t }
+//   · 업적이 생기는 모든 길(본인 수령 · 관리자 부여 · 신청 승인 · 디스코드 승인)에서 이 함수를 불러요
+//   · 지갑이나 디스코드 연동이 없으면 보류해 두고, 본인이 나중에 업적 탭에서 받아요
+//   · 업적이 취소되면 준 포인트도 회수해요 (잔액이 모자라면 마이너스)
+function _ptKit(env, cid) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const P = `${dbUrl}/points/${cid}`;
+  const rd = async (path) => { const r = await fetch(`${P}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
+  const record = async (e, statInc) => {
+    const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
+    const ent = Object.assign({ t: Date.now() }, e), upd = {};
+    let bigCfg = null;
+    if (_ptInt(e.a) > 0 && _PT_BIG_NAME[e.k]) { const c = await rd('cfg') || {}; const c0 = Object.assign({}, _PT_DEF, c, { alert: Object.assign({}, _PT_DEF.alert, c.alert || {}) }); if (_ptIsBig(c0, ent)) { ent.big = 1; bigCfg = c0; } }
+    upd[`log/${id}`] = ent;
+    if (e.fr) upd[`wlog/${e.fr}/${id}`] = ent;
+    if (e.to && e.to !== e.fr) upd[`wlog/${e.to}/${id}`] = ent;
+    const d = _ptDay(ent.t);
+    Object.entries(statInc || {}).forEach(([k, v]) => { if (v) upd[`stats/d/${d}/${k}`] = { '.sv': { increment: v } }; });
+    await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+    if (bigCfg) await _ptBigNotify(env, bigCfg, [_ptBigLine(bigCfg, ent)]).catch(() => {});
+    return ent;
+  };
+  // neg: 회수처럼 잔액이 0 아래로 가도 되는 경우
+  const move = async (did, delta, neg) => _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+    if (!cur) return { abort: 'nowallet' };
+    if (cur.frz && delta > 0) return { abort: 'frozen' };
+    const bal = _ptInt(cur.bal) + delta;
+    if (bal < 0 && !neg) return { abort: 'short' };
+    const nx = Object.assign({}, cur, { bal, lastTx: Date.now(), n: _ptInt(cur.n) + 1 });
+    if (delta > 0) nx.inS = _ptInt(cur.inS) + delta; else if (delta < 0) nx.outS = _ptInt(cur.outS) - delta;
+    return { value: nx, result: nx };
+  });
+  return { dbUrl, authQ, P, rd, record, move };
+}
+async function _achDef(env, cid, achId) {
+  const K = _ptKit(env, cid);
+  const r = await fetch(`${K.dbUrl}/communities/${cid}/achievements/${encodeURIComponent(achId)}.json${K.authQ}`);
+  return r.ok ? await r.json() : null;
+}
+function _achPts(def) { return def && def.ptsOn ? Math.max(0, Math.min(1e9, _ptInt(def.pts))) : 0; }
+async function _achPayGrant(env, cid, puuId, achId) {
+  if (!/^[A-Za-z0-9_-]{6,120}$/.test(String(puuId)) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(achId))) return { skip: 'bad' };
+  const def = await _achDef(env, cid, achId), pts = _achPts(def);
+  if (!pts) return { skip: 'nopts' };
+  const K = _ptKit(env, cid), AU = `${K.P}/achpay/${puuId}/${achId}.json${K.authQ}`;
+  // 한 번만 (동시에 와도) — 먼저 보류로 자리를 잡고 지급되면 paid 로 바꿔요
+  const lock = await _fbTx(AU, cur => cur ? { abort: 'done' } : { value: { st: 'pending', a: pts, t: Date.now(), title: String(def.title || achId).slice(0, 40) }, result: 1 });
+  if (lock.aborted) return { skip: 'done' };
+  return await _achPayPending(env, cid, puuId, achId);
+}
+// 보류된 업적 포인트를 지갑으로 (지갑이 있으면)
+async function _achPayPending(env, cid, puuId, achId, didHint) {
+  const K = _ptKit(env, cid), AU = `${K.P}/achpay/${puuId}/${achId}.json${K.authQ}`;
+  const cur = await fetch(AU).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!cur || cur.st !== 'pending') return { skip: 'notpending' };
+  const did = didHint || await _wmDidOfPuu(env, cid, puuId);
+  if (!did) return { pending: true, why: 'nolink' };
+  // 보류 → 지급 중 으로 바꿔 두 번 주는 걸 막아요
+  const claim = await _fbTx(AU, c => (c && c.st === 'pending') ? { value: Object.assign({}, c, { st: 'paying', did, t2: Date.now() }), result: c } : { abort: 'gone' });
+  if (claim.aborted) return { skip: 'race' };
+  const a = _ptInt(claim.result.a);
+  const mv = await K.move(did, a).catch(e => ({ aborted: true, result: e.message }));
+  if (mv.aborted) {
+    await _fbTx(AU, c => c && c.st === 'paying' ? { value: Object.assign({}, c, { st: 'pending', did: null }), result: 1 } : { abort: 1 }).catch(() => {});
+    return { pending: true, why: mv.result };
+  }
+  await _fbTx(AU, c => c ? { value: Object.assign({}, c, { st: 'paid', did, t2: Date.now() }), result: 1 } : { value: { st: 'paid', a, did, t: Date.now() }, result: 1 }).catch(() => {});
+  await K.record({ k: 'ach', a, to: did, tn: mv.result.ln || '', b2: mv.result.bal, m: `🏆 업적 · ${String(claim.result.title || achId).slice(0, 40)}` }, { mint: a, tx: 1 });
+  return { paid: a, did };
+}
+// 업적 취소 → 포인트 회수 (모자라면 마이너스) · 보류 중이면 보류만 지워요
+async function _achPayRevoke(env, cid, puuId, achId) {
+  if (!/^[A-Za-z0-9_-]{6,120}$/.test(String(puuId)) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(achId))) return { skip: 'bad' };
+  const K = _ptKit(env, cid), AU = `${K.P}/achpay/${puuId}/${achId}.json${K.authQ}`;
+  const tk = await _fbTx(AU, c => !c ? { abort: 'none' } : c.st === 'paying' ? { abort: 'busy' } : { value: null, result: c });
+  if (tk.aborted) return { skip: tk.result };
+  const c = tk.result;
+  if (c.st !== 'paid' || !c.did) return { removed: 'pending' };
+  const a = _ptInt(c.a);
+  const mv = await K.move(String(c.did), -a, true).catch(e => ({ aborted: true, result: e.message }));
+  if (mv.aborted) { await _fbTx(AU, () => ({ value: c, result: 1 })).catch(() => {}); return { error: mv.result }; }
+  await K.record({ k: 'achr', a, fr: String(c.did), fn: mv.result.ln || '', b1: mv.result.bal, m: `🏆 업적 취소로 회수 · ${String(c.title || achId).slice(0, 40)}` }, { burn: a, tx: 1 });
+  return { revoked: a };
+}
+// db-write / db-delete 에서 업적 부여 · 취소를 찾아 포인트를 맞춰요
+function _achHookTargets(path, data) {
+  const out = [];
+  const m1 = /^communities\/([^/]+)\/member_achievements\/([^/]+)\/([^/]+)$/.exec(String(path || ''));
+  if (m1) out.push({ cid: m1[1], puu: m1[2], ach: m1[3], on: data != null });
+  const m2 = /^communities\/([^/]+)\/member_achievements\/([^/]+)$/.exec(String(path || ''));
+  if (m2 && data === null) out.push({ cid: m2[1], puu: m2[2], ach: '*', on: false });
+  if (m2 && data && typeof data === 'object') Object.keys(data).forEach(k => out.push({ cid: m2[1], puu: m2[2], ach: k, on: data[k] != null }));
+  return out;
+}
+async function _achHookRun(env, list) {
+  for (const t of list.slice(0, 20)) {
+    try {
+      if (t.ach === '*') {
+        const K = _ptKit(env, t.cid);
+        const all = await fetch(`${K.P}/achpay/${t.puu}.json${K.authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+        for (const k of Object.keys(all || {}).slice(0, 15)) await _achPayRevoke(env, t.cid, t.puu, k);
+      } else if (t.on) await _achPayGrant(env, t.cid, t.puu, t.ach);
+      else await _achPayRevoke(env, t.cid, t.puu, t.ach);
+    } catch (e) { console.log('[achpay]', e.message); }
+  }
+}
+// 딥롤 내전 판수 (서버 확인용 · need 를 채우면 멈춰요)
+async function _achDlCount(puuId, fromMs, toMs, need) {
+  let cnt = 0, offset = 0;
+  for (let pg = 0; pg < 25; pg++) {
+    const r = await fetch(`https://b2c-api-cdn.deeplol.gg/match/matches?puu_id=${encodeURIComponent(puuId)}&platform_id=kr&offset=${offset}&count=20&queue_type=CUSTOM&champion_id=0&only_list=1&last_updated_at=1`,
+      { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Referer': 'https://www.deeplol.gg/' } }).catch(() => null);
+    if (!r || !r.ok) return null;
+    const j = await r.json().catch(() => null), L = (j && (j.match_list || j.match_id_list || j.matches)) || [];
+    if (!L.length) break;
+    let stop = false;
+    for (const m of L) {
+      const ts = (typeof m === 'object' ? (m.creation_timestamp || 0) : 0) * 1000;
+      if (fromMs && ts && ts < fromMs) { stop = true; break; }
+      if (!toMs || !ts || ts <= toMs) cnt++;
+      if (cnt >= need) return cnt;
+    }
+    if (stop || L.length < 20) break;
+    offset += 20;
+  }
+  return cnt;
+}
+
 // ── 업적 즉시/조건 수령 (디스코드 유저 전용) ──
 // discordId + cid + puuId: discord_link 연동 확인 후 member_achievements에 기록
 async function handleAchClaim(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
-  const { discordId, cid, achId, puuId, grantType, conditions, memberCnt } = body;
-  if (!discordId || !cid || !achId || !puuId) return json({ok:false,error:'필수값 누락'},400);
+  const { cid, achId, puuId, memberCnt } = body;
+  // 🔒 디스코드 로그인 확인 (보낸 discordId 를 그대로 믿지 않아요)
+  const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!du) return json({ok:false,error:'디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin:true},401);
+  const discordId = String(du.did);
+  if (!cid || !achId || !puuId || !/^[A-Za-z0-9_-]{1,80}$/.test(String(cid)) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(achId))) return json({ok:false,error:'필수값 누락'},400);
 
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
+  // 업적 정의는 서버에서 읽어요 (수령 방식 · 조건을 화면이 보낸 값으로 정하지 않아요)
+  const def = await _achDef(env, cid, achId);
+  if (!def) return json({ok:false,error:'없는 업적이에요'},404);
+  const grantType = def.grantType || 'instant';
+  const conditions = Array.isArray(def.conditions) ? def.conditions : Object.values(def.conditions || {});
+  if (grantType === 'approval') return json({ok:false,error:'관리자 승인이 필요한 업적이에요 · 신청해 주세요'},400);
+  if (grantType !== 'instant' && grantType !== 'auto_condition') return json({ok:false,error:'직접 수령할 수 없는 업적이에요'},400);
 
   // 1) 연동 확인 — 이 cid 에 소환사 계정 등록이 되어 있는지 + 수령하려는 puuId 가 본인 계정인지
   const linkData = await _getSummonerProfile(env, cid, discordId, true);
   if (linkData && linkData.error) return json({ok:false,error:'연동 정보 조회 실패'},500);
   if (!linkData) return json({ok:false,error:'소환사 계정 등록이 되어 있지 않습니다'},403);
-  if (linkData.dlPuuid && linkData.dlPuuid !== puuId) return json({ok:false,error:'본인 계정의 업적만 수령할 수 있습니다'},403);
+  {
+    // 본인 계정(본계정 · 부계정)인지 확인
+    let mine = linkData.dlPuuid === puuId;
+    if (!mine) {
+      const blk = linkData.subBlock || {};
+      for (const [sk, a] of Object.entries(linkData.subAccounts || {}).slice(0, 6)) { if (!a || blk[sk] || !a.riotName) continue; const dl = a.dlPuuid || await _dlPuuidByRiotId(env, a.riotName, a.riotTag).catch(() => null); if (dl === puuId) { mine = true; break; } }
+    }
+    if (!mine) return json({ok:false,error:'본인 계정의 업적만 수령할 수 있습니다'},403);
+  }
 
-  // 2) 조건 확인 (auto_condition) — 클라이언트가 보낸 memberCnt를 사용
+  // 2) 조건 확인 (auto_condition) — 포인트가 걸린 업적은 판수를 서버가 딥롤에서 다시 세요
+  const _ptsOn = _achPts(def) > 0;
   if (grantType === 'auto_condition' && conditions && conditions.length > 0) {
     for (const c of conditions) {
+      if (!c) continue;
       if (c.type === 'min_games') {
         const needed = parseInt(c.value) || 0;
-        const myCnt = memberCnt || 0;
+        const myCnt = _ptsOn ? await _achDlCount(puuId, 0, 0, needed) : (memberCnt || 0);
+        if (myCnt === null) return json({ok:false,error:'판수를 확인하지 못했어요 · 잠시 후 다시 시도해 주세요'},503);
         if (myCnt < needed) {
           return json({ok:false,error:`조건 미충족: 내전 판수가 부족합니다. (현재: ${myCnt}판 / 필요: ${needed}판)`},400);
         }
+      } else if (c.type === 'period_games' && _ptsOn) {
+        const needed = parseInt(c.value) || 0;
+        const f = Date.parse(c.dateFrom || ''), t = Date.parse(c.dateTo || '');
+        if (!isFinite(f) || !isFinite(t)) return json({ok:false,error:'기간 조건에 날짜가 설정되지 않았어요'},400);
+        const n = await _achDlCount(puuId, f, t + 86400000 - 1, needed);
+        if (n === null) return json({ok:false,error:'판수를 확인하지 못했어요 · 잠시 후 다시 시도해 주세요'},503);
+        if (n < needed) return json({ok:false,error:`조건 미충족: 기간 내 내전 판수가 부족합니다. (현재: ${n}판 / 필요: ${needed}판)`},400);
       }
     }
   }
@@ -14033,8 +14410,9 @@ async function handleAchClaim(request, env) {
     body: JSON.stringify(grantData)
   });
   if (!writeRes.ok) return json({ok:false,error:'수령 기록 실패'},500);
-
-  return json({ok:true, puuId, grantedAt: grantData.grantedAt});
+  // 🪙 업적 포인트
+  const pay = await _achPayGrant(env, cid, puuId, achId).catch(() => ({}));
+  return json({ok:true, puuId, grantedAt: grantData.grantedAt, pts: pay.paid || 0, pending: !!pay.pending, pendingWhy: pay.why || ''});
 }
 
 // ── 업적 수령 신청 (관리자 승인 필요) ──
@@ -14376,7 +14754,127 @@ async function handleAdminNickname(request, env) {
 //   points/{cid}/wlog/{did}/{id}: 지갑별 내역 (본인 조회를 가볍게)
 //   points/{cid}/stats/d/{YYYYMMDD}: 하루 합계 { mint, burn, vol, tx, att } — 서버 increment 로 더해요
 // ══════════════════════════════════════════════════════════════
-const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0 }, alert: { on: false, amt: 0, ch: '' } };
+// ══ 🎰 룽잉 카지노 · 게임 수학 (서버 · 관리자 화면이 같은 식을 써요) ══
+//   배당(배율)은 "공정한 확률" 기준으로 정하고 수수료만큼 깎아요 → 확률을 안 건드리면 유저 기대 수익 = -수수료
+//   확률 조작(luck · winPct · dealerLuck)은 실제로 나오는 확률만 바꿔요 (배당은 그대로)
+//   RTP(환급률) = 유저가 건 돈 1 에 대해 평균적으로 돌려받는 돈 · 1 - RTP = 커뮤니티 기대 이익률
+const CASINO_DEF = {
+  on: false, minBal: 1000,
+  games: {
+    bj:    { on: true, maxBet: 1000, feePct: 5, bjPay: '3:2', h17: false, dealerLuck: 0 },
+    oe:    { on: true, maxBet: 1000, feePct: 5, winPct: 50 },
+    shell: { on: true, maxBet: 1000, feePct: 5, winPct: 33.3 },
+    hilo:  { on: true, maxBet: 1000, feePct: 5, luck: 100 },
+    dice:  { on: true, maxBet: 1000, feePct: 5, luck: 100 },
+  },
+};
+const CASINO_GAMES = ['bj', 'oe', 'shell', 'hilo', 'dice'];
+function casinoNorm(c) {
+  c = c || {};
+  const num = (v, d, lo, hi) => { const n = Number(v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+  const g0 = c.games || {}, out = { on: !!c.on, minBal: Math.round(num(c.minBal, CASINO_DEF.minBal, 0, 1e12)), games: {} };
+  CASINO_GAMES.forEach(k => {
+    const d = CASINO_DEF.games[k], g = g0[k] || {};
+    const o = { on: g.on === undefined ? d.on : !!g.on, maxBet: Math.round(num(g.maxBet, d.maxBet, 1, 1e12)), feePct: Math.round(num(g.feePct, d.feePct, 0, 50) * 10) / 10 };
+    if (k === 'bj') { o.bjPay = g.bjPay === '6:5' ? '6:5' : '3:2'; o.h17 = !!g.h17; o.dealerLuck = Math.round(num(g.dealerLuck, 0, 0, 50)); }
+    if (k === 'oe') o.winPct = Math.round(num(g.winPct, 50, 1, 99) * 10) / 10;
+    if (k === 'shell') o.winPct = Math.round(num(g.winPct, 33.3, 1, 99) * 10) / 10;
+    if (k === 'hilo' || k === 'dice') o.luck = Math.round(num(g.luck, 100, 10, 200));
+    out.games[k] = o;
+  });
+  return out;
+}
+// 게임 하나의 기대값 (블랙잭 제외 · 블랙잭은 시뮬레이션)
+//   반환: { p: 유저 승률(평균), mult: 이겼을 때 돌려받는 배율(원금 포함), rtp, edge, sd: 1회 결과 표준편차(베팅액 1 기준), note }
+function casinoEv(k, g) {
+  const f = (g.feePct || 0) / 100;
+  if (k === 'oe' || k === 'shell') {
+    const fair = k === 'oe' ? 0.5 : 1 / 3, p = Math.min(0.99, g.winPct / 100), mult = (1 / fair) * (1 - f);
+    const rtp = p * mult, sd = Math.sqrt(p * mult * mult - rtp * rtp);
+    return { p, mult, rtp, edge: 1 - rtp, sd, fair };
+  }
+  if (k === 'dice') {
+    // 어떤 숫자 · 합을 골라도 RTP 는 같아요 (배당이 확률에 반비례) · 대표값: 숫자 하나 맞히기
+    const kk = g.luck / 100, list = [];
+    for (let n = 1; n <= 6; n++) list.push({ label: '숫자 ' + n, fair: 1 / 6 });
+    const sums = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+    Object.keys(sums).forEach(s => list.push({ label: '합 ' + s, fair: sums[s] / 36 }));
+    let rtp = 0, v = 0;
+    const rows = list.map(x => { const p = Math.min(1, x.fair * kk), mult = (1 / x.fair) * (1 - f), r = p * mult; return { label: x.label, fair: x.fair, p, mult, rtp: r, sd: Math.sqrt(Math.max(0, p * mult * mult - r * r)) }; });
+    rows.forEach(r => { rtp += r.rtp; v += r.sd * r.sd; });
+    rtp /= rows.length;
+    return { p: rows[0].p, mult: rows[0].mult, rtp, edge: 1 - rtp, sd: Math.sqrt(v / rows.length), rows };
+  }
+  if (k === 'hilo') {
+    // 카드 A(1)~K(13) · 다음 카드가 높을지 낮을지 · 같은 숫자면 무승부(원금 돌려줌) · A · K 에서는 고를 수 없어요(질 수 없거나 이길 수 없음)
+    const kk = g.luck / 100, pt = 1 / 13;
+    let rtp = 0, v = 0, n = 0;
+    for (let c = 1; c <= 13; c++) {
+      ['hi', 'lo'].forEach(side => {
+        const pw = side === 'hi' ? (13 - c) / 13 : (c - 1) / 13;
+        if (pw <= 0 || pw >= 12 / 13) return;   // 무조건 이기거나 비기는 쪽(K에서 낮음 · A에서 높음)도 막아요 (배당이 1배 미만)
+        const p = Math.min(1 - pt, pw * kk), mult = (1 - f) * (1 - pt) / pw;
+        const r = p * mult + pt, e2 = p * mult * mult + pt;
+        rtp += r; v += Math.max(0, e2 - r * r); n++;
+      });
+    }
+    rtp /= n;
+    return { p: null, mult: null, rtp, edge: 1 - rtp, sd: Math.sqrt(v / n) };
+  }
+  return null;
+}
+// 하이로우 · 주사위 · 홀짝 · 야바위 배율 (서버가 결과를 낼 때 쓰는 값)
+function casinoMult(k, g, pick) {
+  const f = (g.feePct || 0) / 100;
+  if (k === 'oe') return 2 * (1 - f);
+  if (k === 'shell') return 3 * (1 - f);
+  if (k === 'dice') { const sums = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 }; return pick && pick.sum ? (36 / sums[pick.sum]) * (1 - f) : 6 * (1 - f); }
+  if (k === 'hilo') { const c = pick.card, pw = pick.side === 'hi' ? (13 - c) / 13 : (c - 1) / 13; return pw > 0 && pw < 12 / 13 ? (1 - f) * (12 / 13) / pw : 0; }
+  return 0;
+}
+// 블랙잭 시뮬레이션 (무한 덱 근사 · 히트/스탠드만 · 유저는 기본 전략)
+function casinoBjSim(g, hands, seed) {
+  let s = seed || 12345; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const card = () => { const r = Math.floor(rnd() * 13) + 1; return r > 10 ? 10 : r; };   // 1=A
+  const val = (cs) => { let t = 0, a = 0; cs.forEach(c => { t += c; if (c === 1) a++; }); let soft = false; if (a && t + 10 <= 21) { t += 10; soft = true; } return { t, soft }; };
+  const f = (g.feePct || 0) / 100, bjm = g.bjPay === '6:5' ? 1.2 : 1.5, luck = (g.dealerLuck || 0) / 100;
+  const hitP = (cs, up) => {
+    const v = val(cs);
+    if (v.soft) return v.t <= 17 || (v.t === 18 && (up >= 9 || up === 1));
+    if (v.t <= 11) return true;
+    if (v.t === 12) return !(up >= 4 && up <= 6);
+    if (v.t <= 16) return !(up >= 2 && up <= 6);
+    return false;
+  };
+  let sum = 0, sum2 = 0;
+  for (let i = 0; i < hands; i++) {
+    const p = [card(), card()], d = [card(), card()], up = d[0];
+    const pv = val(p).t, dv = val(d).t;
+    let r;
+    if (pv === 21 || dv === 21) r = pv === 21 && dv === 21 ? 0 : pv === 21 ? bjm * (1 - f) : -1;
+    else {
+      while (hitP(p, up)) p.push(card());
+      const pt = val(p).t;
+      if (pt > 21) r = -1;
+      else {
+        for (;;) {
+          const v = val(d); if (v.t > 21) break;
+          if (v.t > 17 || (v.t === 17 && !(g.h17 && v.soft))) break;
+          let c = card();
+          if (luck && val(d.concat([c])).t > 21 && rnd() < luck) c = card();   // 딜러 유리 보정: 터질 카드면 한 번 다시 뽑아요
+          d.push(c);
+        }
+        const dt = val(d).t;
+        r = dt > 21 || pt > dt ? 1 * (1 - f) : pt === dt ? 0 : -1;
+      }
+    }
+    sum += r; sum2 += r * r;
+  }
+  const ev = sum / hands, rtp = 1 + ev, sd = Math.sqrt(sum2 / hands - ev * ev);
+  return { rtp, edge: -ev, sd, se: sd / Math.sqrt(hands) };
+}
+
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' } };
 function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
 function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
 // ══════════════════════════════════════════════════════════════
@@ -14399,19 +14897,28 @@ async function _ptMatchReward(env, cid, mid) {
   const bigCfg = Object.assign({}, _PT_DEF, cfgAll, { alert: Object.assign({}, _PT_DEF.alert, cfgAll.alert || {}) });
   const bigLines = [];
   const base = `${dbUrl}/communities/${cid}/matches/${mid}`;
-  const [rms0, mems0, mname, profiles, fixed, alias0] = await Promise.all([
+  const [rms0, mems0, mname, profiles, fixed, alias0, admin0, hosts0] = await Promise.all([
     rj(`${base}/_resultMatches.json${authQ}`), rj(`${base}/_members.json${authQ}`), rj(`${base}/name.json${authQ}`),
     rj(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`), rj(`${P}/mrcfg/${mid}.json${authQ}`), rj(`${P}/alias.json${authQ}`),
+    rj(`${base}/admin.json${authQ}`), rj(`${dbUrl}/communities/${cid}/hosts.json${authQ}`),
   ]);
   const alias = alias0 || {};
   const games = _arArr(rms0).filter(rm => rm && (rm.winner === 'a' || rm.winner === 'b') && rm.teamA && rm.teamB);
   // 금액: 이 내전에서 처음 보상할 때의 설정으로 고정
   let amt = fixed;
   if (!amt && games.length) {
-    amt = { win: Math.max(0, _ptInt(live.win)), lose: Math.max(0, _ptInt(live.lose)), t: Date.now() };
+    amt = { win: Math.max(0, _ptInt(live.win)), lose: Math.max(0, _ptInt(live.lose)), host: Math.max(0, _ptInt(live.host)), t: Date.now() };
     await fetch(`${P}/mrcfg/${mid}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(amt) }).catch(() => {});
   }
-  amt = amt || { win: 0, lose: 0 };
+  amt = amt || { win: 0, lose: 0, host: 0 };
+  const hostAmt = Math.max(0, _ptInt(amt.host));   // 예전에 고정된 내전(진행자 보상 생기기 전)은 0
+  // 🎙️ 진행자: 진행자 관리에 등록 + 디스코드가 연결된 진행자만 · 여러 명이면 각자 전부
+  const hostDids = [];
+  if (hostAmt > 0 && games.length) {
+    const byName = {};
+    Object.values(hosts0 || {}).forEach(h => { if (h && typeof h === 'object' && h.name && h.discord && /^\d{5,25}$/.test(String(h.discord.id || ''))) byName[String(h.name).trim()] = String(h.discord.id); });
+    String(admin0 || '').split(/\s*,\s*/).map(n => n.trim()).filter(Boolean).forEach(n => { const d = byName[n]; if (d && hostDids.indexOf(d) < 0) hostDids.push(d); });
+  }
   // 멤버 → 디스코드 id (부계정이면 본계정)
   const subByPuu = {}, subByKey = {}, mainByPuu = {}, mainByKey = {};
   for (const [k, p] of Object.entries(profiles || {})) {
@@ -14445,10 +14952,12 @@ async function _ptMatchReward(env, cid, mid) {
       const seen = new Set();
       tm.cands.forEach(cs => {
         const d = cs.find(k => cur[k]); if (!d || seen.has(d)) return; seen.add(d);
-        const W = want[d] || (want[d] = { a: 0, w: 0, l: 0 });
+        const W = want[d] || (want[d] = { a: 0, w: 0, l: 0, h: 0 });
         if (tm.win) { W.a += amt.win; W.w++; } else { W.a += amt.lose; W.l++; }
       });
     }));
+    // 진행자: 결과가 정해진 판 수 × 진행자 보상 (지갑이 있는 진행자만 · 같은 내전에서 뛰었으면 합쳐서)
+    hostDids.forEach(d => { if (!cur[d]) return; const W = want[d] || (want[d] = { a: 0, w: 0, l: 0, h: 0 }); W.a += hostAmt * games.length; W.h = games.length; });
   };
   const now = Date.now(), cut = now - 30 * 864e5;
   let changes = [];
@@ -14468,17 +14977,17 @@ async function _ptMatchReward(env, cid, mid) {
         if (!had && want[d]) { const mr0 = Object.assign({}, w.mr || {}); mr0[mid] = { a: 0, w: 0, l: 0, t: now, frz: 1 }; nx[d] = Object.assign({}, w, { mr: mr0 }); }
         continue;
       }
-      const tg = want[d] || { a: 0, w: 0, l: 0 };
-      if (tg.a === prevA && (!had || (had.w === tg.w && had.l === tg.l))) continue;
+      const tg = want[d] || { a: 0, w: 0, l: 0, h: 0 };
+      if (tg.a === prevA && (!had || (had.w === tg.w && had.l === tg.l && _ptInt(had.h) === tg.h))) continue;
       const bal = _ptInt(w.bal);
       let diff = tg.a - prevA; if (bal + diff < 0) diff = -bal;   // 이미 쓴 만큼은 0 아래로 내리지 않아요
       const mr = {};
       Object.entries(w.mr || {}).forEach(([k, v]) => { if (v && _ptInt(v.t) >= cut && k !== mid) mr[k] = v; });
-      if (tg.a > 0 || tg.w || tg.l) mr[mid] = { a: tg.a, w: tg.w, l: tg.l, t: now };
+      if (tg.a > 0 || tg.w || tg.l || tg.h) mr[mid] = Object.assign({ a: tg.a, w: tg.w, l: tg.l, t: now }, tg.h ? { h: tg.h } : {});
       const n = Object.assign({}, w, { bal: bal + diff, mr: Object.keys(mr).length ? mr : null });
       if (diff) { n.lastTx = now; n.n = _ptInt(w.n) + 1; if (diff > 0) n.inS = _ptInt(w.inS) + diff; else n.outS = _ptInt(w.outS) - diff; }
       nx[d] = n;
-      if (diff) changes.push({ d, diff, ln: w.ln || '', bal: n.bal, w: tg.w, l: tg.l });
+      if (diff) changes.push({ d, diff, ln: w.ln || '', bal: n.bal, w: tg.w, l: tg.l, h: tg.h });
     }
     if (nx === cur || !Object.keys(nx).some(k => nx[k] !== cur[k])) return { abort: 'same' };
     return { value: nx, result: true };
@@ -14492,9 +15001,10 @@ async function _ptMatchReward(env, cid, mid) {
   let mint = 0, burn = 0;
   changes.forEach((c, i) => {
     const id = now.toString(36).padStart(9, '0') + String(i).padStart(3, '0') + Math.random().toString(36).slice(2, 5);
+    const wl = [c.w + c.l ? `${c.w}승 ${c.l}패` : '', c.h ? `🎙️ 진행 ${c.h}판` : ''].filter(Boolean).join(' · ') || '0판';
     const ent = c.diff > 0
-      ? { t: now, k: 'match', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, m: `${String(mname || '내전').slice(0, 40)} · ${c.w}승 ${c.l}패` }
-      : { t: now, k: 'match', a: -c.diff, fr: c.d, fn: c.ln, b1: c.bal, m: `${String(mname || '내전').slice(0, 40)} · 결과 수정으로 회수 (${c.w}승 ${c.l}패)` };
+      ? { t: now, k: 'match', a: c.diff, to: c.d, tn: c.ln, b2: c.bal, m: `${String(mname || '내전').slice(0, 40)} · ${wl}` }
+      : { t: now, k: 'match', a: -c.diff, fr: c.d, fn: c.ln, b1: c.bal, m: `${String(mname || '내전').slice(0, 40)} · 결과 수정으로 회수 (${wl})` };
     if (_ptIsBig(bigCfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(bigCfg, ent)); }
     upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent; upd[`mlog/${id}`] = Object.assign({ src: 'auto', mid }, ent);
     if (c.diff > 0) mint += c.diff; else burn -= c.diff;
@@ -14509,7 +15019,7 @@ async function _ptMatchReward(env, cid, mid) {
   return { ok: true, changed: changes.length, mint, burn };
 }
 // 🚨 큰 금액 이동 감시 — 설정한 금액 이상이 움직이면 로그에 big 표시 + 디스코드 알림
-const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상' };
+const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상', ach: '🏆 업적 보상', achr: '🏆 업적 회수' };
 function _ptIsBig(cfg, e) { const al = cfg && cfg.alert; return !!(al && al.on && _ptInt(al.amt) > 0 && _PT_BIG_NAME[e.k] && _ptInt(e.a) >= _ptInt(al.amt)); }
 function _ptBigLine(cfg, e) {
   const u = cfg.unit || '', f = (n) => _ptInt(n).toLocaleString('en-US');
@@ -14575,7 +15085,7 @@ async function _ptSwMerge(env, cid, did, prof) {
       const sw = cur[k]; if (!sw || sw.frz) return;
       dst.bal = _ptInt(dst.bal) + _ptInt(sw.bal); dst.inS = _ptInt(dst.inS) + _ptInt(sw.inS); dst.outS = _ptInt(dst.outS) + _ptInt(sw.outS); dst.n = _ptInt(dst.n) + _ptInt(sw.n);
       if (sw.at && (!dst.at || sw.at < dst.at)) dst.at = sw.at;
-      if (sw.mr) { const mr = Object.assign({}, dst.mr || {}); Object.entries(sw.mr).forEach(([m, v]) => { const o = mr[m] || { a: 0, w: 0, l: 0, t: 0 }; mr[m] = { a: _ptInt(o.a) + _ptInt(v.a), w: _ptInt(o.w) + _ptInt(v.w), l: _ptInt(o.l) + _ptInt(v.l), t: Math.max(_ptInt(o.t), _ptInt(v.t)) }; }); dst.mr = mr; }
+      if (sw.mr) { const mr = Object.assign({}, dst.mr || {}); Object.entries(sw.mr).forEach(([m, v]) => { const o = mr[m] || { a: 0, w: 0, l: 0, t: 0 }; mr[m] = { a: _ptInt(o.a) + _ptInt(v.a), w: _ptInt(o.w) + _ptInt(v.w), l: _ptInt(o.l) + _ptInt(v.l), t: Math.max(_ptInt(o.t), _ptInt(v.t)) }; if (o.h || v.h) mr[m].h = Math.max(_ptInt(o.h), _ptInt(v.h)); }); dst.mr = mr; }
       delete nx[k]; moved.push({ k, bal: _ptInt(sw.bal), ln: sw.ln || '' });
     });
     if (!moved.length) return { abort: 'none' };
@@ -14677,8 +15187,209 @@ async function handlePoints(request, env) {
     return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
   }
 
+  // ══ 🎰 룽잉 카지노 (디스코드 로그인 · 결과 · 배당 · 잔액은 전부 서버가 정해요) ══
+  //   casino-info : 설정(공개용) · 내 잔액 · 입장 가능 여부 · 진행 중인 블랙잭 / 하이로우 · 최근 기록
+  //   casino-play : 홀짝 · 야바위 · 주사위 · 하이로우(먼저 casino-hilo 로 카드를 받아요)
+  //   casino-bj   : 블랙잭 start / hit / stand
+  //   기록: casino/plays/{did}/{id} (내 기록) · casino/log/{id} (전체) · casino/stats/{day}/{game} · 경제 통계(stats/d)에는 발행 · 소각으로 반영
+  if (op === 'casino-info' || op === 'casino-play' || op === 'casino-hilo' || op === 'casino-bj') {
+    if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+    const did = String(du.did);
+    if (!_PT_WID.test(did)) return json({ ok: false, error: '잘못된 요청이에요' }, 400);
+    const [cfg, czRaw] = await Promise.all([cfgOf(), rd('casino/cfg')]);
+    const cz = casinoNorm(czRaw || CASINO_DEF);
+    const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
+    const ri = (n) => Math.floor(rnd() * n);
+    const NM = { bj: '블랙잭', oe: '홀짝', shell: '야바위', hilo: '하이로우', dice: '주사위 예측' };
+    const czPub = () => ({ on: cz.on, minBal: cz.minBal, unit: cfg.unit, name: cfg.name, games: Object.fromEntries(CASINO_GAMES.map(k => { const g = cz.games[k]; return [k, { on: g.on, maxBet: g.maxBet, feePct: g.feePct, bjPay: g.bjPay, h17: g.h17 }]; })) });
+    // 결과 기록 (지갑 잔액은 이미 바뀐 뒤)
+    const czRec = async (game, bet, pay, bal, ln, info) => {
+      const t = Date.now(), id = t.toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6), net = pay - bet, day = _ptDay(t);
+      const ent = { t, g: game, bet, pay, net, b: bal, i: info };
+      const upd = {};
+      upd[`casino/plays/${did}/${id}`] = ent;
+      upd[`casino/log/${id}`] = Object.assign({ d: did, ln: ln || '' }, ent);
+      upd[`casino/stats/${day}/${game}/n`] = { '.sv': { increment: 1 } };
+      upd[`casino/stats/${day}/${game}/bet`] = { '.sv': { increment: bet } };
+      upd[`casino/stats/${day}/${game}/pay`] = { '.sv': { increment: pay } };
+      if (net > 0) upd[`stats/d/${day}/mint`] = { '.sv': { increment: net } };
+      if (net < 0) upd[`stats/d/${day}/burn`] = { '.sv': { increment: -net } };
+      upd[`stats/d/${day}/casino`] = { '.sv': { increment: -net } };   // 커뮤니티 카지노 손익 (+ 이득)
+      await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+      return ent;
+    };
+    // 베팅 떼기 (입장 최소 잔액 · 잔액 · 정지 확인을 같은 트랜잭션 안에서)
+    const takeBet = async (bet) => {
+      const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        if (cur.frz) return { abort: 'frozen' };
+        const b0 = _ptInt(cur.bal);
+        if (b0 < cz.minBal) return { abort: 'minbal' };
+        if (b0 < bet) return { abort: 'short' };
+        return { value: Object.assign({}, cur, { bal: b0 - bet, lastTx: Date.now(), n: _ptInt(cur.n) + 1, outS: _ptInt(cur.outS) + bet }), result: { bal: b0 - bet, ln: cur.ln || '' } };
+      });
+      if (tx.aborted) {
+        const m = { nowallet: '먼저 지갑을 만들어 주세요', frozen: '거래가 정지된 지갑이라 이용할 수 없어요', minbal: `잔액이 ${cz.minBal.toLocaleString('ko-KR')} ${cfg.unit} 이상이어야 카지노를 이용할 수 있어요`, short: '잔액이 모자라요' };
+        return { err: m[tx.result] || '처리하지 못했어요' };
+      }
+      return tx.result;
+    };
+    // 돌려주기 (이미 뗀 베팅의 결과 · 정지돼도 돌려줘요)
+    const givePay = async (pay) => {
+      if (!(pay > 0)) return null;
+      const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+        if (!cur) return { abort: 'nowallet' };
+        const b = _ptInt(cur.bal) + pay;
+        return { value: Object.assign({}, cur, { bal: b, lastTx: Date.now(), inS: _ptInt(cur.inS) + pay }), result: b };
+      });
+      return tx.aborted ? null : tx.result;
+    };
+    const betOf = (game) => {
+      const g = cz.games[game], bet = Math.floor(Number(body.bet));
+      if (!cz.on) return { err: '지금은 카지노 문이 닫혀 있어요' };
+      if (!g || !g.on) return { err: `${NM[game] || '이 게임'}은(는) 지금 쉬는 중이에요` };
+      if (!(bet >= 1)) return { err: '베팅 금액을 넣어 주세요' };
+      if (bet > g.maxBet) return { err: `${NM[game]}은(는) 한 판에 최대 ${g.maxBet.toLocaleString('ko-KR')} ${cfg.unit}까지 걸 수 있어요` };
+      return { g, bet };
+    };
+    // ── 블랙잭 도우미 (무한 덱 · 1=A · 11~13=J Q K) ──
+    const bjCard = () => ri(13) + 1;
+    const bjVal = (cs) => { let t = 0, a = 0; cs.forEach(c => { const v = c > 10 ? 10 : c; t += v; if (c === 1) a++; }); let soft = false; if (a && t + 10 <= 21) { t += 10; soft = true; } return { t, soft }; };
+    const bjPub = (s, reveal) => s ? { bet: s.bet, p: s.p, d: reveal ? s.d : [s.d[0], 0], pv: bjVal(s.p).t, dv: reveal ? bjVal(s.d).t : bjVal([s.d[0]]).t, t: s.t } : null;
+    const bjEnd = async (s, kind) => {
+      // kind: bj (블랙잭) · win · push · lose · bust
+      const g = cz.games.bj, f = g.feePct / 100, bjm = g.bjPay === '6:5' ? 1.2 : 1.5;
+      const pay = kind === 'bj' ? s.bet + Math.floor(s.bet * bjm * (1 - f)) : kind === 'win' ? s.bet + Math.floor(s.bet * (1 - f)) : kind === 'push' ? s.bet : 0;
+      const bal = (await givePay(pay)) ?? s.b;
+      const ent = await czRec('bj', s.bet, pay, bal, s.ln, { p: s.p, d: s.d, r: kind });
+      return { ok: true, done: true, r: kind, pay, net: pay - s.bet, bal, st: bjPub(s, true), rec: ent };
+    };
+    const bjDealer = (s) => {
+      const g = cz.games.bj, luck = (g.dealerLuck || 0) / 100;
+      for (;;) {
+        const v = bjVal(s.d); if (v.t > 21) break;
+        if (v.t > 17 || (v.t === 17 && !(g.h17 && v.soft))) break;
+        let c = bjCard();
+        if (luck && bjVal(s.d.concat([c])).t > 21 && rnd() < luck) c = bjCard();
+        s.d.push(c);
+      }
+    };
+
+    if (op === 'casino-info') {
+      const [w, mine, bj, hl] = await Promise.all([rd(`wallets/${did}`), fetch(`${P}/casino/plays/${did}.json${QS}orderBy="$key"&limitToLast=20`).then(r => r.ok ? r.json() : null), rd(`casino/bj/${did}`), rd(`casino/hilo/${did}`)]);
+      const bal = w ? _ptInt(w.bal) : 0;
+      return json({ ok: true, casino: czPub(), wallet: w ? { bal, ln: w.ln || '', frz: w.frz ? 1 : 0 } : null, canEnter: !!(w && !w.frz && cz.on && bal >= cz.minBal), bj: bjPub(bj, false), hilo: hl && hl.c ? { c: hl.c } : null, plays: Object.entries(mine || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => b.t - a.t) });
+    }
+
+    // 하이로우: 기준 카드 받기 (2~Q · A · K 는 고를 쪽이 없어서 안 나와요) · 이미 받은 카드가 있으면 그대로
+    if (op === 'casino-hilo') {
+      if (!cz.on || !cz.games.hilo.on) return json({ ok: false, error: '하이로우는 지금 쉬는 중이에요' }, 400);
+      const tx = await _fbTx(`${P}/casino/hilo/${did}.json${authQ}`, cur => cur && cur.c ? { value: cur, result: cur.c } : (() => { const c = 2 + ri(11); return { value: { c, t: Date.now() }, result: c }; })());
+      return json({ ok: true, c: tx.result });
+    }
+
+    if (op === 'casino-play') {
+      const game = String(body.game || '');
+      if (['oe', 'shell', 'dice', 'hilo'].indexOf(game) < 0) return json({ ok: false, error: '잘못된 게임이에요' }, 400);
+      const b0 = betOf(game); if (b0.err) return json({ ok: false, error: b0.err }, 400);
+      const { g, bet } = b0, f = g.feePct / 100;
+      let win = false, info = {}, mult = 0, push = false;
+      // 고른 값 확인 + 결과 미리 정하기 (확률 조작 설정 반영)
+      if (game === 'oe') {
+        const pick = body.pick === 'odd' ? 'odd' : body.pick === 'even' ? 'even' : '';
+        if (!pick) return json({ ok: false, error: '홀 / 짝을 골라 주세요' }, 400);
+        win = rnd() < g.winPct / 100;
+        const odd = (pick === 'odd') === win;
+        const n = odd ? 1 + 2 * ri(10) : 2 + 2 * ri(10);   // 구슬 1~20개
+        info = { pick, n }; mult = casinoMult('oe', g);
+      } else if (game === 'shell') {
+        const pick = Math.floor(Number(body.pick));
+        if (!(pick >= 0 && pick <= 2)) return json({ ok: false, error: '컵을 골라 주세요' }, 400);
+        win = rnd() < g.winPct / 100;
+        const ball = win ? pick : [0, 1, 2].filter(x => x !== pick)[ri(2)];
+        info = { pick, ball }; mult = casinoMult('shell', g);
+      } else if (game === 'dice') {
+        const mode = body.mode === 'sum' ? 'sum' : 'one', n = Math.floor(Number(body.pick));
+        const SUMS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+        if (mode === 'one' ? !(n >= 1 && n <= 6) : !SUMS[n]) return json({ ok: false, error: '예측할 숫자를 골라 주세요' }, 400);
+        const fair = mode === 'one' ? 1 / 6 : SUMS[n] / 36;
+        win = rnd() < Math.min(1, fair * g.luck / 100);
+        let dice;
+        if (mode === 'one') dice = [win ? n : [1, 2, 3, 4, 5, 6].filter(x => x !== n)[ri(5)]];
+        else if (win) { const ps = []; for (let a = 1; a <= 6; a++) { const b = n - a; if (b >= 1 && b <= 6) ps.push([a, b]); } dice = ps[ri(ps.length)]; }
+        else { do { dice = [1 + ri(6), 1 + ri(6)]; } while (dice[0] + dice[1] === n); }
+        info = { mode, pick: n, dice }; mult = casinoMult('dice', g, mode === 'sum' ? { sum: n } : null);
+      } else if (game === 'hilo') {
+        const side = body.side === 'hi' ? 'hi' : body.side === 'lo' ? 'lo' : '';
+        if (!side) return json({ ok: false, error: '높음 / 낮음을 골라 주세요' }, 400);
+        // 받은 카드를 꺼내면서 지워요 (같은 카드로 두 번 못 해요)
+        const tk = await _fbTx(`${P}/casino/hilo/${did}.json${authQ}`, cur => cur && cur.c ? { value: null, result: cur.c } : { abort: 'none' });
+        if (tk.aborted) return json({ ok: false, error: '카드를 먼저 받아 주세요', nocard: true }, 400);
+        const c = tk.result, pw = side === 'hi' ? (13 - c) / 13 : (c - 1) / 13, pt = 1 / 13;
+        mult = casinoMult('hilo', g, { card: c, side });
+        if (!(mult > 0)) return json({ ok: false, error: '이 카드에서는 고를 수 없는 쪽이에요' }, 400);
+        const p = Math.min(1 - pt, pw * g.luck / 100), r = rnd();
+        let nx;
+        if (r < pt) { push = true; nx = c; }
+        else if (r < pt + p) { win = true; const L = []; for (let x = 1; x <= 13; x++) if (side === 'hi' ? x > c : x < c) L.push(x); nx = L[ri(L.length)]; }
+        else { const L = []; for (let x = 1; x <= 13; x++) if (side === 'hi' ? x < c : x > c) L.push(x); nx = L[ri(L.length)]; }
+        info = { c, side, nx };
+      }
+      const tb = await takeBet(bet);
+      if (tb.err) {
+        if (game === 'hilo') await fetch(`${P}/casino/hilo/${did}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ c: info.c, t: Date.now() }) });   // 카드 돌려놓기
+        return json({ ok: false, error: tb.err }, 400);
+      }
+      const pay = push ? bet : win ? Math.floor(bet * mult) : 0;
+      const bal = pay > 0 ? ((await givePay(pay)) ?? tb.bal) : tb.bal;
+      const rec = await czRec(game, bet, pay, bal, tb.ln, Object.assign({ w: win ? 1 : push ? 2 : 0 }, info));
+      return json({ ok: true, win, push, pay, net: pay - bet, bal, mult, info, rec });
+    }
+
+    if (op === 'casino-bj') {
+      const act = String(body.act || '');
+      const url = `${P}/casino/bj/${did}.json${authQ}`;
+      if (act === 'start') {
+        const b0 = betOf('bj'); if (b0.err) return json({ ok: false, error: b0.err }, 400);
+        const bet = b0.bet;
+        // 진행 중인 판이 있으면 막아요 (30분 넘게 내버려 둔 판은 포기로 정리)
+        const old = await rd(`casino/bj/${did}`);
+        if (old && Date.now() - (old.t || 0) < 30 * 60e3) return json({ ok: false, error: '진행 중인 블랙잭이 있어요', st: bjPub(old, false) }, 400);
+        const tb = await takeBet(bet); if (tb.err) return json({ ok: false, error: tb.err }, 400);
+        if (old) { await czRec('bj', old.bet, 0, tb.bal, old.ln, { p: old.p, d: old.d, r: 'forfeit' }); }
+        const s = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], t: Date.now(), ln: tb.ln, b: tb.bal, id: Date.now().toString(36) + ri(1e6).toString(36) };
+        const pv = bjVal(s.p).t, dv = bjVal(s.d).t;
+        if (pv === 21 || dv === 21) return json(Object.assign(await bjEnd(s, pv === 21 && dv === 21 ? 'push' : pv === 21 ? 'bj' : 'lose'), {}));
+        await fetch(url, { method: 'PUT', body: JSON.stringify(s) });
+        return json({ ok: true, done: false, st: bjPub(s, false), bal: tb.bal });
+      }
+      if (act === 'hit' || act === 'stand') {
+        // 상태를 꺼내면서(동시 요청 · 두 번 정산 막기) 다음 상태를 계산해요
+        const tx = await _fbTx(url, cur => {
+          if (!cur || !cur.p) return { abort: 'none' };
+          const s = Object.assign({}, cur, { p: cur.p.slice(), d: cur.d.slice() });
+          if (act === 'hit') {
+            s.p.push(bjCard());
+            const v = bjVal(s.p).t;
+            if (v > 21) return { value: null, result: { s, end: 'bust' } };
+            if (v === 21) { bjDealer(s); const dv = bjVal(s.d).t; return { value: null, result: { s, end: dv > 21 || 21 > dv ? 'win' : 'push' } }; }
+            return { value: Object.assign({}, s, { t: Date.now() }), result: { s } };
+          }
+          bjDealer(s);
+          const pv = bjVal(s.p).t, dv = bjVal(s.d).t;
+          return { value: null, result: { s, end: dv > 21 || pv > dv ? 'win' : pv === dv ? 'push' : 'lose' } };
+        });
+        if (tx.aborted) return json({ ok: false, error: '진행 중인 블랙잭이 없어요', none: true }, 400);
+        const { s, end } = tx.result;
+        if (end) return json(await bjEnd(s, end));
+        return json({ ok: true, done: false, st: bjPub(s, false) });
+      }
+      return json({ ok: false, error: '잘못된 요청이에요' }, 400);
+    }
+  }
+
   // ── 유저 (디스코드 로그인) ──
-  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create' || op === 'wm-claim') {
+  if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create' || op === 'wm-claim' || op === 'ach-pts') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
     const did = String(du.did), cfg = await cfgOf();
     // 지갑 창에서 바로 소환사 등록 (닉네임#태그 · 라이엇 계정 확인) → 지갑 만들기 (같은 소환사의 소환사 지갑이 있으면 합쳐요)
@@ -14712,10 +15423,33 @@ async function handlePoints(request, env) {
         const h = r.ok ? await r.json() : null;
         hist = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v, v && (v.k === 'freeze' || v.k === 'unfreeze') ? { m: '', by: '' } : {})).sort((a, b) => b.t - a.t);
       }
-      return json({ ok: true, cfg, wallet: w && w.frz ? Object.assign({}, w, { frz: { t: w.frz.t || 0 } }) : w, hist, today: _ptDay(), linked, merged: mg });   // 정지 사유(관리자 메모)는 본인에게 안 보내요
+      const cz0 = casinoNorm(await rd('casino/cfg') || CASINO_DEF);
+      return json({ ok: true, cfg, wallet: w && w.frz ? Object.assign({}, w, { frz: { t: w.frz.t || 0 } }) : w, hist, today: _ptDay(), linked, merged: mg, casino: { on: cz0.on, minBal: cz0.minBal } });   // 정지 사유(관리자 메모)는 본인에게 안 보내요
     }
-    const prof = await _getSummonerProfile(env, cid, did, op === 'wm-claim');
+    const prof = await _getSummonerProfile(env, cid, did, op === 'wm-claim' || op === 'ach-pts');
     if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
+    // 🏆 보류된 업적 포인트 받기 (본인 소환사 계정 것만)
+    if (op === 'ach-pts') {
+      const mine = new Set(); if (prof.dlPuuid) mine.add(prof.dlPuuid);
+      const blk = prof.subBlock || {};
+      for (const [sk, a] of Object.entries(prof.subAccounts || {}).slice(0, 6)) { if (!a || blk[sk] || !a.riotName) continue; const dl = a.dlPuuid || await _dlPuuidByRiotId(env, a.riotName, a.riotTag).catch(() => null); if (dl) mine.add(dl); }
+      const want = String(body.puuId || '');
+      if (want && !mine.has(want)) return json({ ok: false, error: '본인 소환사의 업적 포인트만 받을 수 있어요' }, 403);
+      const w0 = await rd(`wallets/${did}`);
+      if (!w0) return json({ ok: false, error: '업적 포인트를 받으려면 먼저 지갑을 만들어 주세요', nowallet: true }, 400);
+      if (w0.frz) return json({ ok: false, error: '거래가 정지된 지갑이라 받을 수 없어요', frozen: true }, 400);
+      let got = 0, n = 0;
+      for (const pu of (want ? [want] : [...mine])) {
+        const all = await rd(`achpay/${pu}`) || {};
+        for (const [ak, v] of Object.entries(all).slice(0, 30)) {
+          if (!v || v.st !== 'pending') continue;
+          const r0 = await _achPayPending(env, cid, pu, ak, did).catch(() => ({}));
+          if (r0.paid) { got += r0.paid; n++; }
+        }
+      }
+      if (!n) return json({ ok: false, error: '받을 업적 포인트가 없어요' }, 400);
+      return json({ ok: true, pts: got, n, unit: cfg.unit });
+    }
     // 🎯 주간 미션 리워드 수령 (본인만 · 판수는 서버가 다시 세요 · 포인트 보상이 있으면 내 지갑으로)
     if (op === 'wm-claim') {
       const puuId = String(body.puuId || ''), wantId = String(body.mid || ''), th = Math.floor(Number(body.threshold));
@@ -14842,8 +15576,8 @@ async function handlePoints(request, env) {
   const isMgr = !isMaster && !!(session && session.id && await rd(`mgr/${encodeURIComponent(session.id)}`));
   if (op === 'econ') {
     const data = await cachedFetch('pt-econ-' + cid, async () => {
-      const [w, d] = await Promise.all([rd('wallets'), fetch(`${P}/stats/d.json${QS}orderBy="$key"&limitToLast=90`).then(r => r.ok ? r.json() : null)]);
-      return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n), sw: v.sw ? 1 : 0, frz: v.frz ? { t: v.frz.t || 0, by: v.frz.by || '', m: v.frz.m || '' } : 0 })), days: d || {}, at: Date.now() };
+      const [w, d, cz] = await Promise.all([rd('wallets'), fetch(`${P}/stats/d.json${QS}orderBy="$key"&limitToLast=90`).then(r => r.ok ? r.json() : null), fetch(`${P}/casino/stats.json${QS}orderBy="$key"&limitToLast=30`).then(r => r.ok ? r.json() : null)]);
+      return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n), sw: v.sw ? 1 : 0, frz: v.frz ? { t: v.frz.t || 0, by: v.frz.by || '', m: v.frz.m || '' } : 0 })), days: d || {}, cz: cz || {}, at: Date.now() };
     }, 300);
     return json({ ok: true, cfg: await cfgOf(), econ: data, isMaster, isMgr });
   }
@@ -14866,7 +15600,39 @@ async function handlePoints(request, env) {
     const w = await rd('wallets') || {};
     return json({ ok: true, cfg: await cfgOf(), wallets: Object.entries(w).map(([k, v]) => ({ did: k, ln: (v && v.ln) || '', dn: (v && v.dn) || '', bal: _ptInt(v && v.bal), inS: _ptInt(v && v.inS), outS: _ptInt(v && v.outS), at: (v && v.at) || 0, sw: v && v.sw ? 1 : 0 })) });
   }
+  // ══ 🎰 룽잉 카지노 설정 (조회: 관리자 누구나 · 저장: 마스터 + 포인트 경제 권한) ══
+  //   points/{cid}/casino/cfg · 저장할 때 서버가 다시 계산해서 커뮤니티 기대 이익(하우스 엣지)이 0 이하인 게임은 거절해요
+  if (op === 'casino-cfg') {
+    const c = await rd('casino/cfg');
+    return json({ ok: true, casino: casinoNorm(c || CASINO_DEF), saved: !!c, canEdit: !!(isMaster || isMgr) });
+  }
   if (!isMaster && !isMgr) return json({ ok: false, error: '마스터 관리자나 포인트 경제 권한을 받은 관리자만 할 수 있어요' }, 403);
+  if (op === 'casino-save') {
+    const nx = casinoNorm(body.casino);
+    const NM = { bj: '블랙잭', oe: '홀짝', shell: '야바위', hilo: '하이로우', dice: '주사위 예측' };
+    for (const k of CASINO_GAMES) {
+      const g = nx.games[k];
+      const e = k === 'bj' ? casinoBjSim(g, 60000, 99) : casinoEv(k, g);
+      // 블랙잭은 시뮬레이션 오차(약 ±0.8%)가 있어서 여유를 두고 1% 이상만 받아요
+      const need = k === 'bj' ? 0.01 : 0.0001;
+      if (g.on && !(e.edge >= need)) return json({ ok: false, error: `${NM[k]}: 이 설정이면 커뮤니티가 장기적으로 손해를 봐요 (예상 이익률 ${(e.edge * 100).toFixed(2)}%) · 수수료를 올리거나 확률을 낮춰 주세요` }, 400);
+    }
+    const prev = casinoNorm(await rd('casino/cfg') || CASINO_DEF);
+    await fetch(`${P}/casino/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, nx, { at: Date.now() })) });
+    const ch = [];
+    if (prev.on !== nx.on) ch.push(`카지노 ${nx.on ? '열림' : '닫힘'}`);
+    if (prev.minBal !== nx.minBal) ch.push(`입장 최소 잔액 ${prev.minBal} → ${nx.minBal}`);
+    for (const k of CASINO_GAMES) {
+      const a = prev.games[k], b2 = nx.games[k], d = [];
+      if (a.on !== b2.on) d.push(b2.on ? '켜짐' : '꺼짐');
+      if (a.feePct !== b2.feePct) d.push(`수수료 ${a.feePct}%→${b2.feePct}%`);
+      if (a.maxBet !== b2.maxBet) d.push(`최대 베팅 ${a.maxBet}→${b2.maxBet}`);
+      [['winPct', '승률', '%'], ['luck', '적중 배율', '%'], ['dealerLuck', '딜러 보정', '%'], ['bjPay', '블랙잭 배당', ''], ['h17', '소프트17', '']].forEach(([f, l, u]) => { if (a[f] !== undefined && a[f] !== b2[f]) d.push(`${l} ${f === 'h17' ? (a[f] ? '히트' : '스탠드') : a[f] + u}→${f === 'h17' ? (b2[f] ? '히트' : '스탠드') : b2[f] + u}`); });
+      if (d.length) ch.push(`${NM[k]} ${d.join(', ')}`);
+    }
+    if (ch.length) await record({ k: 'casinocfg', a: 0, by: await adminName(), m: ch.join(' · ').slice(0, 480) }, {});
+    return json({ ok: true, casino: nx });
+  }
   // ══ ⚔️ 매치 보상 관리 — 수동 매치 입력 (마스터 + 포인트 경제 권한) ══
   //   mm-load  : 매치 ID로 라이엇 경기를 불러와 참가자 10명 · 지갑 연결 상태를 서버에 임시 저장(mmq/{code}) · 중복이면 dup
   //   mm-prep  : 지갑 없는 참가자 1명씩 처리 (지갑 생성 · 부계→본계 지갑 연결 · 부계→본계 지갑 생성 · 지급 X) — 호출 수를 나누려고 1명씩
@@ -15151,7 +15917,7 @@ async function handlePoints(request, env) {
     const feePct = Math.max(0, Math.min(50, Math.round(Number(c.feePct) * 10) / 10 || 0));
     const attend = { on: !!(c.attend && c.attend.on), amt: Math.max(0, Math.min(1e6, _ptInt(c.attend && c.attend.amt))) };
     // 내전 보상 (한 판마다 · 이긴 판 / 진 판 따로)
-    const match = c.match ? { on: !!c.match.on, win: Math.max(0, Math.min(1e6, _ptInt(c.match.win))), lose: Math.max(0, Math.min(1e6, _ptInt(c.match.lose))) } : prev0.match;
+    const match = c.match ? { on: !!c.match.on, win: Math.max(0, Math.min(1e6, _ptInt(c.match.win))), lose: Math.max(0, Math.min(1e6, _ptInt(c.match.lose))), host: Math.max(0, Math.min(1e6, _ptInt(c.match.host))) } : prev0.match;
     // 큰 금액 감시 (기준 금액 이상 이동 → 로그 강조 + 디스코드 알림)
     const alert = c.alert ? { on: !!c.alert.on, amt: Math.max(0, Math.min(1e12, _ptInt(c.alert.amt))), ch: /^\d{5,25}$/.test(String(c.alert.ch || '')) ? String(c.alert.ch) : '' } : prev0.alert;
     if (alert.on && !(alert.amt > 0)) return json({ ok: false, error: '큰 금액 감시 기준 금액을 1 이상으로 넣어 주세요' }, 400);
@@ -15164,7 +15930,7 @@ async function handlePoints(request, env) {
     if (prev.feePct !== feePct) ch.push(`송금 수수료 ${prev.feePct}% → ${feePct}%`);
     if ((prev.sendOn !== false) !== sendOn) ch.push(`유저 간 송금 ${prev.sendOn !== false ? '켜짐' : '꺼짐'} → ${sendOn ? '켜짐' : '꺼짐'}`);
     if (prev.attend.on !== attend.on || prev.attend.amt !== attend.amt) ch.push(`출석 보상 ${prev.attend.on ? prev.attend.amt : '꺼짐'} → ${attend.on ? attend.amt : '꺼짐'}`);
-    const mtx = (m) => m.on ? `승 ${m.win} · 패 ${m.lose}` : '꺼짐';
+    const mtx = (m) => m.on ? `승 ${m.win} · 패 ${m.lose} · 진행 ${_ptInt(m.host)}` : '꺼짐';
     if (mtx(prev.match) !== mtx(match)) ch.push(`내전 보상 ${mtx(prev.match)} → ${mtx(match)}`);
     const atx = (a) => a.on ? `${a.amt} 이상${a.ch ? ' · 디스코드 알림' : ''}` : '꺼짐';
     if (atx(prev.alert) !== atx(alert) || prev.alert.ch !== alert.ch) ch.push(`큰 금액 감시 ${atx(prev.alert)} → ${atx(alert)}`);

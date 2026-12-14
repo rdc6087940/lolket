@@ -636,6 +636,16 @@ tbody td{padding:.55rem 1rem;font-size:12px;vertical-align:middle;}
   .header-right { gap:4px; }
 }
 
+/* 모바일 헤더: 상점 · 지갑 바로 가기 */
+.m-hd-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.m-pt-btn{display:none;align-items:center;gap:4px;height:40px;padding:0 11px;border-radius:10px;cursor:pointer;font:800 12px 'IBM Plex Sans KR',sans-serif;white-space:nowrap;transition:transform .15s,filter .15s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.m-pt-btn span{font-size:15px;line-height:1}
+.m-pt-btn.shop{border:1px solid rgba(255,138,61,.4);background:linear-gradient(180deg,rgba(255,138,61,.16),rgba(255,138,61,.05));color:#FFA66B}
+.m-pt-btn.wallet{border:1px solid rgba(255,211,77,.45);background:linear-gradient(180deg,rgba(255,211,77,.18),rgba(255,211,77,.05));color:#FFD34D}
+.m-pt-btn:active{transform:scale(.94);filter:brightness(1.15)}
+@media(max-width:768px){body.pt-on .m-pt-btn{display:inline-flex}}
+@media(max-width:380px){.m-pt-btn b{display:none}.m-pt-btn{width:40px;padding:0;justify-content:center}}
+
 /* 모바일 햄버거 메뉴 */
 #mobile-menu-btn {
   display:none;
@@ -1901,7 +1911,12 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           <div class="member-count">전체 <span id="member-count">—</span>명 / 표시 <span id="filtered-count">—</span>명</div>
         </div>
         <!-- 모바일 햄버거 버튼 -->
-        <button id="mobile-menu-btn" onclick="openMobileMenu()" aria-label="메뉴">☰</button>
+        <div class="m-hd-acts">
+          <!-- 모바일 헤더: 상점 · 지갑 바로 가기 (디스코드 로그인 + 소환사 연동 시) -->
+          <button type="button" class="m-pt-btn shop" onclick="openPtShop()" aria-label="상점"><span>🛍️</span><b>상점</b></button>
+          <button type="button" class="m-pt-btn wallet" onclick="openPtWallet()" aria-label="지갑"><span>🪙</span><b>지갑</b></button>
+          <button id="mobile-menu-btn" onclick="openMobileMenu()" aria-label="메뉴">☰</button>
+        </div>
         <!-- 우측: 디스코드 + 구분선 + 관리자 -->
         <div class="header-account">
           <!-- 멸망전 -->
@@ -1963,6 +1978,7 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           최고티어 전체 업데이트
         </button>
         <button onclick="openAchievementsPopup()" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);color:#F59E0B;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:all .15s;" onmouseover="this.style.background='rgba(245,158,11,.18)';this.style.borderColor='rgba(245,158,11,.6)'" onmouseout="this.style.background='rgba(245,158,11,.08)';this.style.borderColor='rgba(245,158,11,.35)'">업적 목록</button>
+        <button class="wmb-btn" onclick="openMyWeeklyMission()" title="내 주간 미션"><span>🎯</span>주간 미션</button>
         <button onclick="window.open('/guide','_blank')" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(10,200,185,.35);background:rgba(10,200,185,.08);color:#0AC8B9;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:all .15s;" onmouseover="this.style.background='rgba(10,200,185,.18)';this.style.borderColor='rgba(10,200,185,.6)'" onmouseout="this.style.background='rgba(10,200,185,.08)';this.style.borderColor='rgba(10,200,185,.35)'">가이드</button>
         <button id="btn-doom-m" onclick="goDoom()" aria-label="멸망전"><span class="bdm-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg></span><span class="bdm-t">멸망전</span><span class="bdm-live" aria-hidden="true">진행 중</span></button>
         <button class="btn-ranking" id="btn-ranking" onclick="goRanking()">주간 랭킹</button>
@@ -3405,15 +3421,20 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
 
 <!-- ── 업적 관리 팝업 ── -->
 <!-- ── 업적 목록 팝업 ── -->
-<div id="ach-list-popup" onclick="if(event.target===this)closeAchievementsPopup()" style="position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2600;display:none;align-items:center;justify-content:center;padding:1.5rem 1rem;overflow:hidden;">
-  <div style="background:#0D1620;border:1px solid rgba(255,255,255,.1);border-radius:8px;width:100%;max-width:780px;height:calc(100vh - 3rem);display:flex;flex-direction:column;overflow:hidden;">
-    <div style="display:flex;align-items:center;gap:.75rem;padding:.9rem 1.25rem;background:rgba(245,158,11,.06);border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;">
-      <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:18px;letter-spacing:2px;color:#F59E0B;flex-shrink:0;">🏆 업적 목록</span>
-      <button onclick="closeAchievementsPopup()" style="margin-left:auto;flex-shrink:0;background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:50%;width:26px;height:26px;color:var(--muted);cursor:pointer;font-size:13px;">✕</button>
+<div id="ach-list-popup" class="acp" onclick="if(event.target===this)closeAchievementsPopup()" style="display:none;">
+  <div class="acp-box" role="dialog" aria-modal="true" aria-label="업적 목록">
+    <div class="acp-hd">
+      <div class="acp-trophy"><span>🏆</span></div>
+      <div class="acp-ttl"><b>업적 목록</b><small>커뮤니티 업적과 보유 현황 · 받을 수 있는 업적은 바로 수령해요</small></div>
+      <button class="acp-x" onclick="closeAchievementsPopup()" title="닫기 (Esc)">✕</button>
     </div>
-    <div style="padding:.65rem 1.25rem .5rem;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;flex-shrink:0;">
-      <input id="ach-search" type="text" placeholder="업적 검색..." oninput="_renderAchievementsPopup()" style="flex:1;min-width:130px;padding:5px 9px;border-radius:3px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#e5e7eb;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;outline:none;">
-      <select id="ach-sort" onchange="_renderAchievementsPopup()" style="padding:5px 8px;border-radius:3px;border:1px solid rgba(255,255,255,.12);background:#0d1620;color:#e5e7eb;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;cursor:pointer;outline:none;">
+    <div class="acp-prog" id="ach-list-progress-wrap">
+      <div class="acp-prog-t"><span>디스코드 연동 멤버 중 업적 보유</span><b id="ach-list-progress-label"></b></div>
+      <div class="acp-prog-bar"><div id="ach-list-progress-bar" style="width:0%"></div></div>
+    </div>
+    <div class="acp-tools">
+      <div class="acp-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ach-search" type="text" placeholder="업적 검색" oninput="_renderAchievementsPopup()"></div>
+      <select id="ach-sort" class="acp-sel" onchange="_renderAchievementsPopup()">
         <option value="stars">★ 별점 높은순</option>
         <option value="stars_asc" selected>★ 별점 낮은순</option>
         <option value="pct_desc">보유율 높은순</option>
@@ -3421,20 +3442,9 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
         <option value="name_asc">이름 오름차순</option>
         <option value="name_desc">이름 내림차순</option>
       </select>
-      <div id="ach-list-filter" style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+      <div id="ach-list-filter" class="acp-filter"></div>
     </div>
-    <div style="padding:.75rem 1.25rem .5rem;flex-shrink:0;">
-      <div id="ach-list-progress-wrap" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:.6rem .9rem;margin-bottom:.75rem;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem;">
-          <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--muted);letter-spacing:.5px;">디스코드 연동 멤버 현황</span>
-          <span id="ach-list-progress-label" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;color:#F59E0B;"></span>
-        </div>
-        <div style="height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;">
-          <div id="ach-list-progress-bar" style="height:100%;background:linear-gradient(90deg,#F59E0B,#FBBF24);border-radius:3px;width:0%;transition:width .5s ease;"></div>
-        </div>
-      </div>
-    </div>
-    <div id="ach-list-body" style="padding:.5rem 1.25rem 1.25rem;display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1;"></div>
+    <div id="ach-list-body" class="acp-body"></div>
   </div>
 </div>
 
@@ -3533,6 +3543,11 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem;">
           <button onclick="cancelAchievementForm()" style="padding:4px 12px;border-radius:2px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;">취소</button>
           <button onclick="saveAchievement()" style="padding:4px 14px;border-radius:2px;border:1px solid var(--bacc);background:rgba(10,200,185,.08);color:var(--blue);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;">저장</button>
+        </div>
+        <div class="achp-row" id="ach-pts-row">
+          <label class="achp-sw"><input type="checkbox" id="ach-fi-ptson" onchange="_achPtsToggle(this.checked)"><i></i></label>
+          <div class="achp-t"><b>🪙 포인트도 주기</b><small>업적을 받으면 지갑으로 · 지갑이 없으면 보류했다가 본인이 받아요 · 업적 취소 시 회수</small></div>
+          <div class="achp-amt"><input class="ach-form-input" id="ach-fi-pts" type="number" min="1" step="1" placeholder="금액"><span id="ach-pts-unit">P</span></div>
         </div>
         <div id="ach-form-err" style="color:var(--red);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;margin-top:.3rem;"></div>
       </div>
@@ -4850,6 +4865,25 @@ window.loadDetailData = loadDetailData;
 })();
 
 // 체크박스 변경 시 해당 섹션 테이블만 리렌더
+// ✨ 분석 탭: 함께한 유저 승률 목록 (아군 · 적 · 맞라인 공통)
+function _anUserList(users, minG) {
+  var f = (users || []).filter(function (u) { return u.total >= minG; }).slice(0, 5);
+  if (!f.length) return '<div class="an-empty">' + (minG > 1 ? '5게임 이상 함께한 기록이 없어요' : '아직 기록이 없어요') + '</div>';
+  return f.map(function (u, i) {
+    var wr = Math.round(u.wr), t = wr >= 55 ? 'hi' : wr >= 50 ? 'mid' : 'lo', nm = String(u.name || '?');
+    return '<div class="an-u ' + t + '" style="--i:' + i + '">' +
+      '<span class="an-rk">' + (i + 1) + '</span>' +
+      '<span class="an-av">' + esc(nm.replace(/#.*/, '').trim().charAt(0) || '?') + '</span>' +
+      '<span class="an-un"><b>' + esc(nm) + '</b><small>' + u.total + '게임' + (u.total < 5 ? ' · <em>소표본</em>' : '') + '</small></span>' +
+      '<span class="an-wr"><b>' + wr + '%</b><i><u style="width:' + Math.max(4, wr) + '%"></u></i></span></div>';
+  }).join('');
+}
+window._anFlip = function (btn, which) {
+  var card = btn.closest('.an-card'); if (!card) return;
+  card.setAttribute('data-v', which);
+  card.querySelectorAll('.an-seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === which); });
+  var L = card.querySelector('.an-list[data-v="' + which + '"]'); if (L) { L.classList.remove('an-swap'); void L.offsetWidth; L.classList.add('an-swap'); }
+};
 window.reRenderSection = function(sectionId) {
   if (!_currentMember) return;
   const cache = detailCache[_queueMode][_currentMember.puu_id];
@@ -4885,6 +4919,9 @@ window.reRenderSection = function(sectionId) {
         }).join('')+'</table>'
     : '<div style="font-family:IBM Plex Sans KR,sans-serif;font-size:11px;color:var(--muted);padding:.5rem 0;">데이터 없음</div>';
 
+  // ✨ 새 카드 목록이면 그 자리만 바꿔요
+  const box = document.getElementById('anl-' + sectionId);
+  if (box) { const cb2 = document.getElementById('cb-' + sectionId.split('-')[0]); box.innerHTML = _anUserList(s.users, (cb2 && cb2.checked) ? 5 : 1); box.classList.remove('an-swap'); void box.offsetWidth; box.classList.add('an-swap'); return; }
   // cb 다음 형제 요소(테이블/div) 교체
   const label = cb && cb.parentElement;
   if (label && label.nextSibling) {
@@ -4935,7 +4972,9 @@ document.addEventListener('click', function(e) {
 
 document.addEventListener('change', function(e) {
   if (e.target.classList.contains('sample-filter-cb')) {
-    window.reRenderSection(e.target.dataset.sid);
+    var _sid = e.target.dataset.sid;
+    if (/^(ally|enemy|lane)$/.test(_sid)) { window.reRenderSection(_sid + '-top'); window.reRenderSection(_sid + '-bot'); }
+    else window.reRenderSection(_sid);
   }
 });
 
@@ -5415,20 +5454,30 @@ function renderDetail(analysis, member, totalLoaded, updatedAt, ratingResult) {
   function wrColor(v){return v>=55?'var(--red)':v>=50?'var(--gold)':'#5383E8';}
   function wrTextColor(v){return v>=55?'var(--red)':v>=50?'var(--gold)':'var(--sub)';}
 
-  function champBar(c){
-    return '<div class="stat-bar-wrap">'+
-      '<div style="display:flex;align-items:center;gap:5px;width:110px;flex-shrink:0;">'+
-        '<img class="mini-champ" src="'+DD_ICON(c.name)+'" onerror="this.style.opacity=0.15">'+
-        '<span class="stat-bar-label" style="width:auto">'+esc(c.name)+'</span>'+
-      '</div>'+
-      '<div class="stat-bar"><div class="stat-bar-fill" style="width:'+c.wr.toFixed(0)+'%;background:'+wrColor(c.wr)+'"></div></div>'+
-      '<span class="stat-bar-val" style="color:'+wrTextColor(c.wr)+'">'+c.wr.toFixed(0)+'%</span>'+
-      '<span style="font-family:IBM Plex Sans KR,sans-serif;font-size:10px;color:var(--muted);margin-left:4px;">'+c.total+'판</span>'+
-    '</div>';
+  function anCard(k, ic, col, title, sub, top, bot, lt, lb) {
+    return '<div class="dm-section an-card an-u-card" data-v="top" style="--c:' + col + '">' +
+      '<div class="an-hd"><span class="an-ic">' + ic + '</span><div><b>' + title + '</b><small>' + sub + '</small></div>' +
+        '<label class="an-sw5" title="5게임 미만 함께한 사람 숨기기"><input type="checkbox" class="sample-filter-cb" data-sid="' + k + '" id="cb-' + k + '"><i></i><span>5판+</span></label></div>' +
+      '<div class="an-seg"><button type="button" class="on" data-v="top" onclick="_anFlip(this,\'top\')">▲ ' + lt + '</button><button type="button" data-v="bot" onclick="_anFlip(this,\'bot\')">▼ ' + lb + '</button></div>' +
+      '<div class="an-list" data-v="top" id="anl-' + k + '-top">' + _anUserList(top, 1) + '</div>' +
+      '<div class="an-list" data-v="bot" id="anl-' + k + '-bot">' + _anUserList(bot, 1) + '</div></div>';
+  }
+  function champBar(c, i){
+    var wr = Math.round(c.wr), t = wr >= 55 ? 'hi' : wr >= 50 ? 'mid' : 'lo', share = totalGames ? Math.round(c.total / totalGames * 100) : 0;
+    return '<div class="an-ch ' + t + '" style="--i:' + Math.min(i || 0, 12) + '">' +
+      '<span class="an-chi"><img src="' + DD_ICON(c.name) + '" onerror="this.style.opacity=0.15" alt="">' + (i < 3 ? '<em>' + (i + 1) + '</em>' : '') + '</span>' +
+      '<span class="an-chn"><b>' + esc(c.name) + '</b><small>' + c.total + '게임 · ' + c.win + '승 ' + (c.total - c.win) + '패 · 비중 ' + share + '%</small></span>' +
+      '<span class="an-wr"><b>' + wr + '%</b><i><u style="width:' + Math.max(4, wr) + '%"></u></i></span></div>';
   }
 
   function miniWinBar(w,l){
     const t=w+l, wp=t?(w/t*100).toFixed(1):0, lp=t?(l/t*100).toFixed(1):0, pct=t?(w/t*100):0;
+    if (true) {
+      var C = 2 * Math.PI * 22, rc = Math.min(15, matchList.length), rw = matchList.slice(0, 15).filter(function (m) { return m.is_win && !m.is_remake; }).length, rr = matchList.slice(0, 15).filter(function (m) { return !m.is_remake; }).length;
+      return '<div class="an-sum"><span class="an-dn"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="l"/><circle cx="28" cy="28" r="22" class="w" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - (t ? w / t : 0))).toFixed(1) + '"/></svg><b>' + pct.toFixed(0) + '<small>%</small></b></span>' +
+        '<span class="an-sw"><b><em class="w">' + w + '승</em> <em class="l">' + l + '패</em></b><small>전체 ' + t + '게임' + (rr ? ' · 최근 ' + rr + '게임 ' + rw + '승' : '') + '</small></span>' +
+        '<span class="an-strk">' + matchList.slice(0, 10).map(function (m) { return '<i class="' + (m.is_remake ? 'r' : m.is_win ? 'w' : 'l') + '" title="' + (m.is_remake ? '다시하기' : m.is_win ? '승' : '패') + '"></i>'; }).join('') + '</span></div>';
+    }
     return '<span style="font-family:IBM Plex Sans KR,sans-serif;font-size:11px;color:#5383E8;">'+w+'승</span>'+
       '<div style="flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:1px;overflow:hidden;min-width:60px;">'+
         '<div style="height:100%;display:flex;"><div style="background:#5383E8;width:'+wp+'%"></div><div style="background:var(--red);width:'+lp+'%"></div></div>'+
@@ -5507,10 +5556,10 @@ function renderDetail(analysis, member, totalLoaded, updatedAt, ratingResult) {
       const rl=m.is_remake?'RE':m.is_win?'승':'패';
       const canMd = _queueMode === 'custom' && m.match_id && !m.is_remake;
       return '<div class="match-row '+rc+(canMd?' md-click':'')+'"'+(canMd?' role="button" tabindex="0" title="눌러서 상세 분석 보기" data-mid="'+esc(m.match_id)+'" data-nm="'+esc(member.riot_name||'')+'" data-tg="'+esc(member.riot_tag||'')+'" onclick="toggleStatsGameDetail(this)" onkeydown="if(event.key===\'Enter\')toggleStatsGameDetail(this)"':'')+'>'+
-        '<span class="mr-result" style="color:'+(m.is_remake?'var(--muted)':m.is_win?'#5383E8':'var(--red)')+'">'+rl+'</span>'+
-        '<img class="mr-champ" src="'+DD_ICON(cn)+'" onerror="this.style.opacity=0.2">'+
-        '<span class="mr-pos" style="color:'+posC+'">'+pos+'</span>'+
-        '<span class="mr-kda">'+kda+'</span>'+
+        '<span class="mr-result">'+rl+'</span>'+
+        '<img class="mr-champ" src="'+DD_ICON(cn)+'" onerror="this.style.opacity=0.2" alt="">'+
+        '<span class="mr-pos" style="color:'+posC+';background:'+posC+'1f">'+pos+'</span>'+
+        '<span class="mr-kda">'+kda+(m.kills!==undefined?'<small>'+(m.deaths?((m.kills+m.assists)/m.deaths).toFixed(1):'Perfect')+(m.deaths?' KDA':'')+'</small>':'')+'</span>'+
         '<span class="mr-cs">CS '+(m.cs||0)+'</span>'+
         (m.ai_score?'<span class="mr-ai">'+m.ai_score.toFixed(0)+'점</span>':'')+
         '<span class="mr-time">'+timeAgo(m.creation_timestamp)+'</span>'+
@@ -5584,47 +5633,24 @@ function renderDetail(analysis, member, totalLoaded, updatedAt, ratingResult) {
   var _cgList = (_queueMode === 'custom') ? matchList : ((typeof detailCache !== 'undefined' && detailCache['custom'] && member && detailCache['custom'][member.puu_id] && detailCache['custom'][member.puu_id].matches) || []).map(function (md) { var b = md.match_basic_dict || {}, me = (md.participants_list || []).find(function (q) { return q.puu_id === member.puu_id; }) || {}; return { creation_timestamp: b.creation_timestamp, is_win: me.is_win, is_remake: b.is_remake }; });
   var _contribHtml = _contribGraphHtml(_cgList, member);
   document.getElementById('dm-content').innerHTML = _stickerSectionHtml + _contribHtml + updateBtnHtml +
-    '<div class="dm-body">'+
-      '<div class="two-col">'+
-        '<div class="dm-section" style="display:flex;flex-direction:column;">'+
-          '<div class="dm-section-title">내 챔피언 ('+totalGames+'게임 기준)</div>'+
-          '<div style="flex:1;overflow-y:auto;max-height:300px;display:flex;flex-direction:column;gap:4px;padding-right:2px;">'+
-            topChamps.map(champBar).join('')+
-          '</div>'+
+    '<div class="dm-body an-body">'+
+      '<div class="an-top">'+
+        '<div class="dm-section an-card an-champs">'+
+          '<div class="an-hd"><span class="an-ic" style="--c:#2BD9C5">🏅</span><div><b>내 챔피언</b><small>' + totalGames + '게임 기준 · 많이 한 순</small></div></div>'+
+          '<div class="an-scroll">'+ (topChamps.length ? topChamps.map(champBar).join('') : '<div class="an-empty">아직 기록이 없어요</div>') +'</div>'+
         '</div>'+
-        '<div class="dm-section"><div class="dm-section-title">최근 전적</div>'+
-          '<div class="sensitive-blur">'+
-            '<div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.6rem;">'+miniWinBar(wins,totalGames-wins)+'</div>'+
-            '<div class="match-list">'+matchRows()+'</div>'+
+        '<div class="dm-section an-card an-recent">'+
+          '<div class="an-hd"><span class="an-ic" style="--c:#5383E8">📜</span><div><b>최근 전적</b><small>눌러서 게임 상세 보기</small></div></div>'+
+          '<div class="sensitive-blur">'+ miniWinBar(wins,totalGames-wins) +
+            '<div class="match-list an-scroll">'+matchRows()+'</div>'+
           '</div>'+
         '</div>'+
       '</div>'+
-      '<div class="two-col">'+
-        '<div class="dm-section"><div class="dm-section-title">아군 승률 TOP 5</div>'+sampleFilter('ally-top')+userTable(allies,'ally-top')+'</div>'+
-        '<div class="dm-section"><div class="dm-section-title">아군 승률 BOT 5</div>'+sampleFilter('ally-bot')+userTable(alliesAsc,'ally-bot')+'</div>'+
+      '<div class="an-trio' + (laneEnemies.length ? '' : ' two') + '">'+
+        anCard('ally', '🤝', '#4FD1A1', '아군 승률', '같은 팀일 때', allies, alliesAsc, '잘 맞는', '안 맞는') +
+        anCard('enemy', '⚔️', '#FF6B81', '적 상대 승률', '상대 팀일 때 내 승률', enemies, enemiesAsc, '잘 이기는', '어려운') +
+        (laneEnemies.length ? anCard('lane', '🎯', '#F7B955', '맞라인 승률', '같은 라인에서 붙었을 때', laneEnemies, laneEnemiesAsc, '잘 이기는', '어려운') : '') +
       '</div>'+
-      '<div class="two-col">'+
-        '<div class="dm-section"><div class="dm-section-title">적 상대 승률 TOP 5</div>'+sampleFilter('enemy-top')+userTable(enemies,'enemy-top')+'</div>'+
-        '<div class="dm-section"><div class="dm-section-title">적 상대 승률 BOT 5</div>'+sampleFilter('enemy-bot')+userTable(enemiesAsc,'enemy-bot')+'</div>'+
-      '</div>'+
-      (laneEnemies.length?
-        '<div class="two-col">'+
-          '<div class="dm-section"><div class="dm-section-title">맞라인 승률 TOP 5</div>'+sampleFilter('lane-top')+userTable(laneEnemies,'lane-top')+'</div>'+
-          '<div class="dm-section"><div class="dm-section-title">맞라인 승률 BOT 5</div>'+sampleFilter('lane-bot')+userTable(laneEnemiesAsc,'lane-bot')+'</div>'+
-        '</div>':'')+
-      (enemyChamps.length?
-        '<div class="dm-section">'+
-          '<div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;flex-wrap:wrap;">'+
-            '<div class="dm-section-title" style="margin-bottom:0;">맞라인 챔피언별 승률</div>'+
-            '<div id="lane-filter-chips" style="display:flex;gap:3px;flex-wrap:wrap;">'+
-              '<button class="lf-chip active" data-pos="ALL" style="padding:2px 8px;border-radius:2px;border:1px solid var(--blue);background:rgba(10,200,185,.08);color:var(--blue);font-family:IBM Plex Sans KR,sans-serif;font-size:10px;font-weight:700;cursor:pointer;">전체</button>'+
-              buildLaneFilterBtns(enemyChamps)+
-            '</div>'+
-          '</div>'+
-          '<div id="lane-champ-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:5px;">'+
-            enemyChamps.map(function(c){return champCard(c);}).join('')+
-          '</div>'+
-        '</div>':'')+
     '</div>';
 }
 
@@ -6378,7 +6404,7 @@ function renderAchMgrList() {
         '<div class="ach-card-title">' + esc(ach.title || '') + '</div>' +
         '<div class="ach-card-desc">' + esc(ach.desc || '') + '</div>' +
         '<div class="ach-card-stars">' + _renderStarsShort(ach.stars) + ' <span style="color:var(--muted);font-size:9px;">명예 ' + (ach.stars||0) + '성</span></div>' +
-        '<div style="margin-top:3px;"><span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;color:' + gtColor + ';">' + gtLabel + '</span>' + (condDesc ? '<span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;color:rgba(255,255,255,.3);margin-left:5px;">(' + esc(condDesc) + ')</span>' : '') + '</div>' +
+        '<div style="margin-top:3px;"><span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;color:' + gtColor + ';">' + gtLabel + '</span>' + (ach.ptsOn && ach.pts > 0 ? '<span class="achp-badge">🪙 +' + Number(ach.pts).toLocaleString('ko-KR') + '</span>' : '') + (condDesc ? '<span style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;color:rgba(255,255,255,.3);margin-left:5px;">(' + esc(condDesc) + ')</span>' : '') + '</div>' +
       '</div>' +
       '<div class="ach-card-actions">' +
         '<button class="ach-act-btn ach-act-grant" onclick="openGrantPopup(\'' + esc(ach.id) + '\')">부여</button>' +
@@ -6700,6 +6726,9 @@ function openAchievementForm(achId) {
   _achConditionsEditing = ach && ach.conditions ? JSON.parse(JSON.stringify(ach.conditions)) : [];
   _setAchGrantType(gtype);
   _renderConditionsList();
+  var _pOn = !!(ach && ach.ptsOn && ach.pts > 0), _pEl = document.getElementById('ach-fi-ptson'), _pAm = document.getElementById('ach-fi-pts');
+  if (_pEl) _pEl.checked = _pOn; if (_pAm) _pAm.value = _pOn ? ach.pts : ''; _achPtsToggle(_pOn, true);
+  _achUnitGet().then(function (u) { var e = document.getElementById('ach-pts-unit'); if (e) e.textContent = u; });
   var errEl = document.getElementById('ach-form-err');
   if (errEl) errEl.textContent = '';
   fs.scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -6716,8 +6745,23 @@ function cancelAchievementForm() {
   _achGrantTypeEditing = 'instant';
   _achConditionsEditing = [];
   _setAchGrantType('instant');
+  var _pEl = document.getElementById('ach-fi-ptson'); if (_pEl) _pEl.checked = false; var _pAm = document.getElementById('ach-fi-pts'); if (_pAm) _pAm.value = ''; _achPtsToggle(false, true);
 }
 window.cancelAchievementForm = cancelAchievementForm;
+// 🪙 업적 포인트 설정 UI
+var _achUnit = null;
+async function _achUnitGet() {
+  if (_achUnit) return _achUnit;
+  try { var r = await fetch(WORKER_URL + '/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: COMMUNITY_ID, op: 'cfg' }) }); var j = await r.json(); _achUnit = (j && j.cfg && j.cfg.unit) || 'P'; } catch (e) { _achUnit = 'P'; }
+  return _achUnit;
+}
+function _achPtsToggle(on, silent) {
+  var row = document.getElementById('ach-pts-row'); if (row) row.classList.toggle('on', !!on);
+  var a = document.getElementById('ach-fi-pts'); if (!a) return;
+  if (on && !(+a.value > 0)) a.value = 100;
+  if (on && !silent) setTimeout(function () { a.focus(); a.select(); }, 120);
+}
+window._achPtsToggle = _achPtsToggle;
 
 async function saveAchievement() {
   var icon         = (document.getElementById('ach-fi-icon').value || '').trim();
@@ -6730,6 +6774,8 @@ async function saveAchievement() {
   var errEl        = document.getElementById('ach-form-err');
   if (!title) { if (errEl) errEl.textContent = '타이틀을 입력하세요'; return; }
   if (!icon && !imageUrl) { if (errEl) errEl.textContent = '아이콘 또는 이미지를 선택하세요'; return; }
+  var _ptsOn = !!(document.getElementById('ach-fi-ptson') || {}).checked, _pts = Math.floor(+((document.getElementById('ach-fi-pts') || {}).value) || 0);
+  if (_ptsOn && !(_pts > 0)) { if (errEl) errEl.textContent = '포인트 금액을 넣어 주세요'; return; }
   if (errEl) errEl.textContent = '';
 
   var achId = _achEditingId || ('ach_' + Date.now());
@@ -6739,6 +6785,8 @@ async function saveAchievement() {
   if (bigImageUrl) data.bigImageUrl = bigImageUrl;
   else             data.bigImageUrl = null;
   if (!_achEditingId) data.createdAt = Date.now();
+  // 🪙 포인트 보상
+  data.ptsOn = _ptsOn; data.pts = _ptsOn ? _pts : 0;
   // 수령 방식
   data.grantType = _achGrantTypeEditing || 'instant';
   if (data.grantType === 'auto_condition') {
@@ -6964,9 +7012,17 @@ async function loadMemberAchievements(member) {
       return;
     }
 
+    // 🪙 업적 포인트 상태 (보류 · 지급)
+    var pay = {}, unit = 'P';
+    if (items.some(function (it) { return it.ach.ptsOn && it.ach.pts > 0; })) {
+      try { var pr = await fetch(WORKER_URL + '/ach-pay-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: COMMUNITY_ID, puuId: member.puu_id }) }); var pj = await pr.json(); if (pj.ok) { pay = pj.data || {}; unit = pj.unit || 'P'; } } catch (e) {}
+    }
+    var pendSum = 0; Object.keys(pay).forEach(function (k) { if (pay[k].st === 'pending' && grants[k]) pendSum += pay[k].a || 0; });
+    var meHere = typeof _wmIsMe === 'function' && _wmIsMe(member);
     // 관리자는 업적 취소 버튼 표시
     var isAdmin = isStatsAdmin();
-    el.innerHTML = '<div class="ach-display-grid">' +
+    el.innerHTML = (pendSum > 0 ? '<div class="achp-pend"><span class="ic">🪙</span><div><b>받지 않은 업적 포인트 ' + pendSum.toLocaleString('ko-KR') + ' ' + esc(unit) + '</b><small>' + (meHere ? '지갑이 생겨서 지금 받을 수 있어요' : '본인이 디스코드로 로그인해서 받을 수 있어요') + '</small></div>' + (meHere ? '<button class="achp-get" onclick="_achPtsClaim(this,\'' + esc(member.puu_id) + '\')">받기</button>' : '') + '</div>' : '') +
+      '<div class="ach-display-grid">' +
       items.map(function(item) {
         var ach = item.ach;
         var starsVal = parseInt(ach.stars)||0;
@@ -6980,6 +7036,7 @@ async function loadMemberAchievements(member) {
           (ach.desc ? '<div class="ach-trophy-desc">' + esc(ach.desc) + '</div>' : '') +
           '<div class="ach-trophy-stars">' + _renderStarsShort(starsVal) + '</div>' +
           (dateStr ? '<div class="ach-trophy-date">' + dateStr + '</div>' : '') +
+          (pay[ach.id] ? '<div class="achp-st ' + pay[ach.id].st + '">' + (pay[ach.id].st === 'paid' ? '🪙 +' + Number(pay[ach.id].a).toLocaleString('ko-KR') + ' 지급됨' : '🪙 +' + Number(pay[ach.id].a).toLocaleString('ko-KR') + ' 보류 중') + '</div>' : '') +
         '</div>';
       }).join('') +
     '</div>';
@@ -6988,6 +7045,21 @@ async function loadMemberAchievements(member) {
   }
 }
 window.loadMemberAchievements = loadMemberAchievements;
+// 보류된 업적 포인트 받기 (본인 · 디스코드 로그인)
+async function _achPtsClaim(btn, puuId) {
+  var dt = typeof _wmDtoken === 'function' ? _wmDtoken() : null;
+  if (!_discordUser || !dt) { alert('디스코드 로그인 후 받을 수 있어요'); return; }
+  btn.disabled = true; var t0 = btn.textContent; btn.textContent = '받는 중…';
+  try {
+    var r = await fetch(WORKER_URL + '/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: COMMUNITY_ID, op: 'ach-pts', dtoken: dt, puuId: puuId }) });
+    var j = await r.json();
+    if (j.ok) { (typeof _wmToast === 'function' ? _wmToast : alert)('🏆 업적 포인트 🪙 +' + Number(j.pts).toLocaleString('ko-KR') + ' ' + (j.unit || '') + ' 지갑에 들어왔어요'); loadMemberAchievements(_currentMember); return; }
+    btn.disabled = false; btn.textContent = t0;
+    if (j.nowallet) { (typeof _wmToast === 'function' ? _wmToast : alert)(j.error, true); setTimeout(function () { if (typeof openPtWallet === 'function') openPtWallet(); }, 600); }
+    else alert(j.error || '받지 못했어요');
+  } catch (e) { btn.disabled = false; btn.textContent = t0; alert('네트워크 오류'); }
+}
+window._achPtsClaim = _achPtsClaim;
 
 // ── 업적 취소 (관리자) ──
 async function revokeAchievement(puuId, achId) {
@@ -7401,7 +7473,7 @@ function openPtShop() {
 }
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=17';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=20';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -7634,16 +7706,15 @@ async function _claimAchievement(achId) {
       var r = await fetch(WORKER_URL + '/ach-claim', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
-          discordId: _discordUser.id,
+          dtoken: (typeof _wmDtoken === 'function' ? _wmDtoken() : null),
           cid: COMMUNITY_ID,
           achId: achId,
           puuId: myPuuId,
-          grantType: grantType,
-          conditions: ach.conditions || [],
           memberCnt: memberCntForClaim
         })
       });
       j = await r.json();
+      if (j && j.relogin) throw new Error('디스코드 로그인이 만료됐어요 · 다시 로그인해 주세요');
     } else {
       // 관리자 로그인: 기존 /db-write 방식
       var r2 = await fetch(WORKER_URL + '/db-write', {
@@ -7659,7 +7730,7 @@ async function _claimAchievement(achId) {
     if (!j.ok) throw new Error(j.error || '수령 실패');
     if (!_memberAchievements[myPuuId]) _memberAchievements[myPuuId] = {};
     _memberAchievements[myPuuId][achId] = { grantedAt: now, grantedBy: 'self' };
-    alert('🏆 업적을 수령했습니다!');
+    alert('🏆 업적을 수령했습니다!' + (j.pts > 0 ? '\n🪙 포인트 +' + Number(j.pts).toLocaleString('ko-KR') + ' 이 지갑에 들어왔어요' : j.pending ? '\n🪙 포인트는 지갑을 만든 뒤 내 업적 탭에서 받을 수 있어요' : ''));
     _renderAchievementsPopup();
   } catch(e) { alert('오류: ' + e.message); }
 }
@@ -7906,16 +7977,24 @@ function openAchievementsPopup() {
   _achMyFilter = 'all';
   // rejected/approved된 pending 상태 클리어 후 렌더 갱신
   _clearRejectedAchPendings().then(function() { _renderAchievementsPopup(); }).catch(function(){});
+  clearTimeout(popup._acpT);
   popup.style.display = 'flex';
   document.body.style.overflow = 'hidden';
+  popup.classList.remove('on'); void popup.offsetWidth;
+  requestAnimationFrame(function () { popup.classList.add('on'); });
+  if (typeof _achUnitGet === 'function') _achUnitGet().then(function () { if (popup.classList.contains('on')) _renderAchievementsPopup(); });
   _renderAchievementsPopup();
 }
 
 function closeAchievementsPopup() {
   var popup = document.getElementById('ach-list-popup');
-  if (popup) popup.style.display = 'none';
+  if (!popup || popup.style.display === 'none') return;
+  popup.classList.remove('on');
+  clearTimeout(popup._acpT);
+  popup._acpT = setTimeout(function () { popup.style.display = 'none'; }, 260);
   document.body.style.overflow = '';
 }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = document.getElementById('ach-list-popup'); if (p && p.style.display !== 'none') closeAchievementsPopup(); } });
 
 function _setAchFilter(f) {
   _achViewFilter = f;
@@ -8082,14 +8161,14 @@ function _renderAchievementsPopup() {
     return;
   }
 
-  body.innerHTML = filtered.map(function(ach) {
+  body.innerHTML = filtered.map(function(ach, _ai) {
     var cnt = achOwnerCount[ach.id] || 0;
     var pct = totalMembers > 0 ? (cnt / totalMembers * 100) : 0;
     var pctDisp = (pct < 1 && pct > 0) ? pct.toFixed(1) : Math.round(pct);
     var starsHtml = '★'.repeat(ach.stars || 0) + '☆'.repeat(Math.max(0, 10 - (ach.stars || 0)));
     var iconHtml = ach.imageUrl
-      ? '<img src="' + esc(ach.imageUrl) + '" alt="" loading="lazy" style="width:44px;height:44px;object-fit:contain;">'
-      : '<span style="font-size:30px;line-height:1;">' + esc(ach.icon || '🏆') + '</span>';
+      ? '<img src="' + esc(ach.imageUrl) + '" alt="" loading="lazy">'
+      : '<span>' + esc(ach.icon || '🏆') + '</span>';
 
     // 보유자 이름 최대 3명
     var ownerNames = [];
@@ -8115,9 +8194,9 @@ function _renderAchievementsPopup() {
     if (myPuuId) {
       if (myGrants && myGrants[ach.id]) {
         var grantedAt = myGrants[ach.id].grantedAt ? new Date(myGrants[ach.id].grantedAt).toLocaleDateString('ko-KR', {month:'numeric',day:'numeric'}) : '';
-        myBadge = '<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:2px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3);color:#4ADE80;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;">✓ 보유' + (grantedAt ? ' · ' + grantedAt : '') + '</span>';
+        myBadge = '<span class="acp-tag own">✓ 보유' + (grantedAt ? ' · ' + grantedAt : '') + '</span>';
       } else {
-        myBadge = '<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;">미보유</span>';
+        myBadge = '<span class="acp-tag no">미보유</span>';
       }
     }
 
@@ -8127,18 +8206,18 @@ function _renderAchievementsPopup() {
     if (myPuuId && !_iHaveThis) {
       var grantType = ach.grantType || 'instant';
       if (grantType === 'instant') {
-        actionBtn = '<button onclick="_claimAchievement(\'' + esc(ach.id) + '\')" style="margin-top:5px;padding:3px 10px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.08);color:#0AC8B9;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;cursor:pointer;">수령하기</button>';
+        actionBtn = '<button class="acp-act get" onclick="_claimAchievement(\'' + esc(ach.id) + '\')">✨ 수령하기</button>';
       } else if (grantType === 'auto_condition') {
-        actionBtn = '<button onclick="_claimAchievement(\'' + esc(ach.id) + '\')" style="margin-top:5px;padding:3px 10px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.08);color:#0AC8B9;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;cursor:pointer;">조건 확인 후 수령</button>';
+        actionBtn = '<button class="acp-act get" onclick="_claimAchievement(\'' + esc(ach.id) + '\')">🔍 조건 확인 후 수령</button>';
       } else if (grantType === 'approval') {
         // 이미 신청 중인지 확인
         var pendingKey = COMMUNITY_ID + '_ach_pending_' + ach.id + '_' + myPuuId;
         var alreadyApplied = false;
         try { alreadyApplied = !!localStorage.getItem(pendingKey); } catch(e){}
         if (alreadyApplied) {
-          actionBtn = '<span style="margin-top:5px;display:inline-block;padding:3px 10px;border-radius:2px;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.06);color:#F59E0B;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;">⏳ 승인 대기 중</span>';
+          actionBtn = '<span class="acp-act wait">⏳ 승인 대기 중</span>';
         } else {
-          actionBtn = '<button onclick="_applyAchievement(\'' + esc(ach.id) + '\')" style="margin-top:5px;padding:3px 10px;border-radius:2px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#F59E0B;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:10px;cursor:pointer;">수령 신청</button>';
+          actionBtn = '<button class="acp-act req" onclick="_applyAchievement(\'' + esc(ach.id) + '\')">✋ 수령 신청</button>';
         }
       }
     }
@@ -8146,23 +8225,24 @@ function _renderAchievementsPopup() {
     // 조건 텍스트 (auto_condition 타입일 때)
     var condText = '';
     if ((ach.grantType || 'instant') === 'auto_condition' && ach.conditions && ach.conditions.length) {
-      condText = '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;color:rgba(96,165,250,.7);margin-top:3px;">📋 ' + ach.conditions.map(function(c){
+      condText = '<div class="acp-cond">📋 ' + ach.conditions.map(function(c){
         if (c.type === 'min_games') return '총 ' + c.value + '판 이상';
         if (c.type === 'period_games') return (c.dateFrom||'?') + ' ~ ' + (c.dateTo||'?') + ' 기간 내 ' + c.value + '판 이상';
         return c.type;
       }).join(' · ') + '</div>';
     }
 
-    return '<div class="ach-steam-row' + (isLocked ? ' locked' : '') + '">' +
-      '<div class="ach-steam-icon-wrap">' + iconHtml + '</div>' +
+    var _st = parseInt(ach.stars) || 0, _tier = _st >= 8 ? 'leg' : _st >= 6 ? 'epic' : _st >= 4 ? 'rare' : 'com';
+    var _mine = !!(myGrants && myGrants[ach.id]);
+    return '<div class="ach-steam-row acp-row ' + _tier + (isLocked ? ' locked' : '') + (_mine ? ' mine' : '') + '" style="--i:' + Math.min(_ai, 14) + '">' +
+      '<div class="ach-steam-icon-wrap"><div class="acp-ic">' + iconHtml + '</div></div>' +
       '<div class="ach-steam-body">' +
         '<div class="ach-steam-name">' + esc(ach.title || ach.id) + '</div>' +
         (ach.desc ? '<div class="ach-steam-desc">' + esc(ach.desc) + '</div>' : '') +
-        '<div class="ach-steam-stars">' + starsHtml + '</div>' +
-        '<div style="font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;color:rgba(255,255,255,.28);margin-top:3px;">' + esc(ownersText) + '</div>' +
+        '<div class="ach-steam-stars"><span class="on">' + '★'.repeat(_st) + '</span><span class="off">' + '★'.repeat(Math.max(0, 10 - _st)) + '</span><em>' + _st + '성</em></div>' +
+        '<div class="acp-own">👥 ' + esc(ownersText) + '</div>' +
         condText +
-        myBadge +
-        actionBtn +
+        '<div class="acp-tags">' + (ach.ptsOn && ach.pts > 0 ? '<span class="achp-badge">🪙 보상 +' + Number(ach.pts).toLocaleString('ko-KR') + ' ' + esc(_achUnit || '') + '</span>' : '') + myBadge + actionBtn + '</div>' +
       '</div>' +
       '<div class="ach-steam-right">' +
         '<div class="ach-steam-pct" style="color:' + pctColor + ';">' + pctDisp + '%</div>' +
@@ -8639,8 +8719,10 @@ async function checkSummonerLink() {
       if (mpBtn) mpBtn.style.display = '';
       var _wbt = document.getElementById('btn-wallet'); if (_wbt) _wbt.style.display = '';
       var _sbt = document.getElementById('btn-shop'); if (_sbt) _sbt.style.display = '';
+      document.body.classList.add('pt-on');
     } else {
       _discordLinkData = null;
+      document.body.classList.remove('pt-on');
       if (mpBtn) mpBtn.style.display = 'none';
       // 연동 없으면 유도 팝업 (세션 중 한 번만)
       if (!_linkNudgeShown) {
@@ -9326,8 +9408,8 @@ async function _wmLoadConfig(force) {
 }
 
 // 주간 미션 탭 로드
-async function loadWeeklyMission(member, fresh) {
-  var el = document.getElementById('dm-weekly');
+async function loadWeeklyMission(member, fresh, targetId) {
+  var el = document.getElementById(targetId || 'dm-weekly');
   if (!el || !member || !COMMUNITY_ID) return;
   if (!fresh) el.innerHTML = '<div class="wmx"><div class="wmx-sk" style="height:96px"></div><div class="wmx-sk"></div><div class="wmx-sk"></div></div>';
   try {
@@ -9413,7 +9495,7 @@ async function loadWeeklyMission(member, fresh) {
             _wmBurst(b, j.pts > 0);
             var card = b.closest('.wmx-card'); if (card) { card.classList.remove('ok'); card.classList.add('done'); b.outerHTML = '<span class="wmx-done new">✓ 수령 완료</span>'; var bu = card.querySelector('.wmx-bar u'); if (bu) bu.style.width = '100%'; }
             _wmToast(j.pts > 0 ? '🎯 리워드 수령 · 🪙 +' + Number(j.pts).toLocaleString('ko-KR') + ' ' + (j.unit || '') + ' 지갑에 들어왔어요' : '🎯 리워드를 수령했어요');
-            setTimeout(function () { loadWeeklyMission(member, true); loadAllWeeklyEmojis(true); }, 1400);
+            setTimeout(function () { loadWeeklyMission(member, true, targetId); loadAllWeeklyEmojis(true); }, 1400);
           } else {
             b.disabled = false; b.innerHTML = label;
             if (j.nowallet) { _wmToast(j.error || '먼저 지갑을 만들어 주세요', true); setTimeout(function () { if (typeof openPtWallet === 'function') openPtWallet(); }, 650); }
@@ -15093,6 +15175,9 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
 
     <!-- 일반 기능 -->
     <div class="mobile-menu-section">기능</div>
+    <button class="mobile-menu-item" onclick="closeMobileMenu();openMyWeeklyMission();">
+      <span class="mmi-icon">🎯</span>주간 미션
+    </button>
     <button class="mobile-menu-item" onclick="closeMobileMenu();openAchievementsPopup();">
       <span class="mmi-icon">🏆</span>업적 목록
     </button>
@@ -17577,6 +17662,251 @@ function _featGate(f, view, tab) {
 function _featRecheck(btn) { var v = btn.closest('.feat-gate').parentNode; _FEAT.loaded = false; _FEAT.busy = null; if (v && v._featRerun) v._featRerun(); }
 try { _featLoad(); } catch (e) {}
 </script>
+
+<style id="an-css">
+/* ✨ 분석 탭 카드 */
+.an-body{display:flex;flex-direction:column;gap:12px}
+.an-top{display:grid;grid-template-columns:1fr 1.25fr;gap:12px}
+.an-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.an-trio.two{grid-template-columns:repeat(2,1fr)}
+@media(max-width:820px){.an-top,.an-trio,.an-trio.two{grid-template-columns:1fr}}
+.an-card{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:14px!important;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 0 0 1px rgba(255,255,255,.05)!important}
+.an-card:before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--c,#2BD9C5),transparent 70%);opacity:.7}
+.an-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.an-hd>div{flex:1;min-width:0}.an-hd b{display:block;font-size:14px;font-weight:800;color:var(--rg-t1,#E9ECF1);letter-spacing:-.01em}.an-hd small{display:block;font-size:11px;color:var(--rg-t4,#7D8797);margin-top:1px}
+.an-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:16px;flex-shrink:0;background:color-mix(in srgb,var(--c,#2BD9C5) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#2BD9C5) 30%,transparent)}
+.an-scroll{overflow-y:auto;max-height:340px;margin:0 -4px;padding:0 4px}
+.an-empty{padding:18px 6px;text-align:center;font-size:12px;color:var(--rg-t4,#7D8797)}
+@keyframes anRise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 승률 막대 (공통) */
+.an-wr{display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:74px;flex-shrink:0}
+.an-wr b{font:800 13px 'Space Grotesk','IBM Plex Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+.an-wr i{display:block;width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.an-wr u{display:block;height:100%;border-radius:inherit;transform-origin:left;animation:anGrow .9s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.15s + var(--i,0)*.04s)}
+@keyframes anGrow{from{transform:scaleX(0)}}
+.hi .an-wr b{color:#FF6B81}.hi .an-wr u{background:linear-gradient(90deg,#B83A52,#FF6B81)}
+.mid .an-wr b{color:#E8CB86}.mid .an-wr u{background:linear-gradient(90deg,#A88A4E,#E8CB86)}
+.lo .an-wr b{color:#8FB3FF}.lo .an-wr u{background:linear-gradient(90deg,#3A5DB0,#7FA4F5)}
+/* 내 챔피언 */
+.an-ch{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;transition:background .2s,transform .2s cubic-bezier(.16,1,.3,1);animation:anRise .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*.035s)}
+.an-ch:hover{background:rgba(255,255,255,.045);transform:translateX(2px)}
+.an-chi{position:relative;width:34px;height:34px;flex-shrink:0}
+.an-chi img{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.1);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+.an-ch:hover .an-chi img{transform:scale(1.08)}
+.an-chi em{position:absolute;left:-4px;top:-4px;width:16px;height:16px;border-radius:6px;display:grid;place-items:center;font:800 9px 'Space Grotesk',sans-serif;font-style:normal;color:#1A1204;background:linear-gradient(180deg,#F6DCA0,#D9AF5E);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.an-ch:nth-child(2) .an-chi em{background:linear-gradient(180deg,#E6ECF5,#A7B1C2)}.an-ch:nth-child(3) .an-chi em{background:linear-gradient(180deg,#F0B98A,#B97A48)}
+.an-chn{flex:1;min-width:0}.an-chn b{display:block;font-size:13px;font-weight:700;color:var(--rg-t1,#E9ECF1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.an-chn small{display:block;font-size:10.5px;color:var(--rg-t4,#7D8797);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 최근 전적 요약 */
+.an-sum{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.an-dn{position:relative;width:56px;height:56px;flex-shrink:0}.an-dn svg{transform:rotate(-90deg)}.an-dn circle{fill:none;stroke-width:6}.an-dn .l{stroke:rgba(255,107,129,.55)}.an-dn .w{stroke:#5B8CFF;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.16,1,.3,1)}
+.an-dn b{position:absolute;inset:0;display:grid;place-items:center;font:800 15px 'Space Grotesk',sans-serif;color:var(--rg-t1,#E9ECF1)}.an-dn b small{font-size:9px;margin-left:1px;color:var(--rg-t4,#7D8797)}
+.an-sw{flex:1;min-width:0}.an-sw b{display:block;font-size:14px;font-weight:800}.an-sw em{font-style:normal}.an-sw .w{color:#7FA4F5}.an-sw .l{color:#FF8A9B}.an-sw small{display:block;font-size:11px;color:var(--rg-t4,#7D8797);margin-top:2px}
+.an-strk{display:flex;gap:3px}.an-strk i{width:7px;height:20px;border-radius:3px;animation:anRise .4s both}.an-strk i.w{background:#5B8CFF}.an-strk i.l{background:#FF6B81}.an-strk i.r{background:#3A4250}
+@media(max-width:520px){.an-strk{display:none}}
+/* 최근 전적 줄 */
+.an-recent .match-list{display:flex;flex-direction:column;gap:5px}
+.an-recent .match-row{position:relative;gap:10px!important;padding:7px 10px 7px 12px!important;border:0!important;border-radius:11px!important;background:rgba(255,255,255,.03)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);overflow:hidden}
+.an-recent .match-row:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.an-recent .match-row.win{background:linear-gradient(90deg,rgba(91,140,255,.13),rgba(91,140,255,.02) 60%)!important}.an-recent .match-row.win:before{background:#5B8CFF}
+.an-recent .match-row.lose{background:linear-gradient(90deg,rgba(255,107,129,.12),rgba(255,107,129,.02) 60%)!important}.an-recent .match-row.lose:before{background:#FF6B81}
+.an-recent .match-row.remake:before{background:#4A5260}
+.an-recent .match-row:hover{transform:translateX(2px)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 8px 18px -12px rgba(0,0,0,.9)}
+.an-recent .mr-result{width:26px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px!important;font-weight:800}
+.an-recent .win .mr-result{color:#9DBAFF;background:rgba(91,140,255,.16)}.an-recent .lose .mr-result{color:#FF9DAC;background:rgba(255,107,129,.15)}.an-recent .remake .mr-result{color:#8B95A7;background:rgba(255,255,255,.06)}
+.an-recent .mr-champ{width:30px!important;height:30px!important;border-radius:9px!important;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+.an-recent .mr-pos{width:auto!important;padding:2px 6px;border-radius:6px;font-size:10px!important;font-weight:800}
+.an-recent .mr-kda{display:flex;flex-direction:column;line-height:1.15;font-size:12.5px!important;min-width:64px!important;color:var(--rg-t1,#E9ECF1)}.an-recent .mr-kda small{font-size:10px;font-weight:600;color:var(--rg-t4,#7D8797)}
+.an-recent .mr-cs{font-size:11px!important}.an-recent .mr-ai{padding:2px 6px;border-radius:6px;background:rgba(232,203,134,.1);font-size:10.5px!important;font-weight:800;min-width:0!important}
+.an-recent .mr-time,.an-recent .mr-dur{font-size:10.5px!important}
+@media(max-width:520px){.an-recent .mr-cs,.an-recent .mr-dur{display:none}}
+/* 유저 승률 카드 */
+.an-sw5{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;font-size:10.5px;font-weight:700;color:var(--rg-t4,#7D8797);flex-shrink:0}
+.an-sw5 input{position:absolute;opacity:0;width:0;height:0}
+.an-sw5 i{position:relative;width:28px;height:16px;border-radius:99px;background:rgba(255,255,255,.1);transition:background .2s}
+.an-sw5 i:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#C9D1DC;transition:transform .25s cubic-bezier(.2,1.4,.4,1),background .2s}
+.an-sw5 input:checked+i{background:color-mix(in srgb,var(--c) 70%,#000)}.an-sw5 input:checked+i:after{transform:translateX(12px);background:#fff}
+.an-sw5 input:checked~span{color:var(--c)}.an-sw5 input:focus-visible+i{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.an-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:11px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);margin-bottom:10px}
+.an-seg:before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:color-mix(in srgb,var(--c) 18%,#1A202B);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent),0 4px 12px -6px color-mix(in srgb,var(--c) 70%,transparent);transition:transform .35s cubic-bezier(.16,1,.3,1)}
+.an-card[data-v="bot"] .an-seg:before{transform:translateX(100%)}
+.an-seg button{position:relative;z-index:1;height:28px;border:0;background:transparent;color:var(--rg-t4,#7D8797);font:800 11.5px 'IBM Plex Sans KR',sans-serif;cursor:pointer;border-radius:8px;transition:color .2s}
+.an-seg button:hover{color:var(--rg-t2,#A3ACBA)}.an-seg button.on{color:var(--rg-t1,#E9ECF1)}
+.an-list{display:none}.an-card[data-v="top"] .an-list[data-v="top"],.an-card[data-v="bot"] .an-list[data-v="bot"]{display:flex;flex-direction:column;gap:3px}
+.an-list.an-swap .an-u{animation:anRise .35s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*.04s)}
+.an-u{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:11px;transition:background .2s,transform .2s cubic-bezier(.16,1,.3,1);animation:anRise .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*.04s)}
+.an-u:hover{background:rgba(255,255,255,.045);transform:translateX(2px)}
+.an-rk{width:16px;text-align:center;font:800 11px 'Space Grotesk',sans-serif;color:var(--rg-t4,#7D8797)}
+.an-u:first-child .an-rk{color:var(--c)}
+.an-av{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;font-size:12px;font-weight:800;color:var(--rg-t1,#E9ECF1);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,#1A202B),#151A23);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.an-un{flex:1;min-width:0}.an-un b{display:block;font-size:12.5px;font-weight:700;color:var(--rg-t1,#E9ECF1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.an-un small{display:block;font-size:10.5px;color:var(--rg-t4,#7D8797)}.an-un em{font-style:normal;color:#C9A55E}
+@media (prefers-reduced-motion:reduce){.an-body *{animation:none!important;transition:none!important}}
+</style>
+
+<style id="achp-css">
+.achp-row{display:flex;align-items:center;gap:10px;margin-top:.6rem;padding:9px 11px;border-radius:12px;border:1px dashed rgba(255,255,255,.12);transition:background .2s,border-color .2s}
+.achp-row.on{background:rgba(255,213,74,.06);border:1px solid rgba(255,213,74,.32)}
+.achp-sw{position:relative;width:38px;height:22px;flex-shrink:0;cursor:pointer}.achp-sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.achp-sw i{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.12);transition:background .2s}.achp-sw i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#E9ECF1;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+.achp-sw input:checked+i{background:linear-gradient(90deg,#D9AF5E,#FFD54A)}.achp-sw input:checked+i:after{transform:translateX(16px)}
+.achp-t{flex:1;min-width:0}.achp-t b{display:block;font-size:12px;font-weight:800;color:#A3ACBA;transition:color .2s}.achp-row.on .achp-t b{color:#FFD54A}.achp-t small{display:block;font-size:10px;color:#6E7888;margin-top:1px;line-height:1.4}
+.achp-amt{display:flex;align-items:center;gap:6px;transition:opacity .2s}.achp-row:not(.on) .achp-amt{opacity:.35;pointer-events:none}.achp-amt input{width:110px!important;text-align:right;font-weight:800}.achp-amt span{font-size:11px;font-weight:700;color:#A3ACBA}
+.achp-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:9.5px;font-weight:800;color:#FFD54A;background:rgba(255,213,74,.1);border:1px solid rgba(255,213,74,.3);font-family:'IBM Plex Sans KR',sans-serif}
+.ach-steam-body .achp-badge{margin:4px 0 0}
+.achp-st{margin-top:6px;display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif}
+.achp-st.paid{color:#FFD54A;background:rgba(255,213,74,.08);border:1px solid rgba(255,213,74,.25)}.achp-st.pending{color:#A9D3FF;background:rgba(79,168,255,.08);border:1px solid rgba(79,168,255,.25)}
+.achp-pend{display:flex;align-items:center;gap:10px;margin:.75rem .75rem 0;padding:11px 12px;border-radius:14px;background:radial-gradient(120% 120% at 100% 0,rgba(255,213,74,.12),transparent 60%),rgba(255,255,255,.03);border:1px solid rgba(255,213,74,.3);font-family:'IBM Plex Sans KR',sans-serif;animation:dmxRise .4s both}
+.achp-pend .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(255,213,74,.12)}
+.achp-pend div{flex:1;min-width:0}.achp-pend b{display:block;font-size:13px;color:#FFE08A}.achp-pend small{display:block;font-size:11px;color:#8B95A7;margin-top:1px}
+.achp-get{padding:8px 16px;border-radius:10px;border:0;cursor:pointer;font:800 12px 'IBM Plex Sans KR',sans-serif;color:#1A1204;background:linear-gradient(180deg,#F6DCA0,#D9AF5E);box-shadow:0 6px 18px -8px rgba(232,203,134,.8);transition:transform .15s,filter .15s}.achp-get:hover{transform:translateY(-1px);filter:brightness(1.06)}.achp-get:active{transform:scale(.96)}.achp-get[disabled]{filter:saturate(.4);cursor:wait}
+</style>
+<!-- ══ 🏆 업적 목록 팝업 · 🎯 내 주간 미션 팝업 (디자인 · 모션) ══ -->
+<style id="acp-css">
+@keyframes acpIn{0%{opacity:0;transform:translateY(24px) scale(.965);filter:blur(5px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes acpRow{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes acpShine{0%{transform:translateX(-140%) skewX(-18deg)}55%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes acpFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
+@keyframes acpGlow{0%,100%{opacity:.5}50%{opacity:1}}
+.acp{position:fixed;inset:0;z-index:2600;align-items:center;justify-content:center;padding:1.5rem 1rem;background:rgba(4,6,10,.0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .26s,backdrop-filter .26s,-webkit-backdrop-filter .26s}
+.acp.on{background:rgba(4,6,10,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.acp-box{width:100%;max-width:800px;height:calc(100vh - 3rem);display:flex;flex-direction:column;overflow:hidden;border-radius:22px;font-family:'IBM Plex Sans KR',sans-serif;color:#E9ECF1;background:radial-gradient(110% 50% at 0% 0%,rgba(245,158,11,.12),transparent 55%),radial-gradient(80% 40% at 100% 0%,rgba(167,139,250,.10),transparent 60%),#10141C;box-shadow:0 44px 100px -30px rgba(0,0,0,.95),0 0 0 1px rgba(245,158,11,.18),inset 0 1px 0 rgba(255,255,255,.05);opacity:0;transform:translateY(24px) scale(.965);transition:opacity .22s,transform .26s cubic-bezier(.4,0,1,1)}
+.acp.on .acp-box{animation:acpIn .52s cubic-bezier(.16,1,.3,1) both}
+.acp-hd{position:relative;display:flex;align-items:center;gap:14px;padding:20px 22px 14px}
+.acp-trophy{position:relative;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(160deg,rgba(251,191,36,.3),rgba(245,158,11,.06));box-shadow:inset 0 0 0 1px rgba(251,191,36,.45),0 10px 30px -10px rgba(245,158,11,.7);overflow:hidden}
+.acp-trophy span{animation:acpFloat 3.6s ease-in-out infinite}
+.acp-trophy:after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:acpShine 4s ease-in-out 1s infinite}
+.acp-ttl{flex:1;min-width:0}.acp-ttl b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(180deg,#FFE7A8,#F5B544);-webkit-background-clip:text;background-clip:text;color:transparent}.acp-ttl small{display:block;font-size:11.5px;color:#7D8797;margin-top:2px}
+.acp-x{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#A3ACBA;cursor:pointer;font-size:14px;transition:background .15s,color .15s,transform .35s cubic-bezier(.2,1.4,.4,1)}.acp-x:hover{background:rgba(255,255,255,.1);color:#fff;transform:rotate(90deg)}
+.acp-prog{margin:0 22px 12px;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.acp-prog-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:11px;color:#8B95A7}.acp-prog-t b{font-size:13px;font-weight:800;color:#FBBF24}
+.acp-prog-bar{position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.acp-prog-bar>div{position:relative;height:100%;border-radius:inherit;background:linear-gradient(90deg,#D97706,#FBBF24,#FDE68A);box-shadow:0 0 14px rgba(251,191,36,.55);transition:width 1.1s cubic-bezier(.16,1,.3,1);overflow:hidden}
+.acp-prog-bar>div:after{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:acpShine 2.8s ease-in-out infinite}
+.acp-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 22px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.acp-search{flex:1;min-width:160px;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;background:#0B0F15;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#6E7888;transition:box-shadow .2s,color .2s}
+.acp-search:focus-within{box-shadow:inset 0 0 0 1px rgba(251,191,36,.6),0 0 0 3px rgba(251,191,36,.12);color:#FBBF24}
+.acp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#E9ECF1;font:500 13px 'IBM Plex Sans KR',sans-serif}.acp-search input::placeholder{color:#55606F}
+.acp-sel{height:38px;padding:0 12px;border-radius:12px;border:0;background:#0B0F15;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#E9ECF1;font:600 12px 'IBM Plex Sans KR',sans-serif;cursor:pointer;outline:0;transition:box-shadow .2s}.acp-sel:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.acp-sel:focus{box-shadow:inset 0 0 0 1px rgba(251,191,36,.6),0 0 0 3px rgba(251,191,36,.12)}
+.acp-filter{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.acp-filter .ach-view-filter-btn{height:30px;padding:0 13px!important;border-radius:99px!important;border:1px solid rgba(255,255,255,.09)!important;background:rgba(255,255,255,.03)!important;color:#8B95A7!important;font-size:11.5px!important;letter-spacing:0!important;transition:background .2s,color .2s,border-color .2s,transform .15s!important}
+.acp-filter .ach-view-filter-btn:hover{background:rgba(255,255,255,.07)!important;color:#E9ECF1!important;transform:translateY(-1px)}
+.acp-filter .ach-view-filter-btn.active{border-color:rgba(251,191,36,.55)!important;background:rgba(251,191,36,.14)!important;color:#FBBF24!important;box-shadow:0 4px 14px -6px rgba(251,191,36,.6)}
+.acp-body>*{flex-shrink:0}
+.acp-hd,.acp-prog,.acp-tools{flex-shrink:0}
+.acp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 22px 22px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+/* 업적 줄 */
+.acp-row{--tc:#9CA3AF;position:relative;overflow:hidden;border:0!important;border-radius:16px!important;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 8%,transparent),rgba(255,255,255,.02) 45%)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);animation:acpRow .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*.035s);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,background .25s!important}
+.acp-row.rare{--tc:#60A5FA}.acp-row.epic{--tc:#A78BFA}.acp-row.leg{--tc:#FBBF24}
+.acp-row:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--tc);box-shadow:0 0 12px var(--tc)}
+.acp-row:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 40%,transparent),0 16px 34px -20px rgba(0,0,0,.95)}
+.acp-row.mine{box-shadow:inset 0 0 0 1px rgba(74,222,128,.28)}
+.acp-row.locked{opacity:.55!important;filter:grayscale(.65)!important}.acp-row.locked:hover{opacity:.85!important;filter:grayscale(.2)!important}
+.acp-row.leg:after{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(251,191,36,.10),transparent);animation:acpShine 5s ease-in-out infinite;pointer-events:none}
+.acp-row .ach-steam-icon-wrap{width:84px!important;min-height:84px!important}
+.acp-ic{position:relative;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:30px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--tc) 28%,transparent),rgba(0,0,0,.25) 75%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 40%,transparent),0 8px 22px -10px var(--tc);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.acp-ic img{width:44px;height:44px;object-fit:contain}
+.acp-row:hover .acp-ic{transform:scale(1.08) rotate(-4deg)}
+.acp-row.leg .acp-ic:before{content:"";position:absolute;inset:-3px;border-radius:19px;background:conic-gradient(from 0deg,#FBBF24,#F472B6,#60A5FA,#FBBF24);z-index:-1;animation:acpGlow 3s ease-in-out infinite;filter:blur(4px)}
+.acp-row .ach-steam-name{font-size:15px!important;font-weight:800!important;letter-spacing:-.01em!important;color:#F1F4F8!important}
+.acp-row .ach-steam-desc{font-size:11.5px!important;color:#8B95A7!important}
+.acp-row .ach-steam-stars{font-size:11px;letter-spacing:1px;margin-top:2px}.acp-row .ach-steam-stars .on{color:var(--tc);text-shadow:0 0 8px color-mix(in srgb,var(--tc) 60%,transparent)}.acp-row .ach-steam-stars .off{color:rgba(255,255,255,.1)}.acp-row .ach-steam-stars em{font-style:normal;font-size:10px;color:#6E7888;margin-left:6px;letter-spacing:0}
+.acp-own{font-size:10.5px;color:#6E7888;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acp-cond{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:7px;font-size:10.5px;color:#9CC3FF;background:rgba(96,165,250,.08);box-shadow:inset 0 0 0 1px rgba(96,165,250,.2)}
+.acp-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}.acp-tags:empty{display:none}.acp-tags .achp-badge{margin:0}
+.acp-tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:99px;font-size:10.5px;font-weight:800}
+.acp-tag.own{color:#4ADE80;background:rgba(74,222,128,.10);box-shadow:inset 0 0 0 1px rgba(74,222,128,.32)}.acp-tag.no{color:#6E7888;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.acp-act{position:relative;overflow:hidden;height:28px;padding:0 13px;border-radius:9px;border:0;font:800 11.5px 'IBM Plex Sans KR',sans-serif;cursor:pointer;display:inline-flex;align-items:center;transition:transform .15s,filter .15s,box-shadow .2s}
+.acp-act.get{color:#04201C;background:linear-gradient(180deg,#5FF0DF,#22C3B0);box-shadow:0 6px 18px -8px rgba(43,217,197,.8)}
+.acp-act.req{color:#2A1800;background:linear-gradient(180deg,#FCD34D,#F59E0B);box-shadow:0 6px 18px -8px rgba(245,158,11,.8)}
+.acp-act.get:before,.acp-act.req:before{content:"";position:absolute;top:0;bottom:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:acpShine 2.6s ease-in-out infinite}
+.acp-act:hover{transform:translateY(-1px);filter:brightness(1.08)}.acp-act:active{transform:scale(.95)}
+.acp-act.wait{cursor:default;color:#FBBF24;background:rgba(245,158,11,.08);box-shadow:inset 0 0 0 1px rgba(245,158,11,.3)}
+.acp-row .ach-steam-right{min-width:120px!important;padding:14px 18px!important;align-items:flex-end}
+.acp-row .ach-steam-pct{font:800 24px 'Space Grotesk','IBM Plex Sans KR',sans-serif!important;letter-spacing:-.02em}
+.acp-row .ach-steam-pct-bar-wrap{height:5px!important;border-radius:99px!important;width:100px!important;overflow:hidden}
+.acp-row .ach-steam-pct-bar{border-radius:99px!important;transform-origin:left;animation:acpBar .9s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.15s + var(--i,0)*.035s)}
+@keyframes acpBar{from{transform:scaleX(0)}}
+.acp-body .ach-steam-no-data{padding:4rem 1rem;color:#6E7888}
+@media(max-width:600px){
+  .acp{padding:0;align-items:flex-end}
+  .acp-box{height:94vh;max-width:none;border-radius:22px 22px 0 0;transform:translateY(100%)}
+  .acp.on .acp-box{animation:rgSheetUp .42s cubic-bezier(.32,.72,0,1) both}
+  .acp-row .ach-steam-icon-wrap{width:66px!important;min-height:66px!important}.acp-ic{width:46px;height:46px;font-size:24px}.acp-ic img{width:34px;height:34px}
+  .acp-row .ach-steam-right{min-width:82px!important;padding:12px!important}.acp-row .ach-steam-pct{font-size:18px!important}.acp-row .ach-steam-pct-bar-wrap{width:64px!important}
+}
+/* 🎯 주간 미션 버튼 */
+.wmb-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(43,217,197,.4);background:linear-gradient(180deg,rgba(43,217,197,.16),rgba(43,217,197,.05));color:#5FF0DF;font:700 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
+.wmb-btn span{display:inline-block;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.wmb-btn:before{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-140%) skewX(-18deg);animation:acpShine 4.5s ease-in-out 2s infinite}
+.wmb-btn:hover{transform:translateY(-1px);border-color:rgba(43,217,197,.75);box-shadow:0 6px 18px -8px rgba(43,217,197,.8)}.wmb-btn:hover span{transform:rotate(-18deg) scale(1.15)}.wmb-btn:active{transform:scale(.96)}
+/* 🎯 내 주간 미션 팝업 · 디스코드 로그인 팝업 */
+.wmp{position:fixed;inset:0;z-index:2650;display:none;align-items:center;justify-content:center;padding:1.5rem 1rem;background:rgba(4,6,10,0);transition:background .26s,backdrop-filter .26s}
+.wmp.on{background:rgba(4,6,10,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.wmp-box{width:100%;max-width:560px;max-height:calc(100vh - 3rem);display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:radial-gradient(110% 50% at 100% 0%,rgba(232,203,134,.12),transparent 55%),radial-gradient(80% 40% at 0% 0%,rgba(43,217,197,.10),transparent 60%),#10141C;box-shadow:0 44px 100px -30px rgba(0,0,0,.95),0 0 0 1px rgba(232,203,134,.2);font-family:'IBM Plex Sans KR',sans-serif;color:#E9ECF1;opacity:0}
+.wmp.on .wmp-box{animation:acpIn .5s cubic-bezier(.16,1,.3,1) both}
+.wmp-hd{display:flex;align-items:center;gap:12px;padding:18px 20px 10px}
+.wmp-hd .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(160deg,rgba(43,217,197,.28),rgba(43,217,197,.05));box-shadow:inset 0 0 0 1px rgba(43,217,197,.4)}
+.wmp-hd div{flex:1;min-width:0}.wmp-hd b{display:block;font-size:17px;font-weight:800}.wmp-hd small{display:block;font-size:11.5px;color:#7D8797;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmp-bd{overflow-y:auto;padding:6px 16px 18px}
+.wmp-login{padding:10px 24px 26px;text-align:center}
+.wmp-login .dc{width:74px;height:74px;margin:8px auto 14px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(160deg,#7C8CFF,#5865F2);box-shadow:0 16px 40px -14px rgba(88,101,242,.9);animation:acpFloat 3.6s ease-in-out infinite}
+.wmp-login h4{margin:0 0 6px;font-size:18px;font-weight:800}.wmp-login p{margin:0 0 18px;font-size:12.5px;color:#8B95A7;line-height:1.6}
+.wmp-dcbtn{position:relative;overflow:hidden;width:100%;height:48px;border:0;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;font:800 14px 'IBM Plex Sans KR',sans-serif;color:#fff;background:linear-gradient(180deg,#6D7BFF,#4F5BE0);box-shadow:0 12px 30px -12px rgba(88,101,242,.95);transition:transform .15s,filter .15s}
+.wmp-dcbtn:before{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);animation:acpShine 3s ease-in-out infinite}
+.wmp-dcbtn:hover{transform:translateY(-1px);filter:brightness(1.08)}.wmp-dcbtn:active{transform:scale(.98)}
+.wmp-later{margin-top:10px;width:100%;height:40px;border:0;border-radius:12px;background:transparent;color:#7D8797;font:700 12.5px 'IBM Plex Sans KR',sans-serif;cursor:pointer;transition:background .15s,color .15s}.wmp-later:hover{background:rgba(255,255,255,.05);color:#E9ECF1}
+@media(max-width:600px){.wmp{padding:0;align-items:flex-end}.wmp-box{max-width:none;max-height:92vh;border-radius:22px 22px 0 0}.wmp.on .wmp-box{animation:rgSheetUp .42s cubic-bezier(.32,.72,0,1) both;opacity:1}}
+@media (prefers-reduced-motion:reduce){.acp *,.acp-box,.wmp *,.wmp-box,.wmb-btn,.wmb-btn *{animation:none!important;transition:none!important;opacity:1!important}}
+</style>
+<div id="wm-my-popup" class="wmp" onclick="if(event.target===this)closeMyWeeklyMission()">
+  <div class="wmp-box" role="dialog" aria-modal="true" aria-label="내 주간 미션">
+    <div class="wmp-hd"><span class="ic">🎯</span><div><b id="wm-my-title">내 주간 미션</b><small id="wm-my-sub">매주 월요일 0시에 초기화돼요</small></div><button class="acp-x" onclick="closeMyWeeklyMission()" title="닫기 (Esc)">✕</button></div>
+    <div class="wmp-bd" id="wm-my-body"></div>
+  </div>
+</div>
+<script>
+(function () {
+  function pop() { return document.getElementById('wm-my-popup'); }
+  function show() { var p = pop(); if (!p) return; clearTimeout(p._t); p.style.display = 'flex'; p.classList.remove('on'); void p.offsetWidth; requestAnimationFrame(function () { p.classList.add('on'); }); document.body.style.overflow = 'hidden'; }
+  window.closeMyWeeklyMission = function () { var p = pop(); if (!p || p.style.display === 'none') return; p.classList.remove('on'); p._t = setTimeout(function () { p.style.display = 'none'; }, 240); document.body.style.overflow = ''; };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.closeMyWeeklyMission(); });
+  function loginView() {
+    document.getElementById('wm-my-title').textContent = '디스코드 로그인';
+    document.getElementById('wm-my-sub').textContent = '로그인하면 내 주간 미션을 볼 수 있어요';
+    document.getElementById('wm-my-body').innerHTML = '<div class="wmp-login"><div class="dc"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.2.5a18 18 0 0 1 4.4 2.2 15.6 15.6 0 0 0-11.2-.1A17.6 17.6 0 0 1 12.9 3.4L12.6 3a19.6 19.6 0 0 0-4.9 1.4C4.6 9 3.8 13.5 4.2 18a19.8 19.8 0 0 0 6 3l.5-.7a12.6 12.6 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12 0l.5.4a12.7 12.7 0 0 1-2 1l.5.7a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.6-3.4-13.6zM9.7 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4zm4.6 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4z"/></svg></div>' +
+      '<h4>디스코드로 로그인해 주세요</h4><p>주간 미션은 디스코드로 로그인한 본인 것만 볼 수 있어요.<br>로그인하면 이 창이 다시 열려요.</p>' +
+      '<button class="wmp-dcbtn" onclick="_wmLogin()">디스코드로 로그인</button><button class="wmp-later" onclick="closeMyWeeklyMission()">나중에</button></div>';
+  }
+  window._wmLogin = function () { try { sessionStorage.setItem('wm_open_after_login', '1'); } catch (e) {} if (typeof discordHeaderLogin === 'function') discordHeaderLogin(); };
+  function myMember() {
+    var pid = typeof _getMyPuuId === 'function' ? _getMyPuuId() : null;
+    return pid && typeof allData !== 'undefined' && allData ? allData.find(function (m) { return m.puu_id === pid; }) : null;
+  }
+  window.openMyWeeklyMission = function () {
+    show();
+    var t = document.getElementById('wm-my-title'), sb = document.getElementById('wm-my-sub'), bd = document.getElementById('wm-my-body');
+    if (typeof _discordUser === 'undefined' || !_discordUser || !_discordUser.id) { loginView(); return; }
+    var me = myMember();
+    t.textContent = '내 주간 미션';
+    if (!me) {
+      sb.textContent = '소환사 계정 연동이 필요해요';
+      bd.innerHTML = '<div class="wmx"><div class="wmx-empty"><b>🔗</b>디스코드에 연동된 소환사를 이 커뮤니티 전적에서 찾지 못했어요.<br>소환사 계정을 등록했는지 확인해 주세요.' + (typeof openLinkNudgePopup === 'function' ? '<br><br><button class="wmp-dcbtn" style="height:40px;font-size:13px;background:linear-gradient(180deg,#5FF0DF,#22C3B0);color:#04201C" onclick="closeMyWeeklyMission();openLinkNudgePopup()">소환사 계정 연동하기</button>' : '') + '</div></div>';
+      return;
+    }
+    sb.textContent = (me.riot_name || '') + '#' + (me.riot_tag || '') + ' · 매주 월요일 0시 초기화';
+    if (typeof loadWeeklyMission === 'function') loadWeeklyMission(me, false, 'wm-my-body');
+  };
+  // 디스코드 로그인 후 돌아오면 다시 열어요 (전적 · 연동 정보가 준비될 때까지 잠깐 기다려요)
+  try {
+    if (sessionStorage.getItem('wm_open_after_login')) {
+      var n = 0, iv = setInterval(function () {
+        n++;
+        var ready = typeof _discordUser !== 'undefined' && _discordUser && typeof allData !== 'undefined' && allData && allData.length && (typeof _discordLinkData === 'undefined' || _discordLinkData);
+        if (ready || n > 40) { clearInterval(iv); sessionStorage.removeItem('wm_open_after_login'); if (ready) window.openMyWeeklyMission(); }
+      }, 500);
+    }
+  } catch (e) {}
+})();
+</script>
+
 <!-- ══ ✨ 유저 상세 팝업 고급 연출 (디자인 · 모션만 · 기능은 그대로) ══ -->
 <style id="dmx-css">
 @keyframes dmxBackIn{from{opacity:0}to{opacity:1}}

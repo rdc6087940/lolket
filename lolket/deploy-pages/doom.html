@@ -399,6 +399,92 @@ a{color:inherit}
 .ribbon{position:absolute;left:18px;top:0;z-index:1;height:20px;padding:0 10px;display:flex;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.3px}
 .ribbon.pending{background:var(--gold);color:#1A1204}
 .ribbon.rejected{background:var(--red);color:#fff}
+/* ══ 🏟️ 구단전 ══ */
+.kindb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;margin-left:6px;border-radius:11px;font-size:11px;font-weight:800;color:#FFD9A0;background:linear-gradient(90deg,rgba(255,159,67,.22),rgba(240,198,97,.12));border:1px solid rgba(255,159,67,.45)}
+.kindb.lg{height:26px;padding:0 12px;font-size:12px;vertical-align:middle}
+.kpicks,.mpicks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mpicks{grid-template-columns:repeat(3,1fr)}
+.kpick,.mpick{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);text-align:left;cursor:pointer;border-radius:10px;transition:border-color .2s,background .2s,transform .2s var(--ease),box-shadow .25s}
+.kpick:hover:not(:disabled),.mpick:hover{transform:translateY(-2px);border-color:var(--gold-l)}
+.kpick.on,.mpick.on{border-color:var(--gold);background:linear-gradient(160deg,rgba(240,198,97,.16),var(--panel2) 70%);box-shadow:0 0 0 1px var(--gold-l),0 10px 26px -14px rgba(240,198,97,.7)}
+.kpick.on:after,.mpick.on:after{content:"✓";position:absolute;right:10px;top:8px;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#1A1204;font-size:11px;font-weight:900;display:grid;place-items:center}
+.kpick:disabled{opacity:.5;cursor:not-allowed}
+.kp-ic,.mpick span{font-size:22px;line-height:1}.kpick b,.mpick b{font-size:14px}.kpick small,.mpick small{font-size:11px;color:var(--muted);line-height:1.45}
+.clb-cfg{margin-top:4px;padding:14px;border-radius:12px;border:1px solid rgba(255,159,67,.3);background:linear-gradient(160deg,rgba(255,159,67,.07),transparent 60%);display:grid;gap:14px;animation:clIn .35s var(--ease)}
+.clb-cfg-h{font-weight:800;font-size:13.5px;color:#FFD9A0}
+@keyframes clIn{from{opacity:0;transform:translateY(-6px)}}
+@media(max-width:560px){.mpicks{grid-template-columns:1fr}.kpicks{grid-template-columns:1fr}}
+/* 구단 수정 창 */
+.mbox:has(.clb-ed){max-width:880px}
+.clb-id{align-items:end}
+.clb-board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.clm{position:relative;padding:11px 13px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line2);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.clm:before{content:"";position:absolute;inset:0;opacity:.55;pointer-events:none}
+.clm.hi:before{background:radial-gradient(120% 90% at 0 0,rgba(255,107,122,.18),transparent 60%)}.clm.lo:before{background:radial-gradient(120% 90% at 0 0,rgba(60,224,133,.16),transparent 60%)}.clm.sum:before{background:radial-gradient(120% 90% at 0 0,rgba(240,198,97,.18),transparent 60%)}
+.clm-t{position:relative;display:flex;align-items:baseline;gap:6px}.clm-t span{flex:1;font-size:12px;font-weight:800;color:var(--muted)}.clm-t span small{font:700 10.5px var(--num);color:var(--dim);margin-left:3px}
+.clm-t b{font:700 24px/1 var(--num);color:var(--text);transition:color .3s}.clm-t em{font:600 12px var(--num);font-style:normal;color:var(--dim)}
+.clm i{position:relative;display:block;height:6px;margin-top:9px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.clm i u{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .5s var(--ease)}
+.clm.hi i u{background:linear-gradient(90deg,#C0465A,#FF6B7A)}.clm.lo i u{background:linear-gradient(90deg,#1E9C5C,#3CE085)}
+.clm-s{position:relative;display:block;margin-top:5px;font-size:10.5px;color:var(--dim);font-weight:600}
+.clm.over{border-color:rgba(255,61,87,.6);box-shadow:0 0 0 1px rgba(255,61,87,.25)}.clm.over .clm-t b{color:#FF8A9A}.clm.over i u{background:linear-gradient(90deg,#B3203A,#FF3D57)!important;animation:clOver 1s ease-in-out infinite}.clm.over .clm-s{color:#FF8A9A}
+@keyframes clOver{50%{opacity:.55}}
+.clb-mode{font-size:11.5px;color:var(--muted);margin-top:8px}.clb-mode b{color:var(--gold)}
+.clt-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px;border-radius:12px;background:#0A0E14;border:1px solid var(--line)}
+.clt{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;border:0;border-radius:9px;background:none;color:var(--muted);font-family:inherit;font-size:13px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
+.clt b{font-weight:800}.clt em{font:700 11px var(--num);font-style:normal;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.07)}
+.clt:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.clt.on{color:#1A1204;background:linear-gradient(180deg,#FFD978,var(--gold));box-shadow:0 6px 18px -8px rgba(240,198,97,.8)}.clt.on em{background:rgba(0,0,0,.15)}
+.clt.ok:not(.on) em{background:rgba(53,224,138,.18);color:var(--ok)}
+.clt-body{animation:clIn .3s var(--ease)}.clt-body .hint{font-size:11.5px;color:var(--dim);line-height:1.5}
+.slot .ph{color:var(--dim);font-weight:600}
+.stf-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stf-col{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line2)}
+.stf-h{display:flex;align-items:center;font-size:13px;font-weight:800;margin-bottom:2px}.stf-h span{flex:1}.stf-h em{font:700 11px var(--num);font-style:normal;color:var(--dim)}
+.stf{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#0B0F16;border:1px solid var(--line);animation:clIn .3s var(--ease) both}
+.stf-av{width:32px;height:32px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#1A1204;background:linear-gradient(135deg,#FFE29A,var(--gold) 50%,var(--gold2))}
+.coach .stf-av{color:#fff;background:linear-gradient(135deg,#9AD0FF,#4FA8FF 50%,#2E6FD0)}
+.stf-n{flex:1;min-width:0}.stf-n b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stf-n b small{font-weight:500;color:var(--dim)}.stf-n>small{font-size:11px;color:var(--muted)}
+.stf-b{width:28px;height:28px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--muted);cursor:pointer;transition:all .15s}.stf-b:hover{color:var(--text);border-color:var(--gold-l)}.stf-b.del:hover{color:#FF8A9A;border-color:rgba(255,61,87,.5)}
+.stf.add{cursor:pointer;border-style:dashed;border-color:var(--line2);background:none;color:var(--muted);font-family:inherit;text-align:left;transition:border-color .2s,color .2s,background .2s}
+.stf.add:hover{border-color:var(--gold-l);color:var(--gold);background:var(--gold-s)}.stf.add .stf-av{background:rgba(255,255,255,.06);color:var(--gold)}.stf.add b{flex:1;font-size:13px}.stf.add small{font-size:10.5px;color:#FFB4A0}
+@media(max-width:640px){.clm-t{flex-wrap:wrap}.clm-t span{flex:1 1 100%;margin-bottom:3px}.clb-board{grid-template-columns:1fr 1fr}.clb-board .clm.sum{grid-column:span 2}.stf-grid{grid-template-columns:1fr}.clt{font-size:12px;gap:4px}.clt span{display:none}}
+/* 구단 카드 */
+.rgrid.club{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
+@media(max-width:640px){.rgrid.club{grid-template-columns:1fr}}
+.clb-card{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 6px 18px}
+.clb-sq{border-radius:10px;background:rgba(0,0,0,.18);border:1px solid var(--line);overflow:hidden}
+.clb-sh{display:flex;align-items:baseline;gap:6px;padding:7px 10px;font-size:11.5px;font-weight:800;color:var(--muted);border-bottom:1px solid var(--line)}
+.clb-sh span{flex:1}.clb-sh b{font:700 16px var(--num);color:var(--text)}.clb-sh em{font:600 11px var(--num);font-style:normal;color:var(--dim)}.clb-sh em.over{color:#FF8A9A}
+.clb-sq.hi .clb-sh{background:linear-gradient(90deg,rgba(255,107,122,.14),transparent)}.clb-sq.lo .clb-sh{background:linear-gradient(90deg,rgba(60,224,133,.12),transparent)}
+.cr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 10px;border-top:1px solid rgba(255,255,255,.03)}
+.cr:first-of-type{border-top:0}
+.cr .lt{font:700 10px var(--num);color:var(--dim);letter-spacing:.5px}
+.cr .pn{min-width:0}.cr .pn b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cr .pn b small{font-weight:500;color:var(--dim);font-size:10.5px}
+.cr .pn>span{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}
+.cr .ps{font:700 13px var(--num);color:var(--gold)}
+.clb-staff{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px 12px 18px}
+.cs-g{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.cs-k{font-size:11px;font-weight:800;color:var(--muted);margin-right:2px}
+.cs-p{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 9px;border-radius:11px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.05);border:1px solid var(--line2)}
+.cs-p.lead{border-color:var(--gold-l);color:var(--gold);background:var(--gold-s)}.cs-p.none{color:var(--dim)}
+.cs-cap{margin-left:auto;font:700 12px var(--num);color:var(--muted)}.cs-cap em{font-style:normal;margin-left:3px}.cs-cap em.over{color:#FF8A9A}
+@media(max-width:640px){.clb-card{grid-template-columns:1fr;padding:0 12px 6px 14px}}
+/* 💀 탈락한 팀 */
+.ribbon.elim{background:linear-gradient(180deg,#3A3F4A,#262A32);color:#C9CED8;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.roster.elim{border-color:rgba(255,255,255,.06);background:linear-gradient(170deg,#14171D,#0F1116 60%);animation:elimIn .6s cubic-bezier(.16,1,.3,1) both}
+.roster.elim .rhead,.roster.elim .rbody{filter:grayscale(1) brightness(.62);opacity:.75;transition:filter .35s,opacity .35s}
+.roster.elim:hover .rhead,.roster.elim:hover .rbody{filter:grayscale(.55) brightness(.85);opacity:.95}
+.roster.elim .rhead{padding-top:30px}
+.roster.elim:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 10px,transparent 10px 20px);border-radius:inherit}
+.elim-stamp{position:absolute;right:14px;top:44px;z-index:2;padding:4px 10px;border:2px solid rgba(255,90,110,.55);border-radius:6px;color:rgba(255,110,128,.85);font:900 13px 'Space Grotesk','IBM Plex Sans KR',sans-serif;letter-spacing:.18em;transform:rotate(-10deg);background:rgba(255,61,87,.06);pointer-events:none;animation:elimStamp .55s .12s cubic-bezier(.2,1.3,.4,1) both;text-shadow:0 0 12px rgba(255,61,87,.35)}
+.elim-why{position:absolute;left:92px;top:0;z-index:1;height:20px;max-width:55%;padding:0 9px;display:flex;align-items:center;font-size:10.5px;font-weight:700;color:#A3ACBA;background:rgba(255,255,255,.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes elimStamp{0%{opacity:0;transform:scale(1.9) rotate(-18deg)}60%{opacity:1;transform:scale(.94) rotate(-9deg)}100%{transform:scale(1) rotate(-10deg)}}
+@keyframes elimIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.btn.elim-btn{border-color:rgba(255,61,87,.35);color:#FF8A9B;background:rgba(255,61,87,.06)}.btn.elim-btn:hover{background:rgba(255,61,87,.14);border-color:rgba(255,61,87,.6)}
+.btn.elim-undo{border-color:rgba(240,198,97,.45);color:var(--gold);background:rgba(240,198,97,.08)}.btn.elim-undo:hover{background:rgba(240,198,97,.16)}
+.elim-list{list-style:none;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(255,61,87,.06);border:1px solid rgba(255,61,87,.22);display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.5}
+.elim-list.ok{background:rgba(240,198,97,.06);border-color:rgba(240,198,97,.25)}
+@media (prefers-reduced-motion:reduce){.roster.elim,.elim-stamp{animation:none}}
 .rj{margin:0 16px 10px 18px;padding:8px 10px;font-size:12px;color:#FFB0BB;background:var(--red-s);border-left:2px solid var(--red)}
 .rbody{border-top:1px solid var(--line)}
 .rr{display:grid;grid-template-columns:40px minmax(0,1fr) 64px 38px;gap:10px;align-items:center;padding:8px 16px 8px 18px}
@@ -968,6 +1054,20 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .lu-prog i{display:block;width:150px;height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
 .lu-prog em{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#FFB347);transition:width .6s var(--ease)}
 .lu-dots{display:none}
+/* 💀 최종 라인업 · 탈락한 팀 */
+.lu-alive{margin-right:10px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;color:var(--muted)}.lu-alive b{font:800 13px var(--num)!important;color:var(--text)!important}
+.lu-row.elim,.lu-tile.elim{background:linear-gradient(90deg,#16191F,var(--panel) 42%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.05)!important}
+.lu-row.elim>*:not(.lu-stamp):not(.lu-tn),.lu-row.elim .lu-tn>b,.lu-tile.elim .art>.lu-logo,.lu-tile.elim .mem{filter:grayscale(1) brightness(.6);opacity:.7;transition:filter .35s,opacity .35s}
+.lu-row.elim:hover>*:not(.lu-stamp):not(.lu-tn),.lu-row.elim:hover .lu-tn>b,.lu-tile.elim:hover .art>.lu-logo,.lu-tile.elim:hover .mem{filter:grayscale(.5) brightness(.85);opacity:.95}
+.lu-row.elim .lu-tn>b{text-decoration:line-through;text-decoration-color:rgba(255,110,128,.55);text-decoration-thickness:2px}
+.lu-row.elim:after,.lu-tile.elim:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.02) 0 10px,transparent 10px 20px)}
+.lu-elim{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:7px;font-size:11.5px;font-weight:800;color:#C9CED8;background:linear-gradient(180deg,#3A3F4A,#262A32);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lu-stamp{position:absolute;right:18px;top:50%;z-index:3;padding:5px 12px;border:2px solid rgba(255,90,110,.6);border-radius:7px;color:rgba(255,110,128,.9);font:900 15px 'Space Grotesk',var(--num),sans-serif;letter-spacing:.2em;transform:translateY(-50%) rotate(-8deg);background:rgba(255,61,87,.07);pointer-events:none;text-shadow:0 0 14px rgba(255,61,87,.4);animation:luStamp .55s .15s cubic-bezier(.2,1.3,.4,1) both}
+.lu-stamp.sm{top:42%;right:50%;transform:translate(50%,-50%) rotate(-10deg);font-size:12px;padding:4px 9px;animation-name:luStampS}
+.lu-tile.elim .art .ok.el{background:linear-gradient(180deg,#3A3F4A,#262A32);color:#C9CED8}
+@keyframes luStamp{0%{opacity:0;transform:translateY(-50%) scale(1.9) rotate(-16deg)}60%{opacity:1;transform:translateY(-50%) scale(.94) rotate(-7deg)}100%{transform:translateY(-50%) rotate(-8deg)}}
+@keyframes luStampS{0%{opacity:0;transform:translate(50%,-50%) scale(1.9) rotate(-18deg)}60%{opacity:1;transform:translate(50%,-50%) scale(.94) rotate(-9deg)}100%{transform:translate(50%,-50%) rotate(-10deg)}}
+@media (prefers-reduced-motion:reduce){.lu-stamp{animation:none}}
 .lu-list{display:flex;flex-direction:column;gap:10px}
 .lu-row{position:relative;display:grid;grid-template-columns:52px 84px minmax(150px,210px) repeat(5,minmax(0,1fr));align-items:center;gap:12px;padding:12px 14px 12px 10px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 13%,var(--panel)),var(--panel) 42%);box-shadow:0 0 0 1px var(--line);animation:luIn .45s var(--ease) both}
 .lu-row:nth-child(2){animation-delay:.05s}.lu-row:nth-child(3){animation-delay:.1s}.lu-row:nth-child(4){animation-delay:.15s}.lu-row:nth-child(n+5){animation-delay:.2s}
@@ -1061,6 +1161,10 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .bm-sc{position:absolute;right:10px;bottom:9px;font-style:normal;font:800 12px var(--num);color:var(--muted)}
 .bm-res{margin-top:6px;width:100%;height:28px;border:1px dashed var(--line2);background:transparent;border-radius:6px;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer}
 .bm-res:hover{border-color:var(--gold);color:var(--gold)}
+.bm-acts{display:flex;gap:5px}.bm-acts .bm-res{flex:1}
+.bm-tv{margin-top:6px;flex:0 0 auto;height:28px;padding:0 9px;border:1px solid rgba(255,90,106,.35);background:rgba(255,90,106,.07);border-radius:6px;color:#FF8F9B;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}
+.bm-tv:hover{background:rgba(255,90,106,.16);border-color:rgba(255,90,106,.6);transform:translateY(-1px)}
+.vs-acts{display:flex;gap:8px}.vs-acts .vs-res{flex:1}.vs-res.vs-tv{flex:0 0 auto;width:auto;padding:0 14px;border-style:solid;border-color:rgba(255,90,106,.35);color:#FF8F9B;background:rgba(255,90,106,.07)}.vs-res.vs-tv:hover{border-color:rgba(255,90,106,.65);background:rgba(255,90,106,.15)}
 .bthird{max-width:250px;margin-top:6px}
 .bgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:14px}
 .bg{border:1px solid var(--line2);border-radius:12px;background:var(--panel);overflow:hidden}
@@ -1297,6 +1401,25 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){.lg-pen{animation:none}}
 @media (max-width:560px){.lg-scene.og .lg-title b{font-size:17px}.lg-scene.og .lg-title span{display:none}.lg-scene.og .lg-title small{font-size:10px}}
 
+/* 💀 탈락한 팀 문장: 흑백 · 금 간 방패 · 깃발은 축 처져요 */
+.lg-crest.elim{filter:grayscale(1) brightness(.72) contrast(1.05);border-color:#8a8f98!important;box-shadow:0 0 0 2px rgba(30,30,36,.6),inset 0 0 12px rgba(0,0,0,.55)!important;animation:lgCrack .7s cubic-bezier(.2,1.3,.4,1) both}
+.lg-crest.elim img{opacity:.75}
+.lg-crest.big.elim{background:linear-gradient(180deg,#c9ccd2,#7d828c 60%,#4a4e56)!important;filter:grayscale(1) brightness(.78) drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.lg-crest.big.elim::before{background:radial-gradient(circle at 40% 30%,#5d616b,#2f3238 70%)!important}
+.lg-crack{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+.lg-crack path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.lg-crack .d{stroke:rgba(8,8,12,.92);stroke-width:2.2}
+.lg-crack .l{stroke:rgba(255,255,255,.55);stroke-width:.9}
+.lg-crest:not(.big) .lg-crack .d{stroke-width:1.4}.lg-crest:not(.big) .lg-crack .l{stroke-width:.6}
+@keyframes lgCrack{0%{transform:scale(1)}30%{transform:scale(1.08) rotate(-4deg)}55%{transform:scale(.96) rotate(3deg)}100%{transform:none}}
+.lg-crest.elim .lg-crack path{stroke-dasharray:240;stroke-dashoffset:240;animation:lgCrackDraw .9s .15s ease-out forwards}
+@keyframes lgCrackDraw{to{stroke-dashoffset:0}}
+.lg-pen.elim{animation:none!important;transform:rotate(9deg) translateY(4px);transform-origin:50% 0;filter:saturate(0)}
+.lg-pen.elim>i{background:linear-gradient(#8a8f98,#4a4e56)}
+.lg-bslot .lg-crest.elim{transform:rotate(-6deg)}
+.lg-orb.elim{opacity:.7}
+@media (prefers-reduced-motion:reduce){.lg-crest.elim,.lg-crest.elim .lg-crack path{animation:none;stroke-dashoffset:0}}
+
 /* 우승 팀 예측 카드 */
 .lg-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .lg-pc{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 9px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);text-align:center;min-width:0;transition:transform .2s,border-color .2s}
@@ -1431,6 +1554,8 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 
 /* 🙈 배율 비공개 · 🔒 배팅 마감 */
 .lb-hid{display:inline-flex;align-items:center;margin-left:6px;padding:1px 8px;border-radius:10px;background:rgba(167,139,250,.14);border:1px solid rgba(167,139,250,.4);color:#C4B5FD;font-size:10.5px;font-weight:800;font-style:normal;white-space:nowrap;vertical-align:1px}
+.lb-hid.open{background:rgba(74,222,128,.10);border-color:rgba(74,222,128,.4);color:#86EFAC;animation:lbOpen .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes lbOpen{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
 .lb-hid.adm{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.18);color:#A3ACBA}
 .bed-lk{display:inline-flex;align-items:center;gap:4px;font-size:12px}.bed-hd{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.bed-hd input{accent-color:#A78BFA}
 /* 라운지 매치 배팅: VS 카드 */
@@ -1870,7 +1995,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (!ds.length) h += '<div class="empty"><b>아직 멸망전이 없어요</b>' + (S.isAdmin ? '"멸망전 만들기"로 첫 대회를 열어 보세요.' : '관리자가 멸망전을 열면 여기에 나와요.') + '</div>';
     else h += '<div class="grid">' + ds.map(function (d, i) {
       return '<div class="dcard" style="--sc:' + STC[d.status] + ';animation-delay:' + (anim ? i * 50 : 0) + 'ms" onclick="go(\'#/d/' + d.id + '\')">' +
-        '<div class="dtop"><span class="st ' + d.status + '">' + ST[d.status] + '</span><span class="sp"></span>' + period(d) + '</div>' +
+        '<div class="dtop"><span class="st ' + d.status + '">' + ST[d.status] + '</span>' + (d.kind === 'club' ? '<span class="kindb">🏟️ 구단전</span>' : '') + '<span class="sp"></span>' + period(d) + '</div>' +
         '<div class="nm">' + esc(d.name) + '</div>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
         '<div class="foot"><div class="kv"><b>' + (d.teamCount || 0) + '</b><span>Teams</span></div>' + (d.pendingCount ? '<div class="kv gold"><b>' + d.pendingCount + '</b><span>Pending</span></div>' : '') +
         '<span class="go">' + ICON_ARROW + '</span></div></div>';
@@ -1886,7 +2011,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   function heroHtml() {
     var d = S.doom;
-    return (DEMO ? '' : '<button type="button" class="btn sm shr" onclick="copyDoomLink()" title="이 멸망전 링크 복사 (미리보기 이미지 포함)">🔗 링크 복사</button>') + '<span class="st ' + d.status + '">' + ST[d.status] + '</span><h1 class="disp">' + esc(d.name) + '</h1>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
+    return (DEMO ? '' : '<button type="button" class="btn sm shr" onclick="copyDoomLink()" title="이 멸망전 링크 복사 (미리보기 이미지 포함)">🔗 링크 복사</button>') + '<span class="st ' + d.status + '">' + ST[d.status] + '</span>' + (d.kind === 'club' ? '<span class="kindb lg">🏟️ 구단전 · ' + CLUB_MODE[clubCfg(d).mode] + '</span>' : '') + '<h1 class="disp">' + esc(d.name) + '</h1>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
       '<div class="hstats"><div class="stat gold"><b>' + nApproved() + '</b><span>참가 팀</span></div>' +
       '<div class="stat"><b>' + nPending() + '</b><span>신청 대기</span></div>' +
       '<div class="stat"><b class="sm">' + period(d) + '</b><span>기간</span></div>' +
@@ -1956,7 +2081,9 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     Object.keys((t && t.coCaptains) || {}).forEach(function (k) { var c = t.coCaptains[k]; if (c && c.did && !out.some(function (x) { return x.did === String(c.did); })) out.push({ did: String(c.did), name: c.name || '', at: c.at || 0 }); });
     return out;
   }
-  function isCapT(t, did) { return !!did && capsOf(t).some(function (c) { return c.did === String(did); }); }
+  // 탈락한 팀의 팀장은 팀장 권한이 없어요 (서버도 똑같이 막아요)
+  function isCapT(t, did) { return !!did && !(t && t.elim) && capsOf(t).some(function (c) { return c.did === String(did); }); }
+  function isElim(t) { return !!(t && t.elim); }
   function capNames(t, did) { var cs = capsOf(t); return cs.length ? cs.map(function (c) { return '<b class="' + (did && c.did === did ? 'me' : '') + '">' + esc(c.name || '-') + '</b>'; }).join(' · ') : '<b>-</b>'; }
   function nPending() { return S.teams.filter(function (t) { return stOf(t) === 'pending'; }).length; }
   var STT = { approved: '', pending: '수락 대기', rejected: '거절됨' };
@@ -1976,16 +2103,19 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     else msg = '팀을 신청하면 관리자가 수락한 뒤 확정돼요.';
     var h = '<div class="bar"><span class="msg ' + cls + '"><i></i><span>' + msg + '</span></span><span class="sp"></span>';
     if (!dc() && !S.isAdmin && d.status !== 'ended') h += '<button class="btn sm" onclick="dcLogin()">디스코드 로그인</button>';
-    if (d.status !== 'ended' && can) h += '<button class="btn gold cut" onclick="editTeam()">' + ICON_PLUS + (S.isAdmin ? '팀 만들기' : mineList.length ? '팀 하나 더 신청' : '팀 신청') + '</button>';
+    if (d.status !== 'ended' && can) h += '<button class="btn gold cut" onclick="editTeam()">' + ICON_PLUS + (isClub() ? (S.isAdmin ? '구단 만들기' : mineList.length ? '구단 하나 더 신청' : '구단 신청') : S.isAdmin ? '팀 만들기' : mineList.length ? '팀 하나 더 신청' : '팀 신청') + '</button>';
     h += '</div>';
     if (!S.teams.length) return h + '<div class="empty"><b>아직 팀이 없어요</b>디스코드로 로그인하고 소환사 등록이 된 사람은 누구나 팀을 신청할 수 있어요.</div>';
     var ord = S.isAdmin ? { pending: 0, approved: 1, rejected: 2 } : { approved: 0, pending: 1, rejected: 2 };
     // 최종 출전 확정 팀은 맨 앞으로
-    var list = S.teams.slice().sort(function (a, b) { return ((b.entry === 'confirmed') - (a.entry === 'confirmed')) || (ord[stOf(a)] - ord[stOf(b)]); });
+    var list = S.teams.slice().sort(function (a, b) { return (isElim(a) - isElim(b)) || ((b.entry === 'confirmed') - (a.entry === 'confirmed')) || (ord[stOf(a)] - ord[stOf(b)]); });
     var max = 1; S.teams.forEach(function (t) { LANES.forEach(function (l) { var m = (t.members || {})[l]; if (m && m.score > max) max = m.score; }); });
-    return h + '<div class="rgrid">' + list.map(function (t, i) {
-      var isCap = isCapT(t, did), st = stOf(t), acts = '';
-      if (d.status !== 'ended' || S.isAdmin) {
+    return h + '<div class="rgrid' + (isClub() ? ' club' : '') + '">' + list.map(function (t, i) {
+      var isCap = isCapT(t, did), st = stOf(t), acts = '', el = isElim(t);
+      if (el) {
+        // 💀 탈락한 팀: 관리자만 탈락 취소 · 해체할 수 있어요
+        if (S.isAdmin) acts = '<button class="btn sm ghost del" onclick="adminDelTeam(\'' + t.id + '\')" title="해체"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>해체</button><span class="sp"></span><button class="btn sm elim-undo" onclick="teamElim(\'' + t.id + '\',false)">↩️ 탈락 취소</button>';
+      } else if (d.status !== 'ended' || S.isAdmin) {
         if (S.isAdmin && st === 'pending') acts += '<button class="btn sm danger" onclick="reviewTeam(\'' + t.id + '\',\'reject\')">거절</button><button class="btn sm gold" onclick="reviewTeam(\'' + t.id + '\',\'approve\')">수락</button>';
         if (S.isAdmin && st === 'rejected') acts += '<button class="btn sm" onclick="reviewTeam(\'' + t.id + '\',\'approve\')">수락</button>';
         if ((S.isAdmin || isCap) && d.status !== 'ended') acts += '<button class="btn sm" onclick="capTransfer(\'' + t.id + '\')">👑 팀장 넘기기</button>';
@@ -2002,23 +2132,24 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
           }
         }
       }
-      if (S.isAdmin) acts = '<button class="btn sm ghost del" onclick="adminDelTeam(\'' + t.id + '\')" title="' + (st === 'approved' ? '해체' : '삭제') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>' + (st === 'approved' ? '해체' : '삭제') + '</button><span class="sp"></span>' + acts;
-      var ent = st === 'approved' && t.entry === 'confirmed';
-      var live = st === 'approved' ? liveScrimOfTeam(t.id) : null, liveVs = live ? (String(live.teamId) === String(t.id) ? live.match && live.match.name : live.teamName) : '';
-      return (ent ? '<div class="entry-wrap">' : '') + '<article class="roster ' + st + (ent ? ' entry' : '') + (live ? ' live-scrim' : '') + '" style="--tc:' + esc(t.color) + ';animation-delay:' + (anim ? i * 45 : 0) + 'ms">' +
+      if (S.isAdmin && !el && st === 'approved') acts += '<button class="btn sm elim-btn" onclick="teamElim(\'' + t.id + '\',true)">💀 탈락 처리</button>';
+      if (S.isAdmin && !el) acts = '<button class="btn sm ghost del" onclick="adminDelTeam(\'' + t.id + '\')" title="' + (st === 'approved' ? '해체' : '삭제') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>' + (st === 'approved' ? '해체' : '삭제') + '</button><span class="sp"></span>' + acts;
+      var ent = st === 'approved' && t.entry === 'confirmed' && !el;
+      var live = st === 'approved' && !el ? liveScrimOfTeam(t.id) : null, liveVs = live ? (String(live.teamId) === String(t.id) ? live.match && live.match.name : live.teamName) : '';
+      return (ent ? '<div class="entry-wrap">' : '') + '<article class="roster ' + st + (ent ? ' entry' : '') + (live ? ' live-scrim' : '') + (el ? ' elim' : '') + '" style="--tc:' + esc(t.color) + ';animation-delay:' + (anim ? i * 45 : 0) + 'ms">' +
         (live ? flameFx() : '') +
-        (ent ? '<i class="fx"></i><span class="ribbon entry">🏆 최종 출전 확정</span>' : STT[st] ? '<span class="ribbon ' + st + '">' + STT[st] + '</span>' : '') +
+        (el ? '<span class="ribbon elim">💀 탈락</span><span class="elim-stamp" aria-hidden="true">ELIMINATED</span>' + (t.elim.reason ? '<span class="elim-why" title="탈락 사유">' + esc(t.elim.reason) + '</span>' : '') : ent ? '<i class="fx"></i><span class="ribbon entry">🏆 최종 출전 확정</span>' : STT[st] ? '<span class="ribbon ' + st + '">' + STT[st] + '</span>' : '') +
         '<header class="rhead">' + (t.logo ? '<span class="emb lg"><b>' + esc(String(t.name || '?').charAt(0)) + '</b><img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()"></span>' : '<span class="emb">' + esc(String(t.name || '?').charAt(0)) + '</span>') + '<div class="rname"><b>' + esc(t.name) + '</b><small>팀장 ' + capNames(t, did) + '</small></div>' +
         '<div class="rtot"><b>' + (t.total != null ? t.total : '—') + '</b><span>PTS</span></div></header>' +
         (live ? '<div class="liverow"><span class="livetag" title="' + esc(live.name) + '">🔥 현재 스크림 진행중</span><small>vs ' + esc(liveVs || '상대 팀') + ' · ' + fmtT(live.startAt) + ' 시작</small></div>' : '') +
         (st === 'rejected' && t.rejectReason ? '<div class="rj">거절 사유 · ' + esc(t.rejectReason) + '</div>' : '') +
         (st === 'approved' && t.entry === 'requested' && (S.isAdmin || isCap) ? '<div style="margin:0 16px 10px 18px"><span class="etag req">⏳ 최종 출전 확정 요청 중</span></div>' : '') +
         (st === 'approved' && !t.entry && t.entryNote && (S.isAdmin || isCap) ? '<div class="ej">출전 확정 반려 사유 · ' + esc(t.entryNote) + '</div>' : '') +
-        '<div class="rbody">' + LANES.map(function (l) {
+        (isClub() && t.low ? clubCardBody(t, anim, i) : '<div class="rbody">' + LANES.map(function (l) {
           var m = (t.members || {})[l] || {};
           return '<div class="rr"><span class="lt">' + EN[l] + '</span><span class="pn"><b>' + esc(m.name || '—') + (m.tag ? ' <small>#' + esc(m.tag) + '</small>' : '') + dcMark(m) + '</b><span' + (m.adj ? ' title="원래 ' + esc(m.origTier || '티어 없음') + ' · ' + (m.origScore != null ? m.origScore : '—') + '점"' : '') + '>' + esc(m.tier || '티어 없음') + (m.src ? '<i class="src ' + m.src + '">' + (SRC[m.src] || '') + '</i>' : '') + '</span></span>' +
             '<span class="bar5"><i style="width:' + Math.max(0, Math.min(100, (m.score || 0) / max * 100)) + '%;animation-delay:' + (anim ? 150 + i * 45 : 0) + 'ms"></i></span><span class="ps">' + (m.score != null ? m.score : '—') + '</span></div>';
-        }).join('') + '</div>' +
+        }).join('') + '</div>') +
         (t.bonus ? '<div class="rbonus"><span>가산점</span><b>' + (t.bonus > 0 ? '+' : '−') + Math.abs(t.bonus) + '</b>' + (t.bonusNote ? '<em>' + esc(t.bonusNote) + '</em>' : '') + '</div>' : '') +
         (t.memo && (S.isAdmin || isCap) ? '<div class="memo in-card"><b>신청 메모</b>' + esc(t.memo) + '</div>' : '') +
         '<div class="rfoot">' + acts + '</div></article>' + (ent ? '</div>' : '');
@@ -2057,6 +2188,37 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       closeModal(); toast({ approve: '최종 출전을 확정했어요', reject: '출전 확정 요청을 반려했어요', revoke: '출전 확정을 취소했어요' }[dec] + (dec !== 'revoke' ? (j.dm ? ' · 팀장에게 DM 보냄' : ' · DM은 보내지 못했어요') : ''));
       await reloadDetail();
     } catch (e) { if (b) b.disabled = false; toast(e.message, true); }
+  };
+  // ── 💀 관리자: 팀 탈락 처리 · 탈락 취소 ──
+  window.teamElim = function (tid, on) {
+    var t = S.teams.find(function (x) { return x.id === tid; }); if (!t) return;
+    if (!on) {
+      openModal('<h2>↩️ 탈락 취소</h2><div class="sub"><b>' + esc(t.name) + '</b> 팀을 다시 진행 중인 팀으로 되돌려요</div>' +
+        '<ul class="elim-list ok"><li>👑 팀장 권한이 다시 살아나요</li><li>🛡️ 디스코드 스크림 개설 역할을 다시 붙여요</li><li>🔊 팀 음성 채팅방은 <b>"음성 채팅방 만들기"</b>로 다시 만들어야 해요</li><li>📋 탈락 때 모집 취소된 스크림은 팀장이 "다시 모집"으로 열 수 있어요</li></ul>' +
+        '<div class="mact"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn gold" id="el-go" onclick="teamElimGo(\'' + tid + '\',false)">탈락 취소</button></div>');
+      return;
+    }
+    openModal('<h2>💀 팀 탈락 처리</h2><div class="sub"><b>' + esc(t.name) + '</b> · 팀장 ' + esc((t.captain && t.captain.name) || '-') + '</div>' +
+      '<ul class="elim-list"><li>👑 팀장 권한이 모두 사라져요 (스크림 개설 · 신청 · 출전 요청 · 팀 수정)</li><li>🛡️ 디스코드 스크림 개설 역할을 회수해요</li>' + (t.voice ? '<li>🔊 팀 음성 채팅방 <b>' + esc(t.voice.name || '') + '</b> 을 지워요</li>' : '') + '<li>📋 이 팀이 연 모집 중 스크림은 모집 취소 · 다른 스크림에 넣은 팀 신청은 빠져요</li><li>📊 팀 · 팀원 · 기록은 그대로 남고, 팀 목록에 탈락으로 표시돼요</li></ul>' +
+      '<div class="form"><div class="f"><label>탈락 사유 (선택 · 팀 카드에 보여요)</label><input class="in" id="el-reason" maxlength="200" placeholder="예: 8강 탈락"></div></div>' +
+      '<div class="mact"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn danger" id="el-go" onclick="teamElimGo(\'' + tid + '\',true)">💀 탈락 처리</button></div>');
+    setTimeout(function () { var i = $('el-reason'); if (i) i.focus(); }, 60);
+  };
+  window.teamElimGo = async function (tid, on) {
+    var b = $('el-go'); if (b) { b.disabled = true; b.textContent = '처리 중…'; }
+    try {
+      var j = await api('team-elim', { doomId: S.doom.id, team: { id: tid }, on: !!on, reason: on && $('el-reason') ? $('el-reason').value : '' });
+      closeModal();
+      if (on) {
+        var bits = [];
+        if (j.voice) bits.push(j.voiceDeleted ? '음성방 삭제' : '음성방은 지우지 못했어요');
+        if (j.canceled) bits.push('스크림 ' + j.canceled + '개 모집 취소');
+        if (j.withdrawn) bits.push('스크림 신청 ' + j.withdrawn + '개 취소');
+        toast('💀 탈락 처리했어요' + (bits.length ? ' · ' + bits.join(' · ') : ''));
+        roleToast(j.role, false);
+      } else { toast('↩️ 탈락을 취소했어요'); roleToast(j.role, true); }
+      S.pool = null; await reloadDetail();
+    } catch (e) { if (b) { b.disabled = false; b.textContent = on ? '💀 탈락 처리' : '탈락 취소'; } toast(e.message, true); }
   };
   // ── 관리자: 팀 · 신청 삭제 ──
   window.adminDelTeam = async function (tid) {
@@ -2232,7 +2394,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function lineupHtml() {
     var d = S.doom, list = luTeams(), n = luSlots(), done = list.length;
     var head = '<div class="lu-head"><div><span class="eb">' + esc(d.name) + ' · FINAL LINEUP</span><h2>최종 확정 팀</h2></div>' +
-      (n ? '<div class="lu-prog">확정 <b>' + done + '</b><span>/ ' + n + '팀</span><i><em style="width:' + Math.round(done / n * 100) + '%"></em></i></div>' : '') + '</div>';
+      (n ? '<div class="lu-prog">' + (list.some(isElim) ? '<span class="lu-alive">생존 <b>' + list.filter(function (x) { return !isElim(x); }).length + '</b> · 💀 탈락 <b>' + list.filter(isElim).length + '</b></span>' : '') + '확정 <b>' + done + '</b><span>/ ' + n + '팀</span><i><em style="width:' + Math.round(done / n * 100) + '%"></em></i></div>' : '') + '</div>';
     if (!n) return head + '<div class="empty"><b>아직 정해진 팀 수가 없어요</b>' + (S.isAdmin ? '설정 탭의 "최종 라인업 전체 팀 수"를 넣으면 자리가 생겨요.' : '관리자가 최종 라인업을 준비하고 있어요.') + '</div>';
     var rows = '', tiles = '', dots = '';
     for (var i = 0; i < n; i++) {
@@ -2241,13 +2403,14 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (t) {
         var adm = S.isAdmin ? '<button type="button" class="lu-lgbtn" onclick="lgPick(\'' + t.id + '\')">' + (t.logo ? '로고 바꾸기' : '로고 설정') + '</button>' : '';
         var cap = capsOf(t).length ? '👑 ' + capsOf(t).map(function (c) { return esc(c.name || '-'); }).join(' · ') + ' · ' : '';
-        rows += '<div class="lu-row" style="--tc:' + esc(t.color || '#4FA8FF') + '"><div class="lu-no">' + no + '</div>' + luLogo(t) +
-          '<div class="lu-tn"><b>' + esc(t.name) + '</b><small>' + cap + '✓ 최종 확정</small>' + adm + '</div>' +
+        var el = isElim(t), elTag = el ? '<span class="lu-elim">💀 탈락' + (t.elim.reason ? ' · ' + esc(t.elim.reason) : '') + '</span>' : '';
+        rows += '<div class="lu-row' + (el ? ' elim' : '') + '" style="--tc:' + esc(t.color || '#4FA8FF') + '"><div class="lu-no">' + no + '</div>' + luLogo(t) +
+          '<div class="lu-tn"><b>' + esc(t.name) + '</b><small>' + cap + (el ? '' : '✓ 최종 확정') + '</small>' + elTag + adm + '</div>' + (el ? '<span class="lu-stamp" aria-hidden="true">ELIMINATED</span>' : '') +
           LANES.map(function (l) {
             var m = luMem(t, l), tr = m ? luTier(m.tier) : null;
             return '<div class="lu-pl"><span class="ln">' + KO[l] + '</span>' + (m ? '<span class="nm">' + esc(m.name) + '<i>#' + esc(m.tag || '') + '</i>' + (luCap(t, m) ? ' 👑' : '') + '</span>' + (tr ? '<span class="lu-tier" style="--c:' + tr.c + '">' + esc(tr.t) + '</span>' : '') : '<span class="nm dim">—</span>') + '</div>';
           }).join('') + '</div>';
-        tiles += '<div class="lu-tile" style="--tc:' + esc(t.color || '#4FA8FF') + '"><div class="art">' + luLogo(t, 'big') + '<span class="no">#' + (i + 1) + '</span><span class="ok">✓ 확정</span><div class="tn">' + esc(t.name) + '</div></div>' +
+        tiles += '<div class="lu-tile' + (el ? ' elim' : '') + '" style="--tc:' + esc(t.color || '#4FA8FF') + '"><div class="art">' + luLogo(t, 'big') + '<span class="no">#' + (i + 1) + '</span>' + (el ? '<span class="ok el">💀 탈락</span><span class="lu-stamp sm" aria-hidden="true">ELIMINATED</span>' : '<span class="ok">✓ 확정</span>') + '<div class="tn">' + esc(t.name) + '</div></div>' +
           '<div class="mem">' + LANES.map(function (l) {
             var m = luMem(t, l), tr = m ? luTier(m.tier) : null;
             return '<div><span class="ln">' + KO[l] + '</span><span class="nm">' + (m ? esc(m.name) + (luCap(t, m) ? ' 👑' : '') : '—') + '</span>' + (tr ? '<span class="lu-tier" style="--c:' + tr.c + '">' + esc(tr.t) + '</span>' : '') + '</div>';
@@ -2551,7 +2714,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (!Array.isArray(_ed.appTerms)) _ed.appTerms = [];
     var inline = !!host;
     var basic = '<div class="form">' +
-      '<div class="f"><label>멸망전 이름</label><input class="in" id="ed-name" maxlength="40" value="' + esc(_ed.name) + '" placeholder="예: 겨울 멸망전"></div>' +
+      '<div class="f"><label>멸망전 이름</label><input class="in" id="ed-name" maxlength="40" value="' + esc(_ed.name) + '" placeholder="예: 겨울 멸망전"></div>' + kindHtml() +
       '<div class="row2"><div class="f"><label>시작일</label><input class="in" type="date" id="ed-s" value="' + esc(_ed.startDate) + '"></div><div class="f"><label>종료일</label><input class="in" type="date" id="ed-e" value="' + esc(_ed.endDate) + '"></div></div>' +
       '<div class="f"><label>상태</label><div class="seg" id="ed-st">' + Object.keys(ST).map(function (k) { return '<button type="button" data-v="' + k + '" class="' + (_ed.status === k ? 'on' : '') + '" onclick="edSt(\'' + k + '\')">' + ST[k] + '</button>'; }).join('') + '</div><div class="hint">종료되면 팀 신청 · 수정이 막혀요.</div></div>' +
       '<div class="f"><label>설명</label><textarea class="in" id="ed-desc" maxlength="500" placeholder="참가 조건, 일정 안내 등">' + esc(_ed.desc) + '</textarea></div>' +
@@ -2577,7 +2740,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (S.isMaster) { _bn = JSON.parse(JSON.stringify(_ed.banners || [])); host.insertAdjacentHTML('beforeend', bannerCard()); drawBanners(); }
     }
     else openModal('<h2>' + (_ed.id ? '멸망전 설정' : '멸망전 만들기') + '</h2><div class="sub">만든 뒤에도 설정 탭에서 바꿀 수 있어요.</div>' + basic + '<div style="height:16px"></div>' + discord + acts);
-    drawApt();
+    drawApt(); drawClubCfg();
     try {
       if (!S.meta) S.meta = await api('admin-meta');
       drawRoles();
@@ -3216,7 +3379,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     };
     var sc = m.score ? '<em class="bm-sc">' + esc(m.score) + '</em>' : '';
     return '<div class="bm' + (m.winner ? ' done' : '') + '"><div class="bm-h"><span>' + esc(lbl || m.label || '') + (m.bo > 1 ? ' · Bo' + m.bo : '') + '</span><span>' + fmtAt(m.at) + '</span></div>' + row('a') + row('b') + sc +
-      (S.isAdmin && !BR.edit ? '<button type="button" class="bm-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' : '') + '</div>';
+      (S.isAdmin && !BR.edit ? '<div class="bm-acts"><button type="button" class="bm-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' + (m.a && m.b ? '<button type="button" class="bm-tv" onclick="event.stopPropagation();bmBroadcast(\'' + m.id + '\')" title="이 경기 OBS 방송 오버레이">📺 방송</button>' : '') + '</div>' : '') + '</div>';
   }
   function groupTable(st, g) {
     var rec = {};
@@ -3268,7 +3431,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="vs-bg"></div><div class="vs-shine"></div>' +
       '<header class="vs-h"><span class="vs-lbl">' + esc(m.label || ('경기 ' + (i + 1))) + (m.bo > 1 ? '<em>Bo' + m.bo + '</em>' : '') + '</span>' + stt + '</header>' +
       '<div class="vs-body">' + side('a', ta) + '<div class="vs-mid">' + mid + '<span class="vs-at">' + fmtAt(m.at) + '</span></div>' + side('b', tb) + '</div>' +
-      (S.isAdmin && !BR.edit ? '<button type="button" class="vs-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' : '') + '</article>';
+      (S.isAdmin && !BR.edit ? '<div class="vs-acts"><button type="button" class="vs-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' + (m.a && m.b ? '<button type="button" class="vs-res vs-tv" onclick="bmBroadcast(\'' + m.id + '\')" title="이 경기 OBS 방송 오버레이">📺 방송</button>' : '') + '</div>' : '') + '</article>';
   }
   function bracketHtml() {
     if (!S.bracket) { brLoad(true); return '<div class="empty"><b>대진표를 불러오는 중…</b></div>'; }
@@ -3344,7 +3507,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<input class="in sm" type="datetime-local" value="' + dtLocal(m.at) + '" onchange="brM(' + a + ',\'at\',this.value)" title="경기 시작 시간">' +
       '<select class="in sm" onchange="brM(' + a + ',\'bo\',this.value)">' + [1, 3, 5].map(function (b) { return '<option value="' + b + '"' + ((m.bo || 1) === b ? ' selected' : '') + '>Bo' + b + '</option>'; }).join('') + '</select>' +
       '<label class="bed-lk" title="배팅 마감 시각 · 비우면 경기 시작 3시간 전">🔒<input class="in sm" type="datetime-local" value="' + dtLocal(m.lock) + '" onchange="brM(' + a + ',\'lock\',this.value)"></label>' +
-      '<label class="bed-hd" title="' + (S.isMaster ? '결과가 나올 때까지 팀별 배팅 금액 · 배율을 마스터만 보고, 나머지는 총액만 봐요' : '비공개는 마스터 관리자만 켜고 끌 수 있어요') + '"' + (S.isMaster ? '' : ' style="opacity:.55;cursor:not-allowed"') + '><input type="checkbox"' + (m.hide ? ' checked' : '') + (S.isMaster ? '' : ' disabled') + ' onchange="brM(' + a + ',\'hide\',this.checked)">🙈 배율 비공개</label>' +
+      '<label class="bed-hd" title="' + (S.isMaster ? '배팅 마감까지 팀별 배팅 금액 · 배율을 마스터만 보고, 나머지는 총액만 봐요 · 마감되면 모두 공개돼요' : '비공개는 마스터 관리자만 켜고 끌 수 있어요') + '"' + (S.isMaster ? '' : ' style="opacity:.55;cursor:not-allowed"') + '><input type="checkbox"' + (m.hide ? ' checked' : '') + (S.isMaster ? '' : ' disabled') + ' onchange="brM(' + a + ',\'hide\',this.checked)">🙈 배율 비공개</label>' +
       (m.winner ? '<em class="bed-done">결과 있음</em>' : '') +
       (ri < 0 && !/^3위/.test(lbl || '') ? '<button type="button" class="btn sm ghost" onclick="brMDel(' + si + ',' + mi + ')" title="경기 삭제">✕</button>' : '') + '</div>';
   }
@@ -3448,7 +3611,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       return '<div class="bm-t' + (w ? ' win' : '') + (l ? ' lose' : '') + '" data-slot="m:' + esc(m.id) + ':' + side + '">' + (id ? tEmb(id) + '<b>' + esc(tName(id)) + '</b>' : '<span class="fl-ph">' + esc(fSrcText(src[side], R)) + '</span>') + (w ? '<i>WIN</i>' : '') + '</div>';
     };
     return '<div class="bm' + (m.winner ? ' done' : '') + '"><div class="bm-h"><span>' + esc(m.label || '') + (m.bo > 1 ? ' · Bo' + m.bo : '') + '</span><span>' + fmtAt(m.at) + '</span></div>' + row('a') + row('b') + (m.score ? '<em class="bm-sc">' + esc(m.score) + '</em>' : '') +
-      (S.isAdmin && !edit && !BR.edit ? '<button type="button" class="bm-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' : '') + '</div>';
+      (S.isAdmin && !edit && !BR.edit ? '<div class="bm-acts"><button type="button" class="bm-res" onclick="brResult(\'' + m.id + '\')">' + (m.winner ? '결과 수정' : '결과 입력') + '</button>' + (m.a && m.b ? '<button type="button" class="bm-tv" onclick="event.stopPropagation();bmBroadcast(\'' + m.id + '\')" title="이 경기 OBS 방송 오버레이">📺 방송</button>' : '') + '</div>' : '') + '</div>';
   }
   function fBox(b, R) {
     var slots = fArr(b.slots), teams = fArr(b.teams);
@@ -3557,7 +3720,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
           '<label>시작 시간<input class="in sm" type="datetime-local" value="' + dtLocal(n.at) + '" onchange="flSet(' + A + ',\'at\',this.value)"></label>' +
           '<label>세트<select class="in sm" onchange="flSet(' + A + ',\'bo\',this.value)">' + [1, 3, 5].map(function (b) { return '<option value="' + b + '"' + ((n.bo || 1) === b ? ' selected' : '') + '>Bo' + b + '</option>'; }).join('') + '</select></label>' + fWSel(n, 'flSet(' + A + ',\'w\',this.value)') + '</div>' +
           '<div class="fli-g"><label>🔒 배팅 마감 <small style="font-weight:500;opacity:.65">(비우면 시작 3시간 전)</small><input class="in sm" type="datetime-local" value="' + dtLocal(n.lock) + '" onchange="flSet(' + A + ',\'lock\',this.value)"></label>' +
-          '<label class="bed-hd" style="align-self:end' + (S.isMaster ? '' : ';opacity:.55;cursor:not-allowed') + '"' + (S.isMaster ? '' : ' title="비공개는 마스터 관리자만 켜고 끌 수 있어요"') + '><input type="checkbox"' + (n.hide ? ' checked' : '') + (S.isMaster ? '' : ' disabled') + ' onchange="flSet(' + A + ',\'hide\',this.checked)">🙈 배율 비공개 <small style="font-weight:500;opacity:.65">(' + (S.isMaster ? '결과 전까지 마스터만 보여요' : '마스터만 바꿀 수 있어요') + ')</small></label></div>' +
+          '<label class="bed-hd" style="align-self:end' + (S.isMaster ? '' : ';opacity:.55;cursor:not-allowed') + '"' + (S.isMaster ? '' : ' title="비공개는 마스터 관리자만 켜고 끌 수 있어요"') + '><input type="checkbox"' + (n.hide ? ' checked' : '') + (S.isMaster ? '' : ' disabled') + ' onchange="flSet(' + A + ',\'hide\',this.checked)">🙈 배율 비공개 <small style="font-weight:500;opacity:.65">(' + (S.isMaster ? '마감 전까지 마스터만 보여요' : '마스터만 바꿀 수 있어요') + ')</small></label></div>' +
           '<div class="fli-g2"><label>윗칸 팀' + fSrcSel(n.src && n.src.a, 'flSrc(' + A + ',\'a\',this.value)', n.id) + '</label><label>아랫칸 팀' + fSrcSel(n.src && n.src.b, 'flSrc(' + A + ',\'b\',this.value)', n.id) + '</label></div>' +
           (n.winner ? '<div class="note">결과가 들어간 경기라 팀은 그대로 둬요 (결과를 지우면 다시 따라가요)</div>' : '') + tail;
       } else if (sel.k === 'b') {
@@ -3781,15 +3944,18 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   //   좌표는 원본 그림(1672×941) 기준 %
   var LG_BAN = [{ x: 20.75, y: 38.6, w: 5.6, rot: 4, sk: -3 }, { x: 79.4, y: 39.9, w: 5.9, rot: -3, sk: 6 }];
   var LG_ORB = { x: 50.2, y: 27.5, rx: 18.5, ry: 5.2 };
+  // 💀 탈락한 팀의 문장: 흑백 + 금이 간 방패
+  var LG_CRACK = '<svg class="lg-crack" viewBox="0 0 100 115" preserveAspectRatio="none" aria-hidden="true"><path class="d" d="M54 0 L47 18 L58 31 L44 49 L55 63 L41 82 L50 97 L46 115"/><path class="d" d="M44 49 L27 56 L16 52 M55 63 L73 70 L86 66 M58 31 L74 26 M41 82 L26 90"/><path class="l" d="M55 1 L48 18 L59 31 L45 49 L56 63 L42 82 L51 97"/></svg>';
   function crest(t, cls) {
-    return '<span class="lg-crest ' + (cls || '') + '" style="--tc:' + esc(t.color || '#8f7cf0') + '">' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(t.name || '?').charAt(0)) + '</b></span>';
+    var el = isElim(t);
+    return '<span class="lg-crest ' + (cls || '') + (el ? ' elim' : '') + '" style="--tc:' + esc(el ? '#5b606b' : (t.color || '#8f7cf0')) + '"' + (el ? ' title="' + esc(t.name) + ' · 탈락"' : '') + '>' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(t.name || '?').charAt(0)) + '</b>' + (el ? LG_CRACK : '') + '</span>';
   }
   function sceneHtml() {
     var ts = okTeams().slice(0, 16);
     // 멸망전 설정의 링크 미리보기 이미지가 있으면 그걸 배경으로 · 출전 팀 문장은 위에서 늘어뜨린 깃발로
     if (S.doom && S.doom.ogImage) {
       return '<div class="lg-scene og"><img class="lg-bg" src="' + esc(S.doom.ogImage) + '" alt="" decoding="async" onerror="this.src=\'doom-lounge-bg.webp\'">' +
-        '<div class="lg-pens">' + ts.map(function (t, i) { return '<span class="lg-pen" style="animation-delay:' + (i * -0.45).toFixed(2) + 's"><i></i>' + crest(t, 'big') + '</span>'; }).join('') + '</div>' +
+        '<div class="lg-pens">' + ts.map(function (t, i) { return '<span class="lg-pen' + (isElim(t) ? ' elim' : '') + '" style="animation-delay:' + (i * -0.45).toFixed(2) + 's"><i></i>' + crest(t, 'big') + '</span>'; }).join('') + '</div>' +
         '<div class="lg-fade"></div><div class="lg-title"><small>' + esc(S.doom.name) + '</small><b>관전 라운지</b><span>배팅 · 응원 · 우승 팀 예측</span></div></div>';
     }
     var ban = LG_BAN.map(function (b, k) {
@@ -3797,7 +3963,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       return '<span class="lg-ban" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;--rot:' + b.rot + 'deg;--sk:' + b.sk + 'deg"><i class="lg-patch"></i>' +
         (mine.length ? mine.map(function (t, i) { return '<span class="lg-bslot' + (i === (LGA.bi[k] || 0) % mine.length ? ' on' : '') + '">' + crest(t, 'big') + '</span>'; }).join('') : '') + '</span>';
     }).join('');
-    var orb = ts.map(function (t, i) { return '<span class="lg-orb" data-i="' + i + '">' + crest(t) + '</span>'; }).join('');
+    var orb = ts.map(function (t, i) { return '<span class="lg-orb' + (isElim(t) ? ' elim' : '') + '" data-i="' + i + '">' + crest(t) + '</span>'; }).join('');
     return '<div class="lg-scene"><div class="lg-pic" id="lg-pic">' +
       '<picture><source media="(max-width:700px)" srcset="doom-lounge-bg-sm.webp"><img class="lg-bg" src="doom-lounge-bg.webp" alt="" decoding="async"></picture>' +
       ban + '<div class="lg-orbs" data-n="' + ts.length + '">' + orb + '</div></div>' +
@@ -3851,6 +4017,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   }
   function oddsOf(p, side) { if (p.hidden) return null; var T = (p.pa || 0) + (p.pb || 0), s = side === 'a' ? p.pa : p.pb; return s > 0 ? T / s : null; }
   function lockOf(m) { return (m.lock && m.at) ? Math.min(m.lock, m.at) : (m.at ? m.at - 3 * 3600 * 1000 : 0); }   // 배팅 마감 (경기마다 · 비우면 3시간 전)
+  // 🙈 블라인드 배팅은 배팅 마감 전까지만 가려요 (마감되면 누구에게나 공개 · 서버도 같은 기준)
+  function hidNow(m) { return !!(m && m.hide && !m.winner && (!m.at || Date.now() <= lockOf(m))); }
   // 🙈 블라인드 배팅: 마감 전에는 건 돈을 일부 · 전부 뺄 수 있어요 (서버가 다시 확인해요)
   function wdBtn(m, p, st, D) {
     if (!m.hide || m.winner || st !== 'open' || !p.mine || p.settled || !(p.mine.amt > 0) || !D || !D.wallet) return '';
@@ -3929,16 +4097,16 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     ms.sort(function (a, b) { return (rank[a.bs] - rank[b.bs]) || (a.bs === 'done' ? (b.m.at || 0) - (a.m.at || 0) : (a.m.at || 9e15) - (b.m.at || 9e15)); });
     return ms;
   }
-  // 🙈 비공개 경기: 결과 전까지 팀별 금액 · 배율을 가리고 총액 · 인원만 (관리자는 다 보여요)
+  // 🙈 비공개 경기: 배팅 마감 전까지 팀별 금액 · 배율을 가리고 총액 · 인원만 (관리자는 다 보여요)
   function bhPool(D, mid) {
     var p = (D.pools || {})[mid] || { pa: 0, pb: 0, na: 0, nb: 0 };
-    if (!p.hidden && !S.isMaster) { var e = allM(D.bracket || S.bracket).find(function (x) { return x.m.id === mid; }); if (e && e.m.hide && !e.m.winner) p = { hidden: true, T: (p.pa || 0) + (p.pb || 0), n: (p.na || 0) + (p.nb || 0), mine: p.mine, settled: null }; }
+    if (!p.hidden && !S.isMaster) { var e = allM(D.bracket || S.bracket).find(function (x) { return x.m.id === mid; }); if (e && hidNow(e.m)) p = { hidden: true, T: (p.pa || 0) + (p.pb || 0), n: (p.na || 0) + (p.nb || 0), mine: p.mine, settled: null }; }
     if (p.hidden) { p.pa = 0; p.pb = 0; p.na = 0; p.nb = 0; }
     return p;
   }
   function pT(p) { return p.hidden ? (p.T || 0) : (p.pa || 0) + (p.pb || 0); }
   function pN(p) { return p.hidden ? (p.n || 0) : (p.na || 0) + (p.nb || 0); }
-  function hidTag(m, p) { return p.hidden ? '<span class="lb-hid" title="결과가 나올 때까지 팀별 금액 · 배율이 비공개예요">🙈 배율 비공개</span>' : (p.hide || (S.isMaster && m.hide && !m.winner)) ? '<span class="lb-hid adm" title="유저와 일반 관리자에게는 팀별 금액 · 배율이 가려져 보여요">🙈 비공개 중 (마스터만 보임)</span>' : ''; }
+  function hidTag(m, p) { return p.hidden ? '<span class="lb-hid" title="배팅 마감(' + (m.at ? fmtAt(lockOf(m)) : '') + ')까지 팀별 금액 · 배율이 비공개예요 · 마감되면 공개돼요">🙈 배율 비공개</span>' : (p.hide || (S.isMaster && hidNow(m))) ? '<span class="lb-hid adm" title="유저와 일반 관리자에게는 배팅 마감까지 팀별 금액 · 배율이 가려져 보여요">🙈 비공개 중 (마스터만 보임)</span>' : (m.hide && !m.winner) ? '<span class="lb-hid open" title="블라인드 배팅이 마감되어 팀별 금액 · 배율이 공개됐어요">🔓 마감 · 공개됨</span>' : ''; }
   var BH_ST = { open: '배팅 중', locked: '배팅 마감', done: '경기 종료', wait: '대진 미정', notime: '시간 미정' };
   function bhChip(st) { return '<span class="bh-chip ' + st + '">' + (st === 'open' ? '<i></i>' : '') + BH_ST[st] + '</span>'; }
   function bhColors(m) { var ta = tById(m.a), tb = tById(m.b); return '--ca:' + esc((ta && ta.color) || '#4FA8FF') + ';--cb:' + esc((tb && tb.color) || '#FF5A6A'); }
@@ -4008,7 +4176,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var res = '';
     if (!side) res = '<div class="bh-res muted">위에서 이길 것 같은 팀을 골라 주세요</div>';
     else if (!amt) res = '<div class="bh-res muted">걸 금액을 넣으면 이겼을 때 받을 돈을 바로 계산해 드려요</div>';
-    else if (p.hidden) res = '<div class="bh-res muted">🙈 이 경기는 결과가 나올 때까지 팀별 금액 · 배율이 비공개라 받을 돈을 미리 계산할 수 없어요 · 지금 총 ' + won(pT(p)) + ' 걸려 있어요</div>';
+    else if (p.hidden) res = '<div class="bh-res muted">🙈 이 경기는 배팅 마감까지 팀별 금액 · 배율이 비공개라 받을 돈을 미리 계산할 수 없어요 · 지금 총 ' + won(pT(p)) + ' 걸려 있어요</div>';
     else {
       var T = (p.pa || 0) + (p.pb || 0), s0 = side === 'a' ? (p.pa || 0) : (p.pb || 0), mine = p.mine && p.mine.side === side ? p.mine.amt : 0;
       var oNow = s0 > 0 ? T / s0 : null, nowPay = oNow ? Math.floor(amt * oNow) : null;
@@ -4047,7 +4215,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<button type="button" class="bh-back" onclick="bhBack()">‹ 경기 목록</button>' +
       '<div class="bh-dh"><span>' + esc(e.st.name) + (m.label ? ' · ' + esc(m.label) : '') + (m.bo > 1 ? ' · Bo' + m.bo : '') + hidTag(m, p) + '</span>' + bhChip(st) + '</div>' +
       '<div class="bh-vs"><div class="lb-bg"></div>' + side('a') + '<div class="lbet-x"><div class="vs-mark"><span>VS</span></div><span class="vs-at">' + fmtAt(m.at) + '</span></div>' + side('b') + '</div>' +
-      '<div class="lbet-pool"><i style="width:' + (ra * 100).toFixed(1) + '%"></i></div><div class="lb-pct"><span>' + (p.hidden ? '🔒' : T ? pc + '%' : '—') + '</span><small>' + (p.hidden ? '🙈 결과가 나올 때까지 비공개' : '양 팀에 걸린 돈 비율') + '</small><span>' + (p.hidden ? '🔒' : T ? (100 - pc) + '%' : '—') + '</span></div>' +
+      '<div class="lbet-pool"><i style="width:' + (ra * 100).toFixed(1) + '%"></i></div><div class="lb-pct"><span>' + (p.hidden ? '🔒' : T ? pc + '%' : '—') + '</span><small>' + (p.hidden ? '🙈 배팅 마감까지 비공개' : '양 팀에 걸린 돈 비율') + '</small><span>' + (p.hidden ? '🔒' : T ? (100 - pc) + '%' : '—') + '</span></div>' +
       '<div class="bh-stats"><div><small>총 배팅 금액</small><b>' + won(T) + '</b></div><div><small>참여 인원</small><b>' + pN(p) + '명</b></div><div><small>' + (st === 'open' ? '배팅 마감' : '경기 시작') + '</small><b class="t">' + (st === 'open' ? fmtAt(lock) : fmtAt(m.at)) + '</b></div></div>' +
       my + (st === 'done' ? '' : bhCalc(m, p, st)) +
       '<div class="bh-lh">📜 배팅 로그 <span>최근 60건</span></div><div class="bh-log" id="bh-log">' + bhLogHtml(m.id) + '</div></div>';
@@ -4190,7 +4358,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var m = e.m, p = bhPool(D, mid), bal = D.wallet ? D.wallet.bal : 0;
     var draw = function (v) {
       v = Math.max(0, Math.min(bal, Math.floor(+v || 0)));
-      if (p.hidden) return '<div class="bet-est">🙈 이 경기는 결과가 나올 때까지 배율이 비공개예요 · 지금 총 <b>' + won(pT(p)) + '</b> 걸려 있어요</div>';
+      if (p.hidden) return '<div class="bet-est">🙈 이 경기는 배팅 마감까지 배율이 비공개예요 · 지금 총 <b>' + won(pT(p)) + '</b> 걸려 있어요</div>';
       var pa = p.pa + (side === 'a' ? v : 0), pb = p.pb + (side === 'b' ? v : 0), T = pa + pb, s = side === 'a' ? pa : pb, mine = (p.mine ? p.mine.amt : 0) + v;
       var est = s > 0 ? Math.floor(mine * T / s) : 0;
       return '<div class="bet-est">이대로 마감되면 배율 <b>x' + (s > 0 ? (T / s).toFixed(2) : '—') + '</b> · 이기면 <b>' + won(est) + '</b> 받아요<small>배율은 배팅 마감(' + fmtAt(lockOf(m)) + ') 때 양 팀 총액으로 확정돼요</small></div>';
@@ -4260,7 +4428,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     setTimeout(function () { var i = $('lk-id'); if (i) i.focus(); }, 50);
   };
 
-  window._scOv = { S: function () { return S; }, cid: function () { return CID; }, cur: curScrim, api: api, toast: toast, openModal: openModal };
+  window._scOv = { S: function () { return S; }, cid: function () { return CID; }, cur: curScrim, api: api, toast: toast, openModal: openModal,
+    bm: function (mid) { return allM(brData()).find(function (x) { return x.m.id === mid; }) || null; }, tName: function (id) { return tName(id); } };
   window.scRooms = async function () {
     var s = curScrim(); if (!s) return; var b = $('sc-room'); if (b) { b.disabled = true; b.textContent = '만드는 중…'; }
     try { var j = await api('scrim-rooms', { doomId: S.doom.id, scrimId: s.id }); s.rooms = j.rooms; toast('스크림 방 3개를 만들었어요'); renderPanel(true); }
@@ -4528,6 +4697,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       roleOk: !!(t && S.isAdmin && (t.status || 'approved') === 'approved' && capsOf(t).some(function (c) { return /^\d{5,25}$/.test(c.did); })),
       voiceOk: !!(t && (t.status || 'approved') === 'approved'), voice: t && t.voice || null };
     LANES.forEach(function (l) { var m = t && t.members && t.members[l]; _tm.lanes[l] = m ? String(m.did) : ''; _tm.adj[l] = m && m.adj ? m.tier : ''; });
+    if (isClub()) clubInit(t);
     if (!S.pool) openModal('<div class="mini-spin"></div>');
     try { if (!S.pool) { var pj = await api('pool'); S.pool = pj.pool; S.table = pj.table || []; fillTiers(); } } catch (e) { openModal('<h2>팀 신청</h2><div class="note warn">' + esc(e.message) + '</div><div class="mact"><button class="btn" onclick="closeModal()">닫기</button></div>'); return; }
     drawTeam();
@@ -4574,6 +4744,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
   window.drawTeam = drawTeam;
   function drawTeam() {
+    if (isClub() && _tm && _tm.H) return drawClub();
     var adm = S.isAdmin, apply = !adm, sm = sums();
     var slots = LANES.map(function (l) {
       var p = poolBy(_tm.lanes[l]), sc = laneScore(l), aj = !!(p && _tm.adj[l]);
@@ -4616,6 +4787,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.drawPick = function () {
     var l = _pickLane, qv = ($('pk-q').value || '').trim().toLowerCase();
     var used = {}; LANES.forEach(function (x) { if (x !== l && _tm.lanes[x]) used[_tm.lanes[x]] = KO[x]; });
+    if (isClub() && _tm.H) { var oth = _tm.sq === 'lo' ? _tm.H : _tm.L; LANES.forEach(function (x) { if (oth.lanes[x]) used[oth.lanes[x]] = (_tm.sq === 'lo' ? '고티어 ' : '저티어 ') + KO[x]; }); }
     var list = (S.pool || []).filter(function (p) { return !qv || (p.name + '#' + p.tag + ' ' + p.discordName).toLowerCase().indexOf(qv) >= 0; })
       .sort(function (a, b) { var am = a.mainLane === l ? 1 : 0, bm = b.mainLane === l ? 1 : 0; if (am !== bm) return bm - am; return (b.scores[l] || 0) - (a.scores[l] || 0); }).slice(0, 80);
     $('pk-list').innerHTML = list.length ? list.map(function (p) {
@@ -4631,10 +4803,177 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     try { await api('refresh-cur', { riotPuuids: [p.riotPuuid] }); var pj = await api('pool'); S.pool = pj.pool; S.table = pj.table || S.table; drawPick(); toast('현재 티어를 불러왔어요'); }
     catch (e) { toast(e.message, true); }
   };
+  // ══════════ 🏟️ 구단전 (고티어 5 + 저티어 5 + 감독 · 코치) ══════════
+  function isClub(d) { d = d || S.doom; return !!d && d.kind === 'club'; }
+  function clubCfg(d) { d = d || S.doom; var c = (d && d.club) || {}; return { mode: c.mode || 'split', hiMax: c.hiMax, loMax: c.loMax, sumMax: c.sumMax, mgrMax: +c.mgrMax || 3, coachMax: +c.coachMax || 3 }; }
+  var CLUB_MODE = { split: '고티어 · 저티어 따로 제한', sum: '합산 점수 제한', auction: '경매' };
+  function capV(v) { return v === '' || v == null || !isFinite(Number(v)) ? null : Number(v); }
+  function r2c(v) { return Math.round(v * 100) / 100; }
+  // 팀의 모든 사람 (팀장 넘기기 · 지정 후보) → [{ l, lbl, m }]
+  function peopleL(t) {
+    var out = LANES.map(function (l) { var m = (t.members || {})[l]; return m ? { l: l, lbl: t.low ? '고티어 ' + EN[l] : '', m: m } : null; }).filter(Boolean);
+    if (!t.low && !t.staff) return out;
+    var seen = {}; out.forEach(function (x) { seen[String(x.m.did)] = 1; });
+    LANES.forEach(function (l) { var m = (t.low || {})[l]; if (m && !seen[String(m.did)]) { seen[String(m.did)] = 1; out.push({ l: l, lbl: '저티어 ' + EN[l], m: m }); } });
+    [['mgr', '감독'], ['coach', '코치']].forEach(function (k) { ((t.staff && t.staff[k[0]]) || []).forEach(function (m) { if (m && !seen[String(m.did)]) { seen[String(m.did)] = 1; out.push({ l: k[0], lbl: k[1], m: m }); } }); });
+    return out;
+  }
+  function clubInit(t) {
+    _tm.H = { lanes: _tm.lanes, adj: _tm.adj };
+    _tm.L = { lanes: {}, adj: {} };
+    LANES.forEach(function (l) { var m = t && t.low && t.low[l]; _tm.L.lanes[l] = m ? String(m.did) : ''; _tm.L.adj[l] = m && m.adj ? m.tier : ''; });
+    _tm.mgr = ((t && t.staff && t.staff.mgr) || []).map(function (m) { return String(m.did); });
+    _tm.coach = ((t && t.staff && t.staff.coach) || []).map(function (m) { return String(m.did); });
+    _tm.sq = 'hi';
+  }
+  // 탭 바꾸기: 지금 보는 스쿼드를 _tm.lanes · _tm.adj 로 연결해서 라인 고르기 · 티어 보정을 그대로 써요
+  function clubSq(sq) { _tm.sq = sq; if (sq !== 'staff') { var o = sq === 'lo' ? _tm.L : _tm.H; _tm.lanes = o.lanes; _tm.adj = o.adj; } }
+  window._clSq = function (sq) { clubSq(sq); drawClub(); };
+  function clubScore(o, l) { var p = poolBy(o.lanes[l]); if (!p) return null; if (o.adj[l]) return scoreOf(parseTier(o.adj[l]), l); return p.scores[l]; }
+  function clubSums() {
+    var r = { hi: 0, lo: 0, nh: 0, nl: 0 };
+    LANES.forEach(function (l) { if (poolBy(_tm.H.lanes[l])) { r.nh++; r.hi += clubScore(_tm.H, l) || 0; } if (poolBy(_tm.L.lanes[l])) { r.nl++; r.lo += clubScore(_tm.L, l) || 0; } });
+    r.hi = r2c(r.hi); r.lo = r2c(r.lo); r.sum = r2c(r.hi + r.lo); r.total = r2c(r.sum + (Number(_tm.bonus) || 0));
+    return r;
+  }
+  function clubOver(r, cfg) {
+    cfg = cfg || clubCfg(); var o = [];
+    if (cfg.mode === 'split') {
+      if (capV(cfg.hiMax) != null && r.hi > capV(cfg.hiMax)) o.push('고티어팀 ' + r.hi + '점 (제한 ' + capV(cfg.hiMax) + '점)');
+      if (capV(cfg.loMax) != null && r.lo > capV(cfg.loMax)) o.push('저티어팀 ' + r.lo + '점 (제한 ' + capV(cfg.loMax) + '점)');
+    } else if (cfg.mode === 'sum' && capV(cfg.sumMax) != null && r.sum > capV(cfg.sumMax)) o.push('합산 ' + r.sum + '점 (제한 ' + capV(cfg.sumMax) + '점)');
+    return o;
+  }
+  // 점수 게이지 (제한이 있으면 채워지는 막대 · 넘으면 빨강)
+  function clMeter(cls, ic, label, v, cap, n) {
+    var c = capV(cap), pct = c ? Math.min(100, v / c * 100) : 0, over = c != null && v > c;
+    return '<div class="clm ' + cls + (over ? ' over' : '') + (c == null ? ' nocap' : '') + '"><div class="clm-t"><span>' + ic + ' ' + label + (n != null ? ' <small>' + n + '/5</small>' : '') + '</span><b>' + v + '</b>' + (c != null ? '<em>/ ' + c + '</em>' : '') + '</div>' +
+      (c != null ? '<i><u style="width:' + pct + '%"></u></i><small class="clm-s">' + (over ? '⚠️ ' + r2c(v - c) + '점 초과' : '남은 점수 ' + r2c(c - v)) + '</small>' : '<small class="clm-s">제한 없음</small>') + '</div>';
+  }
+  function clubBoard(r) {
+    var cfg = clubCfg();
+    var h = '<div class="clb-board mode-' + cfg.mode + '">' +
+      clMeter('hi', '🔥', '고티어팀', r.hi, cfg.mode === 'split' ? cfg.hiMax : null, r.nh) +
+      clMeter('lo', '🌱', '저티어팀', r.lo, cfg.mode === 'split' ? cfg.loMax : null, r.nl) +
+      clMeter('sum', '🏟️', '합산', r.sum, cfg.mode === 'sum' ? cfg.sumMax : null) + '</div>';
+    return h + '<div class="clb-mode">' + (cfg.mode === 'auction' ? '🔨 경매 방식 · 점수 제한 없이 등록해요' : '📏 ' + CLUB_MODE[cfg.mode]) + (Number(_tm.bonus) ? ' · 가산점 포함 총점 <b>' + r.total + '</b>' : '') + '</div>';
+  }
+  function clubSlots() {
+    return LANES.map(function (l) {
+      var p = poolBy(_tm.lanes[l]), sc = laneScore(l), aj = !!(p && _tm.adj[l]);
+      return '<div class="slotw' + (aj ? ' adjd' : '') + '"><button type="button" class="slot' + (p ? '' : ' empty') + '" onclick="pickFor(\'' + l + '\')"><span class="lt">' + EN[l] + '</span><span class="pn">' +
+        (p ? '<b>' + esc(p.name) + ' <small>#' + esc(p.tag) + '</small>' + dcMark(p) + '</b><span>' + (aj ? '<s>' + esc(p.tier || '티어 없음') + '</s> → ' + esc(_tm.adj[l]) + '<i class="src adj">보정</i>' : esc(p.tier || '티어 정보 없음') + (p.src ? '<i class="src ' + p.src + '">' + (SRC[p.src] || '') + '</i>' : '')) + '</span>' : '<b class="ph">' + KO[l] + ' 선수 고르기</b>') +
+        '</span><span class="ps">' + (p ? (aj && p.scores[l] != null ? '<s>' + p.scores[l] + '</s>' : '') + (sc != null ? sc : '—') : '') + '</span></button>' + (S.isAdmin && p ? adjHtml(l) : '') + '</div>';
+    }).join('');
+  }
+  function staffCol(k, nm, ic, mx) {
+    var L = _tm[k] || [];
+    return '<div class="stf-col ' + k + '"><div class="stf-h"><span>' + ic + ' ' + nm + '</span><em>' + L.length + ' / ' + mx + '</em></div>' +
+      L.map(function (did, i) {
+        var p = poolBy(did) || { name: '(멤버 목록에 없음)', tag: '' };
+        return '<div class="stf" style="animation-delay:' + (i * 40) + 'ms"><span class="stf-av">' + esc(String(p.name || '?').charAt(0)) + '</span><div class="stf-n"><b>' + esc(p.name) + (p.tag ? ' <small>#' + esc(p.tag) + '</small>' : '') + dcMark(p) + '</b><small>' + (i === 0 && k === 'mgr' ? '대표 감독 · ' : '') + esc(p.tier || '티어 정보 없음') + '</small></div>' +
+          (i ? '<button type="button" class="stf-b" title="위로" onclick="_clStaffUp(\'' + k + '\',' + i + ')">↑</button>' : '') + '<button type="button" class="stf-b del" title="빼기" onclick="_clStaffDel(\'' + k + '\',' + i + ')">✕</button></div>';
+      }).join('') +
+      (L.length < mx ? '<button type="button" class="stf add" onclick="clubStaffPick(\'' + k + '\')"><span class="stf-av">＋</span><b>' + nm + ' 추가</b>' + (L.length ? '' : '<small>1명 이상 필요해요</small>') + '</button>' : '') + '</div>';
+  }
+  function drawClub() {
+    var adm = S.isAdmin, apply = !adm, r = clubSums(), cfg = clubCfg(), ov = clubOver(r, cfg), me = S.me && S.me.user;
+    if (_tm.sq !== 'staff') clubSq(_tm.sq);
+    var ttl = _tm.id ? (apply ? '구단 신청 수정' : '구단 수정') : (apply ? '구단 신청' : '구단 만들기');
+    var nStaff = (_tm.mgr || []).length + (_tm.coach || []).length, staffOk = (_tm.mgr || []).length >= 1 && (_tm.coach || []).length >= 1;
+    var ready = r.nh === 5 && r.nl === 5 && staffOk && !(apply && ov.length);
+    var tab = function (k, ic, nm, cnt, ok) { return '<button type="button" class="clt' + (_tm.sq === k ? ' on' : '') + (ok ? ' ok' : '') + '" onclick="_clSq(\'' + k + '\')"><span>' + ic + '</span><b>' + nm + '</b><em>' + cnt + '</em></button>'; };
+    var body = _tm.sq === 'staff'
+      ? '<div class="stf-grid">' + staffCol('mgr', '감독', '🎩', cfg.mgrMax) + staffCol('coach', '코치', '📋', cfg.coachMax) + '</div><div class="hint" style="margin-top:8px">감독 · 코치는 커뮤니티 멤버 누구나 · 선수와 겸할 수 있어요 · 같은 사람이 감독과 코치를 함께 맡을 수는 없어요</div>'
+      : '<div class="slots clb-slots ' + _tm.sq + '">' + clubSlots() + '</div><div class="hint" style="margin-top:6px">' + (_tm.sq === 'hi' ? '🔥 고티어팀' : '🌱 저티어팀') + ' 합계 <b>' + (_tm.sq === 'hi' ? r.hi : r.lo) + '</b>점 · 고티어 · 저티어에 같은 사람을 넣을 수 없어요</div>';
+    var memoF = apply
+      ? '<div class="f"><label>관리자에게 전할 메모</label><textarea class="in" id="tm-memo" maxlength="500" oninput="_tmSet(\'memo\',this.value)" placeholder="잘못된 티어 · 점수, 특이사항을 적어 주세요">' + esc(_tm.memo) + '</textarea><div class="hint">관리자와 팀장만 볼 수 있어요.</div></div>'
+      : (_tm.memo ? '<div class="memo"><b>신청자 메모</b>' + esc(_tm.memo) + '</div>' : '');
+    var bonusF = adm ? '<div class="f"><label>구단 가산점 (관리자)</label><div class="bonus"><input class="in" type="number" step="any" id="tm-bonus" value="' + (Number(_tm.bonus) || '') + '" placeholder="0" oninput="_clBonus(this.value)"><input class="in" id="tm-bnote" maxlength="100" value="' + esc(_tm.bonusNote) + '" placeholder="가산 사유" oninput="_tmSet(\'bonusNote\',this.value)"></div><div class="hint">총점에만 더해져요 · 점수 제한은 가산점 없이 계산해요</div></div>' : '';
+    openModal('<div class="clb-ed"><h2>🏟️ ' + ttl + '</h2><div class="sub">' + esc(S.doom.name) + (_tm.id ? '' : ' · 팀장 ' + esc(me ? me.name : '관리자')) + (apply ? ' · 관리자가 수락하면 확정돼요' : ' · 관리자가 만든 구단은 바로 확정돼요') + '</div>' +
+      '<div class="form">' + (adm ? memoF : '') +
+      '<div class="row2 clb-id"><div class="f"><label>구단 이름</label><input class="in" id="tm-name" maxlength="24" value="' + esc(_tm.name) + '" placeholder="구단 이름" oninput="_tmName(this.value)"></div>' +
+      '<div class="f"><label>구단 색</label><div class="colors">' + COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === _tm.color ? 'on' : '') + '" style="background:' + c + '" onclick="_tmColor(\'' + c + '\')" aria-label="구단 색"></button>'; }).join('') + '</div></div></div>' +
+      '<div id="clb-board">' + clubBoard(r) + '</div>' +
+      '<div class="clt-row">' + tab('hi', '🔥', '고티어팀', r.nh + '/5', r.nh === 5) + tab('lo', '🌱', '저티어팀', r.nl + '/5', r.nl === 5) + tab('staff', '🎩', '감독 · 코치', nStaff, staffOk) + '</div>' +
+      '<div class="clt-body" key="' + _tm.sq + '">' + body + '</div>' + bonusF +
+      (ov.length ? '<div class="note warn">⚠️ 점수 제한을 넘어요 · ' + ov.map(esc).join(' · ') + (apply ? ' · 선수를 바꿔 주세요' : ' · 관리자는 확인 후 저장할 수 있어요') + '</div>' : '') +
+      (apply ? memoF : '') + '</div>' +
+      '<div class="mact">' + (_tm.id ? '<button class="btn danger" onclick="delTeam()">' + (apply ? '신청 취소' : '구단 해체') + '</button>' + (_tm.roleOk ? '<button class="btn" id="tm-role" onclick="regrantRole()">🛡️ 팀장 역할 다시 부여</button>' : '') +
+        (_tm.voiceOk ? '<button class="btn" id="tm-voice" onclick="_tmVoice()" title="고티어 · 저티어 · 감독 · 코치 모두 들어갈 수 있는 구단 음성 채팅방">🔊 ' + (_tm.voice ? '음성 채팅방 권한 맞추기' : '음성 채팅방 만들기') + '</button>' : '') + '<span class="sp"></span>' : '') +
+        '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="tm-save" onclick="saveTeam()"' + (ready ? '' : ' disabled title="' + (r.nh < 5 ? '고티어팀 5명을 채워 주세요' : r.nl < 5 ? '저티어팀 5명을 채워 주세요' : !staffOk ? '감독 · 코치를 1명 이상씩 넣어 주세요' : '점수 제한을 넘어요') + '"') + '>' + (apply ? (_tm.id ? '다시 신청' : '신청하기') : (_tm.id ? '저장' : '구단 만들기')) + '</button></div></div>');
+  }
+  window._clBonus = function (v) { _tm.bonus = v === '' ? 0 : Number(v); var e = $('clb-board'); if (e) e.innerHTML = clubBoard(clubSums()); };
+  window._clStaffDel = function (k, i) { _tm[k].splice(i, 1); drawClub(); };
+  window._clStaffUp = function (k, i) { var a = _tm[k], x = a[i]; a[i] = a[i - 1]; a[i - 1] = x; drawClub(); };
+  var _stK = null;
+  window.clubStaffPick = function (k) {
+    _stK = k; var nm = k === 'mgr' ? '감독' : '코치';
+    openModal('<h2>' + (k === 'mgr' ? '🎩 ' : '📋 ') + nm + ' 추가</h2><div class="sub">커뮤니티 멤버 누구나 고를 수 있어요 · <i class="dcm">' + DC_SVG + '</i> = 디스코드 연동</div>' +
+      '<input class="in" id="pk-q" placeholder="닉네임 · 디스코드 이름 검색" oninput="drawStaffPick()" autocomplete="off"><div class="plist" id="pk-list"></div>' +
+      '<div class="mact"><span class="sp"></span><button class="btn" onclick="drawTeam()">돌아가기</button></div>');
+    drawStaffPick(); setTimeout(function () { var i = $('pk-q'); if (i && window.innerWidth > 640) i.focus(); }, 60);
+  };
+  window.drawStaffPick = function () {
+    var k = _stK, o = k === 'mgr' ? 'coach' : 'mgr', qv = ($('pk-q').value || '').trim().toLowerCase();
+    var role = {}; LANES.forEach(function (l) { if (_tm.H.lanes[l]) role[_tm.H.lanes[l]] = '고티어 ' + EN[l]; if (_tm.L.lanes[l]) role[_tm.L.lanes[l]] = '저티어 ' + EN[l]; });
+    var list = (S.pool || []).filter(function (p) { return !qv || (p.name + '#' + p.tag + ' ' + (p.discordName || '')).toLowerCase().indexOf(qv) >= 0; })
+      .sort(function (a, b) { return (isDc(b) - isDc(a)) || String(a.name).localeCompare(String(b.name), 'ko'); }).slice(0, 80);
+    $('pk-list').innerHTML = list.length ? list.map(function (p) {
+      var inK = _tm[k].indexOf(p.did) >= 0, inO = _tm[o].indexOf(p.did) >= 0, dis = inK || inO;
+      return '<button type="button" class="pi" onclick="staffSet(\'' + p.did + '\')"' + (dis ? ' disabled' : '') + '><span class="pn"><b>' + esc(p.name) + ' <small>#' + esc(p.tag) + '</small>' + dcMark(p) + '</b><small class="sub2">' + (isDc(p) ? esc(p.discordName || '') : '디스코드 연동 안 됨') + '</small></span>' +
+        '<span class="lanechip">' + (inK ? '이미 ' + (k === 'mgr' ? '감독' : '코치') : inO ? (o === 'mgr' ? '감독' : '코치') + ' 맡는 중' : role[p.did] ? esc(role[p.did]) : esc(p.tier || '')) + '</span><span></span></button>';
+    }).join('') : '<div class="note" style="padding:14px">찾는 사람이 없어요. 닉네임으로 검색해 보세요.</div>';
+  };
+  window.staffSet = function (did) { var mx = clubCfg()[_stK === 'mgr' ? 'mgrMax' : 'coachMax']; if (_tm[_stK].length >= mx) return toast('최대 ' + mx + '명까지예요', true); if (_tm[_stK].indexOf(did) < 0) _tm[_stK].push(did); _tm.sq = 'staff'; drawClub(); };
+  // 구단 카드 몸통 (고티어 · 저티어 나란히 + 감독 · 코치)
+  function clubCardBody(t, anim, i) {
+    var cfg = clubCfg(), rows = function (M) {
+      return LANES.map(function (l) { var m = (M || {})[l] || {};
+        return '<div class="cr"><span class="lt">' + EN[l] + '</span><span class="pn"><b>' + esc(m.name || '—') + (m.tag ? ' <small>#' + esc(m.tag) + '</small>' : '') + dcMark(m) + '</b><span' + (m.adj ? ' title="원래 ' + esc(m.origTier || '티어 없음') + '"' : '') + '>' + esc(m.tier || '티어 없음') + (m.src ? '<i class="src ' + m.src + '">' + (SRC[m.src] || '') + '</i>' : '') + '</span></span><span class="ps">' + (m.score != null ? m.score : '—') + '</span></div>'; }).join('');
+    };
+    var hb = t.hiBase != null ? t.hiBase : '—', lb = t.loBase != null ? t.loBase : '—';
+    var capTxt = function (v, c) { c = capV(c); return c != null ? '<em class="' + (Number(v) > c ? 'over' : '') + '">/ ' + c + '</em>' : ''; };
+    var staff = function (k, nm, ic) { var L = (t.staff && t.staff[k]) || []; return '<div class="cs-g"><span class="cs-k">' + ic + ' ' + nm + '</span>' + (L.length ? L.map(function (m, j) { return '<span class="cs-p' + (j === 0 && k === 'mgr' ? ' lead' : '') + '">' + esc(m.name) + dcMark(m) + '</span>'; }).join('') : '<span class="cs-p none">—</span>') + '</div>'; };
+    return '<div class="clb-card"><div class="clb-sq hi"><div class="clb-sh"><span>🔥 고티어</span><b>' + hb + '</b>' + (cfg.mode === 'split' ? capTxt(hb, cfg.hiMax) : '') + '</div>' + rows(t.members) + '</div>' +
+      '<div class="clb-sq lo"><div class="clb-sh"><span>🌱 저티어</span><b>' + lb + '</b>' + (cfg.mode === 'split' ? capTxt(lb, cfg.loMax) : '') + '</div>' + rows(t.low) + '</div></div>' +
+      '<div class="clb-staff">' + staff('mgr', '감독', '🎩') + staff('coach', '코치', '📋') + (cfg.mode === 'sum' && capV(cfg.sumMax) != null ? '<span class="cs-cap">합산 ' + r2c((+t.hiBase || 0) + (+t.loBase || 0)) + capTxt(r2c((+t.hiBase || 0) + (+t.loBase || 0)), cfg.sumMax) + '</span>' : '') + '</div>';
+  }
+  // 멸망전 설정: 종류 · 구단전 설정
+  function kindHtml() {
+    var locked = !!(_ed.id && S.doom && S.doom.id === _ed.id && (S.teams || []).length);
+    var card = function (k, ic, t, d) { return '<button type="button" class="kpick' + ((_ed.kind || 'classic') === k ? ' on' : '') + '" onclick="edKind(\'' + k + '\')"' + (locked ? ' disabled' : '') + '><span class="kp-ic">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>'; };
+    return '<div class="f"><label>멸망전 종류</label><div class="kpicks">' + card('classic', '⚔️', '클래식 멸망전', '5명이 한 팀 · 지금까지의 멸망전') + card('club', '🏟️', '구단전', '고티어 5 + 저티어 5 + 감독 · 코치가 한 구단') + '</div>' +
+      (locked ? '<div class="hint">팀이 있는 멸망전은 종류를 바꿀 수 없어요</div>' : '') + '</div><div id="ed-club"></div>';
+  }
+  window.edKind = function (k) { _ed.kind = k; document.querySelectorAll('.kpick').forEach(function (b) { b.classList.toggle('on', b.getAttribute('onclick').indexOf("'" + k + "'") >= 0); }); drawClubCfg(); };
+  function drawClubCfg() {
+    var el = $('ed-club'); if (!el) return;
+    if (_ed.kind !== 'club') { el.innerHTML = ''; return; }
+    var c = _ed.club = _ed.club || { mode: 'split', mgrMax: 3, coachMax: 3 };
+    var num = function (id, k, ph) { return '<input class="in" type="number" step="any" min="0" inputmode="decimal" id="' + id + '" value="' + (c[k] != null ? esc(c[k]) : '') + '" placeholder="' + ph + '" oninput="edClub(\'' + k + '\',this.value)">'; };
+    var modes = [['split', '📏', '따로 제한', '고티어 · 저티어 점수를 각각 제한'], ['sum', '➕', '합산 제한', '고티어 + 저티어 합계로 제한'], ['auction', '🔨', '경매', '감독이 경매로 선수를 데려와요']];
+    el.innerHTML = '<div class="clb-cfg"><div class="clb-cfg-h">🏟️ 구단전 설정</div>' +
+      '<div class="f"><label>점수 제한 방식</label><div class="mpicks">' + modes.map(function (m) { return '<button type="button" class="mpick' + (c.mode === m[0] ? ' on' : '') + '" onclick="edClub(\'mode\',\'' + m[0] + '\')"><span>' + m[1] + '</span><b>' + m[2] + '</b><small>' + m[3] + '</small></button>'; }).join('') + '</div></div>' +
+      (c.mode === 'split' ? '<div class="row2"><div class="f"><label>🔥 고티어팀 점수 제한</label>' + num('ed-chi', 'hiMax', '비우면 제한 없음') + '</div><div class="f"><label>🌱 저티어팀 점수 제한</label>' + num('ed-clo', 'loMax', '비우면 제한 없음') + '</div></div>'
+        : c.mode === 'sum' ? '<div class="f"><label>🏟️ 고티어 + 저티어 합산 점수 제한</label>' + num('ed-csum', 'sumMax', '비우면 제한 없음') + '</div>'
+        : '<div class="note">🔨 경매 방식은 점수 제한 없이 구단을 등록해요.</div>') +
+      '<div class="row2"><div class="f"><label>🎩 감독 최대 인원</label><input class="in" type="number" min="1" max="10" id="ed-cmgr" value="' + (c.mgrMax || 3) + '" oninput="edClub(\'mgrMax\',this.value)"></div><div class="f"><label>📋 코치 최대 인원</label><input class="in" type="number" min="1" max="10" id="ed-ccoach" value="' + (c.coachMax || 3) + '" oninput="edClub(\'coachMax\',this.value)"></div></div>' +
+      '<div class="hint">구단 = 고티어팀 5명 + 저티어팀 5명 + 감독 1명 이상 + 코치 1명 이상 · 점수 제한은 신청할 때 막고, 관리자는 확인 후 넘겨서 저장할 수 있어요</div></div>';
+  }
+  window.edClub = function (k, v) {
+    var c = _ed.club = _ed.club || { mode: 'split', mgrMax: 3, coachMax: 3 };
+    if (k === 'mode') { c.mode = v; return drawClubCfg(); }
+    c[k] = v === '' ? null : Number(v);
+  };
   window.saveTeam = async function () {
     var b = $('tm-save'); if (b) b.disabled = true;
     try {
-      await api('team-save', { doomId: S.doom.id, team: { id: _tm.id, name: _tm.name, color: _tm.color, lanes: _tm.lanes, adj: _tm.adj, bonus: Number(_tm.bonus) || 0, bonusNote: _tm.bonusNote, memo: _tm.memo } });
+      var club = isClub() && _tm.H, ov = club ? clubOver(clubSums()) : [];
+      if (club && ov.length && S.isAdmin && !confirm('점수 제한을 넘어요\n· ' + ov.join('\n· ') + '\n\n관리자 권한으로 그대로 저장할까요?')) { if (b) b.disabled = false; return; }
+      await api('team-save', { doomId: S.doom.id, force: club && S.isAdmin && ov.length ? true : undefined, team: club
+        ? { id: _tm.id, name: _tm.name, color: _tm.color, lanes: _tm.H.lanes, adj: _tm.H.adj, low: _tm.L.lanes, adjLow: _tm.L.adj, staff: { mgr: _tm.mgr, coach: _tm.coach }, bonus: Number(_tm.bonus) || 0, bonusNote: _tm.bonusNote, memo: _tm.memo }
+        : { id: _tm.id, name: _tm.name, color: _tm.color, lanes: _tm.lanes, adj: _tm.adj, bonus: Number(_tm.bonus) || 0, bonusNote: _tm.bonusNote, memo: _tm.memo } });
       closeModal(); toast(S.isAdmin ? (_tm.id ? '팀을 저장했어요' : '팀을 만들었어요') : '팀을 신청했어요. 관리자가 수락하면 확정돼요'); S.pool = null; await reloadDetail();
     } catch (e) { if (b) b.disabled = false; toast(e.message, true); }
   };
@@ -4643,10 +4982,10 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.capTransfer = function (tid) {
     var t = S.teams.find(function (x) { return x.id === tid; }); if (!t) return;
     var cur = t.captain && String(t.captain.did);
-    var list = LANES.map(function (l) { var m = (t.members || {})[l]; return m ? { l: l, m: m } : null; }).filter(function (x) { return x && String(x.m.did) !== cur; });
+    var list = peopleL(t).filter(function (x) { return x && String(x.m.did) !== cur; });
     var ok = list.filter(function (x) { return isDc(x.m); });
     openModal('<h2>👑 팀장 넘기기</h2><div class="sub">' + esc(t.name) + ' · 지금 팀장 <b>' + esc((t.captain && t.captain.name) || '-') + '</b></div>' +
-      (ok.length ? '<div class="form"><div class="f"><label>새 팀장</label><select class="in" id="ct-to">' + ok.map(function (x) { return '<option value="' + esc(x.m.did) + '">' + EN[x.l] + ' · ' + esc(x.m.name) + (x.m.tag ? '#' + esc(x.m.tag) : '') + '</option>'; }).join('') + '</select></div>' +
+      (ok.length ? '<div class="form"><div class="f"><label>새 팀장</label><select class="in" id="ct-to">' + ok.map(function (x) { return '<option value="' + esc(x.m.did) + '">' + (x.lbl || EN[x.l]) + ' · ' + esc(x.m.name) + (x.m.tag ? '#' + esc(x.m.tag) : '') + '</option>'; }).join('') + '</select></div>' +
         (list.length > ok.length ? '<div class="note">디스코드 연동이 안 된 팀원(' + list.filter(function (x) { return !isDc(x.m); }).map(function (x) { return esc(x.m.name); }).join(', ') + ')에게는 넘길 수 없어요.</div>' : '') +
         '<div class="note">넘기면 팀 수정 · 스크림 개설/신청 · 음성 채팅방 · 최종 출전 확정은 새 팀장이 해요.' + (stOf(t) === 'approved' ? ' 디스코드 스크림 개설 역할도 새 팀장에게 옮겨요.' : '') + '</div></div>' +
         '<div class="mact"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="ct-go" onclick="capTransferGo(\'' + t.id + '\')">팀장 넘기기</button></div>'
@@ -4656,14 +4995,14 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.capsManage = function (tid) {
     var t = S.teams.find(function (x) { return x.id === tid; }); if (!t) return;
     var cs = capsOf(t), main = cs.filter(function (c) { return c.main; })[0], co = cs.filter(function (c) { return !c.main; });
-    var cand = LANES.map(function (l) { var m = (t.members || {})[l]; return m ? { l: l, m: m } : null; }).filter(function (x) { return x && isDc(x.m) && !isCapT(t, x.m.did); });
-    var nodc = LANES.map(function (l) { return (t.members || {})[l]; }).filter(function (m) { return m && !isDc(m); });
+    var cand = peopleL(t).filter(function (x) { return x && isDc(x.m) && !isCapT(t, x.m.did); });
+    var nodc = peopleL(t).map(function (x) { return x.m; }).filter(function (m) { return m && !isDc(m); });
     openModal('<h2>👥 팀장 지정</h2><div class="sub">' + esc(t.name) + ' · 팀장 ' + cs.length + '명</div>' +
       '<div class="cm-list">' +
         (main ? '<div class="cm-row main"><span class="cm-ic">👑</span><b>' + esc(main.name || '-') + '</b><em>대표 팀장</em><span class="sp"></span><button class="btn sm" onclick="closeModal();capTransfer(\'' + t.id + '\')">대표 바꾸기</button></div>' : '<div class="cm-row"><span class="note">대표 팀장이 없어요</span></div>') +
         co.map(function (c) { return '<div class="cm-row"><span class="cm-ic">🛡️</span><b>' + esc(c.name || '-') + '</b><em>추가 팀장</em><span class="sp"></span><button class="btn sm danger" onclick="capsSet(\'' + t.id + '\',\'' + esc(c.did) + '\',0,this)">빼기</button></div>'; }).join('') +
       '</div>' +
-      (cand.length ? '<div class="form"><div class="f"><label>팀장 추가</label><div style="display:flex;gap:8px"><select class="in" id="cm-to" style="flex:1">' + cand.map(function (x) { return '<option value="' + esc(x.m.did) + '">' + EN[x.l] + ' · ' + esc(x.m.name) + (x.m.tag ? '#' + esc(x.m.tag) : '') + '</option>'; }).join('') + '</select><button class="btn gold" onclick="capsSet(\'' + t.id + '\',document.getElementById(\'cm-to\').value,1,this)">추가</button></div></div></div>'
+      (cand.length ? '<div class="form"><div class="f"><label>팀장 추가</label><div style="display:flex;gap:8px"><select class="in" id="cm-to" style="flex:1">' + cand.map(function (x) { return '<option value="' + esc(x.m.did) + '">' + (x.lbl || EN[x.l]) + ' · ' + esc(x.m.name) + (x.m.tag ? '#' + esc(x.m.tag) : '') + '</option>'; }).join('') + '</select><button class="btn gold" onclick="capsSet(\'' + t.id + '\',document.getElementById(\'cm-to\').value,1,this)">추가</button></div></div></div>'
         : '<div class="note">더 지정할 수 있는 팀원이 없어요' + (nodc.length ? ' (디스코드 연동이 안 된 팀원: ' + nodc.map(function (m) { return esc(m.name); }).join(', ') + ')' : '') + '</div>') +
       '<div class="note">추가 팀장도 대표 팀장과 똑같이 <b>팀 수정 · 팀장 넘기기 · 스크림 개설/신청/관리 · 음성 채팅방 · 최종 출전 확정 요청</b>을 할 수 있어요.' + (stOf(t) === 'approved' ? ' 수락된 팀이라 디스코드 <b>스크림 개설 역할</b>도 같이 붙이거나 빼요.' : ' 팀이 수락되면 디스코드 스크림 개설 역할을 모든 팀장에게 붙여요.') + '</div>' +
       '<div class="mact"><button class="btn" onclick="closeModal()">닫기</button></div>');
@@ -4768,11 +5107,23 @@ function obsConnect(silent) {
   if (urlEl) urlEl.value = url;
   var pw = (pwEl && pwEl.value !== undefined && pwEl.value !== '') ? pwEl.value : (_obsLS('pw') || '');
   if (OBS.connecting) return Promise.resolve(false);
+  // 자동(조용한) 연결은 연속 5번 실패하면 멈춰요 · 연결 버튼으로 직접 누르면 다시 시작
+  if (silent && (OBS.autoFail || 0) >= 5) return Promise.resolve(false);
+  if (!silent) OBS.autoFail = 0;
   if (OBS.ws) try { OBS.ws.close(); } catch (e) {}
   OBS.connecting = true; _obsDraw('연결 중…');
   return new Promise(function (resolve) {
     var done = false, ws;
-    var fin = function (ok, msg) { if (done) return; done = true; OBS.connecting = false; if (!ok) { OBS.ok = false; _obsDraw(msg); if (!silent) _otoast('OBS 연결 실패 — ' + msg, 'err'); } resolve(ok); };
+    var fin = function (ok, msg) {
+      if (done) return; done = true; OBS.connecting = false;
+      if (ok) OBS.autoFail = 0;
+      else {
+        OBS.ok = false;
+        if (silent) { OBS.autoFail = (OBS.autoFail || 0) + 1; if (OBS.autoFail >= 5) msg = '자동 연결을 5번 실패해서 멈췄어요 · OBS를 켠 뒤 "연결"을 눌러 주세요'; }
+        _obsDraw(msg); if (!silent) _otoast('OBS 연결 실패 — ' + msg, 'err');
+      }
+      resolve(ok);
+    };
     try { ws = new WebSocket(url); } catch (e) { fin(false, '주소가 올바르지 않아요'); return; }
     OBS.ws = ws;
     var to = setTimeout(function () { try { ws.close(); } catch (e) {} fin(false, 'OBS가 켜져 있는지, WebSocket 서버가 켜져 있는지 확인해 주세요'); }, 5000);
@@ -4952,7 +5303,7 @@ async function obsApplyLinks(quiet) {
     try { await obsReq('SetInputSettings', { inputName: name, inputSettings: Object.assign({ url: links[name], width: OBS_BW[name] || 1920, height: 1080 }, name === '하이라이트' ? { reroute_audio: true } : {}), overlay: true }); n++; }
     catch (e) { miss.push(name); }
   }
-  if (!quiet) _otoast(miss.length ? 'OBS에 없는 소스: ' + miss.join(', ') + ' — 자동 세팅을 먼저 해 주세요' : '🎥 OBS 오버레이 5개를 이 스크림 링크로 바꿨어요', miss.length ? 'err' : 'ok');
+  if (!quiet) _otoast(miss.length ? 'OBS에 없는 소스: ' + miss.join(', ') + ' — 자동 세팅을 먼저 해 주세요' : '🎥 OBS 오버레이 5개를 ' + (_scOvIsBm() ? '이 대진 경기' : '이 스크림') + ' 링크로 바꿨어요', miss.length ? 'err' : 'ok');
   if (!quiet) obsCheck();
   return !miss.length;
 }
@@ -5094,10 +5445,16 @@ var _OBS_TPL = {"current_scene":"다음 내전 예고","current_program_scene":"
 //   설정은 worker 'scrim-ov' 로 doom_scrims/{멸망전}/{스크림}/_ovCfg · _ovSwap · _ovScore · _highlights 에 저장
 function _otoast(m, t) { var b = window._scOv; if (b) b.toast(m, t === 'err'); }
 function _oesc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function _scOvScrim() { var b = window._scOv; return b ? b.cur() : null; }
+// 📺 대진 경기 방송이면 _scOvTarget 에 스크림처럼 생긴 대상이 들어 있어요 ({ kind:'bm', id:'bm_경기', mid, teamName, match:{ name }, name })
+window._scOvTarget = null;
+function _scOvScrim() { var b = window._scOv; return window._scOvTarget || (b ? b.cur() : null); }
+function _scOvIsBm() { var s = _scOvScrim(); return !!(s && s.kind === 'bm'); }
 function _scOvOn() {
   var b = window._scOv; if (!b) return false;
-  var S = b.S(), s = b.cur();
+  var S = b.S();
+  if (window._scOvTarget && S && S.view === 'detail' && S.tab !== 'bracket') window._scOvTarget = null;   // 대진 탭을 떠나면 스크림 방송으로 돌아가요
+  if (window._scOvTarget) return !!(S && S.isAdmin && S.view === 'detail' && S.tab === 'bracket');
+  var s = b.cur();
   return !!(S && S.isAdmin && S.view === 'detail' && S.tab === 'scrims' && s && s.status === 'matched' && s.match);
 }
 function _scOvBase(s) {
@@ -5107,10 +5464,12 @@ function _scOvBase(s) {
 var _sov = null, _sovBusy = false;
 async function _scOvReq(op, extra) {
   var b = window._scOv, s = _scOvScrim(); if (!b || !s) throw new Error('스크림 정보가 없어요');
-  var j = await b.api('scrim-ov', Object.assign({ doomId: b.S().doom.id, scrimId: s.id, op: op }, extra || {}));
+  var j = s.kind === 'bm' ? await b.api('bm-ov', Object.assign({ doomId: b.S().doom.id, matchId: s.mid, op: op }, extra || {}))
+    : await b.api('scrim-ov', Object.assign({ doomId: b.S().doom.id, scrimId: s.id, op: op }, extra || {}));
   _sov = j.ov; return j.ov;
 }
-async function scBroadcast() {
+async function scBroadcast(keepTarget) {
+  if (keepTarget !== true) window._scOvTarget = null;   // 스크림 탭의 📺 는 스크림 방송
   var b = window._scOv, s = _scOvScrim();
   if (!b || !s || !s.match) { _otoast('성사된 스크림에서만 방송 설정을 할 수 있어요', 'err'); return; }
   try { await _scOvReq('get'); } catch (e) { _otoast('방송 설정을 불러오지 못했어요: ' + e.message, 'err'); return; }
@@ -5127,14 +5486,15 @@ function _scOvHtml(s) {
     return '<div class="f"><label>' + label + '</label><div style="display:flex;gap:6px;"><input class="in" id="' + id + '" readonly value="' + _oesc(base.replace('/overlay?', path)) + '" onclick="this.select()" style="font-size:12px;"><button type="button" class="btn sm" onclick="scOvCopy(\'' + id + '\')">복사</button></div><div class="hint">' + desc + '</div></div>';
   };
   var box = function (bd, bg) { return 'padding:12px;border-radius:10px;border:1px solid ' + bd + ';background:' + bg + ';display:flex;flex-direction:column;gap:8px;margin-bottom:14px;'; };
-  return '<h2>📺 스크림 방송</h2><div class="sub">' + _oesc(s.teamName) + ' vs ' + _oesc(s.match.name) + ' · 내전 5단계 방송 오버레이와 같은 화면이 이 스크림 정보로 나와요</div>' +
+  var BM = s.kind === 'bm';
+  return '<h2>📺 ' + (BM ? '멸망전 경기 방송' : '스크림 방송') + '</h2><div class="sub">' + _oesc(s.teamName) + ' vs ' + _oesc(s.match.name) + (BM ? ' · ' + _oesc(s.name) + ' · 스크림 방송과 같은 화면이 이 대진 경기 정보로 나와요' : ' · 내전 5단계 방송 오버레이와 같은 화면이 이 스크림 정보로 나와요') + '</div>' +
     // OBS 연결
     '<div style="' + box('rgba(76,141,255,.35)', 'rgba(76,141,255,.06)') + '">' +
       '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:12.5px;font-weight:800;">🔌 OBS 연결 (이 PC의 OBS를 룽잉닷컴에서 제어) <span id="obs-dot" style="width:9px;height:9px;border-radius:50%;background:#5B6474;display:inline-block;"></span><span id="obs-state" style="font-size:11px;font-weight:600;color:var(--muted);">연결 안 됨</span></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;"><input class="in" id="obs-url" placeholder="ws://127.0.0.1:4455" style="flex:0 0 170px;font-size:12px;height:36px;"><input class="in" type="password" id="obs-pw" placeholder="WebSocket 비밀번호" autocomplete="off" style="flex:1;min-width:140px;font-size:12px;height:36px;"><button type="button" class="btn sm gold" onclick="obsConnect(false)">연결</button><button type="button" class="btn sm ghost" onclick="obsDisconnect()">끊기</button></div>' +
       '<div class="hint" style="font-size:11px;color:var(--dim);line-height:1.6;">OBS 메뉴 <b>도구 → WebSocket 서버 설정</b>에서 서버를 켜고 비밀번호를 넣어 주세요 · 주소는 <b>ws://127.0.0.1:4455</b> 그대로 · 내전에서 연결해 둔 PC면 자동으로 연결돼요</div>' +
       '<div id="obs-on" style="display:none;flex-direction:column;gap:8px;">' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn sm gold" id="obs-setup-btn" onclick="obsAutoSetup()">⚡ 자동 세팅</button><button type="button" class="btn sm" onclick="obsApplyLinks()">🔗 이 스크림 링크로 바꾸기</button><button type="button" class="btn sm" onclick="obsCheck()">✅ 송출 전 점검</button></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn sm gold" id="obs-setup-btn" onclick="obsAutoSetup()">⚡ 자동 세팅</button><button type="button" class="btn sm" onclick="obsApplyLinks()">🔗 ' + (BM ? '이 경기' : '이 스크림') + ' 링크로 바꾸기</button><button type="button" class="btn sm" onclick="obsCheck()">✅ 송출 전 점검</button></div>' +
         '<div style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);">' +
           '<div style="font-size:12px;font-weight:800;">🔑 치지직 스트림 키 <span id="obs-key-state" style="font-size:11px;font-weight:600;color:var(--muted);margin-left:4px;"></span></div>' +
           '<input class="in" id="obs-srv" placeholder="스트림 URL (rtmp://…)" autocomplete="off" spellcheck="false" style="font-size:12px;height:36px;">' +
@@ -5149,7 +5509,7 @@ function _scOvHtml(s) {
     '<div style="' + box('rgba(240,198,97,.35)', 'rgba(240,198,97,.05)') + '"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;">🏆 세트 스코어 · 좌우<span style="flex:1"></span><button type="button" class="btn sm" onclick="scOvSwap()">⇄ 오버레이 좌우</button></div><div id="sov-score"></div><div style="font-size:11px;color:var(--dim);">누르면 바로 오버레이에 반영돼요 (5초 안)</div></div>' +
     // 템플릿
     '<div style="' + box('rgba(43,217,197,.3)', 'rgba(43,217,197,.05)') + '"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;">🎥 OBS 장면 모음 템플릿<span style="flex:1"></span><a href="/guide#obs-overview" target="_blank" rel="noopener" style="font-size:11px;color:#2BD9C5;">📖 OBS 설정 가이드 ↗</a></div><button type="button" class="btn sm gold" onclick="downloadObsTemplate()">⬇ OBS 장면 모음 받기 (룽잉닷컴 방송.json)</button><div style="font-size:11px;color:var(--dim);line-height:1.6;">OBS <b>장면 모음 → 가져오기</b> · 링크 · 파일 경로 · 디스코드 창은 비어 있어요 → <b>🔗 이 스크림 링크로 바꾸기</b>나 아래 링크로 채워 주세요</div></div>' +
-    link('sov-l-ui', 'OBS 브라우저 소스 링크 (인게임 · 1920×1080)', '/overlay?', '이 스크림 전용 링크예요') +
+    link('sov-l-ui', 'OBS 브라우저 소스 링크 (인게임 · 1920×1080)', '/overlay?', BM ? '이 대진 경기 전용 링크예요' : '이 스크림 전용 링크예요') +
     link('sov-l-wait', '경기 대기 화면 링크', '/overlay-wait?', '10명 레이팅 기록 · 모스트 · AI 분석이 15초마다 넘어가요') +
     link('sov-l-pick', '밴픽 화면 링크', '/overlay-pick?', '팀별 선수 · AI 추천 밴/픽') +
     link('sov-l-hl', '하이라이트 화면 링크', '/overlay-highlight?', '마지막으로 클립을 넣은 묶음의 하이라이트를 이어서 재생해요') +
@@ -5175,9 +5535,9 @@ function _scOvHtml(s) {
         '<div style="display:flex;gap:6px;"><input class="in" id="sov-l-ad" readonly value="' + _oesc(al) + '" onclick="this.select()" style="font-size:12px;height:36px;"><button type="button" class="btn sm" onclick="scOvCopy(\'sov-l-ad\')">복사</button></div>' +
         '<div style="font-size:11px;color:var(--dim);line-height:1.6;">지금 넣어 둔 링크 <b style="color:var(--text);">' + n + '개</b> · 링크는 <b>멸망전 설정 탭</b>에서 관리자가 넣어요 · 이 멸망전의 모든 스크림이 같이 써요</div></div>';
     })() +
-    '<div class="f"><label>우측 상단 텍스트</label><input class="in" id="sov-corner" maxlength="40" placeholder="비워 두면 스크림 이름 (' + _oesc(s.name) + ')" value="' + _oesc(cfg.corner || '') + '" oninput="_scOvHlOpts()"></div>' +
+    '<div class="f"><label>우측 상단 텍스트</label><input class="in" id="sov-corner" maxlength="40" placeholder="비워 두면 ' + (BM ? '경기 이름' : '스크림 이름') + ' (' + _oesc(s.name) + ')" value="' + _oesc(cfg.corner || '') + '" oninput="_scOvHlOpts()"></div>' +
     '<div class="f"><label>상단 여백 (px)</label><input class="in" type="number" id="sov-top" min="0" max="300" placeholder="0" value="' + (cfg.top || '') + '" style="max-width:140px;"><div class="hint">OBS 화면에서 게임 화면이 내려가 있으면 그만큼 (예: 86) · 꽉 채웠으면 0</div></div>' +
-    '<div class="f"><label>팀 이름 <span style="font-weight:400;color:var(--dim);">— 스크림 팀 이름이 자동으로 들어가요 · 바꿀 때만 입력</span></label>' +
+    '<div class="f"><label>팀 이름 <span style="font-weight:400;color:var(--dim);">— ' + (BM ? '멸망전 팀 이름' : '스크림 팀 이름') + '이 자동으로 들어가요 · 바꿀 때만 입력</span></label>' +
       ['h', 'o'].map(function (k) { var def = _scOvSide(k).name; return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="flex:0 0 112px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + _oesc(def) + '">' + _oesc(def) + '</span><input class="in sov-name" data-k="' + k + '" maxlength="24" placeholder="' + _oesc(def) + '" value="' + _oesc(names[k] || '') + '" style="height:36px;font-size:13px;"></div>'; }).join('') + '</div>' +
     '<div class="mact"><button type="button" class="btn ghost" onclick="closeModal()">닫기</button><button type="button" class="btn gold" id="sov-save" onclick="scOvSave()">저장</button></div>';
 }
@@ -5277,6 +5637,17 @@ async function scOvHlAdd() {
 async function scOvHlDel(hid) {
   try { await _scOvReq('hl-del', { hid: hid }); _scOvHlDraw(); }
   catch (e) { _otoast('빼기 실패: ' + e.message, 'err'); }
+}
+// 📺 멸망전 대진 경기 방송 (관리자 · 대진 탭 경기 카드의 📺 방송)
+async function bmBroadcast(mid) {
+  var b = window._scOv; if (!b) return;
+  var e = b.bm && b.bm(mid);
+  if (!e) { _otoast('없는 경기예요', 'err'); return; }
+  if (!e.m.a || !e.m.b) { _otoast('두 팀이 모두 정해진 경기만 방송할 수 있어요', 'err'); return; }
+  var nm = [e.st && e.st.name, e.m.label].filter(Boolean).join(' · ') || '멸망전 경기';
+  window._scOvTarget = { kind: 'bm', id: 'bm_' + mid, mid: mid, status: 'matched', teamName: b.tName(e.m.a), match: { name: b.tName(e.m.b) }, name: nm };
+  await scBroadcast(true);
+  if (window._obsAutoReconnect) window._obsAutoReconnect();
 }
 function downloadObsTemplate() {
   var blob = new Blob([JSON.stringify(_OBS_TPL, null, 4)], { type: 'application/json' });
