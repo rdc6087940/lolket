@@ -5277,6 +5277,31 @@ async function _scSoloLeave(env, cid, doomId, scrimId, did) {
 }
 // 팀장 여러 명: captain(대표 팀장) + coCaptains{did:{did,name}}(관리자가 더 지정한 팀장) — 권한은 모두 같아요
 // 팀의 모든 사람 (클래식: 5명 · 구단전: 고티어 5 + 저티어 5 + 감독 · 코치)
+// ── 🏟️ 구단전 공용 ──
+const _DM_SLOTS = ['hi_top', 'hi_jg', 'hi_mid', 'hi_bot', 'hi_sup', 'lo_top', 'lo_jg', 'lo_mid', 'lo_bot', 'lo_sup'];
+function _dmSlotOk(s) { return _DM_SLOTS.indexOf(String(s)) >= 0; }
+function _dmSlotLabel(s) { const p = String(s).split('_'); return (p[0] === 'hi' ? '고티어 ' : '저티어 ') + ({ top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' }[p[1]] || p[1]); }
+function _dmClubCfg(d) {
+  const c = (d && d.club) || {};
+  return { teams: Math.max(2, Math.min(16, parseInt(c.teams, 10) || 4)), cap: _dmSlotOk(c.cap) ? c.cap : 'hi_jg',
+    cut: typeof c.cut === 'string' ? c.cut : '', order: c.order === 'group' ? 'group' : 'random' };
+}
+// 칸마다 신청 시각 순서 → 앞의 N명 출전(in) · 나머지 대기(wait, 순번)
+function _dmClubRank(apps, N) {
+  const by = {};
+  apps.forEach(a => { (by[a.slot] = by[a.slot] || []).push(a); });
+  const out = [];
+  Object.keys(by).forEach(s => by[s].sort((x, y) => (x.at || 0) - (y.at || 0) || String(x.key).localeCompare(String(y.key))).forEach((a, i) => {
+    out.push(Object.assign({}, a, { st: i < N ? 'in' : 'wait', no: i + 1, wait: i < N ? 0 : i - N + 1 }));
+  }));
+  return out;
+}
+function _dmShuffle(arr) {
+  const a = arr.slice(), u = new Uint32Array(a.length || 1);
+  crypto.getRandomValues(u);
+  for (let i = a.length - 1; i > 0; i--) { const j = u[i] % (i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
 function _dmPeople(t) {
   if (!t) return [];
   const out = Object.values(t.members || {}).filter(Boolean);
@@ -5971,6 +5996,259 @@ async function handleDoom(request, env) {
     const pool1 = await loadPool();
     return json({ ok: true, member: pool1.find(p => p.dlPuuid === dl) || { did: 'dl:' + dl, name, tag, dlPuuid: dl } });
   }
+  // ══ 🏟️ 구단전: 고티어 5 + 저티어 5 = 10명 한 팀 · 무조건 경매 ══
+  //   설정 d.club = { teams: 팀 수, cap: 팀장 칸('hi_jg' …), cut: 고/저 경계 티어(안내용), order: 'random' | 'group' }
+  //   신청서  communities/{cid}/doom_club_apps/{doomId}/{key} = { did, name, tag, dlPuuid, dcName, avatar, slot, tier, comment, at, upAt, byAdmin, agreedTerms }
+  //           칸(고/저 × 라인)마다 신청 시각 순서로 앞의 '팀 수'명이 출전 · 나머지는 대기 (취소하면 대기 1번이 자동으로 올라가요)
+  //   경매    communities/{cid}/doom_auction/{doomId} = { st:'ready'|'run'|'done', teams, people, queue, groups, cur, fail, log, v }
+  if (typeof action === 'string' && (action.startsWith('club-') || action.startsWith('ca-'))) {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    if (d.kind !== 'club') return json({ ok: false, error: '구단전이 아니에요' }, 400);
+    const cfg = _dmClubCfg(d), N = cfg.teams;
+    const AP = `${C}/doom_club_apps/${d.id}`, AU = `${C}/doom_auction/${d.id}`;
+    const keyOk = (v) => /^[0-9]{5,25}$/.test(v) || /^dl:[A-Za-z0-9_-]{3,100}$/.test(v);
+    const keyOf = (v) => String(v).replace(/[.#$\[\]\/]/g, '_');
+    const cacheK = 'dmca-' + cid + '-' + d.id;
+    const dmSend = async (did, content) => {
+      if (!BOT || !/^\d{5,25}$/.test(String(did || ''))) return false;
+      try {
+        const ch = await fetch('https://discord.com/api/v10/users/@me/channels', { method: 'POST', headers: { Authorization: 'Bot ' + BOT, 'Content-Type': 'application/json' }, body: JSON.stringify({ recipient_id: String(did) }) });
+        if (!ch.ok) return false;
+        const c = await ch.json(), link = body.pageUrl && /^https:\/\/[^\s]+$/.test(String(body.pageUrl)) ? String(body.pageUrl) : '';
+        const msg = { content };
+        if (link) msg.components = [{ type: 1, components: [{ type: 2, style: 5, label: '멸망전 페이지 열기', url: link }] }];
+        const r = await fetch(`https://discord.com/api/v10/channels/${c.id}/messages`, { method: 'POST', headers: { Authorization: 'Bot ' + BOT, 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
+        return r.ok;
+      } catch (e) { return false; }
+    };
+    const appsAll = async () => Object.entries((await rd(`${AP}.json${authQ}`)) || {}).filter(([k, a]) => a && a.slot).map(([k, a]) => Object.assign({ key: k }, a));
+    const aucOf = async () => await rd(`${AU}.json${authQ}`);
+    const aucPub = (au) => au ? au : null;
+
+    // ── 신청서 ──
+    if (action === 'club-apps') {
+      const [apps, au] = await Promise.all([appsAll(), rd(`${AU}/st.json${authQ}`)]);
+      return json({ ok: true, apps: _dmClubRank(apps, N), cfg, auc: au || null });
+    }
+    if (action === 'club-apply' || action === 'club-cancel') {
+      if (d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
+      const aust = await rd(`${AU}/st.json${authQ}`);
+      if (aust) return json({ ok: false, error: '경매가 시작돼서 신청서를 바꿀 수 없어요' + (isAdmin ? ' (경매를 초기화하면 바꿀 수 있어요)' : '') }, 400);
+      const proxy = isAdmin && body.forDid && String(body.forDid) !== String(dUser && dUser.did);
+      if (!dUser && !proxy) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
+      const before = _dmClubRank(await appsAll(), N);
+      if (action === 'club-cancel') {
+        const k = keyOf(proxy ? String(body.forDid) : String(dUser.did));
+        if (proxy && !keyOk(String(body.forDid))) return json({ ok: false, error: '잘못된 신청서예요' }, 400);
+        const mine = before.find(a => a.key === k);
+        if (!mine) return json({ ok: false, error: '신청서가 없어요' }, 404);
+        await put(`${AP}/${k}.json${authQ}`, null);
+        const after = _dmClubRank(await appsAll(), N);
+        // 대기 → 출전으로 올라간 사람에게 디스코드로 알려요
+        const up = after.filter(a => a.st === 'in' && (before.find(b => b.key === a.key) || {}).st === 'wait');
+        const SL = _dmSlotLabel;
+        await Promise.all(up.map(a => dmSend(a.did, `🎉 **${d.name}** 구단전 **${SL(a.slot)}** 대기에서 **출전**으로 올라갔어요!\n\n앞 순서 신청자가 취소해서 자리가 났어요. 경매 날 잊지 마세요.`)));
+        return json({ ok: true, promoted: up.map(a => ({ name: a.name, slot: a.slot })) });
+      }
+      // 신청 · 수정
+      let who;
+      if (proxy) {
+        const fd = String(body.forDid);
+        if (!keyOk(fd)) return json({ ok: false, error: '잘못된 소환사예요' }, 400);
+        const p = (await loadPool()).find(x => String(x.did) === fd);
+        if (!p) return json({ ok: false, error: '커뮤니티에 등록된 소환사가 아니에요' }, 400);
+        who = { did: fd, name: p.name, tag: p.tag || '', dlPuuid: p.dlPuuid || null, dcName: p.discordName || '', avatar: null };
+      } else {
+        const prof = await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`);
+        if (!prof || !prof.riotName) return json({ ok: false, error: '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)' }, 400);
+        who = { did: String(dUser.did), name: prof.riotName, tag: prof.riotTag || '', dlPuuid: prof.dlPuuid || null, dcName: String(prof.discordName || dUser.name || ''), avatar: dUser.av ? `https://cdn.discordapp.com/avatars/${dUser.did}/${dUser.av}.png` : null };
+      }
+      const slot = String(body.slot || '');
+      if (!_dmSlotOk(slot)) return json({ ok: false, error: '고티어 · 저티어와 라인을 골라 주세요' }, 400);
+      const ti = _dmParseTier(body.tier);
+      if (!ti) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+      const terms = (Array.isArray(d.appTerms) ? d.appTerms : []).filter(Boolean);
+      if (!proxy && terms.length) {
+        const ag = Array.isArray(body.agreed) ? body.agreed : [];
+        if (ag.length !== terms.length || !ag.every(v => v === true)) return json({ ok: false, error: '참가 조건을 모두 확인해 주세요' }, 400);
+      }
+      const k = keyOf(who.did);
+      // 같은 사람이 디스코드 연동 전(dl:) · 후로 두 번 신청하지 않게
+      if (who.dlPuuid && before.some(a => a.key !== k && a.dlPuuid && a.dlPuuid === who.dlPuuid)) return json({ ok: false, error: who.name + ' 님은 이미 신청서가 있어요' }, 400);
+      const prev = before.find(a => a.key === k) || null;
+      const now = Date.now();
+      const a = {
+        did: who.did, name: String(who.name).slice(0, 40), tag: String(who.tag || '').slice(0, 10), dlPuuid: who.dlPuuid || null,
+        dcName: String(who.dcName || '').slice(0, 40), avatar: who.avatar || (prev && prev.avatar) || null,
+        slot, tier: _dmTierLabel(ti), comment: String(body.comment || '').trim().slice(0, 200),
+        // 칸을 바꾸면 그 칸의 맨 뒤로 (선착순) · 같은 칸이면 순서 그대로
+        at: prev && prev.slot === slot ? prev.at : now, upAt: now,
+        byAdmin: proxy ? true : null,
+        agreedTerms: proxy ? ((prev && prev.agreedTerms) || null) : (terms.length ? terms : null),
+      };
+      await put(`${AP}/${k}.json${authQ}`, a);
+      const after = _dmClubRank(await appsAll(), N), me = after.find(x => x.key === k);
+      return json({ ok: true, app: me, st: me ? me.st : 'in', wait: me ? me.wait || 0 : 0 });
+    }
+
+    // ── 경매 ──
+    if (action === 'ca-get') {
+      const au = await cachedFetch(cacheK, async () => (await aucOf()) || null, 1);
+      return json({ ok: true, auc: au, cfg });
+    }
+    if (!isAdmin && action !== 'ca-bid') return json({ ok: false, error: '관리자만 경매를 진행할 수 있어요' }, 403);
+    const done = async (r) => { await invalidateCache(cacheK).catch(() => {}); return r; };
+    const logPush = (au, e) => { au.log = (au.log || []).concat([Object.assign({ t: Date.now() }, e)]).slice(-80); };
+    const lacks = (au, slot) => Object.keys(au.teams || {}).filter(tid => !((au.teams[tid].slots || {})[slot]));
+
+    if (action === 'ca-setup') {
+      if (await rd(`${AU}/st.json${authQ}`)) return json({ ok: false, error: '이미 경매가 준비돼 있어요' }, 400);
+      const ts0 = await rd(`${C}/doom_teams/${d.id}.json${authQ}`);
+      if (ts0 && Object.keys(ts0).length) return json({ ok: false, error: '이미 팀이 있어요 · 팀을 지우고 다시 준비해 주세요' }, 400);
+      const [apps, tbl] = await Promise.all([appsAll(), table()]);
+      const R = _dmClubRank(apps, N), IN = R.filter(a => a.st === 'in');
+      const short = _DM_SLOTS.filter(s => IN.filter(a => a.slot === s).length < N);
+      if (short.length) return json({ ok: false, error: '아직 다 차지 않은 칸이 있어요 · ' + short.map(s => _dmSlotLabel(s) + ' ' + IN.filter(a => a.slot === s).length + '/' + N).join(', ') }, 400);
+      const people = {};
+      IN.forEach(a => {
+        const lane = a.slot.split('_')[1], ti = _dmParseTier(a.tier);
+        people[a.key] = { did: String(a.did), name: a.name, tag: a.tag || '', dlPuuid: a.dlPuuid || null, slot: a.slot, tier: a.tier, score: _dmScore(tbl, ti, lane) };
+      });
+      const COLORS = ['#4FA8FF', '#FF6B7A', '#3CE085', '#E8C26A', '#B07CF0', '#FF9F43', '#2BD9C5', '#F368E0'];
+      const teams = {};
+      IN.filter(a => a.slot === cfg.cap).forEach((a, i) => {
+        const sc = Number(people[a.key].score) || 0;
+        teams['t' + (i + 1)] = { cap: a.key, did: String(a.did), name: a.name, color: COLORS[i % COLORS.length], pts: Math.max(0, Math.round((100 - sc) * 100)), slots: { [cfg.cap]: a.key } };
+      });
+      // 경매 순서: 전체 랜덤 · 칸(티어 × 라인) 순서를 랜덤으로 뽑고 칸 안에서도 랜덤
+      const rest = IN.filter(a => a.slot !== cfg.cap);
+      let queue, groups = null;
+      if (cfg.order === 'group') {
+        groups = _dmShuffle(_DM_SLOTS.filter(s => s !== cfg.cap));
+        queue = [].concat.apply([], groups.map(s => _dmShuffle(rest.filter(a => a.slot === s).map(a => a.key))));
+      } else queue = _dmShuffle(rest.map(a => a.key));
+      const au = { st: 'ready', order: cfg.order, N, cap: cfg.cap, teams, people, queue, groups, cur: null, fail: [], log: [], v: 1, at: Date.now() };
+      await put(`${AU}.json${authQ}`, au);
+      return done(json({ ok: true, auc: au }));
+    }
+    if (action === 'ca-reset') {
+      const st = await rd(`${AU}/st.json${authQ}`);
+      if (st === 'done') return json({ ok: false, error: '팀이 확정된 경매는 초기화할 수 없어요' }, 400);
+      await put(`${AU}.json${authQ}`, null);
+      return done(json({ ok: true }));
+    }
+    if (action === 'ca-finish') {
+      const au = await aucOf();
+      if (!au || au.st === 'done') return json({ ok: false, error: au ? '이미 팀을 확정했어요' : '경매가 없어요' }, 400);
+      const tids = Object.keys(au.teams || {});
+      const miss = tids.filter(tid => _DM_SLOTS.some(s => !(au.teams[tid].slots || {})[s]));
+      if (miss.length || au.cur) return json({ ok: false, error: '아직 10명이 다 안 찬 팀이 있어요' }, 400);
+      const ts0 = await rd(`${C}/doom_teams/${d.id}.json${authQ}`);
+      if (ts0 && Object.keys(ts0).length) return json({ ok: false, error: '이미 팀이 있어요' }, 400);
+      const pool = await loadPool(), byDid = {}; pool.forEach(p => { byDid[String(p.did)] = p; });
+      const mk = (k, lane) => { const p = au.people[k] || {}, q = byDid[String(p.did)] || {};
+        return { did: p.did, dc: /^\d{5,25}$/.test(String(p.did)), name: p.name, tag: p.tag, dlPuuid: p.dlPuuid || q.dlPuuid || null, riotPuuid: q.riotPuuid || null, tier: p.tier, src: 'app', score: p.score, price: (au.price || {})[k] != null ? au.price[k] : null }; };
+      const now = Date.now(), out = [];
+      tids.forEach((tid, i) => {
+        const T = au.teams[tid], members = {}, low = {};
+        _DM_LANES.forEach(l => { members[l] = mk(T.slots['hi_' + l], l); low[l] = mk(T.slots['lo_' + l], l); });
+        const hiBase = Math.round(_DM_LANES.reduce((s, l) => s + (Number(members[l].score) || 0), 0) * 100) / 100;
+        const loBase = Math.round(_DM_LANES.reduce((s, l) => s + (Number(low[l].score) || 0), 0) * 100) / 100;
+        const id = 't' + now.toString(36) + i + Math.random().toString(36).slice(2, 5);
+        out.push({ id, name: (T.name || '팀장') + '팀', color: T.color, captain: { did: /^\d{5,25}$/.test(String(T.did)) ? String(T.did) : '', name: T.name, slot: au.cap },
+          coCaptains: null, members, low, staff: null, hiBase, loBase, base: Math.round((hiBase + loBase) * 100) / 100, bonus: 0, bonusNote: '', memo: '',
+          total: Math.round((hiBase + loBase) * 100) / 100, left: T.pts, createdAt: now + i, updatedAt: now, status: 'approved', fromAuction: true });
+      });
+      await Promise.all(out.map(t => put(`${C}/doom_teams/${d.id}/${t.id}.json${authQ}`, t)));
+      au.st = 'done'; au.v = (au.v || 0) + 1; logPush(au, { k: 'done' });
+      await put(`${AU}.json${authQ}`, au);
+      return done(json({ ok: true, teams: out.length }));
+    }
+    // 나머지는 동시에 눌러도 꼬이지 않게 트랜잭션으로
+    let err = null, extra = null;
+    const r = await _fbTx(`${AU}.json${authQ}`, async (au) => {
+      if (!au || !au.st) { err = '경매가 준비되지 않았어요'; return { abort: 1 }; }
+      if (au.st === 'done') { err = '팀이 확정된 경매예요'; return { abort: 1 }; }
+      au.queue = au.queue || []; au.fail = au.fail || []; au.price = au.price || {};
+      const T = au.teams || {};
+      if (action === 'ca-points') {
+        const tid = String(body.tid || ''), v = Math.round(Number(body.pts));
+        if (!T[tid] || !isFinite(v) || v < 0 || v > 999999) { err = '포인트를 확인해 주세요'; return { abort: 1 }; }
+        T[tid].pts = v; logPush(au, { k: 'pts', tid, price: v });
+      } else if (action === 'ca-next') {
+        if (au.cur) { err = '지금 경매 중인 선수가 있어요'; return { abort: 1 }; }
+        au.st = 'run';
+        const autos = [];
+        while (au.queue.length) {
+          const k = au.queue.shift(), p = au.people[k]; if (!p) continue;
+          const el = lacks(au, p.slot);
+          if (!el.length) { au.fail.push(k); logPush(au, { k: 'fail', key: k, why: 'full' }); continue; }
+          // 그 칸이 빈 팀이 하나뿐이면 경매 없이 0pt 로
+          if (el.length === 1) { T[el[0]].slots[p.slot] = k; au.price[k] = 0; logPush(au, { k: 'auto', key: k, tid: el[0], price: 0 }); autos.push(k); continue; }
+          au.cur = { key: k, price: 0, lead: null, at: Date.now(), n: 0 };
+          logPush(au, { k: 'up', key: k });
+          break;
+        }
+        extra = { autos, empty: !au.cur };
+      } else if (action === 'ca-back') {
+        if (!au.cur) { err = '경매 중인 선수가 없어요'; return { abort: 1 }; }
+        au.queue.unshift(au.cur.key); logPush(au, { k: 'back', key: au.cur.key }); au.cur = null;
+      } else if (action === 'ca-bid') {
+        const c = au.cur;
+        if (!c) { err = '지금 경매 중인 선수가 없어요'; return { abort: 1 }; }
+        if (body.key && String(body.key) !== c.key) { err = '경매 선수가 바뀌었어요 · 화면을 확인해 주세요'; return { abort: 1 }; }
+        // 호가: 그 팀 팀장(디스코드 로그인) 또는 관리자(팀을 골라서)
+        let tid = String(body.tid || '');
+        if (!isAdmin) {
+          const mine = dUser ? Object.keys(T).filter(x => String(T[x].did) === String(dUser.did)) : [];
+          if (!mine.length) { err = '팀장만 호가할 수 있어요'; return { abort: 1 }; }
+          if (!tid || mine.indexOf(tid) < 0) tid = mine[0];
+        }
+        if (!T[tid]) { err = '팀을 골라 주세요'; return { abort: 1 }; }
+        const slot = au.people[c.key].slot;
+        if ((T[tid].slots || {})[slot]) { err = '이미 ' + _dmSlotLabel(slot) + ' 선수가 있는 팀이에요'; return { abort: 1 }; }
+        if (c.lead === tid) { err = '이미 최고 호가 팀이에요'; return { abort: 1 }; }
+        const amt = Math.round(Number(body.amount));
+        if (!isFinite(amt) || amt <= (c.price || 0)) { err = (c.price || 0) + 'pt 보다 높게 불러 주세요'; return { abort: 1 }; }
+        if (amt > T[tid].pts) { err = '남은 포인트(' + T[tid].pts + 'pt)보다 많아요'; return { abort: 1 }; }
+        c.price = amt; c.lead = tid; c.n = (c.n || 0) + 1; c.bt = Date.now();
+        logPush(au, { k: 'bid', key: c.key, tid, price: amt });
+      } else if (action === 'ca-sold') {
+        const c = au.cur;
+        if (!c) { err = '경매 중인 선수가 없어요'; return { abort: 1 }; }
+        if (!c.lead || !T[c.lead]) { err = '호가한 팀이 없어요 · 유찰로 넘겨 주세요'; return { abort: 1 }; }
+        const slot = au.people[c.key].slot, t = T[c.lead];
+        if ((t.slots || {})[slot] || c.price > t.pts) { err = '낙찰할 수 없는 팀이에요'; return { abort: 1 }; }
+        t.slots[slot] = c.key; t.pts -= c.price; au.price[c.key] = c.price;
+        logPush(au, { k: 'sold', key: c.key, tid: c.lead, price: c.price }); au.cur = null;
+      } else if (action === 'ca-fail') {
+        const c = au.cur;
+        if (!c) { err = '경매 중인 선수가 없어요'; return { abort: 1 }; }
+        au.fail.push(c.key); logPush(au, { k: 'fail', key: c.key }); au.cur = null;
+      } else if (action === 'ca-assign') {
+        const k = String(body.key || ''), tid = String(body.tid || ''), pr = Math.round(Number(body.price) || 0);
+        const i = au.fail.indexOf(k);
+        if (i < 0 || !au.people[k]) { err = '유찰 목록에 없는 선수예요'; return { abort: 1 }; }
+        if (!T[tid]) { err = '팀을 골라 주세요'; return { abort: 1 }; }
+        const slot = au.people[k].slot;
+        if ((T[tid].slots || {})[slot]) { err = '이미 ' + _dmSlotLabel(slot) + ' 선수가 있는 팀이에요'; return { abort: 1 }; }
+        if (pr < 0 || pr > T[tid].pts) { err = '포인트를 확인해 주세요 (남은 ' + T[tid].pts + 'pt)'; return { abort: 1 }; }
+        au.fail.splice(i, 1); T[tid].slots[slot] = k; T[tid].pts -= pr; au.price[k] = pr;
+        logPush(au, { k: 'assign', key: k, tid, price: pr });
+      } else if (action === 'ca-requeue') {
+        const k = String(body.key || '');
+        const ks = k === '*' ? au.fail.slice() : (au.fail.indexOf(k) >= 0 ? [k] : []);
+        if (!ks.length) { err = '유찰 목록에 없는 선수예요'; return { abort: 1 }; }
+        au.fail = au.fail.filter(x => ks.indexOf(x) < 0); au.queue = au.queue.concat(ks);
+        logPush(au, { k: 'requeue', n: ks.length });
+      } else { err = '알 수 없는 요청이에요'; return { abort: 1 }; }
+      au.v = (au.v || 0) + 1;
+      return { value: au, result: au };
+    });
+    if (r.aborted) return json({ ok: false, error: err || '처리하지 못했어요' }, 400);
+    return done(json(Object.assign({ ok: true, auc: r.result }, extra || {})));
+  }
   // ── 멸망전 참가 신청서 (팀원 구하기) ──
   //   communities/{cid}/doom_apps/{doomId}/{did} = { did, name, tag, dlPuuid, dcName, avatar, tier(최고 티어), lanes[], comment, adv(어드밴티지), at, upAt }
   //   찜: communities/{cid}/doom_app_favs/{doomId}/{내 did}/{상대 did} = true (본인만 봐요)
@@ -6118,17 +6396,25 @@ async function handleDoom(request, env) {
     const prev = x.id && idOk(x.id) ? await doomOf(x.id) : null;
     const id = prev ? prev.id : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const dt = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
-    // 멸망전 종류: classic (클래식 멸망전 · 예전 멸망전 전부) · club (구단전: 고티어 5 + 저티어 5 + 감독 · 코치)
+    // 멸망전 종류: classic (클래식 멸망전 · 예전 멸망전 전부) · club (구단전: 고티어 5 + 저티어 5 · 경매로 팀 구성)
     const kind = x.kind === 'club' ? 'club' : 'classic', prevKind = prev ? (prev.kind === 'club' ? 'club' : 'classic') : kind;
     if (prev && kind !== prevKind) {
       const ts0 = await rd(`${C}/doom_teams/${prev.id}.json${authQ}`);
       if (ts0 && Object.keys(ts0).length) return json({ ok: false, error: '팀이 있는 멸망전은 종류를 바꿀 수 없어요' }, 400);
     }
-    const cx = x.club || {}, capN = (v) => (v === '' || v == null || !isFinite(Number(v))) ? null : Math.max(0, Math.min(99999, Math.round(Number(v) * 100) / 100));
+    // 구단전 설정: 팀 수 · 팀장 칸 · 고/저 경계 티어(안내) · 경매 순서 방식
+    const cx = x.club || {};
+    if (kind === 'club' && prev && prev.kind === 'club' && await rd(`${C}/doom_auction/${prev.id}/st.json${authQ}`)) {
+      const pc = _dmClubCfg(prev);
+      if ((parseInt(cx.teams, 10) || 4) !== pc.teams || String(cx.cap || '') !== pc.cap || (cx.order === 'group' ? 'group' : 'random') !== pc.order)
+        return json({ ok: false, error: '경매가 준비된 뒤에는 팀 수 · 팀장 칸 · 경매 순서를 바꿀 수 없어요 (경매를 초기화하면 바꿀 수 있어요)' }, 400);
+    }
+    const cutTi = cx.cut ? _dmParseTier(String(cx.cut).slice(0, 40)) : null;
     const club = kind === 'club' ? {
-      mode: ['split', 'sum', 'auction'].indexOf(cx.mode) >= 0 ? cx.mode : 'split',   // split: 고티어 · 저티어 따로 제한 · sum: 합산 제한 · auction: 경매
-      hiMax: capN(cx.hiMax), loMax: capN(cx.loMax), sumMax: capN(cx.sumMax),
-      mgrMax: Math.max(1, Math.min(10, parseInt(cx.mgrMax, 10) || 3)), coachMax: Math.max(1, Math.min(10, parseInt(cx.coachMax, 10) || 3)),
+      teams: Math.max(2, Math.min(16, parseInt(cx.teams, 10) || 4)),
+      cap: _dmSlotOk(cx.cap) ? String(cx.cap) : 'hi_jg',
+      cut: cutTi ? _dmTierLabel(cutTi) : '',
+      order: cx.order === 'group' ? 'group' : 'random',
     } : null;
     const d = Object.assign({}, prev || {}, { kind, club,
       id, name, desc: String(x.desc || '').slice(0, 500), startDate: dt(x.startDate), endDate: dt(x.endDate),
@@ -6534,6 +6820,7 @@ async function handleDoom(request, env) {
     if (prev && !isAdmin && !isCaptain) return json({ ok: false, error: '팀장 또는 관리자만 수정할 수 있어요' }, 403);
     if (prev && !isAdmin && stOf(prev) === 'approved') return json({ ok: false, error: '수락된 팀은 관리자만 수정할 수 있어요' }, 403);
     const _capProf = (!prev && dUser) ? await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`) : null;
+    if (!isAdmin && d.kind === 'club') return json({ ok: false, error: '구단전 팀은 경매로 만들어져요 · 고치는 건 관리자만 할 수 있어요' }, 403);
     if (!prev && !isAdmin) {
       // 신청 자격: 디스코드 로그인 + 소환사 등록 (역할 조건 없음, 관리자가 수락해야 확정)
       const prof = await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`);
@@ -6567,9 +6854,9 @@ async function handleDoom(request, env) {
       } else if (prevM[l] && prevM[l].adj && String(prevM[l].did) === did) adj = { tier: prevM[l].tier, score: prevM[l].score };
       members[l] = adj ? Object.assign(base, { tier: adj.tier, src: 'adj', score: adj.score, adj: true, origTier: p.tier, origSrc: p.src, origScore: p.scores[l] }) : base;
     }
-    // 🏟️ 구단전: 저티어팀 5명 + 감독 · 코치 (각 1명 이상)
-    const isClub = d.kind === 'club', cfgC = d.club || {};
-    let low = null, staff = null, hiBase = null, loBase = null;
+    // 🏟️ 구단전: 저티어팀 5명 (팀은 경매로 만들어지고, 여기서는 관리자가 고쳐요)
+    const isClub = d.kind === 'club';
+    let low = null, hiBase = null, loBase = null;
     if (isClub) {
       const lowIn = t.low || {}, adjLoIn = (isAdmin && t.adjLow && typeof t.adjLow === 'object') ? t.adjLow : {}, prevL = (prev && prev.low) || {};
       low = {};
@@ -6586,33 +6873,8 @@ async function handleDoom(request, env) {
         else if (prevL[l] && prevL[l].adj && String(prevL[l].did) === did) adj = { tier: prevL[l].tier, score: prevL[l].score };
         low[l] = adj ? Object.assign(base, { tier: adj.tier, src: 'adj', score: adj.score, adj: true, origTier: p.tier, origSrc: p.src, origScore: p.scores[l] }) : base;
       }
-      // 감독 · 코치: 커뮤니티 멤버 중에서 · 같은 사람이 감독과 코치를 겸할 수는 없어요 (선수를 겸하는 건 괜찮아요)
-      const st0 = t.staff || {}, used = {};
-      staff = { mgr: [], coach: [] };
-      for (const [k, nm, mx] of [['mgr', '감독', cfgC.mgrMax || 3], ['coach', '코치', cfgC.coachMax || 3]]) {
-        const arr = (Array.isArray(st0[k]) ? st0[k] : []).map(String).filter(Boolean);
-        if (!arr.length) return json({ ok: false, error: nm + '을(를) 1명 이상 넣어 주세요' }, 400);
-        if (arr.length > mx) return json({ ok: false, error: nm + '은(는) ' + mx + '명까지 넣을 수 있어요' }, 400);
-        for (const did of arr) {
-          const p = byDid[did];
-          if (!p) return json({ ok: false, error: '커뮤니티 멤버 목록에 없는 사람이에요' }, 400);
-          if (used[did]) return json({ ok: false, error: p.name + ' 님이 감독 · 코치에 두 번 들어가 있어요' }, 400);
-          used[did] = 1;
-          staff[k].push({ did, dc: p.dc !== false, name: p.name, tag: p.tag, dlPuuid: p.dlPuuid || null, riotPuuid: p.riotPuuid || null, tier: p.tier || '' });
-        }
-      }
       hiBase = Math.round(_DM_LANES.reduce((a, l) => a + (members[l].score || 0), 0) * 100) / 100;
       loBase = Math.round(_DM_LANES.reduce((a, l) => a + (low[l].score || 0), 0) * 100) / 100;
-      // 점수 제한 (경매 방식은 제한 없음) · 신청자는 막고, 관리자는 확인(force) 후 저장할 수 있어요
-      const over = [];
-      if (cfgC.mode === 'split') {
-        if (cfgC.hiMax != null && hiBase > cfgC.hiMax) over.push(`고티어팀 ${hiBase}점 (제한 ${cfgC.hiMax}점)`);
-        if (cfgC.loMax != null && loBase > cfgC.loMax) over.push(`저티어팀 ${loBase}점 (제한 ${cfgC.loMax}점)`);
-      } else if (cfgC.mode === 'sum') {
-        const sm = Math.round((hiBase + loBase) * 100) / 100;
-        if (cfgC.sumMax != null && sm > cfgC.sumMax) over.push(`합산 ${sm}점 (제한 ${cfgC.sumMax}점)`);
-      }
-      if (over.length && (!isAdmin || !body.force)) return json({ ok: false, error: '점수 제한을 넘어요 · ' + over.join(' · '), over, canForce: isAdmin }, 400);
     }
     let bonus = prev ? Number(prev.bonus) || 0 : 0, bonusNote = prev ? prev.bonusNote || '' : '';
     if (isAdmin) {
@@ -6630,7 +6892,7 @@ async function handleDoom(request, env) {
       captain: prev ? prev.captain : (dUser ? { did: dUser.did, name: (_capProf && _capProf.riotName) || dUser.name } : { did: '', name: '관리자' }),
       coCaptains: prev ? prev.coCaptains || null : null,   // 관리자가 더 지정한 팀장들
       members, base: base5, bonus: bonus || 0,
-      low: isClub ? low : null, staff: isClub ? staff : null, hiBase: isClub ? hiBase : null, loBase: isClub ? loBase : null, bonusNote: bonus ? bonusNote : '', memo, total, createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
+      low: isClub ? low : null, staff: null, hiBase: isClub ? hiBase : null, loBase: isClub ? loBase : null, bonusNote: bonus ? bonusNote : '', memo, total, createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
       // 관리자가 만들거나 고치면 바로 수락 · 신청자가 신청 / 대기 · 거절된 팀을 고치면 대기
       status: isAdmin ? (prev ? stOf(prev) : 'approved') : 'pending',
       rejectReason: isAdmin && prev ? (prev.rejectReason || null) : null,
@@ -15388,6 +15650,54 @@ async function handlePoints(request, env) {
     }
   }
 
+  // ══ 🎨 치장 ══
+  //   points/{cid}/cosm/{did}/items/{id} : { k: 'card', c: 챔피언 id, cn, n: 스킨 번호, sn, y: 0~560, t }
+  //   points/{cid}/cosm/{did}/eq/{부위}   : 끼고 있는 치장 id  (부위: card · stats · wallet)
+  //   points/{cid}/cosm_pub/card/{did}    : 누구나 보는 요약 { c, n, y } (내전 진행 · 관전 페이지 멤버 카드 배경)
+  if (op === 'cosm-map') {
+    const m = await cachedFetch('cosm-map-' + cid, async () => await rd('cosm_pub/card') || {}, 60);
+    return json({ ok: true, card: m || {} });
+  }
+  if (op === 'cosm-inv' || op === 'cosm-equip' || op === 'cosm-y') {
+    if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
+    const did = String(du.did);
+    if (!_PT_WID.test(did)) return json({ ok: false, error: '잘못된 요청이에요' }, 400);
+    const SLOTS = ['card', 'stats', 'wallet'];
+    const pubSet = async (slot, it) => {
+      if (slot !== 'card') return;
+      await fetch(`${P}/cosm_pub/card/${did}.json${authQ}`, it ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: it.c, n: it.n, y: it.y }) } : { method: 'DELETE' });
+      try { await invalidateCache('cosm-map-' + cid); } catch (e) {}
+    };
+    if (op === 'cosm-inv') {
+      const c = await rd(`cosm/${did}`) || {};
+      const items = Object.entries(c.items || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, b) => (b.t || 0) - (a.t || 0));
+      return json({ ok: true, items, eq: c.eq || {}, ver: await _ddVer() });
+    }
+    if (op === 'cosm-equip') {
+      const slot = String(body.slot || ''), id = body.id ? String(body.id) : '';
+      if (SLOTS.indexOf(slot) < 0) return json({ ok: false, error: '잘못된 부위예요' }, 400);
+      if (!id) { await fetch(`${P}/cosm/${did}/eq/${slot}.json${authQ}`, { method: 'DELETE' }); await pubSet(slot, null); return json({ ok: true, eq: null }); }
+      if (!/^[a-z0-9]{6,20}$/.test(id)) return json({ ok: false, error: '잘못된 치장이에요' }, 400);
+      const it = await rd(`cosm/${did}/items/${id}`);
+      if (!it) return json({ ok: false, error: '내 보관함에 없는 치장이에요' }, 404);
+      if (it.k !== slot) return json({ ok: false, error: '이 부위에 낄 수 없는 치장이에요' }, 400);
+      await fetch(`${P}/cosm/${did}/eq/${slot}.json${authQ}`, { method: 'PUT', body: JSON.stringify(id) });
+      await pubSet(slot, it);
+      return json({ ok: true, eq: id });
+    }
+    if (op === 'cosm-y') {
+      const id = String(body.id || '');
+      if (!/^[a-z0-9]{6,20}$/.test(id)) return json({ ok: false, error: '잘못된 치장이에요' }, 400);
+      const y = Math.max(0, Math.min(_COSM_Y_MAX, Math.round(Number(body.y) || 0)));
+      const it = await rd(`cosm/${did}/items/${id}`);
+      if (!it) return json({ ok: false, error: '내 보관함에 없는 치장이에요' }, 404);
+      await fetch(`${P}/cosm/${did}/items/${id}/y.json${authQ}`, { method: 'PUT', body: JSON.stringify(y) });
+      const eq = await rd(`cosm/${did}/eq/${it.k}`);
+      if (eq === id) await pubSet(it.k, Object.assign({}, it, { y }));
+      return json({ ok: true, y });
+    }
+  }
+
   // ── 유저 (디스코드 로그인) ──
   if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create' || op === 'wm-claim' || op === 'ach-pts') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
@@ -16009,8 +16319,28 @@ const _SHOP_ORIG = {
     desc: '전적(stats) 페이지 유저 상세의 🤖 AI 분석 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
   makgora: { name: '막고라 한 달 이용권', feat: 'makgora', days: 30, img: 'https://roonging.com/shop-orig-makgora.webp',
     desc: '전적(stats) 페이지 유저 상세의 ⚔️ 막고라 탭을 30일 동안 쓸 수 있어요.\n산 즉시 열려요 · 이용 중에 또 사면 남은 기간에 30일이 더해져요.' },
+  // 🎨 치장 상품: 살 때 옵션(챔피언 · 스킨 · 보일 위치 y)을 고르고, 산 물건은 치장 보관함에 들어가요 (이용권이 아니라 feat · days 없음)
+  cardbg: { name: '내전 카드 치장 - 챔피언 배경', cosm: 'card', img: 'https://roonging.com/shop-orig-cardbg.webp',
+    desc: '내전 진행 · 관전 페이지의 내 멤버 카드 뒤에 고른 챔피언 스킨 일러스트가 보여요.\n살 때 챔피언 · 스킨 · 보일 위치를 고르고, 치장 보관함에서 언제든 바꿔 낄 수 있어요.' },
 };
-const _SHOP_ORIG_CAT = 'rgorig', _SHOP_ORIG_TAGS = { rgtag1: { name: '룽잉', color: '#A78BFA' }, rgtag2: { name: '구독', color: '#FFD54A' } };
+// 🎨 치장 — ddragon 챔피언 · 스킨 확인 (서버가 직접 확인해서 없는 스킨은 못 사요)
+async function _ddVer() {
+  return cachedFetch('dd-ver', async () => { const r = await fetch('https://ddragon.leagueoflegends.com/api/versions.json'); const v = r.ok ? await r.json() : null; return Array.isArray(v) && v[0] ? String(v[0]) : '16.24.1'; }, 21600);
+}
+async function _ddChamp(id) {
+  if (!/^[A-Za-z0-9]{1,30}$/.test(String(id || ''))) return null;
+  const ver = await _ddVer();
+  return cachedFetch('dd-ch-' + ver + '-' + id, async () => {
+    const r = await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/ko_KR/champion/${id}.json`);
+    if (!r.ok) return null;
+    const j = await r.json(), c = j && j.data && j.data[id];
+    if (!c) return null;
+    return { id, name: c.name, skins: (c.skins || []).filter(k => k && k.parentSkin == null).map(k => ({ num: Number(k.num), name: k.name === 'default' ? c.name : k.name })) };
+  }, 21600);
+}
+const _COSM_Y_MAX = 560;   // 로딩 일러스트 세로 크기 (308 × 560)
+const _SHOP_ORIG_CAT = 'rgorig', _SHOP_ORIG_TAGS = { rgtag1: { name: '룽잉', color: '#A78BFA' }, rgtag2: { name: '구독', color: '#FFD54A' }, rgtag3: { name: '치장', color: '#FF8FD0' } };
+const _shopOrigTags = (key) => (_SHOP_ORIG[key] && _SHOP_ORIG[key].cosm) ? ['rgtag1', 'rgtag3'] : ['rgtag1', 'rgtag2'];
 const _SHOP_PER = { all: 0, day: 86400e3, week: 7 * 86400e3, month: 30 * 86400e3 };
 function _shopId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 // 가격 규칙 → n번째(0부터) 구매 가격 (null = 더 살 수 없음)
@@ -16156,10 +16486,10 @@ async function handleShop(request, env, body, ctx) {
   // 🔒 stats 탭 잠금 상태 (누구나) — 판매 중인 룽잉 오리지널 이용권이 있는 탭은 잠기고, 이용권이 있어야 열려요 (관리자 · 마스터도 같아요)
   if (op === 'feat') {
     const cat = await catalog(), lock = {}, until = {};
-    Object.entries(cat.items).forEach(([id, v]) => { if (v && v.on && v.orig && _SHOP_ORIG[v.orig]) lock[_SHOP_ORIG[v.orig].feat] = { item: id, name: v.name }; });
+    Object.entries(cat.items).forEach(([id, v]) => { if (v && v.on && v.orig && _SHOP_ORIG[v.orig] && _SHOP_ORIG[v.orig].feat) lock[_SHOP_ORIG[v.orig].feat] = { item: id, name: v.name }; });
     if (du && Object.keys(lock).length) {
       const sb = await rd(`subs/${String(du.did)}`) || {};
-      Object.entries(_SHOP_ORIG).forEach(([k, o]) => { if (sb[k] && sb[k].until) until[o.feat] = sb[k].until; });
+      Object.entries(_SHOP_ORIG).forEach(([k, o]) => { if (o.feat && sb[k] && sb[k].until) until[o.feat] = sb[k].until; });
     }
     return json({ ok: true, lock, until, admin: !!isAdmin, now });
   }
@@ -16172,7 +16502,16 @@ async function handleShop(request, env, body, ctx) {
       const itId = String(body.item || ''); if (!/^[a-z0-9]{6,20}$/.test(itId)) return json({ ok: false, error: 'bad item' }, 400);
       const it = await rs(`items/${itId}`); if (!it) return json({ ok: false, error: '없는 상품이에요' }, 404);
       const og = it.orig && _SHOP_ORIG[it.orig];
-      if (og && String(did).startsWith('r_')) return json({ ok: false, error: '이용권은 디스코드로 로그인한 본인만 살 수 있어요 (소환사 지갑 대신 구매 불가)' }, 400);
+      if (og && String(did).startsWith('r_')) return json({ ok: false, error: (og.cosm ? '치장은' : '이용권은') + ' 디스코드로 로그인한 본인만 살 수 있어요 (소환사 지갑 대신 구매 불가)' }, 400);
+      // 🎨 치장: 고른 챔피언 · 스킨이 진짜 있는지 서버가 ddragon 으로 확인해요 · y 는 0 ~ 560
+      let cosmOpt = null;
+      if (og && og.cosm === 'card') {
+        const o = body.opt || {}, ch = await _ddChamp(String(o.c || ''));
+        if (!ch) return json({ ok: false, error: '챔피언을 골라 주세요' }, 400);
+        const sk = ch.skins.find(k => k.num === Number(o.n));
+        if (!sk) return json({ ok: false, error: '스킨을 골라 주세요' }, 400);
+        cosmOpt = { k: 'card', c: ch.id, cn: ch.name, n: sk.num, sn: sk.name, y: Math.max(0, Math.min(_COSM_Y_MAX, Math.round(Number(o.y) || 0))) };
+      }
       const [prof0, w, u, soldN] = await Promise.all([profIn === undefined ? _getSummonerProfile(env, cid, did, false) : Promise.resolve(null), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
       const prof = profIn === undefined ? prof0 : (w ? swProf(w) : null);
       if (!w) return json({ ok: false, error: '먼저 지갑을 만들어 주세요' }, 400);
@@ -16200,10 +16539,13 @@ async function handleShop(request, env, body, ctx) {
       }
       // 3) 주문 남기기 (보관함)
       const oid = _shopId(), t = Date.now();
-      const ord = { did, ln, item: itId, by: byAdmin || undefined, name: it.name, img: it.img || '', price: q.price, n: q.n + 1, t, st: (it.use === false || og) ? 'done' : 'own' };
+      const ord = { did, ln, item: itId, by: byAdmin || undefined, name: it.name + (cosmOpt ? ' · ' + cosmOpt.sn : ''), img: it.img || '', price: q.price, n: q.n + 1, t, st: (it.use === false || og) ? 'done' : 'own' };
       // 🏷️ 이용권: 산 즉시 이용 기간을 늘려요 (남은 기간 + days)
       let subUntil = null;
-      if (og) {
+      if (og && cosmOpt) {
+        ord.orig = it.orig; ord.cosm = cosmOpt;
+        await fetch(`${P}/cosm/${did}/items/${oid}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ t }, cosmOpt)) });
+      } else if (og) {
         ord.orig = it.orig;
         const sx = await _fbTx(`${P}/subs/${did}/${it.orig}.json${authQ}`, cur => { const base = Math.max(Date.now(), Number(cur && cur.until) || 0); return { value: { until: base + og.days * 864e5, n: (Number(cur && cur.n) || 0) + 1 }, result: base + og.days * 864e5 }; }).catch(() => null);
         subUntil = sx && !sx.aborted ? sx.result : null;
@@ -16213,7 +16555,7 @@ async function handleShop(request, env, body, ctx) {
       await record({ k: 'buy', a: q.price, fr: did, fn: ln, m: it.name + (q.n ? ' (' + (q.n + 1) + '번째)' : '') + (byAdmin ? ' · 관리자 대신 구매' : ''), b1: pay.result, oid, by: byAdmin || undefined }, { burn: q.price, shop: q.price, tx: 1 });
       await bust();
       _shopNotify(env, await scfg(), `🛍️ **구매**${byAdmin ? ' (관리자 ' + byAdmin + ' 대신)' : ''} · ${ln} → **${it.name}** (${q.price.toLocaleString('ko-KR')} ${(await cfgOf()).unit})${it.use === false ? '' : '\n보관함에 들어갔어요'}`);
-      return json({ ok: true, bal: pay.result, oid, price: q.price, subUntil });
+      return json({ ok: true, bal: pay.result, oid, price: q.price, subUntil, cosm: cosmOpt ? Object.assign({ id: oid, t }, cosmOpt) : undefined });
   };
   // ── 유저: 사기 · 내 보관함 · 사용 요청 ──
   if (op === 'buy' || op === 'inv' || op === 'use') {
@@ -16308,7 +16650,7 @@ async function handleShop(request, env, body, ctx) {
     if (prevO && prevO.orig && _SHOP_ORIG[prevO.orig]) {   // 🏷️ 룽잉 오리지널: 이름 · 이미지 · 카테고리 · 처리 방식은 그대로 (가격 · 판매 · 조건 · 한도 · 설명만 바뀌어요)
       const og = _SHOP_ORIG[prevO.orig];
       Object.assign(x, { name: og.name, img: og.img, cat: _SHOP_ORIG_CAT, use: false, orig: prevO.orig, desc: x.desc || og.desc });
-      x.tags = Array.from(new Set(Object.keys(_SHOP_ORIG_TAGS).concat(x.tags || [])));
+      x.tags = Array.from(new Set(_shopOrigTags(prevO.orig).concat(x.tags || [])));
     } else x.img = xi.img;
     if (!x.name) return json({ ok: false, error: '상품 이름을 넣어 주세요' }, 400);
     if (x.img === '__bad__') return json({ ok: false, error: sc.folder ? '이미지는 GitHub image asset/' + sc.folder + ' 폴더의 것만 쓸 수 있어요' : '상점 이미지 폴더가 아직 정해지지 않았어요 (마스터가 상점 설정에서 지정)' }, 400);
@@ -16340,7 +16682,7 @@ async function handleShop(request, env, body, ctx) {
     if (!(cats || {})[_SHOP_ORIG_CAT]) upd[`cats/${_SHOP_ORIG_CAT}`] = { name: '룽잉 오리지널', order: -100 };
     Object.entries(_SHOP_ORIG_TAGS).forEach(([k, v]) => { if (!(tags || {})[k]) upd[`tags/${k}`] = v; });
     const id = _shopId(), price = Math.max(0, Math.min(1e9, Math.round(Number(body.price) || 0)));
-    upd[`items/${id}`] = { name: og.name, desc: og.desc, img: og.img, cat: _SHOP_ORIG_CAT, tags: Object.keys(_SHOP_ORIG_TAGS), on: false, use: false, orig: key, price: { t: 'fixed', p: price }, conds: [], stock: null, limit: { n: 0, per: 'all' }, order: -100, at: now, up: now };
+    upd[`items/${id}`] = { name: og.name, desc: og.desc, img: og.img, cat: _SHOP_ORIG_CAT, tags: _shopOrigTags(key), on: false, use: false, orig: key, price: { t: 'fixed', p: price }, conds: [], stock: null, limit: { n: 0, per: 'all' }, order: -100, at: now, up: now };
     await fetch(`${S}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
     await record({ k: 'shopitem', a: 0, by, m: '룽잉 오리지널 추가 · ' + og.name + ' (판매 중지 상태)' }, {});
     await bust();
@@ -16368,7 +16710,12 @@ async function handleShop(request, env, body, ctx) {
       // 쓴 포인트 돌려주기 (지갑이 없어졌으면 기록만) · 팔린 수도 하나 빼요
       const back = await _fbTx(`${P}/wallets/${o.did}.json${authQ}`, cur => cur && cur.frz ? { abort: 'frozen' } : cur ? { value: Object.assign({}, cur, { bal: _ptInt(cur.bal) + o.price, inS: _ptInt(cur.inS) + o.price, n: _ptInt(cur.n) + 1, lastTx: Date.now() }), result: _ptInt(cur.bal) + o.price } : { abort: 'nowallet' }).catch(() => ({ aborted: true }));
       await fetch(`${S}/sold/${o.item}.json${authQ}`, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
-      if (o.orig && _SHOP_ORIG[o.orig]) {   // 🏷️ 이용권 환불: 이용 기간도 그만큼 줄여요
+      if (o.orig && _SHOP_ORIG[o.orig] && _SHOP_ORIG[o.orig].cosm) {   // 🎨 치장 환불: 보관함에서 빼고, 끼고 있었으면 벗겨요
+        await fetch(`${P}/cosm/${o.did}/items/${oid}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+        const eq = await rd(`cosm/${o.did}/eq/${_SHOP_ORIG[o.orig].cosm}`);
+        if (eq === oid) await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [`cosm/${o.did}/eq/${_SHOP_ORIG[o.orig].cosm}`]: null, [`cosm_pub/${_SHOP_ORIG[o.orig].cosm}/${o.did}`]: null }) }).catch(() => {});
+        try { await invalidateCache('cosm-map-' + cid); } catch (e) {}
+      } else if (o.orig && _SHOP_ORIG[o.orig]) {   // 🏷️ 이용권 환불: 이용 기간도 그만큼 줄여요
         await _fbTx(`${P}/subs/${o.did}/${o.orig}.json${authQ}`, cur => cur ? { value: Object.assign({}, cur, { until: (Number(cur.until) || 0) - _SHOP_ORIG[o.orig].days * 864e5 }), result: 1 } : { abort: 'none' }).catch(() => {});
       }
       await record({ k: 'refund', a: back.aborted ? 0 : o.price, to: o.did, tn: o.ln, by, m: o.name + ' 환불' + (note ? ' · ' + note : ''), b2: back.aborted ? undefined : back.result, oid }, back.aborted ? {} : { mint: o.price, tx: 1 });

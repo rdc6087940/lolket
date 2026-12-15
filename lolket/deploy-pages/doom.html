@@ -1753,6 +1753,149 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 .cm-row.main{border-color:var(--gold-l);background:linear-gradient(90deg,rgba(240,198,97,.1),var(--panel2))}
 .cm-row .cm-ic{font-size:16px}.cm-row b{font-size:14px}.cm-row em{font-style:normal;font-size:11px;color:var(--muted)}.cm-row .sp{flex:1}
 </style>
+<style id="club2-css">
+/* ═══ 구단전 v2 · 설정 · 참가 신청 · 경매 ═══ */
+.clb-ed .clt-row{grid-template-columns:1fr 1fr}
+.mpicks.two{grid-template-columns:1fr 1fr}
+.cc-step{display:flex;align-items:center;gap:6px}.cc-step .in{width:78px;text-align:center;font:700 16px var(--num)}
+.cc-step button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font-size:18px;cursor:pointer;transition:all .2s}.cc-step button:hover:not(:disabled){border-color:var(--gold-l);color:var(--gold)}.cc-step button:disabled{opacity:.4}
+.cc-caps{display:grid;gap:6px}
+.cc-caprow{display:grid;grid-template-columns:86px repeat(5,1fr);gap:6px;align-items:center}
+.cc-g{font-size:12px;font-weight:800}.cc-g.hi{color:#FF9AA6}.cc-g.lo{color:#7CEBAA}
+.cc-cap{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 7px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);font-family:inherit;cursor:pointer;transition:all .25s var(--ease)}
+.cc-cap svg{color:var(--lc)}.cc-cap b{font-size:11.5px}
+.cc-cap:hover:not(:disabled){transform:translateY(-2px);border-color:var(--lc)}
+.cc-cap.on{color:var(--text);border-color:var(--gold);background:linear-gradient(170deg,rgba(240,198,97,.2),var(--panel2));box-shadow:0 0 0 1px var(--gold-l),0 10px 22px -12px rgba(240,198,97,.8)}
+.cc-cap i{position:absolute;top:-9px;right:-4px;font-style:normal;font-size:15px;animation:ccCrown .45s cubic-bezier(.3,1.6,.5,1)}
+.cc-cap:disabled{opacity:.55;cursor:not-allowed}
+@keyframes ccCrown{from{transform:translateY(6px) scale(.4);opacity:0}}
+@media(max-width:560px){.cc-caprow{grid-template-columns:repeat(5,1fr)}.cc-g{grid-column:1/-1}}
+
+/* 참가 신청 현황 */
+.cp-sum{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:4px 0 14px;padding:14px 16px;border-radius:14px;background:linear-gradient(160deg,rgba(255,159,67,.08),var(--panel) 60%);border:1px solid rgba(255,159,67,.22)}
+.cp-sum-m{flex:1 1 260px;min-width:0}
+.cp-sum-t{display:flex;align-items:baseline;gap:6px}.cp-sum-t b{font:800 28px/1 var(--num);color:var(--text)}.cp-sum-t span{font-size:13px;color:var(--muted);font-weight:700}.cp-sum-t em{margin-left:auto;font-style:normal;font-size:12px;font-weight:800;color:#FFC977;padding:3px 9px;border-radius:9px;background:rgba(255,201,119,.12)}
+.cp-sum-m i{display:block;height:7px;margin-top:10px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.cp-sum-m i u{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#FF9F43,var(--gold));box-shadow:0 0 12px rgba(240,198,97,.5);animation:cpGrow .9s var(--ease) both}
+@keyframes cpGrow{from{width:0!important}}
+.cp-sum-c{display:flex;flex-wrap:wrap;gap:6px}.cp-sum-c span{font-size:12px;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--line)}.cp-sum-c b{color:var(--text)}
+.cp-grp{margin-bottom:16px;animation:clIn .4s var(--ease) both}.cp-grp.lo{animation-delay:.08s}
+.cp-grp > header{display:flex;align-items:baseline;gap:8px;margin:0 2px 8px}.cp-grp > header b{font-size:14.5px;font-weight:800}.cp-grp.hi > header b{color:#FFA3AE}.cp-grp.lo > header b{color:#86F0B3}.cp-grp > header small{font-size:11.5px;color:var(--dim);font-weight:700}
+.cp-cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.cp-col{position:relative;display:flex;flex-direction:column;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden;transition:border-color .3s}
+.cp-col:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--lc);opacity:.7}
+.cp-col.cap{border-color:rgba(240,198,97,.45);box-shadow:0 0 0 1px rgba(240,198,97,.12) inset}
+.cp-ch{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}.cp-ch svg{color:var(--lc);flex-shrink:0}.cp-ch b{font-size:13px;font-weight:800}
+.cp-ch em{margin-left:auto;font:700 12px var(--num);font-style:normal;color:var(--muted)}.cp-col.full .cp-ch em{color:var(--ok)}
+.cp-capb{font-style:normal;font-size:10px;font-weight:800;color:#1A1204;background:linear-gradient(180deg,#FFD978,var(--gold));padding:1px 6px;border-radius:7px}
+.cp-bar{height:3px;margin:0 10px 6px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}.cp-bar u{display:block;height:100%;background:var(--lc);transition:width .5s var(--ease)}
+.cp-list{display:flex;flex-direction:column;gap:3px;padding:0 6px 8px}
+.cp-p,.cp-e{display:flex;align-items:center;gap:7px;min-height:38px;padding:5px 7px;border-radius:8px}
+.cp-p{background:rgba(255,255,255,.03);animation:cpIn .35s var(--ease) both}
+.cp-p.me{background:rgba(240,198,97,.1);box-shadow:0 0 0 1px var(--gold-l) inset}
+.cp-p.w{opacity:.72;background:transparent;border:1px dashed var(--line2)}
+.cp-e{border:1px dashed var(--line2);color:var(--dim);font-size:11.5px}
+@keyframes cpIn{from{opacity:0;transform:translateY(4px)}}
+.cp-no{flex-shrink:0;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:700 10.5px var(--num);color:var(--muted);background:rgba(255,255,255,.06)}
+.cp-p.w .cp-no{width:auto;padding:0 5px;color:#FFC977;background:rgba(255,201,119,.1)}
+.cp-n{min-width:0;flex:1}.cp-n b{display:flex;align-items:center;gap:4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp-n small{display:block;font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-off{font-style:normal;color:#FFC977}
+.cp-x{flex-shrink:0;width:22px;height:22px;border-radius:6px;border:0;background:none;color:var(--dim);cursor:pointer;opacity:0;transition:all .2s}.cp-p:hover .cp-x{opacity:1}.cp-x:hover{color:#FF8A99;background:var(--red-s)}
+.cp-wt{margin:2px 10px 4px;font-size:10.5px;font-weight:800;color:#FFC977;letter-spacing:.3px}
+@media(max-width:980px){.cp-cols{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+@media(max-width:560px){.cp-cols{grid-template-columns:1fr 1fr;gap:6px}.cp-p,.cp-e{min-height:34px;padding:4px 5px;gap:5px}.cp-ch{padding:9px 8px 5px}.cp-list{padding:0 4px 6px}.cp-capb{display:none}.cp-col.cap .cp-ch b:after{content:' 👑'}}
+.clb-cfg > .hint{font-size:11.5px;color:var(--dim);line-height:1.5}
+@media(hover:none){.cp-x{opacity:1}}
+/* 신청 폼 */
+.cp-gbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-gb{display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--muted);font-family:inherit;cursor:pointer;text-align:left;transition:all .25s var(--ease)}
+.cp-gb span{font-size:20px}.cp-gb b{font-size:14px;color:var(--text)}.cp-gb small{margin-left:auto;font-size:11px;color:var(--dim)}
+.cp-gb:hover{transform:translateY(-2px)}
+.cp-gb.hi.on{border-color:#FF6B7A;background:linear-gradient(160deg,rgba(255,107,122,.18),var(--panel2));box-shadow:0 10px 24px -14px rgba(255,107,122,.9)}
+.cp-gb.lo.on{border-color:#3CE085;background:linear-gradient(160deg,rgba(60,224,133,.16),var(--panel2));box-shadow:0 10px 24px -14px rgba(60,224,133,.9)}
+.cp-lbs .ap-lb{position:relative}.cp-lcap{position:absolute;left:6px;top:4px;font-style:normal;font-size:13px}
+.cp-li{display:block;margin-top:3px;font-size:10.5px;font-weight:800}.cp-li.ok{color:var(--ok)}.cp-li.w{color:#FFC977}
+
+/* 경매 */
+.au-wrap{position:relative}
+.au-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 18px;text-align:center;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.au-empty > b{font-size:17px}.au-empty > span{font-size:13px;color:var(--muted)}
+.au-em-ic{font-size:34px;animation:auFloat 3s ease-in-out infinite}
+@keyframes auFloat{50%{transform:translateY(-5px)}}
+.au-ready{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(640px,100%);margin:6px 0}
+.au-ready span{font-size:11.5px;font-weight:700;color:var(--muted);padding:7px 4px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.au-ready span.ok{color:var(--ok);border-color:rgba(53,224,138,.35);background:rgba(53,224,138,.06)}.au-ready span.cap{box-shadow:0 0 0 1px var(--gold-l) inset}
+.au-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.au-st{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800}.au-st i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.au-st.run{color:#FF8A99}.au-st.run i{background:var(--red);box-shadow:0 0 0 0 rgba(255,61,87,.6);animation:auLive 1.6s infinite}.au-st.ready{color:var(--gold)}.au-st.ready i{background:var(--gold)}.au-st.done{color:var(--ok)}.au-st.done i{background:var(--ok)}
+@keyframes auLive{70%{box-shadow:0 0 0 8px rgba(255,61,87,0)}100%{box-shadow:0 0 0 0 rgba(255,61,87,0)}}
+.au-prog{font-size:12px;color:var(--muted)}.au-prog b{font:800 14px var(--num);color:var(--text)}
+.au-pbar{flex:1 1 120px;height:5px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden}.au-pbar u{display:block;height:100%;background:linear-gradient(90deg,#FF9F43,var(--gold));transition:width .6s var(--ease)}
+.au-ord{font-size:11.5px;font-weight:700;color:var(--muted)}
+.au-mine{font-size:12px;font-weight:800;padding:5px 10px;border-radius:9px;background:color-mix(in srgb,var(--tc) 16%,transparent);border:1px solid color-mix(in srgb,var(--tc) 45%,transparent)}.au-mine b{font-family:var(--num)}
+.au-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;margin-bottom:14px}
+.au-stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+.au-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 18px 18px;border-radius:18px;text-align:center;overflow:hidden;
+  background:radial-gradient(110% 80% at 50% 0%,rgba(240,198,97,.14),transparent 60%),linear-gradient(180deg,#151B26,#0D1219);border:1px solid rgba(240,198,97,.28);box-shadow:0 24px 50px -28px rgba(0,0,0,.9)}
+.au-card.enter{animation:auEnter .6s cubic-bezier(.2,.9,.25,1.05)}
+@keyframes auEnter{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.au-card.idle{padding:34px 18px}.au-card.idle b{font-size:16px}.au-card.idle span{font-size:12.5px;color:var(--muted)}
+.au-slot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;color:var(--lc);background:color-mix(in srgb,var(--lc) 14%,transparent);border:1px solid color-mix(in srgb,var(--lc) 40%,transparent)}
+.au-nm{font-size:28px;font-weight:900;letter-spacing:-.5px;line-height:1.15}.au-nm small{font-size:14px;font-weight:600;color:var(--dim);margin-left:4px}
+.au-tier{font-size:13px;color:var(--muted)}.au-tier b{color:var(--text);font-family:var(--num)}
+.au-price{display:flex;align-items:baseline;gap:6px;margin-top:6px}.au-price span{font-size:12px;color:var(--muted);font-weight:700}
+.au-price b{font:900 46px/1 var(--num);background:linear-gradient(180deg,#FFF2C6,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.au-price b.bump{animation:auBump .5s cubic-bezier(.3,1.6,.5,1)}.au-price em{font-style:normal;font-weight:800;color:var(--gold2)}
+@keyframes auBump{30%{transform:scale(1.22)}}
+.au-lead{font-size:12.5px;color:var(--muted)}.au-none{color:var(--dim)}
+.au-lt{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:var(--text)}.au-lt i{width:9px;height:9px;border-radius:3px;background:var(--tc);box-shadow:0 0 8px var(--tc)}
+.au-elig{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim);margin-top:2px}.au-elig i{width:12px;height:12px;border-radius:4px;background:var(--tc)}
+.au-bid{padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--gold-l);animation:clIn .3s var(--ease)}
+.au-qk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.au-qk .btn{flex-direction:column;gap:0;height:52px;font:800 15px var(--num)}.au-qk .btn small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.au-cu{display:flex;gap:6px}.au-cu .in{flex:1}
+.au-bid-x{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding:6px}.au-bid-x.lead{color:var(--gold)}
+.au-adm{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.02);border:1px dashed var(--line2)}
+.au-adm-h{font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:8px}
+.au-adm-b{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.au-proxy{display:flex;gap:6px;flex:1 1 100%;margin-top:4px}.au-proxy select{flex:1;min-width:0}.au-proxy input{width:96px}
+.danger-t{color:#FF8A99!important}
+.au-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.au-box{padding:11px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.au-bh{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;margin-bottom:8px}.au-bh em{font:700 11px var(--num);font-style:normal;color:var(--muted);padding:1px 7px;border-radius:8px;background:rgba(255,255,255,.06)}.au-bh .btn{margin-left:auto}
+.au-gq{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.au-gq span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--line)}.au-gq span.now{color:var(--lc);border-color:var(--lc)}
+.au-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.au-q li{display:flex;align-items:center;gap:7px;font-size:12px;padding:4px 2px}.au-q li:first-child{color:var(--gold)}
+.au-qn{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font:700 10px var(--num);background:rgba(255,255,255,.06);color:var(--muted)}.au-q small{margin-left:auto;color:var(--dim);font-size:11px}
+.au-more{font-size:11px;color:var(--dim);margin-top:4px}
+.au-fl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.au-fl li{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 0}.au-fl small{color:var(--dim)}.au-fl .btn.sm{height:26px;padding:0 9px}
+.au-box.fail{border-color:rgba(255,201,119,.3)}
+.au-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto}.au-log li{font-size:11.5px;color:var(--muted);line-height:1.45;animation:cpIn .3s var(--ease)}.au-log li b{color:var(--text);font-family:var(--num)}.au-log li.sold{color:var(--text)}
+.au-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.au-team{position:relative;border-radius:14px;background:var(--panel);border:1px solid var(--line);overflow:hidden;transition:border-color .3s,box-shadow .3s,transform .3s}
+.au-team:before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--tc)}
+.au-team.lead{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc),0 14px 30px -18px var(--tc);transform:translateY(-2px)}
+.au-team.mine{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 10%,var(--panel)),var(--panel) 40%)}
+.au-th{display:flex;align-items:center;gap:7px;padding:11px 12px 8px}.au-th i{width:10px;height:10px;border-radius:3px;background:var(--tc)}.au-th > b{font-size:13.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-pts{font-size:11px;color:var(--muted);padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.au-pts b{font:800 14px var(--num);color:var(--gold);margin-right:2px}.au-pts[role=button]{cursor:pointer}.au-pts[role=button]:hover{background:rgba(240,198,97,.12)}
+.au-g{padding:2px 8px 6px}.au-g small{display:block;font-size:10.5px;font-weight:800;color:var(--dim);margin:2px 2px 3px}
+.au-r{display:flex;align-items:center;gap:7px;min-height:26px;padding:2px 6px;border-radius:7px;font-size:12px}
+.au-rl{width:30px;font:700 9.5px var(--num);color:var(--lc);letter-spacing:.4px}
+.au-r b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.au-r em{font:700 10.5px var(--num);font-style:normal;color:var(--muted)}
+.au-re{color:var(--dim);font-size:11px}
+.au-r.f{animation:cpIn .35s var(--ease)}
+.au-r.cap b{color:var(--gold)}
+.au-r.need{background:color-mix(in srgb,var(--tc) 14%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--tc) 50%,transparent) inset}.au-r.need .au-re{color:var(--text);font-weight:700}
+.au-burst{position:fixed;inset:0;z-index:80;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 22%,transparent),transparent 60%);animation:auBurstBg 1.9s ease both}
+.au-burst div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 34px;border-radius:20px;background:rgba(10,13,19,.88);border:1px solid var(--tc);box-shadow:0 0 0 1px var(--tc),0 30px 70px -20px var(--tc);animation:auBurst 1.9s cubic-bezier(.2,.9,.25,1.05) both}
+.au-burst small{font-size:12px;font-weight:900;letter-spacing:3px;color:var(--tc)}.au-burst b{font-size:26px;font-weight:900}.au-burst span{font-size:13px;color:var(--muted)}
+@keyframes auBurst{0%{opacity:0;transform:scale(.7)}15%{opacity:1;transform:scale(1.04)}25%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes auBurstBg{0%,100%{opacity:0}15%,80%{opacity:1}}
+.cr.cap .pn b{color:var(--gold)}.cr-cap{font-style:normal;margin-right:3px}
+.cr-pr{font-style:normal;margin-left:6px;font:700 10px var(--num);color:#FFC977;padding:1px 5px;border-radius:5px;background:rgba(255,201,119,.1)}
+@media(max-width:900px){.au-main{grid-template-columns:1fr}.au-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+@media(max-width:560px){.au-nm{font-size:23px}.au-price b{font-size:38px}.au-teams{grid-template-columns:1fr 1fr}.au-ready{grid-template-columns:repeat(2,1fr)}.au-team .au-r em{display:none}}
+@media(prefers-reduced-motion:reduce){.au-card.enter,.au-price b.bump,.au-burst,.au-burst div,.cp-p,.au-r.f,.cc-cap i{animation:none!important}}
+</style>
+
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -1914,7 +2057,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   async function route() {
     if (!location.hash && q.get('d')) history.replaceState(history.state, '', location.pathname + location.search + '#/d/' + q.get('d'));
     var h = location.hash || '#/';
-    var m = h.match(/^#\/d\/([A-Za-z0-9_-]+)(?:\/(info|teams|apps|lineup|bracket|lounge|scrims|vip|smurf|settings)(?:\/([A-Za-z0-9_-]+)(?:\/(apply))?)?)?/);
+    var m = h.match(/^#\/d\/([A-Za-z0-9_-]+)(?:\/(info|teams|apps|auction|lineup|bracket|lounge|scrims|vip|smurf|settings)(?:\/([A-Za-z0-9_-]+)(?:\/(apply))?)?)?/);
     if (!CID) { $('app').innerHTML = '<div class="empty view"><b>커뮤니티 정보가 없어요</b>룽잉닷컴 stats 화면의 "멸망전" 버튼으로 들어와 주세요.</div>'; return; }
     var seq = ++_seq;
     syncAddr(m ? m[1] : '');
@@ -1950,15 +2093,16 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (first || changed) { applyList(j); renderChips(); renderList(first); }
     } catch (e) { if (window.rgReportErr && !/^요청 실패|Failed to fetch|Load failed|NetworkError/.test(e.message || '')) rgReportErr(e, '목록'); if (seq === _seq && first) $('app').innerHTML = '<div class="empty view"><b>불러오지 못했어요</b>' + esc(e.message) + '</div>'; }
   }
-  function applyDetail(c) { if (!S.doom || !c.doom || S.doom.id !== c.doom.id) { S.bracket = null; if (typeof BR !== 'undefined') BR.edit = null; } S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); }
+  function applyDetail(c) { if (!S.doom || !c.doom || S.doom.id !== c.doom.id) { S.bracket = null; if (typeof BR !== 'undefined') BR.edit = null; } S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); S.capps = c.capps || null; }
   async function refreshDetail(id, seq, first, force) {
     var c = C.detail[id];
     if (!force && !first && c && Date.now() - c.at < FRESH) return;
     try {
-      var r = await Promise.all([api('get', { doomId: id }), dc() ? api('me', { doomId: id }).catch(function () { return null; }) : Promise.resolve(null), api('scrim-list', { doomId: id }).catch(function () { return { scrims: [] }; }), api('apps-list', { doomId: id }).catch(function () { return { apps: [], favs: [] }; })]);
+      var r = await Promise.all([api('get', { doomId: id }), dc() ? api('me', { doomId: id }).catch(function () { return null; }) : Promise.resolve(null), api('scrim-list', { doomId: id }).catch(function () { return { scrims: [] }; }), api('apps-list', { doomId: id }).catch(function () { return { apps: [], favs: [] }; }), (c && c.doom ? c.doom.kind === 'club' : ((S.dooms || []).find(function (x) { return x.id === id; }) || {}).kind === 'club') ? api('club-apps', { doomId: id }).catch(function () { return null; }) : Promise.resolve(null)]);
+      if (r[0].doom && r[0].doom.kind === 'club' && !r[4]) r[4] = await api('club-apps', { doomId: id }).catch(function () { return null; });
       if (r[1] && r[1].user === null && dc()) { ls('doom_discord', null); }
-      var nc = { doom: r[0].doom, teams: r[0].teams, isAdmin: r[0].isAdmin, isMaster: r[0].isMaster, me: r[1], scrims: r[2].scrims || [], apps: (r[3] && r[3].apps) || [], favs: (r[3] && r[3].favs) || [], at: Date.now() };
-      var changed = !c || JSON.stringify([c.doom, c.teams, c.isAdmin, c.me, c.scrims, c.apps, c.favs]) !== JSON.stringify([nc.doom, nc.teams, nc.isAdmin, nc.me, nc.scrims, nc.apps, nc.favs]);
+      var nc = { doom: r[0].doom, teams: r[0].teams, isAdmin: r[0].isAdmin, isMaster: r[0].isMaster, me: r[1], scrims: r[2].scrims || [], apps: (r[3] && r[3].apps) || [], favs: (r[3] && r[3].favs) || [], capps: r[4] ? { apps: r[4].apps || [], auc: r[4].auc || null } : null, at: Date.now() };
+      var changed = !c || JSON.stringify([c.doom, c.teams, c.isAdmin, c.me, c.scrims, c.apps, c.favs, c.capps]) !== JSON.stringify([nc.doom, nc.teams, nc.isAdmin, nc.me, nc.scrims, nc.apps, nc.favs, nc.capps]);
       C.detail[id] = nc;
       if (seq !== _seq) return;
       if (first || changed) {
@@ -2006,12 +2150,12 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   // ── 상세 ──
   function tabsList() {
     // 팀 확정 단계부터: 참가 신청서 · 팀 탭은 관리자만, 대진표 · 관전 라운지 탭이 생겨요
-    var t = (showInfoTab() ? [['info', '대회 안내', '']] : []).concat(hideEntryTabs() ? [] : [['apps', '참가 신청서', (S.apps || []).length || ''], ['teams', '팀', nApproved()]]).concat(showLineupTab() ? [['lineup', '최종 라인업', luTeams().length + '/' + luSlots()]] : [])
+    var t = (showInfoTab() ? [['info', '대회 안내', '']] : []).concat(hideEntryTabs() ? [] : [['apps', '참가 신청서', isClub() ? (capps().filter(function (a) { return a.st === 'in'; }).length + '/' + clubCfg().teams * 10) : (S.apps || []).length || '']]).concat(isClub() ? [['auction', '🔨 경매', S.capps && S.capps.auc === 'run' ? 'LIVE' : '']] : []).concat(hideEntryTabs() ? [] : [['teams', '팀', nApproved()]]).concat(showLineupTab() ? [['lineup', '최종 라인업', luTeams().length + '/' + luSlots()]] : [])
       .concat(inPhase() || S.isAdmin ? [['bracket', '대진표', ''], ['lounge', '관전 라운지', '']] : []).concat([['scrims', '스크림', (S.scrims || []).filter(function (x) { return scState(x) === 'open'; }).length || '']]); t.push(['vip', (canVip() ? '👑' : '🔒') + ' VIP 룸', '']); t.push(['smurf', '🕵️ 부캐 검증', '']); if (S.isAdmin) t.push(['settings', '설정', '']); return t;
   }
   function heroHtml() {
     var d = S.doom;
-    return (DEMO ? '' : '<button type="button" class="btn sm shr" onclick="copyDoomLink()" title="이 멸망전 링크 복사 (미리보기 이미지 포함)">🔗 링크 복사</button>') + '<span class="st ' + d.status + '">' + ST[d.status] + '</span>' + (d.kind === 'club' ? '<span class="kindb lg">🏟️ 구단전 · ' + CLUB_MODE[clubCfg(d).mode] + '</span>' : '') + '<h1 class="disp">' + esc(d.name) + '</h1>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
+    return (DEMO ? '' : '<button type="button" class="btn sm shr" onclick="copyDoomLink()" title="이 멸망전 링크 복사 (미리보기 이미지 포함)">🔗 링크 복사</button>') + '<span class="st ' + d.status + '">' + ST[d.status] + '</span>' + (d.kind === 'club' ? '<span class="kindb lg">🏟️ 구단전 · ' + clubCfg(d).teams + '팀 경매</span>' : '') + '<h1 class="disp">' + esc(d.name) + '</h1>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
       '<div class="hstats"><div class="stat gold"><b>' + nApproved() + '</b><span>참가 팀</span></div>' +
       '<div class="stat"><b>' + nPending() + '</b><span>신청 대기</span></div>' +
       '<div class="stat"><b class="sm">' + period(d) + '</b><span>기간</span></div>' +
@@ -2035,6 +2179,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (S.tab === 'info' && !showInfoTab()) S.tab = fallbackTab();
     if (S.tab === 'lineup' && !showLineupTab()) S.tab = fallbackTab();
     if ((S.tab === 'apps' || S.tab === 'teams') && hideEntryTabs()) S.tab = fallbackTab();
+    if (S.tab === 'auction' && !isClub()) S.tab = fallbackTab();
     if ((S.tab === 'bracket' || S.tab === 'lounge') && !inPhase() && !S.isAdmin) S.tab = fallbackTab();
     $('app').innerHTML = '<div class="' + (anim ? 'view' : '') + '"><button class="back" onclick="go(\'#/\')">← 멸망전 목록</button>' +
       '<section class="dhero" id="dhero">' + heroHtml() + '</section><nav class="tabs" id="tabs">' + tabsHtml() + '</nav><div id="panel"></div></div>';
@@ -2046,6 +2191,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (tab === 'info' && !showInfoTab()) tab = fallbackTab();
     if (tab === 'lineup' && !showLineupTab()) tab = fallbackTab();
     if ((tab === 'apps' || tab === 'teams') && hideEntryTabs()) tab = fallbackTab();
+    if (tab === 'auction' && !isClub()) tab = fallbackTab();
     if ((tab === 'bracket' || tab === 'lounge') && !inPhase() && !S.isAdmin) tab = fallbackTab();
     if (tab === S.tab) return;
     S.tab = tab;
@@ -2062,7 +2208,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (S.tab === 'lineup') { p.innerHTML = lineupHtml(); return; }
     if (S.tab === 'vip') { p.innerHTML = vipPanel(); return; }
     if (S.tab === 'smurf') { p.innerHTML = smPanel(); return; }
-    if (S.tab === 'apps') { p.innerHTML = appsHtml(); return; }
+    if (S.tab === 'apps') { p.innerHTML = isClub() ? capHtml() : appsHtml(); return; }
+    if (S.tab === 'auction') { p.innerHTML = aucHtml(); aucStart(); return; }
     if (S.tab === 'bracket') { var had = !!S.bracket; p.innerHTML = bracketHtml(); requestAnimationFrame(flowDrawAll); if (had && !BR.edit) brLoad(true); return; }
     if (S.tab === 'lounge') { if (!LG.data || LG.doom !== S.doom.id) { LG.data = null; LG.doom = S.doom.id; } p.innerHTML = loungeHtml(); lgAnimate(); var lc = $('lg-chat'); if (lc) lc.scrollTop = lc.scrollHeight; loungeTick(); if (LG.data) loungeLoad(); return; }
     p.innerHTML = teamsHtml(anim);
@@ -2103,9 +2250,9 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     else msg = '팀을 신청하면 관리자가 수락한 뒤 확정돼요.';
     var h = '<div class="bar"><span class="msg ' + cls + '"><i></i><span>' + msg + '</span></span><span class="sp"></span>';
     if (!dc() && !S.isAdmin && d.status !== 'ended') h += '<button class="btn sm" onclick="dcLogin()">디스코드 로그인</button>';
-    if (d.status !== 'ended' && can) h += '<button class="btn gold cut" onclick="editTeam()">' + ICON_PLUS + (isClub() ? (S.isAdmin ? '구단 만들기' : mineList.length ? '구단 하나 더 신청' : '구단 신청') : S.isAdmin ? '팀 만들기' : mineList.length ? '팀 하나 더 신청' : '팀 신청') + '</button>';
+    if (d.status !== 'ended' && can && (!isClub() || S.isAdmin)) h += '<button class="btn gold cut" onclick="editTeam()">' + ICON_PLUS + (isClub() ? '구단 만들기' : S.isAdmin ? '팀 만들기' : mineList.length ? '팀 하나 더 신청' : '팀 신청') + '</button>';
     h += '</div>';
-    if (!S.teams.length) return h + '<div class="empty"><b>아직 팀이 없어요</b>디스코드로 로그인하고 소환사 등록이 된 사람은 누구나 팀을 신청할 수 있어요.</div>';
+    if (!S.teams.length) return h + (isClub() ? '<div class="empty"><b>아직 구단이 없어요</b>구단전은 참가 신청이 다 찬 뒤 <a href="#/d/' + d.id + '/auction">🔨 경매</a>로 구단이 만들어져요.</div>' : '<div class="empty"><b>아직 팀이 없어요</b>디스코드로 로그인하고 소환사 등록이 된 사람은 누구나 팀을 신청할 수 있어요.</div>');
     var ord = S.isAdmin ? { pending: 0, approved: 1, rejected: 2 } : { approved: 0, pending: 1, rejected: 2 };
     // 최종 출전 확정 팀은 맨 앞으로
     var list = S.teams.slice().sort(function (a, b) { return (isElim(a) - isElim(b)) || ((b.entry === 'confirmed') - (a.entry === 'confirmed')) || (ord[stOf(a)] - ord[stOf(b)]); });
@@ -3248,6 +3395,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
   window.apPickGo = function (did) {
     var p = poolBy(did); if (!p) return;
+    if (isClub()) return cpForm(capps().find(function (x) { return String(x.did) === String(did); }) || null, { did: p.did, name: p.name, tag: p.tag, dcName: p.discordName });
     var a = (S.apps || []).find(function (x) { return String(x.did) === String(did); });
     return apOpen(a || null, { did: p.did, name: p.name, tag: p.tag, dcName: p.discordName });
   };
@@ -4803,31 +4951,41 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     try { await api('refresh-cur', { riotPuuids: [p.riotPuuid] }); var pj = await api('pool'); S.pool = pj.pool; S.table = pj.table || S.table; drawPick(); toast('현재 티어를 불러왔어요'); }
     catch (e) { toast(e.message, true); }
   };
-  // ══════════ 🏟️ 구단전 (고티어 5 + 저티어 5 + 감독 · 코치) ══════════
+  // ══════════ 🏟️ 구단전 (고티어 5 + 저티어 5 · 경매로 팀 구성) ══════════
   function isClub(d) { d = d || S.doom; return !!d && d.kind === 'club'; }
-  function clubCfg(d) { d = d || S.doom; var c = (d && d.club) || {}; return { mode: c.mode || 'split', hiMax: c.hiMax, loMax: c.loMax, sumMax: c.sumMax, mgrMax: +c.mgrMax || 3, coachMax: +c.coachMax || 3 }; }
-  var CLUB_MODE = { split: '고티어 · 저티어 따로 제한', sum: '합산 점수 제한', auction: '경매' };
-  function capV(v) { return v === '' || v == null || !isFinite(Number(v)) ? null : Number(v); }
+  var SLOTS = ['hi_top', 'hi_jg', 'hi_mid', 'hi_bot', 'hi_sup', 'lo_top', 'lo_jg', 'lo_mid', 'lo_bot', 'lo_sup'];
+  function clubCfg(d) {
+    d = d || S.doom; var c = (d && d.club) || {};
+    return { teams: Math.max(2, Math.min(16, parseInt(c.teams, 10) || 4)), cap: SLOTS.indexOf(c.cap) >= 0 ? c.cap : 'hi_jg', cut: c.cut || '', order: c.order === 'group' ? 'group' : 'random' };
+  }
+  function slotG(s) { return String(s).split('_')[0]; }
+  function slotL(s) { return String(s).split('_')[1]; }
+  function slotLbl(s, short) { return (slotG(s) === 'hi' ? (short ? '고 ' : '고티어 ') : (short ? '저 ' : '저티어 ')) + KO[slotL(s)]; }
+  function grpLbl(g) { return g === 'hi' ? '🔥 고티어' : '🌱 저티어'; }
+  function tierKo(t) { return String(t || '').replace(/^(\w+)/, function (b) { return TIER_KO[b] || b; }); }
+  var TIER_KO = { CHALLENGER: '챌린저', GRANDMASTER: '그랜드마스터', MASTER: '마스터', DIAMOND: '다이아', EMERALD: '에메랄드', PLATINUM: '플래티넘', GOLD: '골드', SILVER: '실버', BRONZE: '브론즈', IRON: '아이언' };
   function r2c(v) { return Math.round(v * 100) / 100; }
+  function capV(v) { return v === '' || v == null || !isFinite(Number(v)) ? null : Number(v); }
+  // 티어 비교값 (경계 티어 안내용)
+  function tierVal(s) { var ti = parseTier(s); if (!ti) return null; var r = TIERS.length - TIERS.indexOf(ti.base); return r * 10000 + (HIGH.indexOf(ti.base) >= 0 ? Math.min(9999, ti.lp || 0) : (5 - ti.div) * 100); }
+  function cutHint(cfg) { return cfg.cut ? '<b>' + esc(tierKo(cfg.cut)) + '</b> 이상은 고티어, 그 아래는 저티어로 신청해 주세요' : '고티어 · 저티어는 신청자가 직접 골라요'; }
   // 팀의 모든 사람 (팀장 넘기기 · 지정 후보) → [{ l, lbl, m }]
   function peopleL(t) {
     var out = LANES.map(function (l) { var m = (t.members || {})[l]; return m ? { l: l, lbl: t.low ? '고티어 ' + EN[l] : '', m: m } : null; }).filter(Boolean);
-    if (!t.low && !t.staff) return out;
+    if (!t.low) return out;
     var seen = {}; out.forEach(function (x) { seen[String(x.m.did)] = 1; });
     LANES.forEach(function (l) { var m = (t.low || {})[l]; if (m && !seen[String(m.did)]) { seen[String(m.did)] = 1; out.push({ l: l, lbl: '저티어 ' + EN[l], m: m }); } });
-    [['mgr', '감독'], ['coach', '코치']].forEach(function (k) { ((t.staff && t.staff[k[0]]) || []).forEach(function (m) { if (m && !seen[String(m.did)]) { seen[String(m.did)] = 1; out.push({ l: k[0], lbl: k[1], m: m }); } }); });
     return out;
   }
+
+  // ── 관리자 구단 수정 (경매로 만든 팀을 고칠 때) ──
   function clubInit(t) {
     _tm.H = { lanes: _tm.lanes, adj: _tm.adj };
     _tm.L = { lanes: {}, adj: {} };
     LANES.forEach(function (l) { var m = t && t.low && t.low[l]; _tm.L.lanes[l] = m ? String(m.did) : ''; _tm.L.adj[l] = m && m.adj ? m.tier : ''; });
-    _tm.mgr = ((t && t.staff && t.staff.mgr) || []).map(function (m) { return String(m.did); });
-    _tm.coach = ((t && t.staff && t.staff.coach) || []).map(function (m) { return String(m.did); });
     _tm.sq = 'hi';
   }
-  // 탭 바꾸기: 지금 보는 스쿼드를 _tm.lanes · _tm.adj 로 연결해서 라인 고르기 · 티어 보정을 그대로 써요
-  function clubSq(sq) { _tm.sq = sq; if (sq !== 'staff') { var o = sq === 'lo' ? _tm.L : _tm.H; _tm.lanes = o.lanes; _tm.adj = o.adj; } }
+  function clubSq(sq) { _tm.sq = sq; var o = sq === 'lo' ? _tm.L : _tm.H; _tm.lanes = o.lanes; _tm.adj = o.adj; }
   window._clSq = function (sq) { clubSq(sq); drawClub(); };
   function clubScore(o, l) { var p = poolBy(o.lanes[l]); if (!p) return null; if (o.adj[l]) return scoreOf(parseTier(o.adj[l]), l); return p.scores[l]; }
   function clubSums() {
@@ -4836,27 +4994,10 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     r.hi = r2c(r.hi); r.lo = r2c(r.lo); r.sum = r2c(r.hi + r.lo); r.total = r2c(r.sum + (Number(_tm.bonus) || 0));
     return r;
   }
-  function clubOver(r, cfg) {
-    cfg = cfg || clubCfg(); var o = [];
-    if (cfg.mode === 'split') {
-      if (capV(cfg.hiMax) != null && r.hi > capV(cfg.hiMax)) o.push('고티어팀 ' + r.hi + '점 (제한 ' + capV(cfg.hiMax) + '점)');
-      if (capV(cfg.loMax) != null && r.lo > capV(cfg.loMax)) o.push('저티어팀 ' + r.lo + '점 (제한 ' + capV(cfg.loMax) + '점)');
-    } else if (cfg.mode === 'sum' && capV(cfg.sumMax) != null && r.sum > capV(cfg.sumMax)) o.push('합산 ' + r.sum + '점 (제한 ' + capV(cfg.sumMax) + '점)');
-    return o;
-  }
-  // 점수 게이지 (제한이 있으면 채워지는 막대 · 넘으면 빨강)
-  function clMeter(cls, ic, label, v, cap, n) {
-    var c = capV(cap), pct = c ? Math.min(100, v / c * 100) : 0, over = c != null && v > c;
-    return '<div class="clm ' + cls + (over ? ' over' : '') + (c == null ? ' nocap' : '') + '"><div class="clm-t"><span>' + ic + ' ' + label + (n != null ? ' <small>' + n + '/5</small>' : '') + '</span><b>' + v + '</b>' + (c != null ? '<em>/ ' + c + '</em>' : '') + '</div>' +
-      (c != null ? '<i><u style="width:' + pct + '%"></u></i><small class="clm-s">' + (over ? '⚠️ ' + r2c(v - c) + '점 초과' : '남은 점수 ' + r2c(c - v)) + '</small>' : '<small class="clm-s">제한 없음</small>') + '</div>';
-  }
   function clubBoard(r) {
-    var cfg = clubCfg();
-    var h = '<div class="clb-board mode-' + cfg.mode + '">' +
-      clMeter('hi', '🔥', '고티어팀', r.hi, cfg.mode === 'split' ? cfg.hiMax : null, r.nh) +
-      clMeter('lo', '🌱', '저티어팀', r.lo, cfg.mode === 'split' ? cfg.loMax : null, r.nl) +
-      clMeter('sum', '🏟️', '합산', r.sum, cfg.mode === 'sum' ? cfg.sumMax : null) + '</div>';
-    return h + '<div class="clb-mode">' + (cfg.mode === 'auction' ? '🔨 경매 방식 · 점수 제한 없이 등록해요' : '📏 ' + CLUB_MODE[cfg.mode]) + (Number(_tm.bonus) ? ' · 가산점 포함 총점 <b>' + r.total + '</b>' : '') + '</div>';
+    var m = function (cls, ic, lb, v, n) { return '<div class="clm ' + cls + ' nocap"><div class="clm-t"><span>' + ic + ' ' + lb + (n != null ? ' <small>' + n + '/5</small>' : '') + '</span><b>' + v + '</b></div></div>'; };
+    return '<div class="clb-board">' + m('hi', '🔥', '고티어', r.hi, r.nh) + m('lo', '🌱', '저티어', r.lo, r.nl) + m('sum', '🏟️', '합산', r.sum) + '</div>' +
+      (Number(_tm.bonus) ? '<div class="clb-mode">가산점 포함 총점 <b>' + r.total + '</b></div>' : '');
   }
   function clubSlots() {
     return LANES.map(function (l) {
@@ -4866,113 +5007,414 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         '</span><span class="ps">' + (p ? (aj && p.scores[l] != null ? '<s>' + p.scores[l] + '</s>' : '') + (sc != null ? sc : '—') : '') + '</span></button>' + (S.isAdmin && p ? adjHtml(l) : '') + '</div>';
     }).join('');
   }
-  function staffCol(k, nm, ic, mx) {
-    var L = _tm[k] || [];
-    return '<div class="stf-col ' + k + '"><div class="stf-h"><span>' + ic + ' ' + nm + '</span><em>' + L.length + ' / ' + mx + '</em></div>' +
-      L.map(function (did, i) {
-        var p = poolBy(did) || { name: '(멤버 목록에 없음)', tag: '' };
-        return '<div class="stf" style="animation-delay:' + (i * 40) + 'ms"><span class="stf-av">' + esc(String(p.name || '?').charAt(0)) + '</span><div class="stf-n"><b>' + esc(p.name) + (p.tag ? ' <small>#' + esc(p.tag) + '</small>' : '') + dcMark(p) + '</b><small>' + (i === 0 && k === 'mgr' ? '대표 감독 · ' : '') + esc(p.tier || '티어 정보 없음') + '</small></div>' +
-          (i ? '<button type="button" class="stf-b" title="위로" onclick="_clStaffUp(\'' + k + '\',' + i + ')">↑</button>' : '') + '<button type="button" class="stf-b del" title="빼기" onclick="_clStaffDel(\'' + k + '\',' + i + ')">✕</button></div>';
-      }).join('') +
-      (L.length < mx ? '<button type="button" class="stf add" onclick="clubStaffPick(\'' + k + '\')"><span class="stf-av">＋</span><b>' + nm + ' 추가</b>' + (L.length ? '' : '<small>1명 이상 필요해요</small>') + '</button>' : '') + '</div>';
-  }
   function drawClub() {
-    var adm = S.isAdmin, apply = !adm, r = clubSums(), cfg = clubCfg(), ov = clubOver(r, cfg), me = S.me && S.me.user;
-    if (_tm.sq !== 'staff') clubSq(_tm.sq);
-    var ttl = _tm.id ? (apply ? '구단 신청 수정' : '구단 수정') : (apply ? '구단 신청' : '구단 만들기');
-    var nStaff = (_tm.mgr || []).length + (_tm.coach || []).length, staffOk = (_tm.mgr || []).length >= 1 && (_tm.coach || []).length >= 1;
-    var ready = r.nh === 5 && r.nl === 5 && staffOk && !(apply && ov.length);
+    var r = clubSums();
+    clubSq(_tm.sq || 'hi');
+    var ready = r.nh === 5 && r.nl === 5;
     var tab = function (k, ic, nm, cnt, ok) { return '<button type="button" class="clt' + (_tm.sq === k ? ' on' : '') + (ok ? ' ok' : '') + '" onclick="_clSq(\'' + k + '\')"><span>' + ic + '</span><b>' + nm + '</b><em>' + cnt + '</em></button>'; };
-    var body = _tm.sq === 'staff'
-      ? '<div class="stf-grid">' + staffCol('mgr', '감독', '🎩', cfg.mgrMax) + staffCol('coach', '코치', '📋', cfg.coachMax) + '</div><div class="hint" style="margin-top:8px">감독 · 코치는 커뮤니티 멤버 누구나 · 선수와 겸할 수 있어요 · 같은 사람이 감독과 코치를 함께 맡을 수는 없어요</div>'
-      : '<div class="slots clb-slots ' + _tm.sq + '">' + clubSlots() + '</div><div class="hint" style="margin-top:6px">' + (_tm.sq === 'hi' ? '🔥 고티어팀' : '🌱 저티어팀') + ' 합계 <b>' + (_tm.sq === 'hi' ? r.hi : r.lo) + '</b>점 · 고티어 · 저티어에 같은 사람을 넣을 수 없어요</div>';
-    var memoF = apply
-      ? '<div class="f"><label>관리자에게 전할 메모</label><textarea class="in" id="tm-memo" maxlength="500" oninput="_tmSet(\'memo\',this.value)" placeholder="잘못된 티어 · 점수, 특이사항을 적어 주세요">' + esc(_tm.memo) + '</textarea><div class="hint">관리자와 팀장만 볼 수 있어요.</div></div>'
-      : (_tm.memo ? '<div class="memo"><b>신청자 메모</b>' + esc(_tm.memo) + '</div>' : '');
-    var bonusF = adm ? '<div class="f"><label>구단 가산점 (관리자)</label><div class="bonus"><input class="in" type="number" step="any" id="tm-bonus" value="' + (Number(_tm.bonus) || '') + '" placeholder="0" oninput="_clBonus(this.value)"><input class="in" id="tm-bnote" maxlength="100" value="' + esc(_tm.bonusNote) + '" placeholder="가산 사유" oninput="_tmSet(\'bonusNote\',this.value)"></div><div class="hint">총점에만 더해져요 · 점수 제한은 가산점 없이 계산해요</div></div>' : '';
-    openModal('<div class="clb-ed"><h2>🏟️ ' + ttl + '</h2><div class="sub">' + esc(S.doom.name) + (_tm.id ? '' : ' · 팀장 ' + esc(me ? me.name : '관리자')) + (apply ? ' · 관리자가 수락하면 확정돼요' : ' · 관리자가 만든 구단은 바로 확정돼요') + '</div>' +
-      '<div class="form">' + (adm ? memoF : '') +
-      '<div class="row2 clb-id"><div class="f"><label>구단 이름</label><input class="in" id="tm-name" maxlength="24" value="' + esc(_tm.name) + '" placeholder="구단 이름" oninput="_tmName(this.value)"></div>' +
+    var bonusF = '<div class="f"><label>구단 가산점 (관리자)</label><div class="bonus"><input class="in" type="number" step="any" id="tm-bonus" value="' + (Number(_tm.bonus) || '') + '" placeholder="0" oninput="_clBonus(this.value)"><input class="in" id="tm-bnote" maxlength="100" value="' + esc(_tm.bonusNote) + '" placeholder="가산 사유" oninput="_tmSet(\'bonusNote\',this.value)"></div></div>';
+    openModal('<div class="clb-ed"><h2>🏟️ ' + (_tm.id ? '구단 수정' : '구단 만들기') + '</h2><div class="sub">' + esc(S.doom.name) + ' · 구단전 팀은 경매로 만들어져요 · 여기서는 관리자가 고쳐요</div>' +
+      '<div class="form"><div class="row2 clb-id"><div class="f"><label>구단 이름</label><input class="in" id="tm-name" maxlength="24" value="' + esc(_tm.name) + '" placeholder="구단 이름" oninput="_tmName(this.value)"></div>' +
       '<div class="f"><label>구단 색</label><div class="colors">' + COLORS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === _tm.color ? 'on' : '') + '" style="background:' + c + '" onclick="_tmColor(\'' + c + '\')" aria-label="구단 색"></button>'; }).join('') + '</div></div></div>' +
       '<div id="clb-board">' + clubBoard(r) + '</div>' +
-      '<div class="clt-row">' + tab('hi', '🔥', '고티어팀', r.nh + '/5', r.nh === 5) + tab('lo', '🌱', '저티어팀', r.nl + '/5', r.nl === 5) + tab('staff', '🎩', '감독 · 코치', nStaff, staffOk) + '</div>' +
-      '<div class="clt-body" key="' + _tm.sq + '">' + body + '</div>' + bonusF +
-      (ov.length ? '<div class="note warn">⚠️ 점수 제한을 넘어요 · ' + ov.map(esc).join(' · ') + (apply ? ' · 선수를 바꿔 주세요' : ' · 관리자는 확인 후 저장할 수 있어요') + '</div>' : '') +
-      (apply ? memoF : '') + '</div>' +
-      '<div class="mact">' + (_tm.id ? '<button class="btn danger" onclick="delTeam()">' + (apply ? '신청 취소' : '구단 해체') + '</button>' + (_tm.roleOk ? '<button class="btn" id="tm-role" onclick="regrantRole()">🛡️ 팀장 역할 다시 부여</button>' : '') +
-        (_tm.voiceOk ? '<button class="btn" id="tm-voice" onclick="_tmVoice()" title="고티어 · 저티어 · 감독 · 코치 모두 들어갈 수 있는 구단 음성 채팅방">🔊 ' + (_tm.voice ? '음성 채팅방 권한 맞추기' : '음성 채팅방 만들기') + '</button>' : '') + '<span class="sp"></span>' : '') +
-        '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="tm-save" onclick="saveTeam()"' + (ready ? '' : ' disabled title="' + (r.nh < 5 ? '고티어팀 5명을 채워 주세요' : r.nl < 5 ? '저티어팀 5명을 채워 주세요' : !staffOk ? '감독 · 코치를 1명 이상씩 넣어 주세요' : '점수 제한을 넘어요') + '"') + '>' + (apply ? (_tm.id ? '다시 신청' : '신청하기') : (_tm.id ? '저장' : '구단 만들기')) + '</button></div></div>');
+      '<div class="clt-row">' + tab('hi', '🔥', '고티어', r.nh + '/5', r.nh === 5) + tab('lo', '🌱', '저티어', r.nl + '/5', r.nl === 5) + '</div>' +
+      '<div class="clt-body" key="' + _tm.sq + '"><div class="slots clb-slots ' + _tm.sq + '">' + clubSlots() + '</div><div class="hint" style="margin-top:6px">고티어 · 저티어에 같은 사람을 넣을 수 없어요</div></div>' + bonusF + '</div>' +
+      '<div class="mact">' + (_tm.id ? '<button class="btn danger" onclick="delTeam()">구단 해체</button>' + (_tm.roleOk ? '<button class="btn" id="tm-role" onclick="regrantRole()">🛡️ 팀장 역할 다시 부여</button>' : '') +
+        (_tm.voiceOk ? '<button class="btn" id="tm-voice" onclick="_tmVoice()" title="고티어 · 저티어 모두 들어갈 수 있는 구단 음성 채팅방">🔊 ' + (_tm.voice ? '음성 채팅방 권한 맞추기' : '음성 채팅방 만들기') + '</button>' : '') + '<span class="sp"></span>' : '') +
+        '<button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" id="tm-save" onclick="saveTeam()"' + (ready ? '' : ' disabled title="' + (r.nh < 5 ? '고티어 5명을 채워 주세요' : '저티어 5명을 채워 주세요') + '"') + '>' + (_tm.id ? '저장' : '구단 만들기') + '</button></div></div>');
   }
   window._clBonus = function (v) { _tm.bonus = v === '' ? 0 : Number(v); var e = $('clb-board'); if (e) e.innerHTML = clubBoard(clubSums()); };
-  window._clStaffDel = function (k, i) { _tm[k].splice(i, 1); drawClub(); };
-  window._clStaffUp = function (k, i) { var a = _tm[k], x = a[i]; a[i] = a[i - 1]; a[i - 1] = x; drawClub(); };
-  var _stK = null;
-  window.clubStaffPick = function (k) {
-    _stK = k; var nm = k === 'mgr' ? '감독' : '코치';
-    openModal('<h2>' + (k === 'mgr' ? '🎩 ' : '📋 ') + nm + ' 추가</h2><div class="sub">커뮤니티 멤버 누구나 고를 수 있어요 · <i class="dcm">' + DC_SVG + '</i> = 디스코드 연동</div>' +
-      '<input class="in" id="pk-q" placeholder="닉네임 · 디스코드 이름 검색" oninput="drawStaffPick()" autocomplete="off"><div class="plist" id="pk-list"></div>' +
-      '<div class="mact"><span class="sp"></span><button class="btn" onclick="drawTeam()">돌아가기</button></div>');
-    drawStaffPick(); setTimeout(function () { var i = $('pk-q'); if (i && window.innerWidth > 640) i.focus(); }, 60);
-  };
-  window.drawStaffPick = function () {
-    var k = _stK, o = k === 'mgr' ? 'coach' : 'mgr', qv = ($('pk-q').value || '').trim().toLowerCase();
-    var role = {}; LANES.forEach(function (l) { if (_tm.H.lanes[l]) role[_tm.H.lanes[l]] = '고티어 ' + EN[l]; if (_tm.L.lanes[l]) role[_tm.L.lanes[l]] = '저티어 ' + EN[l]; });
-    var list = (S.pool || []).filter(function (p) { return !qv || (p.name + '#' + p.tag + ' ' + (p.discordName || '')).toLowerCase().indexOf(qv) >= 0; })
-      .sort(function (a, b) { return (isDc(b) - isDc(a)) || String(a.name).localeCompare(String(b.name), 'ko'); }).slice(0, 80);
-    $('pk-list').innerHTML = list.length ? list.map(function (p) {
-      var inK = _tm[k].indexOf(p.did) >= 0, inO = _tm[o].indexOf(p.did) >= 0, dis = inK || inO;
-      return '<button type="button" class="pi" onclick="staffSet(\'' + p.did + '\')"' + (dis ? ' disabled' : '') + '><span class="pn"><b>' + esc(p.name) + ' <small>#' + esc(p.tag) + '</small>' + dcMark(p) + '</b><small class="sub2">' + (isDc(p) ? esc(p.discordName || '') : '디스코드 연동 안 됨') + '</small></span>' +
-        '<span class="lanechip">' + (inK ? '이미 ' + (k === 'mgr' ? '감독' : '코치') : inO ? (o === 'mgr' ? '감독' : '코치') + ' 맡는 중' : role[p.did] ? esc(role[p.did]) : esc(p.tier || '')) + '</span><span></span></button>';
-    }).join('') : '<div class="note" style="padding:14px">찾는 사람이 없어요. 닉네임으로 검색해 보세요.</div>';
-  };
-  window.staffSet = function (did) { var mx = clubCfg()[_stK === 'mgr' ? 'mgrMax' : 'coachMax']; if (_tm[_stK].length >= mx) return toast('최대 ' + mx + '명까지예요', true); if (_tm[_stK].indexOf(did) < 0) _tm[_stK].push(did); _tm.sq = 'staff'; drawClub(); };
-  // 구단 카드 몸통 (고티어 · 저티어 나란히 + 감독 · 코치)
-  function clubCardBody(t, anim, i) {
-    var cfg = clubCfg(), rows = function (M) {
-      return LANES.map(function (l) { var m = (M || {})[l] || {};
-        return '<div class="cr"><span class="lt">' + EN[l] + '</span><span class="pn"><b>' + esc(m.name || '—') + (m.tag ? ' <small>#' + esc(m.tag) + '</small>' : '') + dcMark(m) + '</b><span' + (m.adj ? ' title="원래 ' + esc(m.origTier || '티어 없음') + '"' : '') + '>' + esc(m.tier || '티어 없음') + (m.src ? '<i class="src ' + m.src + '">' + (SRC[m.src] || '') + '</i>' : '') + '</span></span><span class="ps">' + (m.score != null ? m.score : '—') + '</span></div>'; }).join('');
+  // 구단 카드 몸통 (고티어 · 저티어 나란히 · 팀장 👑 · 낙찰가)
+  function clubCardBody(t) {
+    var capSlot = (t.captain && t.captain.slot) || clubCfg().cap;
+    var rows = function (M, g) {
+      return LANES.map(function (l) { var m = (M || {})[l] || {}, cap = capSlot === g + '_' + l && t.captain && String(m.did) === String(t.captain.did || m.did) && m.name === t.captain.name;
+        return '<div class="cr' + (cap ? ' cap' : '') + '"><span class="lt">' + EN[l] + '</span><span class="pn"><b>' + (cap ? '<i class="cr-cap" title="팀장">👑</i>' : '') + esc(m.name || '—') + (m.tag ? ' <small>#' + esc(m.tag) + '</small>' : '') + dcMark(m) + '</b><span' + (m.adj ? ' title="원래 ' + esc(m.origTier || '티어 없음') + '"' : '') + '>' + esc(m.tier || '티어 없음') + (m.price != null ? '<i class="cr-pr">' + (m.price ? m.price + 'pt' : '0pt 배정') + '</i>' : '') + '</span></span><span class="ps">' + (m.score != null ? m.score : '—') + '</span></div>'; }).join('');
     };
-    var hb = t.hiBase != null ? t.hiBase : '—', lb = t.loBase != null ? t.loBase : '—';
-    var capTxt = function (v, c) { c = capV(c); return c != null ? '<em class="' + (Number(v) > c ? 'over' : '') + '">/ ' + c + '</em>' : ''; };
-    var staff = function (k, nm, ic) { var L = (t.staff && t.staff[k]) || []; return '<div class="cs-g"><span class="cs-k">' + ic + ' ' + nm + '</span>' + (L.length ? L.map(function (m, j) { return '<span class="cs-p' + (j === 0 && k === 'mgr' ? ' lead' : '') + '">' + esc(m.name) + dcMark(m) + '</span>'; }).join('') : '<span class="cs-p none">—</span>') + '</div>'; };
-    return '<div class="clb-card"><div class="clb-sq hi"><div class="clb-sh"><span>🔥 고티어</span><b>' + hb + '</b>' + (cfg.mode === 'split' ? capTxt(hb, cfg.hiMax) : '') + '</div>' + rows(t.members) + '</div>' +
-      '<div class="clb-sq lo"><div class="clb-sh"><span>🌱 저티어</span><b>' + lb + '</b>' + (cfg.mode === 'split' ? capTxt(lb, cfg.loMax) : '') + '</div>' + rows(t.low) + '</div></div>' +
-      '<div class="clb-staff">' + staff('mgr', '감독', '🎩') + staff('coach', '코치', '📋') + (cfg.mode === 'sum' && capV(cfg.sumMax) != null ? '<span class="cs-cap">합산 ' + r2c((+t.hiBase || 0) + (+t.loBase || 0)) + capTxt(r2c((+t.hiBase || 0) + (+t.loBase || 0)), cfg.sumMax) + '</span>' : '') + '</div>';
+    return '<div class="clb-card"><div class="clb-sq hi"><div class="clb-sh"><span>🔥 고티어</span><b>' + (t.hiBase != null ? t.hiBase : '—') + '</b></div>' + rows(t.members, 'hi') + '</div>' +
+      '<div class="clb-sq lo"><div class="clb-sh"><span>🌱 저티어</span><b>' + (t.loBase != null ? t.loBase : '—') + '</b></div>' + rows(t.low, 'lo') + '</div></div>' +
+      (t.left != null ? '<div class="clb-staff"><span class="cs-cap">🔨 경매 후 남은 포인트 <b>' + t.left + 'pt</b></span></div>' : '');
   }
-  // 멸망전 설정: 종류 · 구단전 설정
+
+  // ── 멸망전 설정: 종류 · 구단전 설정 ──
   function kindHtml() {
     var locked = !!(_ed.id && S.doom && S.doom.id === _ed.id && (S.teams || []).length);
     var card = function (k, ic, t, d) { return '<button type="button" class="kpick' + ((_ed.kind || 'classic') === k ? ' on' : '') + '" onclick="edKind(\'' + k + '\')"' + (locked ? ' disabled' : '') + '><span class="kp-ic">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>'; };
-    return '<div class="f"><label>멸망전 종류</label><div class="kpicks">' + card('classic', '⚔️', '클래식 멸망전', '5명이 한 팀 · 지금까지의 멸망전') + card('club', '🏟️', '구단전', '고티어 5 + 저티어 5 + 감독 · 코치가 한 구단') + '</div>' +
+    return '<div class="f"><label>멸망전 종류</label><div class="kpicks">' + card('classic', '⚔️', '클래식 멸망전', '5명이 한 팀 · 지금까지의 멸망전') + card('club', '🏟️', '구단전', '고티어 5 + 저티어 5 = 10명 한 팀 · 경매') + '</div>' +
       (locked ? '<div class="hint">팀이 있는 멸망전은 종류를 바꿀 수 없어요</div>' : '') + '</div><div id="ed-club"></div>';
   }
   window.edKind = function (k) { _ed.kind = k; document.querySelectorAll('.kpick').forEach(function (b) { b.classList.toggle('on', b.getAttribute('onclick').indexOf("'" + k + "'") >= 0); }); drawClubCfg(); };
+  function edClubObj() { var c = _ed.club = _ed.club || {}; var d = clubCfg({ club: c }); c.teams = d.teams; c.cap = d.cap; c.order = d.order; c.cut = c.cut || ''; delete c.mode; delete c.hiMax; delete c.loMax; delete c.sumMax; delete c.mgrMax; delete c.coachMax; return c; }
   function drawClubCfg() {
     var el = $('ed-club'); if (!el) return;
     if (_ed.kind !== 'club') { el.innerHTML = ''; return; }
-    var c = _ed.club = _ed.club || { mode: 'split', mgrMax: 3, coachMax: 3 };
-    var num = function (id, k, ph) { return '<input class="in" type="number" step="any" min="0" inputmode="decimal" id="' + id + '" value="' + (c[k] != null ? esc(c[k]) : '') + '" placeholder="' + ph + '" oninput="edClub(\'' + k + '\',this.value)">'; };
-    var modes = [['split', '📏', '따로 제한', '고티어 · 저티어 점수를 각각 제한'], ['sum', '➕', '합산 제한', '고티어 + 저티어 합계로 제한'], ['auction', '🔨', '경매', '감독이 경매로 선수를 데려와요']];
+    var c = edClubObj(), lock = !!(_ed.id && S.capps && S.capps.auc && S.doom && S.doom.id === _ed.id);
+    var cut = parseTier(c.cut), cb = cut ? cut.base : '', chi = HIGH.indexOf(cb) >= 0;
+    var capRow = function (g) { return '<div class="cc-caprow"><span class="cc-g ' + g + '">' + grpLbl(g) + '</span>' + LANES.map(function (l) { var s = g + '_' + l, on = c.cap === s;
+      return '<button type="button" class="cc-cap' + (on ? ' on' : '') + '" style="--lc:' + LANE_C[l] + '" onclick="edClub(\'cap\',\'' + s + '\')"' + (lock ? ' disabled' : '') + '>' + (on ? '<i>👑</i>' : '') + laneIco(l, 16) + '<b>' + KO[l] + '</b></button>'; }).join('') + '</div>'; };
+    var ord = function (k, ic, t, d) { return '<button type="button" class="mpick' + (c.order === k ? ' on' : '') + '" onclick="edClub(\'order\',\'' + k + '\')"' + (lock ? ' disabled' : '') + '><span>' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>'; };
     el.innerHTML = '<div class="clb-cfg"><div class="clb-cfg-h">🏟️ 구단전 설정</div>' +
-      '<div class="f"><label>점수 제한 방식</label><div class="mpicks">' + modes.map(function (m) { return '<button type="button" class="mpick' + (c.mode === m[0] ? ' on' : '') + '" onclick="edClub(\'mode\',\'' + m[0] + '\')"><span>' + m[1] + '</span><b>' + m[2] + '</b><small>' + m[3] + '</small></button>'; }).join('') + '</div></div>' +
-      (c.mode === 'split' ? '<div class="row2"><div class="f"><label>🔥 고티어팀 점수 제한</label>' + num('ed-chi', 'hiMax', '비우면 제한 없음') + '</div><div class="f"><label>🌱 저티어팀 점수 제한</label>' + num('ed-clo', 'loMax', '비우면 제한 없음') + '</div></div>'
-        : c.mode === 'sum' ? '<div class="f"><label>🏟️ 고티어 + 저티어 합산 점수 제한</label>' + num('ed-csum', 'sumMax', '비우면 제한 없음') + '</div>'
-        : '<div class="note">🔨 경매 방식은 점수 제한 없이 구단을 등록해요.</div>') +
-      '<div class="row2"><div class="f"><label>🎩 감독 최대 인원</label><input class="in" type="number" min="1" max="10" id="ed-cmgr" value="' + (c.mgrMax || 3) + '" oninput="edClub(\'mgrMax\',this.value)"></div><div class="f"><label>📋 코치 최대 인원</label><input class="in" type="number" min="1" max="10" id="ed-ccoach" value="' + (c.coachMax || 3) + '" oninput="edClub(\'coachMax\',this.value)"></div></div>' +
-      '<div class="hint">구단 = 고티어팀 5명 + 저티어팀 5명 + 감독 1명 이상 + 코치 1명 이상 · 점수 제한은 신청할 때 막고, 관리자는 확인 후 넘겨서 저장할 수 있어요</div></div>';
+      (lock ? '<div class="note warn">🔨 경매가 준비돼 있어서 팀 수 · 팀장 라인 · 경매 순서는 바꿀 수 없어요 (경매 탭에서 초기화하면 바꿀 수 있어요)</div>' : '') +
+      '<div class="row2"><div class="f"><label>받을 팀 수</label><div class="cc-step"><button type="button" onclick="edClubStep(-1)"' + (lock ? ' disabled' : '') + '>−</button><input class="in" type="number" min="2" max="16" id="ed-cteams" value="' + c.teams + '" oninput="edClub(\'teams\',this.value)"' + (lock ? ' disabled' : '') + '><button type="button" onclick="edClubStep(1)"' + (lock ? ' disabled' : '') + '>＋</button></div>' +
+      '<div class="hint" id="ed-cteams-h">칸(고/저 × 라인)마다 <b>' + c.teams + '명</b>씩 선착순 · 총 <b>' + (c.teams * 10) + '명</b></div></div>' +
+      '<div class="f"><label>고티어 · 저티어 경계 티어</label><div class="ap-tsel"><select class="in" onchange="edCut(\'base\',this.value)"><option value="">정하지 않음</option>' + TIERS.map(function (t) { return '<option value="' + t + '"' + (t === cb ? ' selected' : '') + '>' + (TIER_KO[t] || t) + '</option>'; }).join('') + '</select>' +
+      (cb ? (chi ? '<input class="in lp" type="number" min="0" max="3000" value="' + cut.lp + '" oninput="edCut(\'lp\',this.value)"><span class="ap-lpu">LP</span>' : '<select class="in lp" onchange="edCut(\'div\',this.value)">' + [1, 2, 3, 4].map(function (dv) { return '<option value="' + dv + '"' + (dv === cut.div ? ' selected' : '') + '>' + ['', 'I', 'II', 'III', 'IV'][dv] + '</option>'; }).join('') + '</select>') : '') + '</div>' +
+      '<div class="hint">이 티어 이상은 고티어로 신청하도록 안내해요 · 고티어 · 저티어는 신청자가 직접 골라요</div></div></div>' +
+      '<div class="f"><label>👑 팀장 라인 <span style="font-weight:500;color:var(--dim)">· 이 칸에 출전하는 사람들이 자동으로 팀장이 돼요</span></label><div class="cc-caps">' + capRow('hi') + capRow('lo') + '</div></div>' +
+      '<div class="f"><label>🔨 경매 순서</label><div class="mpicks two">' + ord('random', '🎲', '전체 랜덤', '팀장을 뺀 모든 선수를 무작위 순서로') + ord('group', '🗂️', '칸별 랜덤', '티어 · 라인 칸 순서를 뽑고, 한 칸씩 모아서 경매') + '</div></div>' +
+      '<div class="hint">팀장 경매 시작 포인트 = (100 − 팀장 점수) × 100 · 경매 탭에서 관리자가 고칠 수 있어요</div></div>';
   }
   window.edClub = function (k, v) {
-    var c = _ed.club = _ed.club || { mode: 'split', mgrMax: 3, coachMax: 3 };
-    if (k === 'mode') { c.mode = v; return drawClubCfg(); }
-    c[k] = v === '' ? null : Number(v);
+    var c = edClubObj();
+    if (k === 'teams') { c.teams = Math.max(2, Math.min(16, parseInt(v, 10) || 4)); var h = $('ed-cteams-h'); if (h) h.innerHTML = '칸(고/저 × 라인)마다 <b>' + c.teams + '명</b>씩 선착순 · 총 <b>' + (c.teams * 10) + '명</b>'; return; }
+    c[k] = v; drawClubCfg();
+  };
+  window.edClubStep = function (n) { var c = edClubObj(); c.teams = Math.max(2, Math.min(16, c.teams + n)); drawClubCfg(); };
+  window.edCut = function (k, val) {
+    var c = edClubObj(), v = parseTier(c.cut) || { base: '', div: 4, lp: 0 };
+    if (k === 'base') { if (!val) { c.cut = ''; return drawClubCfg(); } v.base = val; }
+    if (k === 'div') v.div = parseInt(val, 10) || 4;
+    if (k === 'lp') v.lp = Math.max(0, parseInt(val, 10) || 0);
+    c.cut = HIGH.indexOf(v.base) >= 0 ? v.base + ' ' + v.lp + 'LP' : v.base + ' ' + ['', 'I', 'II', 'III', 'IV'][v.div];
+    if (k === 'base') drawClubCfg();
+  };
+
+  // ══ 구단전 참가 신청서: 칸(고/저 × 라인)마다 선착순 · 넘치면 대기 ══
+  function capps() { return (S.capps && S.capps.apps) || []; }
+  function myCapp() { var did = myDid(); return did ? capps().find(function (a) { return String(a.did) === did; }) : null; }
+  function capSlotList(s) { return capps().filter(function (a) { return a.slot === s; }).sort(function (a, b) { return a.no - b.no; }); }
+  function capCount(s) { var L = capSlotList(s); return { in: L.filter(function (a) { return a.st === 'in'; }).length, wait: L.filter(function (a) { return a.st === 'wait'; }).length }; }
+  function capHtml() {
+    var d = S.doom, cfg = clubCfg(), N = cfg.teams, me = S.me, ma = myCapp(), au = S.capps && S.capps.auc;
+    var all = capps(), nin = all.filter(function (a) { return a.st === 'in'; }).length, nw = all.length - nin;
+    var msg, cls = '';
+    if (d.status === 'ended') msg = '끝난 멸망전이에요.';
+    else if (au) { cls = 'ok'; msg = '🔨 경매가 시작돼서 신청서를 바꿀 수 없어요.'; }
+    else if (ma) { cls = ma.st === 'in' ? 'ok' : 'wait'; msg = ma.st === 'in' ? '<b>' + slotLbl(ma.slot) + '</b> 출전 확정이에요' + (ma.slot === cfg.cap ? ' · 👑 팀장으로 경매에 참여해요' : '') : '<b>' + slotLbl(ma.slot) + '</b> 대기 <b>' + ma.wait + '번</b>이에요 · 앞 사람이 취소하면 자동으로 출전해요'; }
+    else if (!dc()) msg = '신청하려면 디스코드로 로그인해 주세요. 현황은 누구나 볼 수 있어요.';
+    else if (me && !me.profile) { cls = 'bad'; msg = '디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)'; }
+    else msg = '고티어 · 저티어와 라인을 골라 신청해요. 칸마다 <b>' + N + '명</b> 선착순이고, 넘치면 대기로 들어가요.';
+    var h = '<div class="bar"><span class="msg ' + cls + '"><i></i><span>' + msg + '</span></span><span class="sp"></span>';
+    if (d.status !== 'ended' && !au) {
+      if (!dc()) h += '<button class="btn sm" onclick="dcLogin()">디스코드 로그인</button>';
+      else if (me && me.profile) h += ma ? '<button class="btn" onclick="cpOpen()">✏️ 내 신청 수정</button><button class="btn ghost" onclick="cpCancel()">출전 취소</button>' : '<button class="btn gold cut" onclick="cpOpen()">' + ICON_PLUS + '구단전 신청</button>';
+      if (S.isAdmin) h += '<button class="btn sm" onclick="cpAdminNew()" title="관리자가 다른 소환사를 신청자로 등록해요">👤 소환사 등록 (관리자)</button>';
+    }
+    h += '</div>';
+    var pct = Math.round(nin / (N * 10) * 100);
+    h += '<div class="cp-sum"><div class="cp-sum-m"><div class="cp-sum-t"><b>' + nin + '</b><span>/ ' + (N * 10) + '명 출전</span>' + (nw ? '<em>대기 ' + nw + '명</em>' : '') + '</div><i><u style="width:' + pct + '%"></u></i></div>' +
+      '<div class="cp-sum-c"><span>🏟️ <b>' + N + '</b>팀</span><span>👑 팀장 <b>' + slotLbl(cfg.cap) + '</b></span><span>🔨 ' + (cfg.order === 'group' ? '칸별 랜덤' : '전체 랜덤') + '</span>' + (cfg.cut ? '<span>📏 경계 <b>' + esc(tierKo(cfg.cut)) + '</b></span>' : '') + '</div></div>';
+    ['hi', 'lo'].forEach(function (g) {
+      h += '<section class="cp-grp ' + g + '"><header><b>' + grpLbl(g) + '</b><small>' + (g === 'hi' ? (cfg.cut ? esc(tierKo(cfg.cut)) + ' 이상' : '') : (cfg.cut ? esc(tierKo(cfg.cut)) + ' 미만' : '')) + '</small></header><div class="cp-cols">' +
+        LANES.map(function (l) {
+          var s = g + '_' + l, L = capSlotList(s), cnt = capCount(s), full = cnt.in >= N, cap = s === cfg.cap;
+          var rows = L.filter(function (a) { return a.st === 'in'; }).map(cpRow).join('');
+          for (var i = cnt.in; i < N; i++) rows += '<div class="cp-e"><span class="cp-no">' + (i + 1) + '</span><span>빈 자리</span></div>';
+          var w = L.filter(function (a) { return a.st === 'wait'; });
+          return '<div class="cp-col' + (cap ? ' cap' : '') + (full ? ' full' : '') + '" style="--lc:' + LANE_C[l] + '"><div class="cp-ch">' + laneIco(l, 16) + '<b>' + KO[l] + '</b>' + (cap ? '<i class="cp-capb">👑 팀장</i>' : '') + '<em>' + cnt.in + '/' + N + '</em></div>' +
+            '<div class="cp-bar"><u style="width:' + Math.min(100, cnt.in / N * 100) + '%"></u></div><div class="cp-list">' + rows + '</div>' +
+            (w.length ? '<div class="cp-wt">대기 ' + w.length + '명</div><div class="cp-list wait">' + w.map(cpRow).join('') + '</div>' : '') + '</div>';
+        }).join('') + '</div></section>';
+    });
+    return h;
+  }
+  function cpRow(a) {
+    var did = myDid(), mine = did && String(a.did) === did, cfg = clubCfg(), tv = tierVal(a.tier), cv = tierVal(cfg.cut);
+    var off = cv != null && tv != null && ((slotG(a.slot) === 'hi' && tv < cv) || (slotG(a.slot) === 'lo' && tv >= cv));
+    return '<div class="cp-p' + (mine ? ' me' : '') + (a.st === 'wait' ? ' w' : '') + '"' + (a.comment ? ' title="' + esc(a.comment) + '"' : '') + '><span class="cp-no">' + (a.st === 'wait' ? 'W' + a.wait : a.no) + '</span>' +
+      '<span class="cp-n"><b>' + esc(a.name) + (mine ? '<i class="ap-me">나</i>' : '') + '</b><small>' + esc(tierKo(a.tier)) + (off ? ' <em class="cp-off" title="경계 티어와 달라요">⚠</em>' : '') + '</small></span>' +
+      (S.isAdmin && !(S.capps && S.capps.auc) ? '<button type="button" class="cp-x" title="이 신청 취소 (관리자)" onclick="cpCancelFor(\'' + esc(a.did) + '\',\'' + esc(a.name) + '\')">✕</button>' : '') + '</div>';
+  }
+  var _cp = null;
+  async function cpForm(ma, target) {
+    var terms = appTerms(), same = ma && Array.isArray(ma.agreedTerms) && JSON.stringify(ma.agreedTerms) === JSON.stringify(terms);
+    _cp = { slot: ma ? ma.slot : '', g: ma ? slotG(ma.slot) : '', tier: ma ? ma.tier : '', comment: ma ? ma.comment || '' : '', edit: !!ma, target: target || null, agree: terms.map(function () { return !!same; }), cur: ma || null };
+    openModal('<div class="mini-spin"></div>');
+    try { await ensurePool(); } catch (e) {}
+    var p = poolBy(target ? target.did : myDid());
+    if (p && p.tier && !_cp.tier) _cp.tier = p.tier;
+    if (!_cp.g && _cp.tier && clubCfg().cut) { var tv = tierVal(_cp.tier), cv = tierVal(clubCfg().cut); if (tv != null && cv != null) _cp.g = tv >= cv ? 'hi' : 'lo'; }
+    drawCp();
+  }
+  window.cpOpen = function () {
+    if (!dc()) return dcLogin();
+    if (!S.me || !S.me.profile) { toast('디스코드에서 소환사 계정을 먼저 등록해 주세요 (/룽봇 소환사등록)', true); return; }
+    return cpForm(myCapp(), null);
+  };
+  window.cpAdminNew = async function () {
+    openModal('<div class="mini-spin"></div>');
+    try { await ensurePool(); } catch (e) { openModal('<h2>소환사 등록</h2><div class="note warn">' + esc(e.message) + '</div>'); return; }
+    _apq = ''; drawApPick();
+  };
+  function cpSlotInfo(s) {
+    var c = capCount(s), N = clubCfg().teams, mineHere = _cp.cur && _cp.cur.slot === s;
+    if (mineHere) return { t: _cp.cur.st === 'in' ? '지금 출전' : '지금 대기 ' + _cp.cur.wait + '번', cls: _cp.cur.st === 'in' ? 'ok' : 'w' };
+    return c.in < N ? { t: '남은 자리 ' + (N - c.in), cls: 'ok' } : { t: '대기 ' + (c.wait + 1) + '번으로', cls: 'w' };
+  }
+  function drawCp() {
+    var me = S.me, tg = _cp.target, terms = appTerms(), cfg = clubCfg();
+    var gBtn = function (g) { var on = _cp.g === g; return '<button type="button" class="cp-gb ' + g + (on ? ' on' : '') + '" onclick="_cpG(\'' + g + '\')"><span>' + (g === 'hi' ? '🔥' : '🌱') + '</span><b>' + (g === 'hi' ? '고티어' : '저티어') + '</b><small>' + (cfg.cut ? esc(tierKo(cfg.cut)) + (g === 'hi' ? ' 이상' : ' 미만') : '') + '</small></button>'; };
+    var lanes = _cp.g ? '<div class="ap-lbs cp-lbs">' + LANES.map(function (l) {
+      var s = _cp.g + '_' + l, on = _cp.slot === s, inf = cpSlotInfo(s);
+      return '<button type="button" class="ap-lb' + (on ? ' on' : '') + '" style="--lc:' + LANE_C[l] + '" onclick="_cpL(\'' + s + '\')" aria-pressed="' + on + '"><i class="ap-ck">✓</i>' + (s === cfg.cap ? '<i class="cp-lcap">👑</i>' : '') + '<span class="ap-li">' + laneIco(l, 30) + '</span><b>' + KO[l] + '</b><span class="cp-li ' + inf.cls + '">' + inf.t + '</span></button>';
+    }).join('') + '</div>' : '<div class="note">먼저 고티어 · 저티어를 골라 주세요</div>';
+    var willWait = _cp.slot && cpSlotInfo(_cp.slot).cls === 'w' && !(_cp.cur && _cp.cur.slot === _cp.slot);
+    var who = tg ? '<div class="ap-acc"><span class="ap-av lg"><b>' + esc(String(tg.name || '?').charAt(0)) + '</b></span><div><small>관리자가 대신 등록하는 소환사</small><b>' + esc(tg.name) + ' <em>#' + esc(tg.tag) + '</em></b><span>' + (tg.dcName ? '디스코드 @' + esc(tg.dcName) : '디스코드 연동 없음 · 팀장이면 관리자가 대신 호가해요') + '</span></div></div>'
+      : '<div class="ap-acc"><span class="ap-av lg">' + (me.user && me.user.avatar ? '<img src="' + esc(me.user.avatar) + '" alt="">' : '') + '<b>' + esc(String(me.profile.name || '?').charAt(0)) + '</b></span><div><small>연결된 소환사 계정</small><b>' + esc(me.profile.name) + ' <em>#' + esc(me.profile.tag) + '</em></b><span>디스코드 ' + esc((me.user && me.user.name) || '') + '</span></div></div>';
+    openModal('<h2>🏟️ ' + (_cp.edit ? '구단전 신청 수정' : '구단전 참가 신청') + '</h2><div class="sub">' + esc(S.doom.name) + ' · 칸마다 ' + cfg.teams + '명 선착순 · 넘치면 대기</div><div class="form">' + who +
+      '<div class="f"><label>최고 티어</label>' + cpTierHtml() + '<div class="hint">' + cutHint(cfg) + '</div></div>' +
+      '<div class="f"><label>고티어 · 저티어</label><div class="cp-gbs">' + gBtn('hi') + gBtn('lo') + '</div></div>' +
+      '<div class="f"><label>라인</label>' + lanes + (_cp.cur && _cp.slot && _cp.slot !== _cp.cur.slot ? '<div class="note warn">칸을 바꾸면 새 칸의 맨 뒤 순서로 들어가요 · 지금 자리는 다음 사람에게 넘어가요</div>' : '') +
+        (willWait ? '<div class="note">이 칸은 다 찼어요 · <b>대기</b>로 신청돼요. 앞 사람이 취소하면 자동으로 출전하고 디스코드로 알려 드려요.</div>' : '') +
+        (_cp.slot === cfg.cap ? '<div class="note">👑 팀장 라인이에요 · 출전하면 팀장으로 경매에서 선수를 데려와요.</div>' : '') + '</div>' +
+      '<div class="f"><label>한마디</label><input class="in" maxlength="200" placeholder="각오 · 가능한 시간 (선택)" value="' + esc(_cp.comment) + '" oninput="_cp.comment=this.value"></div>' +
+      (terms.length && !tg ? '<div class="f"><label>참가 조건 동의</label><div class="ap-agr">' + terms.map(function (t, i) { var on = !!_cp.agree[i]; return '<button type="button" class="ap-ag' + (on ? ' on' : '') + '" onclick="_cpAgree(' + i + ')" aria-pressed="' + on + '"><span class="ap-agb">✓</span><span class="ap-agt">' + esc(t) + '<span class="ap-ago">' + (on ? '✓ 참가 조건에 해당합니다' : '눌러서 "참가 조건에 해당합니다" 확인') + '</span></span></button>'; }).join('') + '</div></div>' : '') +
+      '</div><div class="mact"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn gold" id="cp-save" onclick="cpSave()">' + (_cp.edit ? '저장' : willWait ? '대기로 신청' : '신청하기') + '</button></div>');
+  }
+  function cpTierHtml() {
+    var v = parseTier(_cp.tier), base = v ? v.base : '', hi = HIGH.indexOf(base) >= 0;
+    return '<div class="ap-tsel"><select class="in" onchange="_cpTier(\'base\',this.value)"><option value="">최고 티어 선택</option>' + TIERS.map(function (t) { return '<option value="' + t + '"' + (t === base ? ' selected' : '') + '>' + (TIER_KO[t] || t) + '</option>'; }).join('') + '</select>' +
+      (base ? (hi ? '<input class="in lp" type="number" min="0" max="3000" inputmode="numeric" value="' + v.lp + '" onchange="_cpTier(\'lp\',this.value)"><span class="ap-lpu">LP</span>'
+        : '<select class="in lp" onchange="_cpTier(\'div\',this.value)">' + [1, 2, 3, 4].map(function (d) { return '<option value="' + d + '"' + (d === v.div ? ' selected' : '') + '>' + ['', 'I', 'II', 'III', 'IV'][d] + '</option>'; }).join('') + '</select>') : '') + '</div>';
+  }
+  window._cpTier = function (k, val) {
+    var v = parseTier(_cp.tier) || { base: '', div: 4, lp: 0 };
+    if (k === 'base') { if (!val) { _cp.tier = ''; return drawCp(); } v.base = val; }
+    if (k === 'div') v.div = parseInt(val, 10) || 4;
+    if (k === 'lp') v.lp = Math.max(0, parseInt(val, 10) || 0);
+    _cp.tier = HIGH.indexOf(v.base) >= 0 ? v.base + ' ' + v.lp + 'LP' : v.base + ' ' + ['', 'I', 'II', 'III', 'IV'][v.div];
+    drawCp();
+  };
+  window._cpG = function (g) { if (_cp.g !== g) { _cp.g = g; if (_cp.slot && slotG(_cp.slot) !== g) _cp.slot = g + '_' + slotL(_cp.slot); } drawCp(); };
+  window._cpL = function (s) { _cp.slot = s; drawCp(); };
+  window._cpAgree = function (i) { _cp.agree[i] = !_cp.agree[i]; drawCp(); };
+  window.cpSave = async function () {
+    if (!parseTier(_cp.tier)) return toast('최고 티어를 골라 주세요', true);
+    if (!_cp.slot) return toast('고티어 · 저티어와 라인을 골라 주세요', true);
+    if (_cp.agree.length && !_cp.target && !_cp.agree.every(Boolean)) return toast('참가 조건을 모두 확인해 주세요', true);
+    var b = $('cp-save'); if (b) b.disabled = true;
+    try {
+      var j = await api('club-apply', { doomId: S.doom.id, forDid: _cp.target ? _cp.target.did : undefined, slot: _cp.slot, tier: _cp.tier, comment: String(_cp.comment || '').trim(), agreed: _cp.agree });
+      closeModal(); toast(j.st === 'in' ? '🎉 ' + slotLbl(_cp.slot) + ' 출전 확정이에요' : '⏳ ' + slotLbl(_cp.slot) + ' 대기 ' + j.wait + '번으로 신청했어요');
+      await reloadDetail();
+    } catch (e) { toast(e.message, true); if (b) b.disabled = false; }
+  };
+  window.cpCancel = async function () {
+    var ma = myCapp(); if (!ma) return;
+    if (!confirm(slotLbl(ma.slot) + ' ' + (ma.st === 'in' ? '출전' : '대기') + '을 취소할까요?\n' + (ma.st === 'in' ? '자리는 대기 1번에게 넘어가고, 다시 신청하면 맨 뒤로 들어가요.' : ''))) return;
+    try { var j = await api('club-cancel', { doomId: S.doom.id, pageUrl: location.href }); toast('취소했어요' + (j.promoted && j.promoted.length ? ' · 대기자가 출전으로 올라갔어요' : '')); await reloadDetail(); } catch (e) { toast(e.message, true); }
+  };
+  window.cpCancelFor = async function (did, nm) {
+    if (!confirm(nm + ' 님의 신청을 취소할까요?\n출전 중이었다면 대기 1번이 자동으로 올라가요.')) return;
+    try { var j = await api('club-cancel', { doomId: S.doom.id, forDid: did, pageUrl: location.href }); toast('취소했어요' + (j.promoted && j.promoted.length ? ' · ' + j.promoted.map(function (x) { return x.name; }).join(', ') + ' 님이 출전으로 올라갔어요' : '')); await reloadDetail(); } catch (e) { toast(e.message, true); }
+  };
+
+  // ══ 🔨 구단전 경매 ══
+  var AU = { data: null, timer: null, busy: false, v: -1, lastLog: 0, amt: '', tid: '', doom: null };
+  function aucMineTid(au) { var did = myDid(); if (!did || !au) return null; var t = Object.keys(au.teams || {}).filter(function (k) { return String(au.teams[k].did) === did; }); return t[0] || null; }
+  function aucLacks(au, slot) { return Object.keys(au.teams || {}).filter(function (k) { return !(au.teams[k].slots || {})[slot]; }); }
+  function aucPerson(au, k) { return (au.people || {})[k] || { name: '?', slot: '' }; }
+  function aucStats(au) { var tot = 0, done = 0; Object.keys(au.people || {}).forEach(function (k) { if (au.people[k].slot !== au.cap) tot++; }); Object.keys(au.teams || {}).forEach(function (t) { done += Object.keys(au.teams[t].slots || {}).length - 1; }); return { tot: tot, done: done }; }
+  function aucHtml() {
+    var au = AU.doom === S.doom.id ? AU.data : null;
+    if (AU.doom !== S.doom.id) return '<div class="au-wrap" id="au"><div class="mini-spin"></div></div>';
+    return '<div class="au-wrap" id="au">' + aucInner(au) + '</div>';
+  }
+  function aucInner(au) {
+    var cfg = clubCfg(), N = cfg.teams;
+    if (!au) {
+      var all = capps(), short = SLOTS.filter(function (s) { return capCount(s).in < N; });
+      var h = '<div class="au-empty"><div class="au-em-ic">🔨</div><b>아직 경매 전이에요</b><span>칸마다 ' + N + '명씩, 총 ' + (N * 10) + '명이 다 차면 경매를 준비할 수 있어요.</span>' +
+        '<div class="au-ready">' + SLOTS.map(function (s) { var c = capCount(s).in; return '<span class="' + (c >= N ? 'ok' : '') + (s === cfg.cap ? ' cap' : '') + '">' + (s === cfg.cap ? '👑 ' : '') + slotLbl(s, true) + ' <b>' + c + '/' + N + '</b></span>'; }).join('') + '</div>';
+      if (S.isAdmin) h += short.length ? '<div class="hint">아직 ' + short.length + '칸이 덜 찼어요</div>' : '<button class="btn gold" onclick="aucAct(\'ca-setup\')">🔨 경매 준비하기</button><div class="hint">팀장 ' + N + '명이 정해지고, 경매 순서(' + (cfg.order === 'group' ? '칸별 랜덤' : '전체 랜덤') + ')가 뽑혀요</div>';
+      return h + '</div>';
+    }
+    var st = aucStats(au), mine = aucMineTid(au), cur = au.cur, T = au.teams || {}, tids = Object.keys(T);
+    var stTxt = { ready: '준비 완료', run: '경매 진행 중', done: '팀 확정' }[au.st] || au.st;
+    var h = '<div class="au-top"><span class="au-st ' + au.st + '"><i></i>' + stTxt + '</span><span class="au-prog"><b>' + st.done + '</b> / ' + st.tot + '명</span><span class="au-pbar"><u style="width:' + (st.tot ? st.done / st.tot * 100 : 0) + '%"></u></span>' +
+      '<span class="au-ord">' + (au.order === 'group' ? '🗂️ 칸별 랜덤' : '🎲 전체 랜덤') + '</span>' + (mine ? '<span class="au-mine" style="--tc:' + T[mine].color + '">👑 내 팀 · 남은 <b>' + T[mine].pts + '</b>pt</span>' : '') + '</div>';
+    // 무대: 지금 경매 선수
+    h += '<div class="au-main"><div class="au-stage">';
+    if (cur) {
+      var p = aucPerson(au, cur.key), lead = cur.lead && T[cur.lead], el = aucLacks(au, p.slot);
+      h += '<div class="au-card" data-k="' + esc(cur.key) + '"><div class="au-slot" style="--lc:' + LANE_C[slotL(p.slot)] + '">' + laneIco(slotL(p.slot), 18) + slotLbl(p.slot) + '</div>' +
+        '<div class="au-nm">' + esc(p.name) + '<small>#' + esc(p.tag || '') + '</small></div><div class="au-tier">' + esc(tierKo(p.tier)) + (p.score != null ? ' · <b>' + p.score + '</b>점' : '') + '</div>' +
+        '<div class="au-price"><span>현재가</span><b id="au-pr">' + (cur.price || 0) + '</b><em>pt</em></div>' +
+        '<div class="au-lead">' + (lead ? '<span class="au-lt" style="--tc:' + lead.color + '"><i></i>' + esc(lead.name) + ' 팀</span> 최고 호가' + (cur.n > 1 ? ' · 호가 ' + cur.n + '번' : '') : '<span class="au-none">아직 호가가 없어요</span>') + '</div>' +
+        '<div class="au-elig">데려갈 수 있는 팀 ' + el.map(function (t) { return '<i style="--tc:' + T[t].color + '" title="' + esc(T[t].name) + '"></i>'; }).join('') + '</div></div>';
+      // 팀장 호가
+      if (mine && au.st === 'run') {
+        var can = el.indexOf(mine) >= 0, isLead = cur.lead === mine, my = T[mine];
+        h += '<div class="au-bid">' + (!can ? '<div class="au-bid-x">내 팀은 이미 ' + slotLbl(p.slot) + ' 선수가 있어요</div>' : isLead ? '<div class="au-bid-x lead">👑 지금 내 팀이 최고 호가예요</div>'
+          : '<div class="au-qk">' + [10, 50, 100].map(function (n) { var v = (cur.price || 0) + n; return '<button type="button" class="btn" onclick="aucBid(' + v + ')"' + (v > my.pts ? ' disabled' : '') + '>+' + n + '<small>' + v + 'pt</small></button>'; }).join('') + '</div>' +
+            '<div class="au-cu"><input class="in" type="number" inputmode="numeric" id="au-amt" min="' + ((cur.price || 0) + 1) + '" max="' + my.pts + '" placeholder="직접 입력 (' + ((cur.price || 0) + 1) + ' ~ ' + my.pts + ')" value="' + esc(AU.amt) + '" oninput="AU_amt(this.value)" onkeydown="if(event.key===\'Enter\')aucBid()"><button class="btn gold" onclick="aucBid()">호가</button></div>') + '</div>';
+      }
+    } else if (au.st === 'done') {
+      h += '<div class="au-card idle done"><div class="au-em-ic">🏆</div><b>경매가 끝났어요</b><span>팀 탭에서 확정된 구단을 볼 수 있어요</span></div>';
+    } else {
+      var nk = (au.queue || [])[0], np = nk ? aucPerson(au, nk) : null;
+      h += '<div class="au-card idle"><div class="au-em-ic">' + (au.queue && au.queue.length ? '⏳' : (au.fail || []).length ? '📦' : '✅') + '</div><b>' + (au.queue && au.queue.length ? (au.st === 'ready' ? '경매 시작을 기다리고 있어요' : '다음 선수를 기다리고 있어요') : (au.fail || []).length ? '남은 건 유찰 선수예요' : '모든 선수가 정해졌어요') + '</b>' +
+        (np && au.order === 'group' ? '<span>다음 칸 · ' + slotLbl(np.slot) + '</span>' : '') + '</div>';
+    }
+    if (S.isAdmin && au.st !== 'done') {
+      h += '<div class="au-adm"><div class="au-adm-h">🛠️ 관리자</div><div class="au-adm-b">';
+      if (cur) {
+        h += '<button class="btn gold" onclick="aucAct(\'ca-sold\')"' + (cur.lead ? '' : ' disabled') + '>🔨 낙찰</button><button class="btn" onclick="aucAct(\'ca-fail\')">유찰</button><button class="btn ghost" onclick="aucAct(\'ca-back\')" title="이 선수를 순서 맨 앞으로 되돌려요">↩ 선출 취소</button>';
+        var el2 = aucLacks(au, aucPerson(au, cur.key).slot).filter(function (t) { return t !== cur.lead; });
+        h += '<div class="au-proxy"><select class="in sm" id="au-ptid">' + el2.map(function (t) { return '<option value="' + t + '">' + esc(T[t].name) + ' 팀 (' + T[t].pts + 'pt)</option>'; }).join('') + '</select><input class="in sm" type="number" id="au-pamt" placeholder="' + ((cur.price || 0) + 1) + '"><button class="btn sm" onclick="aucProxy()">대신 호가</button></div>';
+      } else if ((au.queue || []).length) h += '<button class="btn gold" onclick="aucAct(\'ca-next\')">' + (au.st === 'ready' ? '▶ 경매 시작' : '▶ 다음 선수') + '</button>';
+      else if (!(au.fail || []).length && st.done >= st.tot) h += '<button class="btn gold" onclick="aucFinish()">🏆 팀 확정하기</button>';
+      h += '<span class="sp"></span><button class="btn ghost sm danger-t" onclick="aucReset()">경매 초기화</button></div></div>';
+    }
+    h += '</div>';
+    // 순서 · 유찰 · 기록
+    h += '<aside class="au-side">' + aucQueueHtml(au) + aucFailHtml(au) + aucLogHtml(au) + '</aside></div>';
+    // 팀 보드
+    if (mine) tids = [mine].concat(tids.filter(function (t) { return t !== mine; }));
+    h += '<div class="au-teams">' + tids.map(function (t) { return aucTeamHtml(au, t, cur ? aucPerson(au, cur.key).slot : null); }).join('') + '</div>';
+    return h;
+  }
+  function aucTeamHtml(au, tid, curSlot) {
+    var T = au.teams[tid], mine = aucMineTid(au) === tid, lead = au.cur && au.cur.lead === tid;
+    var row = function (s) {
+      var k = (T.slots || {})[s], p = k ? aucPerson(au, k) : null, pr = k && au.price ? au.price[k] : null, need = !k && curSlot === s;
+      return '<div class="au-r' + (k ? ' f' : '') + (need ? ' need' : '') + (s === au.cap ? ' cap' : '') + '"><span class="au-rl" style="--lc:' + LANE_C[slotL(s)] + '">' + EN[slotL(s)] + '</span>' +
+        (p ? '<b>' + (s === au.cap ? '👑 ' : '') + esc(p.name) + '</b>' + (s === au.cap ? '' : '<em>' + (pr ? pr + 'pt' : '0pt') + '</em>') : '<span class="au-re">' + (need ? '지금 경매 중' : '—') + '</span>') + '</div>';
+    };
+    return '<div class="au-team' + (mine ? ' mine' : '') + (lead ? ' lead' : '') + '" style="--tc:' + T.color + '"><div class="au-th"><i></i><b>' + esc(T.name) + '</b><span class="au-pts"' + (S.isAdmin && au.st !== 'done' ? ' onclick="aucPts(\'' + tid + '\')" title="포인트 고치기" role="button"' : '') + '><b>' + T.pts + '</b>pt</span></div>' +
+      '<div class="au-g hi"><small>🔥 고티어</small>' + LANES.map(function (l) { return row('hi_' + l); }).join('') + '</div><div class="au-g lo"><small>🌱 저티어</small>' + LANES.map(function (l) { return row('lo_' + l); }).join('') + '</div></div>';
+  }
+  function aucQueueHtml(au) {
+    var q = au.queue || [];
+    if (!q.length) return '';
+    var body;
+    if (au.order === 'group') {
+      var seen = [], cnt = {}; q.forEach(function (k) { var s = aucPerson(au, k).slot; if (seen.indexOf(s) < 0) seen.push(s); cnt[s] = (cnt[s] || 0) + 1; });
+      body = '<div class="au-gq">' + seen.map(function (s, i) { return '<span class="' + (i === 0 ? 'now' : '') + '" style="--lc:' + LANE_C[slotL(s)] + '">' + slotLbl(s, true) + ' <b>' + cnt[s] + '</b></span>'; }).join('') + '</div>';
+    } else body = '';
+    var show = q.slice(0, 6).map(function (k, i) { var p = aucPerson(au, k); return '<li><span class="au-qn">' + (i + 1) + '</span><b>' + esc(p.name) + '</b><small>' + slotLbl(p.slot, true) + '</small></li>'; }).join('');
+    return '<div class="au-box"><div class="au-bh">📋 남은 순서 <em>' + q.length + '</em></div>' + body + '<ol class="au-q">' + show + '</ol>' + (q.length > 6 ? '<div class="au-more">외 ' + (q.length - 6) + '명</div>' : '') + '</div>';
+  }
+  function aucFailHtml(au) {
+    var f = au.fail || []; if (!f.length) return '';
+    return '<div class="au-box fail"><div class="au-bh">📦 유찰 <em>' + f.length + '</em>' + (S.isAdmin && au.st !== 'done' ? '<button class="btn sm ghost" onclick="aucReq(\'*\')">모두 다시 경매</button>' : '') + '</div><ul class="au-fl">' + f.map(function (k) {
+      var p = aucPerson(au, k);
+      return '<li><b>' + esc(p.name) + '</b><small>' + slotLbl(p.slot, true) + '</small>' + (S.isAdmin && au.st !== 'done' ? '<span class="sp"></span><button class="btn sm" onclick="aucAssign(\'' + esc(k) + '\')">배정</button><button class="btn sm ghost" onclick="aucReq(\'' + esc(k) + '\')">재경매</button>' : '') + '</li>';
+    }).join('') + '</ul></div>';
+  }
+  function aucLogHtml(au) {
+    var L = (au.log || []).filter(function (e) { return ['bid', 'sold', 'fail', 'auto', 'assign'].indexOf(e.k) >= 0; }).slice(-12).reverse(), T = au.teams || {};
+    if (!L.length) return '';
+    var tn = function (t) { return T[t] ? '<span class="au-lt" style="--tc:' + T[t].color + '"><i></i>' + esc(T[t].name) + '</span>' : ''; };
+    return '<div class="au-box"><div class="au-bh">🧾 기록</div><ul class="au-log">' + L.map(function (e) {
+      var p = aucPerson(au, e.key);
+      var tx = e.k === 'bid' ? tn(e.tid) + ' <b>' + e.price + 'pt</b> 호가 · ' + esc(p.name) : e.k === 'sold' ? '🔨 ' + esc(p.name) + ' → ' + tn(e.tid) + ' <b>' + e.price + 'pt</b> 낙찰' : e.k === 'fail' ? '📦 ' + esc(p.name) + ' 유찰' : e.k === 'auto' ? '🎯 ' + esc(p.name) + ' → ' + tn(e.tid) + ' 마지막 자리 0pt' : '✋ ' + esc(p.name) + ' → ' + tn(e.tid) + ' 배정 ' + e.price + 'pt';
+      return '<li class="' + e.k + '">' + tx + '</li>';
+    }).join('') + '</ul></div>';
+  }
+  window.AU_amt = function (v) { AU.amt = v; };
+  function aucPaint(au, prev) {
+    var el = $('au'); if (!el || S.tab !== 'auction') return;
+    var keep = document.activeElement && document.activeElement.id === 'au-amt' ? $('au-amt').value : null;
+    var pk = $('au-ptid') ? $('au-ptid').value : null, pa = $('au-pamt') ? $('au-pamt').value : null;
+    el.innerHTML = aucInner(au);
+    if (keep != null && $('au-amt')) { var i = $('au-amt'); i.value = keep; i.focus(); }
+    if (pk && $('au-ptid')) $('au-ptid').value = pk; if (pa && $('au-pamt')) $('au-pamt').value = pa;
+    // 모션: 가격이 오르면 튀고, 낙찰 · 새 선수 등장
+    if (prev && au.cur && prev.cur && prev.cur.key === au.cur.key && prev.cur.price !== au.cur.price) { var pr = $('au-pr'); if (pr) { pr.classList.remove('bump'); void pr.offsetWidth; pr.classList.add('bump'); } }
+    if (au.cur && (!prev || !prev.cur || prev.cur.key !== au.cur.key)) { var c = el.querySelector('.au-card'); if (c) c.classList.add('enter'); }
+    var lastSold = (au.log || []).filter(function (e) { return e.k === 'sold'; }).slice(-1)[0];
+    if (prev && lastSold && lastSold.t > AU.lastLog && AU.lastLog) aucBurst(au, lastSold);
+    AU.lastLog = Math.max(AU.lastLog, ((au.log || []).slice(-1)[0] || {}).t || 0);
+  }
+  function aucBurst(au, e) {
+    var T = (au.teams || {})[e.tid], p = aucPerson(au, e.key), el = $('au'); if (!el || !T) return;
+    var b = document.createElement('div'); b.className = 'au-burst'; b.style.setProperty('--tc', T.color);
+    b.innerHTML = '<div><small>낙찰!</small><b>' + esc(p.name) + '</b><span>' + esc(T.name) + ' 팀 · ' + e.price + 'pt</span></div>';
+    el.appendChild(b); setTimeout(function () { b.remove(); }, 1900);
+  }
+  async function aucLoad(force) {
+    if (!S.doom || !isClub()) return;
+    var id = S.doom.id;
+    try {
+      var j = await api('ca-get', { doomId: id });
+      if (!S.doom || S.doom.id !== id) return;
+      var prev = AU.doom === id ? AU.data : null, first = AU.doom !== id;
+      var nv = j.auc ? j.auc.v : 0;
+      if (!force && !first && nv === AU.v) return;
+      AU.doom = id; AU.data = j.auc; AU.v = nv;
+      if (first) { AU.lastLog = ((j.auc && j.auc.log || []).slice(-1)[0] || {}).t || 0; var el = $('au'); if (el && S.tab === 'auction') el.innerHTML = aucInner(j.auc); }
+      else aucPaint(j.auc, prev);
+      if (S.capps) S.capps.auc = j.auc ? j.auc.st : null;
+    } catch (e) {}
+  }
+  function aucStart() {
+    if (AU.timer) return;
+    aucLoad(true);
+    AU.timer = setInterval(function () {
+      if (S.view !== 'detail' || S.tab !== 'auction' || !isClub()) { clearInterval(AU.timer); AU.timer = null; return; }
+      if (document.hidden || AU.busy) return;
+      var live = AU.data && (AU.data.st === 'run' || AU.data.st === 'ready');
+      if (live || Date.now() % 6000 < 1600) aucLoad(false);
+    }, 1500);
+  }
+  async function aucCall(action, body) {
+    AU.busy = true;
+    try {
+      var prev = AU.data, j = await api(action, Object.assign({ doomId: S.doom.id, pageUrl: location.href }, body || {}));
+      if (j.auc) { AU.data = j.auc; AU.v = j.auc.v; AU.doom = S.doom.id; aucPaint(j.auc, prev); }
+      return j;
+    } finally { AU.busy = false; }
+  }
+  window.aucAct = async function (action) {
+    try {
+      var j = await aucCall(action);
+      if (action === 'ca-setup') { toast('경매를 준비했어요 · 팀장 ' + Object.keys(j.auc.teams).length + '명'); reloadDetail(); }
+      if (action === 'ca-next' && j.autos && j.autos.length) toast('🎯 마지막 자리 ' + j.autos.length + '명을 0pt 로 배정했어요');
+      if (action === 'ca-next' && j.empty) toast('남은 선수가 없어요');
+    } catch (e) { toast(e.message, true); }
+  };
+  window.aucBid = async function (v) {
+    var cur = AU.data && AU.data.cur; if (!cur) return;
+    var amt = v != null ? v : parseInt(($('au-amt') || {}).value, 10);
+    if (!isFinite(amt) || amt <= (cur.price || 0)) return toast((cur.price || 0) + 'pt 보다 높게 불러 주세요', true);
+    try { await aucCall('ca-bid', { amount: amt, key: cur.key, tid: aucMineTid(AU.data) }); AU.amt = ''; if ($('au-amt')) $('au-amt').value = ''; } catch (e) { toast(e.message, true); aucLoad(true); }
+  };
+  window.aucProxy = async function () {
+    var cur = AU.data && AU.data.cur; if (!cur) return;
+    var tid = ($('au-ptid') || {}).value, amt = parseInt(($('au-pamt') || {}).value, 10);
+    if (!tid) return toast('팀을 골라 주세요', true);
+    try { await aucCall('ca-bid', { amount: amt, key: cur.key, tid: tid }); } catch (e) { toast(e.message, true); }
+  };
+  window.aucReq = async function (k) { try { await aucCall('ca-requeue', { key: k }); toast('경매 순서 맨 뒤에 다시 넣었어요'); } catch (e) { toast(e.message, true); } };
+  window.aucPts = function (tid) {
+    var T = AU.data.teams[tid]; if (!T) return;
+    var v = prompt(T.name + ' 팀 남은 포인트', T.pts); if (v == null) return;
+    aucCall('ca-points', { tid: tid, pts: parseInt(v, 10) }).catch(function (e) { toast(e.message, true); });
+  };
+  window.aucAssign = function (k) {
+    var au = AU.data, p = aucPerson(au, k), el = aucLacks(au, p.slot);
+    if (!el.length) return toast('이 칸이 빈 팀이 없어요', true);
+    openModal('<h2>✋ 유찰 선수 배정</h2><div class="sub">' + esc(p.name) + ' · ' + slotLbl(p.slot) + ' · ' + esc(tierKo(p.tier)) + '</div><div class="form"><div class="f"><label>팀</label><select class="in" id="as-tid">' +
+      el.map(function (t) { return '<option value="' + t + '">' + esc(au.teams[t].name) + ' 팀 · 남은 ' + au.teams[t].pts + 'pt</option>'; }).join('') + '</select></div>' +
+      '<div class="f"><label>포인트</label><input class="in" type="number" min="0" id="as-pr" value="0"><div class="hint">0pt 로 그냥 넣을 수도 있어요</div></div></div>' +
+      '<div class="mact"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn gold" onclick="aucAssignGo(\'' + esc(k) + '\')">배정</button></div>');
+  };
+  window.aucAssignGo = async function (k) { try { await aucCall('ca-assign', { key: k, tid: $('as-tid').value, price: parseInt($('as-pr').value, 10) || 0 }); closeModal(); toast('배정했어요'); } catch (e) { toast(e.message, true); } };
+  window.aucReset = async function () {
+    if (!confirm('경매를 초기화할까요?\n낙찰 · 포인트 · 순서가 모두 지워지고, 신청서를 다시 바꿀 수 있게 돼요.')) return;
+    try { await aucCall('ca-reset'); AU.data = null; AU.v = 0; var el = $('au'); if (el) el.innerHTML = aucInner(null); toast('경매를 초기화했어요'); reloadDetail(); } catch (e) { toast(e.message, true); }
+  };
+  window.aucFinish = async function () {
+    if (!confirm('경매 결과로 ' + Object.keys(AU.data.teams).length + '개 구단을 확정할까요?\n확정하면 팀 탭에 구단이 만들어지고 경매는 되돌릴 수 없어요.')) return;
+    try { var j = await aucCall('ca-finish'); toast('🏆 ' + j.teams + '개 구단을 확정했어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
   };
   window.saveTeam = async function () {
     var b = $('tm-save'); if (b) b.disabled = true;
     try {
-      var club = isClub() && _tm.H, ov = club ? clubOver(clubSums()) : [];
-      if (club && ov.length && S.isAdmin && !confirm('점수 제한을 넘어요\n· ' + ov.join('\n· ') + '\n\n관리자 권한으로 그대로 저장할까요?')) { if (b) b.disabled = false; return; }
-      await api('team-save', { doomId: S.doom.id, force: club && S.isAdmin && ov.length ? true : undefined, team: club
-        ? { id: _tm.id, name: _tm.name, color: _tm.color, lanes: _tm.H.lanes, adj: _tm.H.adj, low: _tm.L.lanes, adjLow: _tm.L.adj, staff: { mgr: _tm.mgr, coach: _tm.coach }, bonus: Number(_tm.bonus) || 0, bonusNote: _tm.bonusNote, memo: _tm.memo }
+      var club = isClub() && _tm.H;
+      await api('team-save', { doomId: S.doom.id, team: club
+        ? { id: _tm.id, name: _tm.name, color: _tm.color, lanes: _tm.H.lanes, adj: _tm.H.adj, low: _tm.L.lanes, adjLow: _tm.L.adj, bonus: Number(_tm.bonus) || 0, bonusNote: _tm.bonusNote, memo: _tm.memo }
         : { id: _tm.id, name: _tm.name, color: _tm.color, lanes: _tm.lanes, adj: _tm.adj, bonus: Number(_tm.bonus) || 0, bonusNote: _tm.bonusNote, memo: _tm.memo } });
       closeModal(); toast(S.isAdmin ? (_tm.id ? '팀을 저장했어요' : '팀을 만들었어요') : '팀을 신청했어요. 관리자가 수락하면 확정돼요'); S.pool = null; await reloadDetail();
     } catch (e) { if (b) b.disabled = false; toast(e.message, true); }

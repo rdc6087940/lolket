@@ -5483,218 +5483,154 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   </div>
 </div>
 
-<div id="guide-overlay" class="guide-overlay" style="display:none;">
-  <div class="guide-modal">
-    <div class="guide-header">
-      <img src="/roonging_6.png" class="guide-mascot" alt="룽잉 마스코트" style="animation:none;">
-      <div class="guide-title-wrap">
-        <div class="guide-badge">🎮 시작 가이드</div>
-        <div class="guide-title">룽잉닷컴에<br>오신 것을 환영합니다!</div>
-        <div class="guide-subtitle">리그오브레전드 내전을 더 스마트하게 관리하는 방법을 알아보세요</div>
-      </div>
+<div id="guide-overlay" class="gx-ov" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="gx-title">
+  <div class="gx-glow" aria-hidden="true"><i></i><i></i></div>
+  <div class="gx" id="gx">
+    <div class="gx-top">
+      <div class="gx-brand"><span class="gx-dia" aria-hidden="true"></span>룽잉닷컴 <em>시작 가이드</em></div>
+      <span class="gx-count" id="guide-step-label">1 / 7</span>
+      <button type="button" class="gx-x" onclick="closeGuide()" aria-label="가이드 닫기">✕</button>
     </div>
-
-    <div class="guide-progress">
-      <div class="guide-dot active" data-step="0" onclick="guideGoTo(0)"></div>
-      <div class="guide-dot" data-step="1" onclick="guideGoTo(1)"></div>
-      <div class="guide-dot" data-step="2" onclick="guideGoTo(2)"></div>
-      <div class="guide-dot" data-step="3" onclick="guideGoTo(3)"></div>
-      <div class="guide-dot" data-step="4" onclick="guideGoTo(4)"></div>
-      <span class="guide-step-label" id="guide-step-label">1 / 5</span>
+    <div class="gx-tabs" id="gx-tabs" role="tablist">
+      <button type="button" class="gx-tab" data-step="0" onclick="guideGoTo(0)"><b>👋</b><span>환영</span></button>
+      <button type="button" class="gx-tab" data-step="1" onclick="guideGoTo(1)"><b>⚔️</b><span>내전</span></button>
+      <button type="button" class="gx-tab" data-step="2" onclick="guideGoTo(2)"><b>💬</b><span>디스코드</span></button>
+      <button type="button" class="gx-tab" data-step="3" onclick="guideGoTo(3)"><b>📊</b><span>전적</span></button>
+      <button type="button" class="gx-tab" data-step="4" onclick="guideGoTo(4)"><b>🏆</b><span>멸망전</span></button>
+      <button type="button" class="gx-tab" data-step="5" onclick="guideGoTo(5)"><b>🪙</b><span>포인트</span></button>
+      <button type="button" class="gx-tab" data-step="6" onclick="guideGoTo(6)"><b>🚀</b><span>시작</span></button>
     </div>
+    <div class="gx-bar" aria-hidden="true"><i id="gx-bar"></i></div>
 
-    <div class="guide-body">
+    <div class="gx-body" id="gx-body">
 
-      <!-- Step 0: 소개 -->
-      <div class="guide-step active" data-step="0">
-        <div class="guide-step-header">
-          <div class="guide-step-num">1</div>
-          <div class="guide-step-title">커뮤니티 개설부터 시작하세요</div>
-        </div>
-        <div class="guide-step-desc">
-          룽잉닷컴은 <strong style="color:var(--gold)">커뮤니티 단위</strong>로 내전을 관리합니다.<br>
-          마스터 관리자가 커뮤니티를 생성하고 초대 링크로 관리자를 초대하면, 각 관리자가 내전을 진행할 수 있습니다.
-        </div>
-        <div class="guide-features">
-          <div class="guide-feature">
-            <span class="guide-feature-icon">🏠</span>
-            <div class="guide-feature-text"><strong>커뮤니티 생성</strong>마스터 관리자로 로그인 후 커뮤니티를 개설하세요</div>
+      <!-- 0 · 환영 -->
+      <section class="gx-step" data-step="0">
+        <div class="gx-hero">
+          <div class="gx-hero-t">
+            <div class="gx-kick">WELCOME</div>
+            <h2 class="gx-h" id="gx-title">룽잉닷컴에<br>오신 걸 환영해요</h2>
+            <p class="gx-p">리그오브레전드 커뮤니티 내전을 <b>모집부터 기록까지</b> 한 곳에서.<br>운영은 가볍게, 내전은 더 재밌게 만들어 드릴게요.</p>
           </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">🔗</span>
-            <div class="guide-feature-text"><strong>초대 링크 발급</strong>관리자를 초대해 내전 진행 권한을 부여하세요</div>
-          </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">👥</span>
-            <div class="guide-feature-text"><strong>역할 구분</strong>마스터·관리자·일반 유저 3단계 권한 체계</div>
-          </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">📋</span>
-            <div class="guide-feature-text"><strong>커뮤니티 신청</strong>신규 커뮤니티 개설은 신청 폼으로 요청하세요</div>
-          </div>
+          <div class="gx-mascot" aria-hidden="true"><span class="gx-ring"></span><img src="/roonging_6.png" alt=""></div>
         </div>
-        <div class="guide-tip">
-          <strong>💡 Tip</strong> 마스터 관리자 계정이 없다면 커뮤니티 신청 버튼을 통해 개설을 요청할 수 있습니다.
+        <div class="gx-grid2">
+          <div class="gx-card"><i>⚡</i><div><b>5단계면 내전 끝</b><small>멤버 등록 → 팀 → 대진표 → 결과까지 정해진 흐름대로</small></div></div>
+          <div class="gx-card"><i>📡</i><div><b>링크 하나로 실시간 관전</b><small>로그인 없이, 새로고침 없이 같은 화면을 함께 봐요</small></div></div>
+          <div class="gx-card"><i>🤖</i><div><b>디스코드가 알아서</b><small>참가 모집 · 시작 알림 · 결과 공유 · 후기 DM 자동</small></div></div>
+          <div class="gx-card"><i>📈</i><div><b>쌓일수록 똑똑한 기록</b><small>내전 레이팅 · AI 분석 · 커뮤니티 통계</small></div></div>
         </div>
-      </div>
+      </section>
 
-      <!-- Step 1: 멤버 등록 -->
-      <div class="guide-step" data-step="1">
-        <div class="guide-step-header">
-          <div class="guide-step-num">2</div>
-          <div class="guide-step-title">1단계 — 참여자 등록 & 출석 체크</div>
-        </div>
-        <div class="guide-step-desc">
-          소환사 태그로 닉네임을 검색하면 <strong style="color:var(--gold)">티어·포지션 정보가 자동으로 로드</strong>됩니다.<br>
-          주 포지션 1개 + 보조 포지션 다중 선택 후 멤버를 추가하고, 당일 출석 여부를 체크하세요.
-        </div>
-        <div class="guide-mockup">
-          <div style="font-size:9px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:1px;margin-bottom:.5rem;">참여자 목록 예시</div>
-          <div class="mock-member-row">
-            <div class="mock-avatar">롱</div>
-            <span class="mock-name">Roonging #KR1</span>
-            <span class="mock-tier" style="background:rgba(155,100,210,.15);color:#9B64D2;">마스터</span>
-            <span style="font-size:9px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">MID/TOP</span>
-            <span style="font-size:14px;">✅</span>
-          </div>
-          <div class="mock-member-row">
-            <div class="mock-avatar" style="background:linear-gradient(135deg,#C8AA6E,#7a5f2a);">은</div>
-            <span class="mock-name">Hide on bush #KR1</span>
-            <span class="mock-tier" style="background:rgba(200,170,110,.1);color:var(--gold);">골드</span>
-            <span style="font-size:9px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">BOT/SUP</span>
-            <span style="font-size:14px;">✅</span>
-          </div>
-          <div class="mock-member-row" style="opacity:.5;">
-            <div class="mock-avatar" style="background:linear-gradient(135deg,#5B6474,#3a3f48);">미</div>
-            <span class="mock-name">Faker #KR1</span>
-            <span class="mock-tier" style="background:rgba(91,100,116,.15);color:#8a9ab0;">실버</span>
-            <span style="font-size:9px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">MID/JG</span>
-            <span style="font-size:14px;">☐</span>
-          </div>
-        </div>
-        <div class="guide-tip">
-          <strong>💡 Tip</strong> 인원이 10의 배수(10명, 20명...)이고 전원 출석해야 다음 단계로 진행할 수 있습니다. <strong>전체 출석</strong> 버튼으로 한번에 처리하세요.
-        </div>
-      </div>
+      <!-- 1 · 내전 -->
+      <section class="gx-step" data-step="1">
+        <div class="gx-kick">MATCH FLOW</div>
+        <h3 class="gx-h3">내전은 5단계로 끝나요</h3>
+        <p class="gx-p">관리자가 진행하면 참가자 모두가 같은 화면을 실시간으로 봐요.</p>
+        <ol class="gx-flow">
+          <li><span class="n">1</span><div><b>멤버 등록</b><small>닉네임#태그로 검색하면 티어 · 최고 티어 · 주 라인이 바로 · 디스코드 신청도 불러와요</small></div></li>
+          <li><span class="n">2</span><div><b>종류 선택</b><small><em>일반</em> 자유 편성 · <em>라인 고정</em> 라인마다 한 명 · <em>경매</em> 팀장이 포인트로 낙찰</small></div></li>
+          <li><span class="n">3</span><div><b>팀 짜기</b><small>자동 밸런스 한 번 + <em>AI 밸런스 진단</em>이 예상 승률과 아쉬운 점을 알려 줘요</small></div></li>
+          <li><span class="n">4</span><div><b>대진표</b><small>재추첨 · 수동 교체 · 추가 경기 · 이미지 복사로 바로 공유</small></div></li>
+          <li><span class="n">5</span><div><b>결과</b><small>이긴 팀만 고르면 끝 · 매치 ID를 붙이면 실제 게임 스탯까지, 레이팅은 자동 반영</small></div></li>
+        </ol>
+        <div class="gx-tip"><i>💡</i><span>경매 내전 팀장은 로그인 없이 <b>관전 링크 + 팀장 코드</b>로 직접 호가할 수 있어요.</span></div>
+      </section>
 
-      <!-- Step 2: 팀 구성 -->
-      <div class="guide-step" data-step="2">
-        <div class="guide-step-header">
-          <div class="guide-step-num">3</div>
-          <div class="guide-step-title">2~3단계 — 팀 구성 & 대진표</div>
+      <!-- 2 · 디스코드 · 방송 -->
+      <section class="gx-step" data-step="2">
+        <div class="gx-kick">DISCORD · BROADCAST</div>
+        <h3 class="gx-h3">반복 작업은 디스코드에 맡겨요</h3>
+        <p class="gx-p">디스코드 서버를 한 번 연결해 두면 공지와 안내가 자동으로 돌아가요.</p>
+        <div class="gx-dc" aria-hidden="true">
+          <div class="gx-msg"><span class="av">룽</span><div><b>룽잉봇 <em>BOT</em></b><div class="bub"><b>🔥 금요 정기 내전 참가 모집</b><small>오늘 21:00 · 8 / 10명</small><span class="btns"><u>✋ 참가</u><u>🎮 소환사 등록</u></span></div></div></div>
+          <div class="gx-msg"><span class="av">룽</span><div><b>룽잉봇 <em>BOT</em></b><div class="bub"><b>🏆 금요 정기 내전 결과</b><small>1경기 하늘팀 승 · MVP 별빛미드 11/3/6</small></div></div></div>
         </div>
-        <div class="guide-step-desc">
-          <strong style="color:var(--gold)">일반 내전</strong>은 팀장 선출 후 포지션 기반으로 자동 팀원 추천,<br>
-          <strong style="color:var(--blue-bright)">경매 내전</strong>은 팀별 포인트로 선수를 입찰해 팀을 구성합니다.
+        <div class="gx-chips">
+          <span>📣 참가 모집 포스트</span><span>⏰ 시작 1시간 전 알림</span><span>🏆 결과 자동 공유</span><span>✍️ 참가자 후기 DM</span><span>🎮 소환사 등록 · 라인 선택</span><span>🎥 OBS 장면 · 오버레이 제어</span>
         </div>
-        <div class="guide-mockup">
-          <div style="font-size:9px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:1px;margin-bottom:.5rem;">팀 구성 예시</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
-            <div class="mock-team">
-              <div class="mock-team-name">🔵 Roonging팀 <span style="font-size:9px;color:var(--text-muted);">1000pt</span></div>
-              <div style="font-size:10px;color:var(--text-muted);">TOP 롱잉 · JG 페이커</div>
-              <div style="font-size:10px;color:var(--text-muted);">MID 기인 · BOT 뱅</div>
-            </div>
-            <div class="mock-team" style="background:rgba(220,60,60,.06);border-color:rgba(220,60,60,.2);">
-              <div class="mock-team-name" style="color:#E87070;">🔴 Faker팀 <span style="font-size:9px;color:var(--text-muted);">850pt</span></div>
-              <div style="font-size:10px;color:var(--text-muted);">TOP 칸 · JG 블랭크</div>
-              <div style="font-size:10px;color:var(--text-muted);">MID 클리드 · BOT 룰러</div>
-            </div>
-          </div>
-        </div>
-        <div class="guide-features">
-          <div class="guide-feature">
-            <span class="guide-feature-icon">🎯</span>
-            <div class="guide-feature-text"><strong>포지션 기반 배치</strong>티어·포지션 자동 분석으로 밸런스 팀 구성</div>
-          </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">🏷️</span>
-            <div class="guide-feature-text"><strong>경매 시스템</strong>카운트다운 사운드와 함께 실시간 입찰 진행</div>
-          </div>
-        </div>
-        <div class="guide-tip">
-          <strong>💡 Tip</strong> 3단계에서 팀 구성 이미지를 클립보드로 복사해 카카오톡이나 디스코드에 바로 공유할 수 있습니다.
-        </div>
-      </div>
+      </section>
 
-      <!-- Step 3: 대진 결과 -->
-      <div class="guide-step" data-step="3">
-        <div class="guide-step-header">
-          <div class="guide-step-num">4</div>
-          <div class="guide-step-title">4~5단계 — 대진 결과 입력</div>
-        </div>
-        <div class="guide-step-desc">
-          게임 코드(KR_XXXXXXXXX)를 입력하면 <strong style="color:var(--gold)">Riot API로 전적을 자동 조회</strong>합니다.<br>
-          KDA, 피해량, 아이템, MVP까지 스코어보드가 자동 생성됩니다.
-        </div>
-        <div class="guide-mockup">
-          <div style="font-size:9px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:1px;margin-bottom:.75rem;">스코어보드 예시</div>
-          <div style="background:rgba(10,200,185,.08);border-radius:4px;padding:.5rem .75rem;margin-bottom:.4rem;">
-            <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;color:var(--blue-bright);letter-spacing:1px;margin-bottom:.4rem;">BLUE TEAM · VICTORY · 22:51</div>
-            <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:4px;font-size:10px;color:var(--text-white);">
-              <span>Roonging <span style="font-size:8px;color:var(--gold);background:rgba(200,170,110,.15);padding:1px 4px;border-radius:2px;">MVP</span></span>
-              <span style="color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;">17/3/6</span>
-              <span style="color:var(--text-muted);font-size:9px;">41,506</span>
-              <span style="color:var(--text-muted);font-size:9px;">218cs</span>
-            </div>
+      <!-- 3 · 전적 -->
+      <section class="gx-step" data-step="3">
+        <div class="gx-kick">STATS</div>
+        <h3 class="gx-h3">전적 페이지에 모든 기록이 쌓여요</h3>
+        <p class="gx-p">멤버는 디스코드 로그인으로 <b>내 소환사</b>를 연결하고 자기 기록을 확인해요.</p>
+        <div class="gx-split">
+          <div class="gx-chart" aria-hidden="true">
+            <div class="cap">⭐ 내전 레이팅</div>
+            <div class="bars"><i style="--h:42%"></i><i style="--h:55%"></i><i style="--h:48%"></i><i style="--h:66%"></i><i style="--h:61%"></i><i style="--h:78%"></i><i style="--h:90%"></i></div>
+            <div class="val">1,842 <em>▲ 64</em></div>
           </div>
-          <div style="background:rgba(220,60,60,.06);border-radius:4px;padding:.5rem .75rem;">
-            <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;color:#E87070;letter-spacing:1px;margin-bottom:.4rem;">RED TEAM · DEFEAT</div>
-            <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:4px;font-size:10px;color:var(--text-muted);">
-              <span>Faker</span>
-              <span style="font-family:'IBM Plex Sans KR',sans-serif;">3/8/2</span>
-              <span style="font-size:9px;">18,053</span>
-              <span style="font-size:9px;">209cs</span>
-            </div>
-          </div>
+          <ul class="gx-list">
+            <li><i>🧠</i><div><b>AI 분석</b><small>같은 라인 사람들과 비교한 핵심 지표 · 좋은 점과 아쉬운 점</small></div></li>
+            <li><i>🤝</i><div><b>궁합 · 히트맵</b><small>같이 하면 잘 이기는 아군, 어려운 상대, 자주 하는 시간대</small></div></li>
+            <li><i>🔭</i><div><b>통계 · 스카우트</b><small>시간대 · 픽률 · MVP · 개근상, 경매 전 선수 분석</small></div></li>
+            <li><i>♟️</i><div><b>롤토체스 · 전략 시뮬레이터</b><small>멤버 TFT 랭킹, 맵 위에 작전을 그리고 재생</small></div></li>
+          </ul>
         </div>
-        <div class="guide-tip">
-          <strong>💡 Tip</strong> 추가 대진 버튼으로 같은 내전의 여러 게임을 연속으로 기록할 수 있습니다. 승률 랭킹에 자동 반영됩니다.
-        </div>
-      </div>
+      </section>
 
-      <!-- Step 4: 시작 -->
-      <div class="guide-step" data-step="4">
-        <div class="guide-step-header">
-          <div class="guide-step-num">5</div>
-          <div class="guide-step-title">이제 시작해보세요! 🎮</div>
+      <!-- 4 · 멸망전 -->
+      <section class="gx-step" data-step="4">
+        <div class="gx-kick">TOURNAMENT</div>
+        <h3 class="gx-h3">커뮤니티 대회, 멸망전도 여기서</h3>
+        <p class="gx-p">모집부터 결승까지 대회 운영에 필요한 걸 한 곳에 모았어요.</p>
+        <div class="gx-grid3">
+          <div class="gx-tile"><i>📅</i><b>대회 페이지</b><small>안내 · 일정 · 상금 · 참가 조건 · 후원 배너</small></div>
+          <div class="gx-tile"><i>🧮</i><b>점수표 자동 계산</b><small>팀 점수가 상한을 넘는지 신청할 때 바로</small></div>
+          <div class="gx-tile"><i>🏟️</i><b>관전 라운지</b><small>대진표 · 우승 팀 예측 · 재미용 매치 배팅</small></div>
+          <div class="gx-tile"><i>⚔️</i><b>스크림</b><small>모집 · 디스코드 스레드 · 결과 기록 · 방송</small></div>
+          <div class="gx-tile"><i>🔒</i><b>팀 음성방</b><small>팀원과 관리자만 들어가는 방을 자동 생성</small></div>
+          <div class="gx-tile"><i>🕵️</i><b>부캐 · 티어 검증</b><small>신청 티어와 실제 기록을 비교한 리포트</small></div>
         </div>
-        <div class="guide-step-desc">
-          룽잉닷컴은 여러분의 내전을 더욱 특별하게 만들어드립니다.<br>
-          아래 기능들도 함께 확인해보세요!
+      </section>
+
+      <!-- 5 · 포인트 -->
+      <section class="gx-step" data-step="5">
+        <div class="gx-kick">COMMUNITY POINTS</div>
+        <h3 class="gx-h3">우리 커뮤니티만의 포인트</h3>
+        <p class="gx-p">이름과 단위를 직접 정하는 커뮤니티 화폐예요. 모든 흐름은 서버 기록으로 남아 화면에서 조작할 수 없어요.</p>
+        <div class="gx-split rev">
+          <div class="gx-wallet" aria-hidden="true">
+            <small>룽코인 잔액</small>
+            <div class="amt"><span id="gx-amt">1,250</span><em>RC</em></div>
+            <div class="row"><u>📅 출석 +10</u><u>💸 보내기</u></div>
+            <div class="feed"><span>⚔️ 내전 승리 <b>+100</b></span><span>🎙️ 진행 3판 <b>+90</b></span></div>
+          </div>
+          <ul class="gx-list">
+            <li><i>📅</i><div><b>지갑 · 출석 · 송금</b><small>디스코드 로그인으로 지갑을 열고 하루 한 번 출석 보상</small></div></li>
+            <li><i>⚔️</i><div><b>내전 보상 자동 지급</b><small>이긴 판 · 진 판, 진행자 보상까지 결과 저장과 함께</small></div></li>
+            <li><i>🛍️</i><div><b>상점 · 보관함</b><small>할인 · 재고 · 구매 조건, 사용 요청은 관리자가 처리</small></div></li>
+            <li><i>🎨</i><div><b>치장</b><small>좋아하는 챔피언 스킨으로 내 멤버 카드 꾸미기</small></div></li>
+          </ul>
         </div>
-        <div class="guide-features">
-          <div class="guide-feature">
-            <span class="guide-feature-icon">📊</span>
-            <div class="guide-feature-text"><strong>승률 랭킹</strong>커뮤니티 내 누적 승률을 자동으로 집계·표시</div>
-          </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">📢</span>
-            <div class="guide-feature-text"><strong>공지사항</strong>노션 스타일 에디터로 커뮤니티 공지 작성</div>
-          </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">🖼️</span>
-            <div class="guide-feature-text"><strong>팀 이미지 공유</strong>팀 구성 결과를 이미지로 저장해 공유</div>
-          </div>
-          <div class="guide-feature">
-            <span class="guide-feature-icon">🔄</span>
-            <div class="guide-feature-text"><strong>실시간 동기화</strong>모든 참여자가 같은 화면을 동시에 확인</div>
-          </div>
+      </section>
+
+      <!-- 6 · 시작 -->
+      <section class="gx-step" data-step="6">
+        <div class="gx-kick">GET STARTED</div>
+        <h3 class="gx-h3">이제 시작해 볼까요?</h3>
+        <p class="gx-p">나에게 맞는 방법으로 바로 시작할 수 있어요.</p>
+        <div class="gx-roles">
+          <div class="gx-role"><i>👀</i><b>멤버 · 관전자</b><small>관리자가 보내 준 <em>관전 링크</em>로 바로 들어가요. 전적 페이지에서 디스코드 로그인하면 내 기록과 지갑이 열려요.</small></div>
+          <div class="gx-role"><i>🛡️</i><b>관리자</b><small>마스터에게 받은 <em>초대 링크</em>로 계정을 만들고, 오른쪽 위 로그인 후 <em>+ 내전 생성</em>.</small></div>
+          <div class="gx-role hl"><i>🏛️</i><b>새 커뮤니티</b><small><em>커뮤니티 신청</em>이 승인되면 관리자 초대 링크를 받아요.</small><button type="button" class="gx-cta" onclick="guideApply()">커뮤니티 신청하기 →</button></div>
         </div>
-        <div style="background:linear-gradient(135deg,rgba(200,170,110,.08),rgba(10,200,185,.05));border:1px solid rgba(200,170,110,.2);border-radius:8px;padding:1.1rem;text-align:center;">
-          <img src="/roonging_6.png" style="width:80px;height:80px;object-fit:contain;margin-bottom:.5rem;">
-          <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:18px;letter-spacing:2px;color:var(--gold);">즐거운 내전 되세요!</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:.25rem;">이 가이드는 언제든지 헤더의 ? 버튼으로 다시 볼 수 있습니다</div>
+        <div class="gx-links">
+          <a href="/experience" target="_blank" rel="noopener">▶ 3분 체험 투어</a>
+          <a href="/guide" target="_blank" rel="noopener">📖 자세한 이용 가이드</a>
         </div>
-      </div>
+        <div class="gx-note">이 가이드는 언제든 헤더의 <b>?</b> 버튼으로 다시 볼 수 있어요</div>
+      </section>
 
     </div>
 
-    <div class="guide-footer">
-      <button class="guide-skip" onclick="closeGuide()">다시 보지 않기</button>
-      <div class="guide-nav">
-        <button class="guide-btn-prev" id="guide-btn-prev" onclick="guidePrev()" style="display:none;">← 이전</button>
-        <button class="guide-btn-next" id="guide-btn-next" onclick="guideNext()">다음 <span>→</span></button>
+    <div class="gx-ft">
+      <button type="button" class="gx-skip" onclick="closeGuide()">다시 보지 않기</button>
+      <div class="gx-nav">
+        <button type="button" class="gx-prev" id="guide-btn-prev" onclick="guidePrev()">← 이전</button>
+        <button type="button" class="gx-next" id="guide-btn-next" onclick="guideNext()">다음 <span>→</span></button>
       </div>
     </div>
   </div>
@@ -6536,7 +6472,13 @@ let _pwSalt = 'lolket_v1'; // 기본값, Worker에서 덮어씀
 let _sessionToken = localStorage.getItem('injeong_session_token') || '';
 window._getSessionToken = function() { return _sessionToken; };
 var _communityRatings = {};
-var _communityPuuMap = {};
+// 소환사명#태그 → 딥롤 puu_id · 띄어쓰기 · 대소문자가 달라도 찾을 수 있게 (예: "Hide on bush" ↔ "Hideonbush")
+function _mkPuuMap(o) {
+  o = o || {};
+  if (typeof Proxy === 'undefined') return o;
+  return new Proxy(o, { get: function (t, k) { if (typeof k !== 'string') return t[k]; if (k in t) return t[k]; var n = k.replace(/\s+/g, '').toLowerCase(); if (n !== k && n in t) return t[n]; return t['\u0000nos:' + n]; } });
+}
+var _communityPuuMap = _mkPuuMap({});
 var _communityMostPosMap = {}; // puuId → most_position
 
 function _getHeaders() {
@@ -12487,6 +12429,7 @@ card.style.cursor = 'pointer';
 const _uvCardIdx = grid.children.length;
 card.style.animation = `uvFadeUp .22s cubic-bezier(.22,1,.36,1) ${Math.min(_uvCardIdx * 30, 300)}ms both`;
 card.title = 'DEEPLOL에서 보기';
+if (m.discordId) card.setAttribute('data-did', String(m.discordId));   // 🎨 멤버 카드 치장
 card.onclick = () => window.open(`https://www.deeplol.gg/summoner/kr/${(m.name||'').replace(/ /g,'%20')}-${m.tag||'KR1'}`, '_blank');
 const _uvSubBadge = _subLaneBadges(m.subLane);
 const _uvKey = (m.name||'').toLowerCase() + '#' + (m.tag||'').toLowerCase();
@@ -17019,82 +16962,108 @@ function openRankModal() {
 
 
 // ═══════════════════════════════════════════
-// GUIDE — 온보딩 가이드 팝업
+// GUIDE — 온보딩 가이드 팝업 (v2)
 // ═══════════════════════════════════════════
 let _guideStep = 0;
-const _GUIDE_TOTAL = 5;
+const _GUIDE_TOTAL = 7;
 const _GUIDE_KEY = 'lolket_guide_done';
+let _guideKeyBound = false;
 
 function initGuide() {
-  // localStorage에 완료 기록이 없으면 3초 후 자동 표시
-  if (!localStorage.getItem(_GUIDE_KEY)) {
-    setTimeout(openGuide, 800);
-  }
+  if (!localStorage.getItem(_GUIDE_KEY)) setTimeout(openGuide, 800);
 }
 
 function openGuide() {
+  const ov = document.getElementById('guide-overlay');
+  if (!ov) return;
   _guideStep = 0;
-  _updateGuideStep();
-  document.getElementById('guide-overlay').style.display = 'flex';
+  ov.classList.remove('out', 'in');
+  ov.style.display = 'flex';
+  _updateGuideStep(0);
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
+  if (!_guideKeyBound) {
+    _guideKeyBound = true;
+    document.addEventListener('keydown', function (e) {
+      if (ov.style.display !== 'flex') return;
+      if (e.key === 'Escape') closeGuide();
+      else if (e.key === 'ArrowRight') guideNext();
+      else if (e.key === 'ArrowLeft') guidePrev();
+    });
+    // 모바일: 옆으로 밀어서 넘기기
+    let sx = null, sy = 0;
+    const body = document.getElementById('gx-body');
+    body.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    body.addEventListener('touchend', function (e) {
+      if (sx == null) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) guideNext(); else guidePrev(); }
+    }, { passive: true });
+  }
 }
 
 function closeGuide() {
   localStorage.setItem(_GUIDE_KEY, '1');
-  const overlay = document.getElementById('guide-overlay');
-  overlay.style.opacity = '0';
-  overlay.style.transition = 'opacity .3s';
-  setTimeout(() => { overlay.style.display = 'none'; overlay.style.opacity = ''; overlay.style.transition = ''; }, 300);
+  const ov = document.getElementById('guide-overlay');
+  if (!ov || ov.style.display === 'none') return;
+  ov.classList.remove('in'); ov.classList.add('out');
+  setTimeout(() => { ov.style.display = 'none'; ov.classList.remove('out'); }, 300);
 }
 
 function guideNext() {
-  if (_guideStep < _GUIDE_TOTAL - 1) {
-    _guideStep++;
-    _updateGuideStep();
-  } else {
-    closeGuide();
-  }
+  if (_guideStep < _GUIDE_TOTAL - 1) _updateGuideStep(_guideStep + 1);
+  else closeGuide();
 }
 
 function guidePrev() {
-  if (_guideStep > 0) {
-    _guideStep--;
-    _updateGuideStep();
-  }
+  if (_guideStep > 0) _updateGuideStep(_guideStep - 1);
 }
 
 function guideGoTo(step) {
-  _guideStep = step;
-  _updateGuideStep();
+  _updateGuideStep(step);
 }
 
-function _updateGuideStep() {
-  // 스텝 콘텐츠
-  document.querySelectorAll('.guide-step').forEach(el => el.classList.remove('active'));
-  const active = document.querySelector('.guide-step[data-step="' + _guideStep + '"]');
-  if (active) active.classList.add('active');
+function guideApply() {
+  closeGuide();
+  setTimeout(() => { if (typeof openApplyModal === 'function') openApplyModal(); }, 320);
+}
 
-  // 점 표시
-  document.querySelectorAll('.guide-dot').forEach(function(dot, i) {
-    dot.classList.remove('active', 'done');
-    if (i === _guideStep) dot.classList.add('active');
-    else if (i < _guideStep) dot.classList.add('done');
+function _updateGuideStep(to) {
+  if (typeof to !== 'number') to = _guideStep;
+  to = Math.max(0, Math.min(_GUIDE_TOTAL - 1, to));
+  const from = _guideStep, back = to < from;
+  _guideStep = to;
+  const ov = document.getElementById('guide-overlay');
+  if (!ov) return;
+  const body = document.getElementById('gx-body');
+  const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ov.querySelectorAll('.gx-step').forEach(function (el) {
+    const k = +el.getAttribute('data-step');
+    el.classList.remove('leave', 'back');
+    if (k === to) {
+      el.classList.remove('on'); void el.offsetWidth;   // 애니메이션 다시 재생
+      el.classList.add('on'); if (back) el.classList.add('back');
+      Array.prototype.forEach.call(el.children, function (c, i) { c.style.setProperty('--i', i); });
+    } else if (k === from && from !== to && !RM && el.classList.contains('on')) {
+      el.classList.remove('on'); el.classList.add('leave'); if (back) el.classList.add('back');
+      setTimeout(function () { el.classList.remove('leave', 'back'); }, 240);
+    } else el.classList.remove('on');
   });
-
-  // 레이블
-  const label = document.getElementById('guide-step-label');
-  if (label) label.textContent = (_guideStep + 1) + ' / ' + _GUIDE_TOTAL;
-
-  // 이전 버튼
-  const prevBtn = document.getElementById('guide-btn-prev');
-  if (prevBtn) prevBtn.style.display = _guideStep > 0 ? '' : 'none';
-
-  // 다음/완료 버튼
-  const nextBtn = document.getElementById('guide-btn-next');
-  if (nextBtn) {
-    if (_guideStep === _GUIDE_TOTAL - 1) {
-      nextBtn.innerHTML = '시작하기 🎮';
-    } else {
-      nextBtn.innerHTML = '다음 <span>→</span>';
+  if (body) body.scrollTop = 0;
+  ov.querySelectorAll('.gx-tab').forEach(function (t, i) {
+    t.classList.toggle('on', i === to); t.classList.toggle('done', i < to);
+    t.setAttribute('aria-selected', i === to ? 'true' : 'false');
+    if (i === to && t.scrollIntoView) { try { t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: RM ? 'auto' : 'smooth' }); } catch (e) {} }
+  });
+  const bar = document.getElementById('gx-bar'); if (bar) bar.style.width = ((to + 1) / _GUIDE_TOTAL * 100) + '%';
+  const label = document.getElementById('guide-step-label'); if (label) label.textContent = (to + 1) + ' / ' + _GUIDE_TOTAL;
+  const prev = document.getElementById('guide-btn-prev'); if (prev) prev.classList.toggle('hide', to === 0);
+  const next = document.getElementById('guide-btn-next');
+  if (next) { const fin = to === _GUIDE_TOTAL - 1; next.classList.toggle('fin', fin); next.innerHTML = fin ? '시작하기 🎮' : '다음 <span>→</span>'; }
+  // 포인트 장면: 잔액 숫자 올라가기
+  if (to === 5 && !RM) {
+    const a = document.getElementById('gx-amt'); if (a) {
+      const t0 = performance.now(), A = 1060, B = 1250;
+      (function f(t) { const p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3); a.textContent = Math.round(A + (B - A) * e).toLocaleString('ko-KR'); if (p < 1 && _guideStep === 5) requestAnimationFrame(f); else a.textContent = '1,250'; })(t0);
     }
   }
 }
@@ -24987,8 +24956,8 @@ async function loadCommunityRatings() {
       if (Date.now() - c.ts < CACHE_TTL) { 
         _communityRatings = c.data;
         // puuMap도 캐시에 있으면 바로 반환
-        if (c.puuMap) {
-          _communityPuuMap = c.puuMap;
+        if (c.puuMap && Object.keys(c.puuMap).length) {   // 비어 있는 맵(딥롤 조회 실패 때 저장된 것)은 다시 불러와요
+          _communityPuuMap = _mkPuuMap(c.puuMap);
           if (c.mostPosMap) _communityMostPosMap = c.mostPosMap;
           if (c.cntMap) window._communityCntMap = c.cntMap;
           return;
@@ -25007,14 +24976,14 @@ async function loadCommunityRatings() {
     const j = await res.json();
     if (j.ok && j.data) {
       _communityRatings = j.data;
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: j.data, ts: Date.now(), puuMap: _communityPuuMap, mostPosMap: _communityMostPosMap })); } catch(e3) {}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: j.data, ts: Date.now() })); } catch(e3) {}   // puuMap 은 딥롤 조회가 끝난 뒤에 저장해요
     } else {
       _communityRatings = {};
     }
   } catch(e) { _communityRatings = {}; }
 
   // 커뮤니티 stats에서 name+tag → deeplol puu_id 맵 생성
-  _communityPuuMap = {};
+  var _newPuu = {};
   window._communityCntMap = {};
   try {
     const cid = window._currentCommunityId;
@@ -25049,11 +25018,13 @@ async function loadCommunityRatings() {
         list.forEach(function(m) {
           if (m.puu_id && m.riot_name && m.riot_tag) {
             var key = m.riot_name.toLowerCase() + '#' + m.riot_tag.toLowerCase();
-            _communityPuuMap[key] = m.puu_id;
+            _newPuu[key] = m.puu_id;
+            var _nk = key.replace(/\s+/g, ''); if (_nk !== key) _newPuu['\u0000nos:' + _nk] = m.puu_id;
             if (m.most_position) _communityMostPosMap[m.puu_id] = m.most_position;
             if (m.cnt != null) { window._communityCntMap = window._communityCntMap || {}; window._communityCntMap[m.puu_id] = m.cnt; }
           }
         });
+        if (Object.keys(_newPuu).length) _communityPuuMap = _mkPuuMap(_newPuu);
         // 트리거가 있으면 내전 판수 표시
         if (window._triggerShowMatchCnt) {
           window._triggerShowMatchCnt = false;
@@ -25074,17 +25045,28 @@ async function loadCommunityRatings() {
           var c2 = cached2 ? JSON.parse(cached2) : { ts: Date.now() };
           c2.mostPosMap = _communityMostPosMap;
           c2.cntMap = window._communityCntMap || {};
-          c2.puuMap = _communityPuuMap;
+          if (Object.keys(_newPuu).length) c2.puuMap = _newPuu;
           localStorage.setItem(CACHE_KEY, JSON.stringify(c2));
         } catch(e3) {}
       }
     }
   } catch(e) {}
-  // puuMap 캐시 업데이트
+  // puuMap 캐시 업데이트 (비어 있으면 저장하지 않아요 → 다음에 다시 조회)
   try {
     const _c2 = localStorage.getItem(CACHE_KEY);
-    if (_c2) { const _o2 = JSON.parse(_c2); _o2.puuMap = _communityPuuMap; localStorage.setItem(CACHE_KEY, JSON.stringify(_o2)); }
+    if (_c2) { const _o2 = JSON.parse(_c2); if (Object.keys(_communityPuuMap).length) _o2.puuMap = Object.assign({}, _communityPuuMap); else delete _o2.puuMap; localStorage.setItem(CACHE_KEY, JSON.stringify(_o2)); }
   } catch(e4) {}
+  // 레이팅을 늦게 받았으면 열려 있는 내전 화면을 다시 그려요 (먼저 그린 카드에 "배치중"이 남지 않게)
+  try {
+    if (typeof currentScreen !== 'undefined' && match && match.id && cid === window._currentCommunityId) {
+      if (currentScreen === 'screen-1' && typeof renderMembers === 'function') renderMembers();
+      if (String(currentScreen).indexOf('screen-3') === 0) {
+        if (matchType === 'normal' && typeof renderNormalPool === 'function') { renderNormalPool(); renderNormalTeams(); }
+        if (matchType === 'auction' && typeof renderAuctionPool === 'function') { renderAuctionPool(); renderAuctionTeams(); }
+        if (matchType === 'lane' && typeof renderLaneBuilder === 'function') renderLaneBuilder();
+      }
+    }
+  } catch (e5) {}
 }
 
 // 멤버 레이팅 표시 텍스트
@@ -35007,7 +34989,9 @@ async function _hrLoad() {
 
 /* ── 1단계: 대기 멤버 ── */
 #screen-1 .panel,#screen-1 .match-bar{border-radius:16px!important;border-color:var(--v3-line)!important}
-#screen-1 .member-grid{grid-auto-rows:auto!important;gap:10px!important}
+#screen-1 .member-grid{grid-auto-rows:auto!important;align-content:start!important;gap:10px!important}
+/* 멤버가 적어도 줄이 패널 높이만큼 늘어나지 않게 */
+#uv-mgrid,[id^="screen-3"] .pool-body,[id^="screen-3"] .fail-zone{align-content:start}
 /* 카드 아래 줄(레이팅 · 내전 점수)이 잘리지 않게: overflow 를 풀어야 줄 높이가 내용만큼 커져요 */
 #screen-1 .member-card{height:auto!important;min-height:auto!important;overflow:visible!important;border-radius:var(--v3-r)!important;border:1px solid var(--v3-line)!important;background:var(--v3-card),#0F1620!important;transition:transform .22s var(--v3-ease),border-color .22s,box-shadow .22s,opacity .2s!important}
 #screen-1 .member-card:hover{transform:translateY(-2px);border-color:var(--v3-line2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.9)}
@@ -35128,6 +35112,192 @@ async function _hrLoad() {
   #screen-4 .bracket-topbar{flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){#screen-1.screen.active,#screen-2.screen.active,[id^="screen-3"].screen.active,#screen-4.screen.active,#screen-5.screen.active,[id^="screen-3"] .team-panel,#screen-5 .uv-team-card,#screen-5 .result-match-card,#screen-4 .bracket-scroll{animation:none!important}}
+</style>
+
+<style id="rg-cosm-card">
+/* 🎨 멤버 카드 치장: 챔피언 스킨 일러스트 배경 (y = 일러스트 308×560 기준 시작점 · 높이는 카드마다 고정) */
+.has-czb{isolation:isolate}
+.czb{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;container-type:size;pointer-events:none;animation:czbIn .6s ease both}
+@keyframes czbIn{from{opacity:0}}
+.czb img{position:absolute;left:0;top:0;width:100cqw;height:auto;max-width:none;transform:translateY(max(calc(var(--cy,0) * -100cqw / 308), calc(100cqh - 100cqw * 560 / 308)))}
+.czb:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,13,19,.93) 0%,rgba(9,13,19,.78) 40%,rgba(9,13,19,.4) 75%,rgba(9,13,19,.22) 100%),linear-gradient(0deg,rgba(9,13,19,.55),transparent 60%)}
+.mini-card.has-czb .czb:after{background:linear-gradient(90deg,rgba(9,13,19,.95) 0%,rgba(9,13,19,.82) 45%,rgba(9,13,19,.5) 80%,rgba(9,13,19,.35) 100%)}
+</style>
+<script>
+// 🎨 멤버 카드 치장 — 커뮤니티의 "끼고 있는 치장"을 받아서 내전 진행(1 · 3단계) · 관전 페이지 멤버 카드 뒤에 깔아요
+(function () {
+  var MAP = {}, CID = '', AT = 0, busy = false, raf = 0;
+  function cid() { return window._currentCommunityId || ''; }
+  async function load(force) {
+    var c = cid(); if (!c || busy) return;
+    if (!force && c === CID && Date.now() - AT < 90e3) return;
+    busy = true;
+    try {
+      var r = await fetch('https://api.roonging.com/points', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: c, op: 'cosm-map' }) });
+      var j = await r.json(); if (j && j.ok) { MAP = j.card || {}; CID = c; AT = Date.now(); sched(); }
+    } catch (e) {} finally { busy = false; }
+  }
+  function memDid(mid) {
+    try { var L = (typeof members !== 'undefined' && members) || []; var m = L.find(function (x) { return String(x.id) === String(mid); }); if (m && m.discordId) return String(m.discordId); } catch (e) {}
+    try { var U = (typeof _uvMembers !== 'undefined' && _uvMembers) || []; var u = U.find(function (x) { return String(x.id) === String(mid); }); if (u && u.discordId) return String(u.discordId); } catch (e) {}
+    return '';
+  }
+  function put(el, did) {
+    var c = did && MAP[did], bg = el.querySelector(':scope > .czb');
+    if (!c || !/^[A-Za-z0-9]{1,30}$/.test(String(c.c || ''))) { if (bg) { bg.remove(); el.classList.remove('has-czb'); } return; }
+    var src = 'https://ddragon.leagueoflegends.com/cdn/img/champion/loading/' + c.c + '_' + (parseInt(c.n, 10) || 0) + '.jpg';
+    if (!bg) { bg = document.createElement('div'); bg.className = 'czb'; bg.setAttribute('aria-hidden', 'true'); bg.innerHTML = '<img alt="" loading="lazy">'; el.appendChild(bg); }
+    var im = bg.firstChild; if (im.getAttribute('src') !== src) im.setAttribute('src', src);
+    bg.style.setProperty('--cy', Math.max(0, Math.min(560, parseInt(c.y, 10) || 0)));
+    el.classList.add('has-czb');
+  }
+  function apply() {
+    raf = 0;
+    if (cid() && cid() !== CID) load();
+    if (!Object.keys(MAP).length) { document.querySelectorAll('.has-czb').forEach(function (el) { put(el, ''); }); return; }
+    document.querySelectorAll('#member-grid > .member-card[id^="card-"]').forEach(function (el) { put(el, memDid(el.id.slice(5))); });
+    document.querySelectorAll('#uv-mgrid > .member-card').forEach(function (el) { put(el, el.getAttribute('data-did') || ''); });
+    document.querySelectorAll('[id^="screen-3"] .mini-card[data-mid]').forEach(function (el) { put(el, memDid(el.getAttribute('data-mid'))); });
+  }
+  function sched() { if (!raf) raf = requestAnimationFrame(apply); }
+  window._czApply = sched; window._czLoad = load;
+  function start() {
+    new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.classList && t.classList.contains('czb')) continue; sched(); return; } }).observe(document.body, { childList: true, subtree: true });
+    setInterval(function () { if (!document.hidden && cid()) load(); }, 90e3);
+    sched();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<style id="rg-guide-v2">
+/* ═══ 시작 가이드 v2 ═══ */
+.gx-ov{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,11,.62);backdrop-filter:blur(10px) saturate(120%);-webkit-backdrop-filter:blur(10px) saturate(120%);font-family:'IBM Plex Sans KR',sans-serif;opacity:0;transition:opacity .35s ease}
+.gx-ov.in{opacity:1}.gx-ov.out{opacity:0;transition:opacity .28s ease}
+.gx-glow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.gx-glow i{position:absolute;width:52vmax;height:52vmax;border-radius:50%;filter:blur(70px);opacity:.16}
+.gx-glow i:nth-child(1){left:-14vmax;top:-18vmax;background:#E8CB86;animation:gxDrift 18s ease-in-out infinite alternate}
+.gx-glow i:nth-child(2){right:-16vmax;bottom:-20vmax;background:#2BD9C5;animation:gxDrift 22s ease-in-out infinite alternate-reverse}
+@keyframes gxDrift{to{transform:translate(6vmax,4vmax) scale(1.08)}}
+.gx{position:relative;width:min(760px,100%);height:min(640px,calc(100vh - 32px));height:min(640px,calc(100dvh - 32px));display:flex;flex-direction:column;border-radius:20px;overflow:hidden;color:#E9ECF1;
+  background:radial-gradient(120% 70% at 100% 0%,rgba(232,203,134,.09),transparent 55%),radial-gradient(90% 60% at 0% 100%,rgba(43,217,197,.07),transparent 60%),linear-gradient(180deg,#121722,#0C1017);
+  border:1px solid rgba(232,203,134,.2);box-shadow:0 40px 90px -20px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.03) inset;
+  opacity:0;transform:translateY(22px) scale(.965);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.9,.25,1.02)}
+.gx-ov.in .gx{opacity:1;transform:none}.gx-ov.out .gx{opacity:0;transform:translateY(10px) scale(.98);transition-duration:.25s}
+.gx::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,203,134,.6),transparent)}
+.gx-top{display:flex;align-items:center;gap:10px;padding:16px 18px 10px 22px}
+.gx-brand{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;letter-spacing:.5px;color:#E8CB86}.gx-brand em{font-style:normal;font-weight:600;color:#7D8797}
+.gx-dia{width:8px;height:8px;background:#2BD9C5;transform:rotate(45deg);box-shadow:0 0 10px rgba(43,217,197,.7)}
+.gx-count{margin-left:auto;font-size:11.5px;font-weight:700;color:#7D8797;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.gx-x{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#A3ACBA;font-size:14px;cursor:pointer;transition:all .2s}.gx-x:hover{color:#fff;background:rgba(255,255,255,.08);transform:rotate(90deg)}
+.gx-tabs{display:flex;gap:4px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.gx-tabs::-webkit-scrollbar{display:none}
+.gx-tab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 10px;border:0;border-radius:10px;background:none;color:#7D8797;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:color .25s,background .25s}
+.gx-tab b{font-size:14px;filter:grayscale(1) opacity(.6);transition:filter .3s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.gx-tab:hover{color:#C9D0DB;background:rgba(255,255,255,.03)}
+.gx-tab.done{color:#A3ACBA}.gx-tab.done b{filter:grayscale(.4) opacity(.85)}
+.gx-tab.on{color:#F3E3BC;background:rgba(232,203,134,.1)}.gx-tab.on b{filter:none;transform:scale(1.15)}
+.gx-bar{height:2px;margin:8px 22px 0;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
+.gx-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#2BD9C5,#E8CB86);box-shadow:0 0 12px rgba(232,203,134,.5);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.gx-body{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:22px 26px}
+.gx-body::-webkit-scrollbar{width:6px}.gx-body::-webkit-scrollbar-thumb{background:rgba(232,203,134,.25);border-radius:3px}.gx-body::-webkit-scrollbar-track{background:transparent}
+.gx-step{display:none}.gx-step.on{display:block}
+.gx-step.on > *{animation:gxUp .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+.gx-step.on.back > *{animation-name:gxUpB}
+@keyframes gxUp{from{opacity:0;transform:translate(18px,8px)}}@keyframes gxUpB{from{opacity:0;transform:translate(-18px,8px)}}
+.gx-step.leave{display:block;position:absolute;left:26px;right:26px;top:22px;pointer-events:none;animation:gxOut .22s ease both}.gx-step.leave.back{animation-name:gxOutB}
+@keyframes gxOut{to{opacity:0;transform:translateX(-22px)}}@keyframes gxOutB{to{opacity:0;transform:translateX(22px)}}
+.gx-kick{font-size:10.5px;font-weight:800;letter-spacing:2.5px;color:#2BD9C5;margin-bottom:8px}
+.gx-h{font-size:30px;line-height:1.22;font-weight:800;letter-spacing:-.5px;background:linear-gradient(100deg,#FFF 20%,#F3E3BC 60%,#E8CB86);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gx-h3{font-size:21px;font-weight:800;letter-spacing:-.3px;color:#F5F1E8;margin-bottom:6px}
+.gx-p{font-size:13.5px;line-height:1.75;color:#A3ACBA;margin:8px 0 18px}.gx-p b{color:#E9ECF1}
+.gx-hero{display:flex;align-items:center;gap:18px}.gx-hero-t{flex:1;min-width:0}
+.gx-mascot{position:relative;width:132px;height:132px;flex-shrink:0;display:grid;place-items:center}
+.gx-mascot img{position:relative;width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 16px 22px rgba(0,0,0,.45));animation:gxFloat 4.5s ease-in-out infinite}
+.gx-ring{position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,rgba(232,203,134,.22),transparent 65%);border:1px solid rgba(232,203,134,.18);animation:gxPulse 4.5s ease-in-out infinite}
+@keyframes gxFloat{50%{transform:translateY(-8px)}}@keyframes gxPulse{50%{transform:scale(1.06);opacity:.7}}
+.gx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gx-card{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.gx-card:hover,.gx-tile:hover,.gx-role:hover{transform:translateY(-2px);border-color:rgba(232,203,134,.3);background:rgba(232,203,134,.04)}
+.gx-card i,.gx-list i{font-style:normal;flex-shrink:0;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:linear-gradient(145deg,rgba(232,203,134,.16),rgba(232,203,134,.04));border:1px solid rgba(232,203,134,.18)}
+.gx-card b,.gx-list b,.gx-tile b,.gx-role b{display:block;font-size:13.5px;font-weight:800;color:#F0EDE6;margin-bottom:3px}
+.gx-card small,.gx-list small,.gx-tile small,.gx-role small{display:block;font-size:12px;line-height:1.55;color:#8E98A7}
+.gx-flow{list-style:none;position:relative;display:flex;flex-direction:column;gap:2px;margin:0 0 14px;padding:0}
+.gx-flow li:not(:last-child)::before,.gx-flow li:not(:last-child)::after{content:'';position:absolute;left:15px;top:38px;bottom:-4px;width:2px;border-radius:2px;background:rgba(255,255,255,.07)}
+.gx-flow li:not(:last-child)::after{background:linear-gradient(180deg,#2BD9C5,#E8CB86);transform-origin:top;transform:scaleY(0)}
+.gx-step.on .gx-flow li::after{animation:gxGrow .3s ease forwards}
+.gx-step.on .gx-flow li:nth-child(1)::after{animation-delay:0.50s}.gx-step.on .gx-flow li:nth-child(2)::after{animation-delay:0.78s}.gx-step.on .gx-flow li:nth-child(3)::after{animation-delay:1.06s}.gx-step.on .gx-flow li:nth-child(4)::after{animation-delay:1.34s}
+.gx-flow li{position:relative;display:flex;gap:14px;align-items:flex-start;padding:4px 10px 4px 0;border-radius:12px}
+.gx-flow .n{position:relative;z-index:1;flex-shrink:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;color:#7D8797;background:#141A24;border:1.5px solid rgba(255,255,255,.1)}
+.gx-step.on .gx-flow .n{animation:gxDot .45s cubic-bezier(.3,1.5,.5,1) forwards}
+.gx-step.on .gx-flow li:nth-child(1) .n{animation-delay:.35s}.gx-step.on .gx-flow li:nth-child(2) .n{animation-delay:.62s}.gx-step.on .gx-flow li:nth-child(3) .n{animation-delay:.9s}.gx-step.on .gx-flow li:nth-child(4) .n{animation-delay:1.18s}.gx-step.on .gx-flow li:nth-child(5) .n{animation-delay:1.46s}
+@keyframes gxDot{60%{transform:scale(1.15)}to{color:#0C1017;background:linear-gradient(135deg,#7FF0E2,#E8CB86);border-color:transparent;box-shadow:0 0 0 4px rgba(43,217,197,.1)}}
+.gx-flow b{display:block;font-size:14px;font-weight:800;color:#F0EDE6;margin:5px 0 2px}.gx-flow small{display:block;font-size:12.3px;line-height:1.6;color:#8E98A7}
+.gx-flow em,.gx-role em{font-style:normal;color:#E8CB86;font-weight:700}
+.gx-tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:12.5px;line-height:1.6;color:#A3ACBA;background:linear-gradient(90deg,rgba(43,217,197,.08),rgba(43,217,197,.02));border:1px solid rgba(43,217,197,.18)}.gx-tip b{color:#E9ECF1}.gx-tip i{font-style:normal}
+.gx-dc{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:#11141C;border:1px solid rgba(255,255,255,.06);margin-bottom:14px}
+.gx-msg{display:flex;gap:10px;align-items:flex-start}
+.gx-msg .av{flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;color:#0C1017;background:linear-gradient(135deg,#E8CB86,#2BD9C5)}
+.gx-msg > div > b{font-size:12.5px;color:#E9ECF1}.gx-msg > div > b em{font-style:normal;font-size:9.5px;font-weight:800;padding:1px 5px;margin-left:5px;border-radius:4px;background:#5865F2;color:#fff;vertical-align:1px}
+.gx-msg .bub{margin-top:5px;padding:10px 12px;border-radius:4px 12px 12px 12px;background:rgba(255,255,255,.04);border-left:3px solid #E8CB86}
+.gx-msg .bub b{display:block;font-size:13px;color:#F5F1E8}.gx-msg .bub small{display:block;font-size:11.5px;color:#8E98A7;margin-top:2px}
+.gx-msg .btns{display:flex;gap:6px;margin-top:8px}.gx-msg u{text-decoration:none;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.07);color:#DDE2EA}.gx-msg u:first-child{background:#2BA55D;color:#fff}
+.gx-step.on .gx-msg{opacity:0;animation:gxPop .5s cubic-bezier(.2,.9,.25,1.1) forwards}.gx-step.on .gx-msg:nth-child(1){animation-delay:.3s}.gx-step.on .gx-msg:nth-child(2){animation-delay:1.1s}
+@keyframes gxPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.gx-chips{display:flex;flex-wrap:wrap;gap:7px}.gx-chips span{font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;color:#C9D0DB;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.gx-split{display:grid;grid-template-columns:210px 1fr;gap:16px;align-items:start}
+.gx-list{list-style:none;display:flex;flex-direction:column;gap:8px;margin:0;padding:0}.gx-list li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05)}
+.gx-chart,.gx-wallet{padding:16px;border-radius:16px;background:linear-gradient(160deg,rgba(232,203,134,.1),rgba(232,203,134,.02) 60%);border:1px solid rgba(232,203,134,.22)}
+.gx-chart .cap{font-size:12px;font-weight:800;color:#E8CB86}
+.gx-chart .bars{display:flex;align-items:flex-end;gap:6px;height:118px;margin:14px 0 10px}
+.gx-chart .bars i{flex:1;height:var(--h);border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#2BD9C5,rgba(43,217,197,.25));transform-origin:bottom;transform:scaleY(0)}
+.gx-chart .bars i:last-child{background:linear-gradient(180deg,#F3E3BC,#E8CB86 60%,rgba(232,203,134,.3));box-shadow:0 0 16px rgba(232,203,134,.35)}
+.gx-step.on .gx-chart .bars i{animation:gxGrow .7s cubic-bezier(.2,.9,.25,1.05) .3s forwards}
+.gx-step.on .gx-chart .bars i:nth-child(2){animation-delay:0.38s}.gx-step.on .gx-chart .bars i:nth-child(3){animation-delay:0.46s}.gx-step.on .gx-chart .bars i:nth-child(4){animation-delay:0.54s}.gx-step.on .gx-chart .bars i:nth-child(5){animation-delay:0.62s}.gx-step.on .gx-chart .bars i:nth-child(6){animation-delay:0.70s}.gx-step.on .gx-chart .bars i:nth-child(7){animation-delay:0.78s}
+@keyframes gxGrow{to{transform:none}}
+.gx-chart .val{font-size:24px;font-weight:900;color:#F5F1E8;font-variant-numeric:tabular-nums}.gx-chart .val em{font-style:normal;font-size:12.5px;font-weight:800;color:#5BE38B;margin-left:4px}
+.gx-split.rev{grid-template-columns:220px 1fr}
+.gx-wallet small{font-size:11.5px;font-weight:700;color:#C9B27A}
+.gx-wallet .amt{font-size:32px;font-weight:900;color:#FFE08A;font-variant-numeric:tabular-nums;letter-spacing:-.5px;margin:4px 0 12px}.gx-wallet .amt em{font-style:normal;font-size:14px;margin-left:5px;color:#E8C96A}
+.gx-wallet .row{display:flex;gap:6px}.gx-wallet .row u{flex:1;text-decoration:none;text-align:center;font-size:11.5px;font-weight:800;padding:8px 0;border-radius:9px;background:rgba(255,255,255,.06);color:#E9ECF1}.gx-wallet .row u:first-child{background:linear-gradient(135deg,#FFD34D,#F0A030);color:#1A1205}
+.gx-wallet .feed{display:flex;flex-direction:column;gap:6px;margin-top:12px}.gx-wallet .feed span{display:flex;justify-content:space-between;font-size:11.5px;color:#A3ACBA;padding:7px 10px;border-radius:8px;background:rgba(0,0,0,.2)}.gx-wallet .feed b{color:#5BE38B}
+.gx-step.on .gx-wallet .feed span{opacity:0;animation:gxPop .45s ease forwards}.gx-step.on .gx-wallet .feed span:nth-child(1){animation-delay:.9s}.gx-step.on .gx-wallet .feed span:nth-child(2){animation-delay:1.4s}
+.gx-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gx-tile{padding:14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.gx-tile i,.gx-role i{display:block;font-style:normal;font-size:22px;margin-bottom:8px}
+.gx-step.on .gx-grid3 .gx-tile,.gx-step.on .gx-grid2 .gx-card,.gx-step.on .gx-list li,.gx-step.on .gx-roles .gx-role,.gx-step.on .gx-chips span{animation:gxPop .5s cubic-bezier(.2,.8,.2,1) both}
+.gx-step.on :is(.gx-grid3,.gx-grid2,.gx-list,.gx-roles,.gx-chips) > :nth-child(2){animation-delay:.06s}
+.gx-step.on :is(.gx-grid3,.gx-grid2,.gx-list,.gx-roles,.gx-chips) > :nth-child(3){animation-delay:.12s}
+.gx-step.on :is(.gx-grid3,.gx-grid2,.gx-list,.gx-roles,.gx-chips) > :nth-child(4){animation-delay:.18s}
+.gx-step.on :is(.gx-grid3,.gx-grid2,.gx-list,.gx-roles,.gx-chips) > :nth-child(5){animation-delay:.24s}
+.gx-step.on :is(.gx-grid3,.gx-grid2,.gx-list,.gx-roles,.gx-chips) > :nth-child(6){animation-delay:.3s}
+.gx-step.on > .gx-grid2,.gx-step.on > .gx-grid3,.gx-step.on > .gx-roles,.gx-step.on > .gx-chips,.gx-step.on > .gx-split,.gx-step.on > .gx-dc{animation:none}
+.gx-step.on > .gx-split > .gx-chart,.gx-step.on > .gx-split > .gx-wallet{animation:gxPop .55s cubic-bezier(.2,.8,.2,1) .12s both}
+.gx-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.gx-role{display:flex;flex-direction:column;padding:16px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.gx-role.hl{background:linear-gradient(160deg,rgba(232,203,134,.12),rgba(232,203,134,.03));border-color:rgba(232,203,134,.3)}
+.gx-cta{margin-top:auto;align-self:flex-start;transform:translateY(10px);margin-bottom:10px;padding:8px 13px;border:0;border-radius:9px;font-family:inherit;font-size:12px;font-weight:800;color:#1A1405;background:linear-gradient(135deg,#F3E3BC,#E8CB86);cursor:pointer;transition:transform .2s,box-shadow .2s}.gx-cta:hover{box-shadow:0 8px 20px -8px rgba(232,203,134,.7);transform:translateY(8px)}
+.gx-links{display:flex;gap:8px;flex-wrap:wrap}.gx-links a{flex:1;min-width:180px;text-align:center;padding:11px 14px;border-radius:11px;font-size:12.5px;font-weight:800;color:#C9D0DB;text-decoration:none;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);transition:all .2s}.gx-links a:hover{color:#2BD9C5;border-color:rgba(43,217,197,.4);background:rgba(43,217,197,.06)}
+.gx-note{margin-top:14px;text-align:center;font-size:11.5px;color:#6B7584}.gx-note b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #4A5361;color:#A3ACBA;font-size:10px}
+.gx-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px 16px;border-top:1px solid rgba(255,255,255,.05);background:rgba(0,0,0,.15)}
+.gx-skip{border:0;background:none;color:#6B7584;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:6px 4px;transition:color .2s}.gx-skip:hover{color:#C9D0DB}
+.gx-nav{display:flex;gap:8px}
+.gx-prev,.gx-next{height:42px;padding:0 18px;border-radius:12px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;transition:all .25s cubic-bezier(.2,.8,.2,1)}
+.gx-prev{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#A3ACBA}.gx-prev:hover{color:#fff;border-color:rgba(255,255,255,.2)}
+.gx-prev.hide{opacity:0;pointer-events:none;transform:translateX(8px)}
+.gx-next{min-width:120px;border:0;color:#1A1405;background:linear-gradient(135deg,#F3E3BC,#E8CB86 55%,#D9B56A);box-shadow:0 10px 24px -12px rgba(232,203,134,.8)}
+.gx-next span{display:inline-block;transition:transform .25s}.gx-next:hover{transform:translateY(-1px);box-shadow:0 14px 28px -12px rgba(232,203,134,.9)}.gx-next:hover span{transform:translateX(3px)}
+.gx-next.fin{background:linear-gradient(135deg,#7FF0E2,#2BD9C5);box-shadow:0 10px 24px -12px rgba(43,217,197,.8)}
+@media(max-width:640px){
+  .gx-ov{padding:0;align-items:flex-end}
+  .gx{width:100%;height:calc(100dvh - 24px);border-radius:22px 22px 0 0;transform:translateY(60px)}
+  .gx-top{padding:14px 14px 8px 18px}.gx-tabs{padding:0 10px}.gx-tab{flex:0 0 auto;padding:0 11px}.gx-tab span{display:none}.gx-tab.on span{display:inline}
+  .gx-bar{margin:6px 18px 0}.gx-body{padding:18px}.gx-step.leave{left:18px;right:18px;top:18px}
+  .gx-h{font-size:24px}.gx-h3{font-size:18.5px}.gx-p{font-size:13px}
+  .gx-hero{flex-direction:column-reverse;align-items:flex-start;gap:6px}.gx-mascot{width:96px;height:96px}.gx-mascot img{width:84px;height:84px}
+  .gx-grid2,.gx-roles{grid-template-columns:1fr}.gx-grid3{grid-template-columns:1fr 1fr}
+  .gx-split,.gx-split.rev{grid-template-columns:1fr}.gx-chart .bars{height:80px}
+  .gx-ft{padding:12px 14px calc(12px + env(safe-area-inset-bottom))}.gx-prev,.gx-next{height:44px}.gx-next{min-width:108px}
+}
+@media(prefers-reduced-motion:reduce){.gx-ov *,.gx-ov{animation:none!important;transition:none!important}.gx-chart .bars i{transform:none}.gx-flow li::after{transform:none!important}.gx-msg,.gx-wallet .feed span{opacity:1!important}.gx-step.leave{display:none}}
 </style>
 
 </body>

@@ -6,9 +6,16 @@
   var API = 'https://api.roonging.com/points';
   var CSS = "" +
     ".ptw-ov{position:fixed;inset:0;z-index:9800;background:rgba(2,5,9,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'IBM Plex Sans KR',sans-serif}" +
-    ".ptw{width:min(440px,100%);max-height:92vh;display:flex;flex-direction:column;background:#0E151D;border:1px solid rgba(240,198,97,.3);border-radius:16px;overflow:hidden;color:#E8EDF3;box-shadow:0 24px 60px rgba(0,0,0,.6)}" +
+    ".ptw{width:min(440px,100%);height:min(660px,calc(100vh - 28px));height:min(660px,calc(100dvh - 28px));display:flex;flex-direction:column;background:#0E151D;border:1px solid rgba(240,198,97,.3);border-radius:16px;overflow:hidden;color:#E8EDF3;box-shadow:0 24px 60px rgba(0,0,0,.6)}" +
     ".ptw-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06)}.ptw-h b{font-size:15px}.ptw-h .x{margin-left:auto;background:none;border:0;color:#8B95A3;font-size:20px;cursor:pointer}" +
-    ".ptw-b{padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}" +
+    ".ptw-b{flex:1;min-height:0;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}" +
+    /* 지갑 높이는 늘 같아요 · 최근 내역 · 보관함은 안에서만 스크롤 */
+    ".ptw-b > .ptw-hl{flex:1 1 0;min-height:150px;overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}" +
+    ".ptw-b > .ptw-hh{display:flex;align-items:center;justify-content:space-between;margin-bottom:-4px}.ptw-hh small{font-weight:600;color:#5E6875}" +
+    "#ptw-sub{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}" +
+    ".ptw-b:has(> #ptw-sub){overflow:hidden}" +
+    ".ptw-b::-webkit-scrollbar,.ptw-hl::-webkit-scrollbar,#ptw-sub::-webkit-scrollbar{width:6px}.ptw-b::-webkit-scrollbar-thumb,.ptw-hl::-webkit-scrollbar-thumb,#ptw-sub::-webkit-scrollbar-thumb{border-radius:3px;background:rgba(255,213,74,.35)}.ptw-b::-webkit-scrollbar-thumb:hover,.ptw-hl::-webkit-scrollbar-thumb:hover,#ptw-sub::-webkit-scrollbar-thumb:hover{background:rgba(255,213,74,.6)}.ptw-b::-webkit-scrollbar-track,.ptw-hl::-webkit-scrollbar-track,#ptw-sub::-webkit-scrollbar-track{background:transparent}" +
+    "@supports not selector(::-webkit-scrollbar){.ptw-b,.ptw-hl,#ptw-sub{scrollbar-width:thin;scrollbar-color:rgba(255,213,74,.4) transparent}}" +
     ".ptw-card{position:relative;padding:20px 18px;border-radius:14px;background:radial-gradient(120% 140% at 100% 0%,rgba(255,213,74,.22),transparent 55%),linear-gradient(150deg,#2A2110,#15110A 60%,#0F0C08);border:1px solid rgba(255,213,74,.35);overflow:hidden}" +
     ".ptw-card::after{content:'';position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;border:16px solid rgba(255,213,74,.08)}" +
     ".ptw-card small{font-size:11.5px;color:#C9B27A;font-weight:700;letter-spacing:.5px}" +
@@ -50,7 +57,7 @@
   if (!document.getElementById('ptw-css')) { var st = document.createElement('style'); st.id = 'ptw-css'; st.textContent = CSS; document.head.appendChild(st); }
 
   var W = { cid: '', data: null, dir: null, to: null, busy: false, tab: 'w' };
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=14'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=16'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
@@ -112,7 +119,7 @@
     var old = document.querySelector('#ptw-ov .ptw'), oldH = old ? old.offsetHeight : 0, oldTab = W.shownTab, wasLoad = !!(old && old.querySelector('.ptw-load'));
     var ov = shell(), d = W.data, cfg = (d && d.cfg) || { unit: 'RC', name: '룽코인', feePct: 0, attend: {} };
     var h = '<div class="ptw"><div class="ptw-h">🪙 <b>내 ' + esc(cfg.name) + ' 지갑</b><button class="x" onclick="ptWalletClose()">✕</button></div>' +
-      '<div class="ptw-tabs">' + [['w', '🪙 지갑'], ['s', '🛍️ 상점'], ['i', '🎒 보관함']].map(function (t) { return '<button class="' + (W.tab === t[0] ? 'on' : '') + '" onclick="ptWalletTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div><div class="ptw-b">';
+      '<div class="ptw-tabs">' + [['w', '🪙 지갑'], ['i', '🎒 보관함']].map(function (t) { return '<button class="' + (W.tab === t[0] ? 'on' : '') + '" onclick="ptWalletTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div><div class="ptw-b">';
     if (W.tab !== 'w') { ov.innerHTML = h + '<div id="ptw-sub"><div class="ptw-load" role="status"><div class="ptw-coin" aria-hidden="true"><span>' + (W.tab === 's' ? '🛍️' : '🎒') + '</span></div><div class="ptw-lt">' + (W.tab === 's' ? '상점' : '보관함') + '을 여는 중<i>.</i><i>.</i><i>.</i></div></div></div></div></div>'; var sub = document.getElementById('ptw-sub'); after(ov, oldH, !old); watchSub(sub, ov.querySelector('.ptw')); needShop(function () { if (W.tab === 's') window.ptShopEmbed(sub, W.cid); else window.ptShopInv(sub, W.cid); }); return; }
     if (!myId() || !dtoken()) {
       h += '<div class="ptw-empty"><b>디스코드 로그인이 필요해요</b>' + (myId() ? '지갑을 쓰려면 디스코드에 한 번 다시 로그인해 주세요' : '오른쪽 위 디스코드 로그인 후 이용할 수 있어요') + '</div>';
@@ -142,7 +149,7 @@
           '<input id="ptw-amt" type="number" min="1" placeholder="보낼 금액 (' + esc(cfg.unit) + ')" oninput="ptWalletFee()"><input id="ptw-memo" maxlength="60" placeholder="메모 (선택)">' +
           '<div class="ptw-fee" id="ptw-fee">' + (cfg.feePct > 0 ? '송금 수수료 ' + cfg.feePct + '% (수수료는 사라져요)' : '수수료 없음') + '</div><div class="ptw-err" id="ptw-err"></div>' +
           '<button class="ptw-btn ptw-pri" onclick="ptWalletSend()">보내기</button></div>' +
-        '<div class="ptw-hh">최근 내역</div><div class="ptw-hl">' + (d.hist.length ? d.hist.map(function (x) {
+        '<div class="ptw-hh">최근 내역' + (d.hist.length ? '<small>' + d.hist.length + '건</small>' : '') + '</div><div class="ptw-hl">' + (d.hist.length ? d.hist.map(function (x) {
           var k = KIND[x.k] || ['•', x.k], me = myId(), plus = x.to === me && x.k !== 'revoke', minus = x.fr === me;
           var nm = x.k === 'freeze' || x.k === 'unfreeze'; if (nm) x = Object.assign({}, x, { m: '' });
           var amt = x.k === 'create' || nm ? '' : (minus ? '<span class="m">-' + fmt((x.a || 0) + (x.f || 0)) + '</span>' : plus ? '<span class="p">+' + fmt(x.a) + '</span>' : '');
@@ -174,7 +181,7 @@
   window.ptWalletOpen = function (cid) { W.tab = 'w'; W.cid = cid || (typeof COMMUNITY_ID !== 'undefined' ? COMMUNITY_ID : ''); W.to = null; if (!W.cid) { alert('커뮤니티 정보가 없어요'); return; } load(); };
   window.ptWalletClose = close;
   window.ptWalletCasino = function () { location.href = 'casino.html?cid=' + encodeURIComponent(W.cid) + '&back=' + encodeURIComponent(location.pathname + location.search); };   // 돌아갈 때 지금 페이지 주소 그대로 (server_id 등 포함)
-  window.ptWalletTab = function (t) { W.tab = t; if (t === 'w') load(); else render(); };
+  window.ptWalletTab = function (t) { if (t === 's') t = 'i'; W.tab = t; if (t === 'w') load(); else render(); };   // 상점 탭은 뺐어요 (상점은 상점 페이지에서)
   window.ptWalletLink = async function () {
     var v = (document.getElementById('ptw-riot') || {}).value || '', i = v.lastIndexOf('#'), er = document.getElementById('ptw-err');
     if (i <= 0 || !v.slice(i + 1).trim()) { if (er) er.textContent = '닉네임#태그 꼴로 넣어 주세요 (예: Hide on bush#KR1)'; return; }

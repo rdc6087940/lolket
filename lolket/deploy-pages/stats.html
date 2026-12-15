@@ -642,6 +642,9 @@ tbody td{padding:.55rem 1rem;font-size:12px;vertical-align:middle;}
 .m-pt-btn span{font-size:15px;line-height:1}
 .m-pt-btn.shop{border:1px solid rgba(255,138,61,.4);background:linear-gradient(180deg,rgba(255,138,61,.16),rgba(255,138,61,.05));color:#FFA66B}
 .m-pt-btn.wallet{border:1px solid rgba(255,211,77,.45);background:linear-gradient(180deg,rgba(255,211,77,.18),rgba(255,211,77,.05));color:#FFD34D}
+.m-pt-btn.cosm{border:1px solid rgba(255,143,208,.45);background:linear-gradient(180deg,rgba(255,143,208,.18),rgba(185,140,255,.06));color:#FFB3E0}
+@media(max-width:480px){.m-pt-btn.cosm b{display:none}.m-pt-btn.cosm{width:40px;padding:0;justify-content:center}}
+#btn-cosm{transition:filter .15s,box-shadow .2s}#btn-cosm:hover{filter:brightness(1.2);box-shadow:0 0 12px -2px rgba(255,143,208,.6)}
 .m-pt-btn:active{transform:scale(.94);filter:brightness(1.15)}
 @media(max-width:768px){body.pt-on .m-pt-btn{display:inline-flex}}
 @media(max-width:380px){.m-pt-btn b{display:none}.m-pt-btn{width:40px;padding:0;justify-content:center}}
@@ -1915,6 +1918,7 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           <!-- 모바일 헤더: 상점 · 지갑 바로 가기 (디스코드 로그인 + 소환사 연동 시) -->
           <button type="button" class="m-pt-btn shop" onclick="openPtShop()" aria-label="상점"><span>🛍️</span><b>상점</b></button>
           <button type="button" class="m-pt-btn wallet" onclick="openPtWallet()" aria-label="지갑"><span>🪙</span><b>지갑</b></button>
+          <button type="button" class="m-pt-btn cosm" onclick="openPtCosm()" aria-label="치장"><span>🎨</span><b>치장</b></button>
           <button id="mobile-menu-btn" onclick="openMobileMenu()" aria-label="메뉴">☰</button>
         </div>
         <!-- 우측: 디스코드 + 구분선 + 관리자 -->
@@ -1937,6 +1941,7 @@ html.doom-live #mm-doom-live{display:inline-block!important}
             <button id="btn-summoner-link" onclick="openSummonerLinkPopup()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(114,137,218,.35);background:rgba(114,137,218,.1);color:#7289da;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">소환사 연동</button>
             <button id="btn-shop" onclick="openPtShop()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,138,61,.4);background:rgba(255,138,61,.08);color:#FFA66B;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🛍️ 상점</button>
             <button id="btn-wallet" onclick="openPtWallet()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,211,77,.4);background:rgba(255,211,77,.08);color:#FFD34D;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🪙 지갑</button>
+            <button id="btn-cosm" onclick="openPtCosm()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,143,208,.45);background:rgba(255,143,208,.09);color:#FFB3E0;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🎨 치장</button>
             <button id="btn-my-page" onclick="goToMyPage()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(10,200,185,.35);background:rgba(10,200,185,.08);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">내 페이지</button>
             <button onclick="discordLogout()" style="padding:2px 7px;border-radius:2px;border:1px solid rgba(114,137,218,.2);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">로그아웃</button>
           </div>
@@ -7471,9 +7476,18 @@ function openPtShop() {
   if (mob) { location.href = url; return; }
   var w = window.open(url, '_blank'); if (!w) location.href = url;
 }
+// 🎨 치장 보관함 (points-cosm.js · 페이지를 열 때 미리 불러와서 ddragon 챔피언 목록도 받아 둬요)
+function openPtCosm() {
+  if (window.ptCosmOpen) return window.ptCosmOpen(COMMUNITY_ID, 'card');
+  var s = document.createElement('script'); s.src = 'points-cosm.js?v=2';
+  s.onload = function () { window.ptCosmOpen(COMMUNITY_ID, 'card'); };
+  s.onerror = function () { alert('치장을 불러오지 못했어요. 새로고침해 주세요.'); };
+  document.head.appendChild(s);
+}
+(function () { function go() { if (window.ptCosmOpen) return; var s = document.createElement('script'); s.src = 'points-cosm.js?v=2'; s.async = true; document.head.appendChild(s); } if (document.readyState === 'complete') setTimeout(go, 800); else window.addEventListener('load', function () { setTimeout(go, 800); }); })();
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=20';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=23';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -8718,6 +8732,7 @@ async function checkSummonerLink() {
       _discordLinkData = j.data;
       if (mpBtn) mpBtn.style.display = '';
       var _wbt = document.getElementById('btn-wallet'); if (_wbt) _wbt.style.display = '';
+      var _cbt = document.getElementById('btn-cosm'); if (_cbt) _cbt.style.display = '';
       var _sbt = document.getElementById('btn-shop'); if (_sbt) _sbt.style.display = '';
       document.body.classList.add('pt-on');
     } else {
@@ -17704,6 +17719,9 @@ try { _featLoad(); } catch (e) {}
 @media(max-width:520px){.an-strk{display:none}}
 /* 최근 전적 줄 */
 .an-recent .match-list{display:flex;flex-direction:column;gap:5px}
+/* 스크롤 칸 안에서 줄이 눌려 찌그러지지 않게 (펼친 상세도) */
+.an-recent .match-list>*{flex-shrink:0}
+.an-recent .match-row{min-height:46px}
 .an-recent .match-row{position:relative;gap:10px!important;padding:7px 10px 7px 12px!important;border:0!important;border-radius:11px!important;background:rgba(255,255,255,.03)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);overflow:hidden}
 .an-recent .match-row:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
 .an-recent .match-row.win{background:linear-gradient(90deg,rgba(91,140,255,.13),rgba(91,140,255,.02) 60%)!important}.an-recent .match-row.win:before{background:#5B8CFF}
