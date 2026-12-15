@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head><script>/* 디스코드 로그인 유지: 브라우저를 껐다 켜면 sessionStorage 가 비어서, 오래 남는 localStorage(doom_discord)에서 다시 채워요 (토큰 만료 30일) */
+(function(){try{if(sessionStorage.getItem('discord_user'))return;var j=JSON.parse(localStorage.getItem('doom_discord')||'null');if(!j||!j.dtoken||!j.user||!j.user.id)return;var exp=0;try{var p=String(j.dtoken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');exp=JSON.parse(decodeURIComponent(escape(atob(p)))).exp||0;}catch(e){}if(exp&&Date.now()>exp){localStorage.removeItem('doom_discord');return;}sessionStorage.setItem('discord_user',JSON.stringify(j.user));sessionStorage.setItem('discord_dtoken',j.dtoken);}catch(e){}})();</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><!--rg-nozoom-->
 <script>
@@ -2934,7 +2935,7 @@ init();
 /*RGMD-END*/
 
 // 💰 내 지갑 (points-wallet.js 를 처음 누를 때 불러와요)
-function openPtWallet(){ if(window.ptWalletOpen) return window.ptWalletOpen(CID); var s=document.createElement('script'); s.src='points-wallet.js?v=27'; s.onload=function(){ window.ptWalletOpen(CID); }; s.onerror=function(){ alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+function openPtWallet(){ if(window.ptWalletOpen) return window.ptWalletOpen(CID); var s=document.createElement('script'); s.src='points-wallet.js?v=29'; s.onload=function(){ window.ptWalletOpen(CID); }; s.onerror=function(){ alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 </script>
 </body>
 </html>

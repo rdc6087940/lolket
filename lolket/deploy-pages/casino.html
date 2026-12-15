@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8">
+<html lang="ko"><head><meta charset="utf-8"><script>/* 디스코드 로그인 유지: 브라우저를 껐다 켜면 sessionStorage 가 비어서, 오래 남는 localStorage(doom_discord)에서 다시 채워요 (토큰 만료 30일) */
+(function(){try{if(sessionStorage.getItem('discord_user'))return;var j=JSON.parse(localStorage.getItem('doom_discord')||'null');if(!j||!j.dtoken||!j.user||!j.user.id)return;var exp=0;try{var p=String(j.dtoken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');exp=JSON.parse(decodeURIComponent(escape(atob(p)))).exp||0;}catch(e){}if(exp&&Date.now()>exp){localStorage.removeItem('doom_discord');return;}sessionStorage.setItem('discord_user',JSON.stringify(j.user));sessionStorage.setItem('discord_dtoken',j.dtoken);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>룽잉 카지노 · 룽잉닷컴</title><meta name="robots" content="noindex"><meta name="theme-color" content="#12071F"><link rel="icon" href="favicon.png">
 <link rel="preload" as="image" href="casino-bg.webp" type="image/webp">

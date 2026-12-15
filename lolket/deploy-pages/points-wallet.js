@@ -76,7 +76,7 @@
     return j;
   }
   function toast(m) { var d = document.createElement('div'); d.className = 'ptw-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '거래 정지 해제'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션 보상'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '거래 정지 해제'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션 보상'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'] };
   function ago(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function shell() {

@@ -1259,6 +1259,7 @@ const _WORKER = {
       ctx.waitUntil(runAlarmCheck(env));
       ctx.waitUntil(runAutoResultCheck(env).catch(e => console.error('[auto-result]', e.message)));   // 내전 결과 자동 저장
       ctx.waitUntil(runAutoMatchExpire(env).catch(e => console.error('[auto-match]', e.message)));   // 자율 내전 1시간 지나면 쫑
+      ctx.waitUntil(runForumTitleRetry(env).catch(e => console.error('[forum-title]', e.message)));   // 포럼 포스트 제목 상태 표시 재시도
     } else if (cron === '0 */6 * * *') {
       ctx.waitUntil(runScheduledRatingCalc(env));
     } else if (cron === '0 15 * * *') {
@@ -1835,7 +1836,12 @@ async function _autoResultForMatch(cid, matchId, env, opts) {
     _version: (m._version || 0) + 1,
     _updatedAt: now,
   });
-  if (w.ok) await mdClean(env, cid, matchId, 'auto-result').catch(() => {});   // 자동 결과 저장으로 내전 종료 → 음성방 정리 · 코드 반납
+  if (w.ok) await mdClean(env, cid, matchId, 'auto-result').catch(() => {});
+  // 제목 [⚫ 종료] — 호출 한도가 남았으면 바로, 아니면 스케줄러가 다음에
+  if (w.ok && m.discordForumThread && m.discordForumThread.threadId) {
+    if (left() >= 5) { B.used += 4; await _ftSync(env, cid, matchId, { discordForumThread: m.discordForumThread, name: m.name, status: '내전 종료', jjong: m.jjong }).catch(() => {}); }
+    else { B.used++; await fetch(`${dbUrl}/forum_title_pending/${cid}__${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(now) }).catch(() => {}); }
+  }   // 자동 결과 저장으로 내전 종료 → 음성방 정리 · 코드 반납
   // ⚔️ 내전 보상: 여기선 호출 한도(50개)가 빠듯해서 '보상 대기'만 적어 두고, 다음 포인트 요청 때 처리해요
   if (w.ok) { B.used++; await fetch(`${dbUrl}/points/${cid}/mrq/${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Date.now()) }).catch(() => {}); }
   // 포럼 포스트에 결과 카드 댓글 달기/수정
@@ -2650,8 +2656,6 @@ async function handleDbRead(request, env) {
   } else if (/^communities\/[^/]+\/match_templates($|\/)/.test(dbPath) && session &&
              (session.role === 'master' || (session.role === 'admin' && (!session.communityId || session.communityId === dbPath.split('/')[1])))) {
     // 📋 내전 템플릿: 마스터 또는 해당 커뮤니티 관리자만 읽기
-  } else if (/^community_messages\//.test(dbPath) && session) {
-    // 관리자 이상 커뮤니티 메시지 읽기 허용
   } else {
     // 마스터만 읽기 가능한 경로
     const masterRead = [
@@ -2969,7 +2973,11 @@ async function handleDbWrite(request, env, ctx) {
       }
       { const _at = []; for (const [p, d] of Object.entries(multiPath)) _at.push(..._achHookTargets(p, d)); if (_at.length) await _achHookRun(env, _at); }   // 🪙 업적 포인트 (부여 · 취소)
       // 내전 멤버 변경 시 포럼 포스트 참가자 현황 댓글 갱신
-      const _ftSeen = new Set();
+      const _ftSeen = new Set(), _ftsSeen = new Set();
+      for (const p of Object.keys(multiPath)) {
+        const fm = /^communities\/([^/]+)\/matches\/([^/]+)(\/status|\/jjong)?$/.exec(p);
+        if (fm && ctx && !_ftsSeen.has(fm[1] + '/' + fm[2])) { _ftsSeen.add(fm[1] + '/' + fm[2]); ctx.waitUntil(_ftSync(env, fm[1], fm[2]).catch(() => {})); }
+      }
       for (const [p, d] of Object.entries(multiPath)) {
         const t = _forumMembersTarget(p, d);
         if (t && !_ftSeen.has(t.cid + '/' + t.matchId)) {
@@ -3042,6 +3050,8 @@ async function handleDbWrite(request, env, ctx) {
       }
       // 클라이언트가 "내가 본 최신 상태"를 알 수 있게 저장된 _updatedAt을 돌려줘요
       const _upAt = writeData && writeData._updatedAt || null;
+      // 포럼 포스트 제목 앞 상태 표시 (모집중 · 모집완료 · 쫑 · 종료) — 바뀌었을 때만 디스코드에 반영
+      { const _fm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/); if (_fm && ctx && writeData) ctx.waitUntil(_ftSync(env, _fm[1], _fm[2]).catch(() => {})); }
       if (_guarded) return json({ ok: true, guarded: true, updatedAt: _upAt });
       const _ft0 = _forumMembersTarget(dbPath, data);
       if (_ft0 && ctx) ctx.waitUntil(updateForumPostMembers(_ft0.cid, _ft0.matchId, env));
@@ -3051,6 +3061,7 @@ async function handleDbWrite(request, env, ctx) {
     // 내전 멤버 변경 시 포럼 포스트 참가자 현황 댓글 갱신
     const _ft = _forumMembersTarget(dbPath, data);
     if (_ft && ctx) ctx.waitUntil(updateForumPostMembers(_ft.cid, _ft.matchId, env));
+    { const _fm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)\/(status|jjong)$/); if (_fm && ctx) ctx.waitUntil(_ftSync(env, _fm[1], _fm[2]).catch(() => {})); }
 
     // 커뮤니티 신청 저장 시 이메일 발송
     if (/^applies\/[^/]+$/.test(dbPath) && data) {
@@ -3292,6 +3303,10 @@ async function handleDbDelete(request, env, ctx) {
       forumPost = 'notfound';
     }
     if (_matchDelM) {
+      await Promise.all([
+        fetch(`${dbUrl}/communities/${_matchDelM[1]}/forum_title_state/${_matchDelM[2]}.json${authQ}`, { method: 'DELETE' }).catch(() => {}),
+        fetch(`${dbUrl}/forum_title_pending/${_matchDelM[1]}__${_matchDelM[2]}.json${authQ}`, { method: 'DELETE' }).catch(() => {}),
+      ]);
       return json({ ok: true, forumPost });
     }
     // communities_info 삭제 시 CF 캐시 무효화
@@ -3357,8 +3372,6 @@ function checkPermission(session, dbPath, requireRole) {
   }
   // 관리자 이상 블랙리스트 쓰기 허용
   if (/^blacklist\//.test(dbPath)) return true;
-  // 관리자 이상 커뮤니티 메시지 쓰기 허용
-  if (/^community_messages\//.test(dbPath)) return true;
   // 관리자 이상 업적 관리 허용 (achievements, member_achievements, ach_requests)
   if (/^communities\/[^/]+\/achievements($|\/)/.test(dbPath)) {
     if (session.role === 'master') return true;
@@ -4745,6 +4758,13 @@ function _dmSplitTop(table) {
 function _dmParseTier(t, lp) {
   if (!t) return null;
   if (typeof t === 'object') { lp = t.lp != null ? t.lp : lp; t = t.tier; }
+  // 디스코드 🎮 소환사 계정 등록에 넣은 줄임 표기 (e1 · d3 · m300 · gm500 · c1200) → 정식 표기로
+  const _sh = String(t || '').replace(/\(임시\)/g, '').replace(/\s+/g, '').toLowerCase().match(/^(i|b|s|g|p|e|d|m|gm|c|chall)(\d*)$/);
+  if (_sh) {
+    const SH = { i: 'IRON', b: 'BRONZE', s: 'SILVER', g: 'GOLD', p: 'PLATINUM', e: 'EMERALD', d: 'DIAMOND', m: 'MASTER', gm: 'GRANDMASTER', c: 'CHALLENGER', chall: 'CHALLENGER' };
+    const hb = SH[_sh[1]], hi = ['MASTER', 'GRANDMASTER', 'CHALLENGER'].indexOf(hb) >= 0;
+    t = hb + (_sh[2] ? (hi ? ' ' + _sh[2] + 'LP' : ' ' + _sh[2]) : '');
+  }
   const s = String(t || '').replace(/\(임시\)/g, ' ').toUpperCase().trim();
   if (!s || s === 'UNRANKED') return null;
   const p = s.split(/\s+/);
@@ -4790,6 +4810,20 @@ async function _dmTable(env, cid) {
   return t.length ? _dmSplitTop(t) : _DM_DEFAULT_TABLE;
 }
 // 연동된 사람들 + 점수 계산용 티어 (임시 → 최고 → 현재)
+// 멸망전 참가 신청서(doom_apps/{doomId})에 적은 티어 · 어드밴티지를 그 멸망전의 소환사 목록에 덮어써요
+//   → 팀에 넣을 때 점수 = 신청서 티어의 라인 점수 − 어드밴티지 (신청서에서 보던 "최종 점수"와 같아요)
+function _dmApplyApps(pool, apps, tbl) {
+  if (!apps || typeof apps !== 'object') return pool;
+  const by = {}; Object.values(apps).forEach(a => { if (a && a.did != null) by[String(a.did)] = a; });
+  pool.forEach(p => {
+    const a = by[String(p.did)]; if (!a) return;
+    const ti = _dmParseTier(a.tier); if (!ti) return;
+    const adv = Number(a.adv) || 0;
+    p.tier = _dmTierLabel(ti); p.src = 'app'; p.adv = adv || 0;
+    p.scores = {}; _DM_LANES.forEach(l => { const b = _dmScore(tbl, ti, l); p.scores[l] = b == null ? null : Math.round((b - adv) * 100) / 100; });
+  });
+  return pool;
+}
 async function _dmLoadPool(env, cid) {
   const { C, authQ } = _dmBase(env, cid);
   const [profiles, temps, peaks, cur, tbl, nicks, dlc, extra] = await Promise.all([
@@ -4801,13 +4835,13 @@ async function _dmLoadPool(env, cid) {
   // 닉네임#태그 → 딥롤 puuid (디스코드 프로필에 딥롤 puuid 가 없어도 같은 사람으로 묶으려고)
   const dlByName = {};
   Object.entries(nicks || {}).forEach(([dl, nt]) => { if (typeof nt === 'string' && nt.indexOf('#') > 0 && !dlByName[nt.toLowerCase()]) dlByName[nt.toLowerCase()] = dl; });
-  // 티어: 임시 → 최고 → (딥롤에서 불러온 최고/현재) → 현재 솔랭
+  // 티어: 임시 → 소환사 계정 등록 때 넣은 최고/임시 티어 → 최고 → (딥롤에서 불러온 최고/현재) → 현재 솔랭
   const tierOf = (dl, rp, highTier) => {
     let ti = null;
     const tt = dl && temps ? temps[dl] : null;
     if (tt && (ti = _dmParseTier(tt))) return { ti, src: 'temp' };
-    if (dl && peaks && peaks[dl] && (ti = _dmParseTier(peaks[dl]))) return { ti, src: 'peak' };
     if (highTier && (ti = _dmParseTier(highTier))) return { ti, src: 'peak' };
+    if (dl && peaks && peaks[dl] && (ti = _dmParseTier(peaks[dl]))) return { ti, src: 'peak' };
     const dc = dl && dlc ? dlc[dl] : null;
     if (dc && (ti = _dmParseTier(dc))) return { ti, src: dc.src === 'cur' ? 'cur' : 'peak' };
     const cc = rp && cur ? cur[rp.replace(/[.#$\[\]\/]/g, '_')] : null;
@@ -5586,7 +5620,13 @@ async function handleDoom(request, env) {
   };
   const table = () => _dmTable(env, cid);
   // 연동된 사람들 + 점수 계산용 티어 (임시 → 최고 → 현재)
-  const loadPool = () => _dmLoadPool(env, cid);
+  // doomId 를 주면 그 멸망전 참가 신청서의 티어 · 어드밴티지를 반영한 목록 (팀 점수용)
+  const loadPool = async (doomId) => {
+    const pool = await _dmLoadPool(env, cid);
+    if (!doomId || !/^[A-Za-z0-9_-]{1,80}$/.test(String(doomId))) return pool;
+    const [apps, tbl] = await Promise.all([_dmRd(`${C}/doom_apps/${doomId}.json${authQ}`), _dmTable(env, cid)]);
+    return _dmApplyApps(pool, apps, tbl);
+  };
   const doomOf = async (doomId) => idOk(doomId) ? await rd(`${C}/dooms/${doomId}.json${authQ}`) : null;
   const teamsOf = async (doomId) => {
     const t = await rd(`${C}/doom_teams/${doomId}.json${authQ}`) || {};
@@ -6162,7 +6202,7 @@ async function handleDoom(request, env) {
   }
   if (action === 'pool') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
-    const [pool, tbl] = await Promise.all([loadPool(), table()]);
+    const [pool, tbl] = await Promise.all([loadPool(body.doomId), table()]);
     return json({ ok: true, pool, table: tbl });
   }
   // 관리자: 디스코드 연동이 없는 소환사를 멸망전 소환사 목록에 직접 추가 (닉네임#태그 → 딥롤 puuid 는 화면에서 찾아서 보내요)
@@ -7013,7 +7053,7 @@ async function handleDoom(request, env) {
     const name = String(t.name || '').trim().slice(0, 24);
     if (!name) return json({ ok: false, error: '팀 이름을 입력해 주세요' }, 400);
     if (teams.some(x => x.id !== (prev && prev.id) && String(x.name).trim().toLowerCase() === name.toLowerCase())) return json({ ok: false, error: '같은 이름의 팀이 이미 있어요' }, 400);
-    const [pool, tbl] = await Promise.all([loadPool(), table()]);
+    const [pool, tbl] = await Promise.all([loadPool(d.id), table()]);   // 참가 신청서 티어 · 어드밴티지 반영
     const byDid = {}; pool.forEach(p => { byDid[p.did] = p; });
     const lanes = t.lanes || {}, members = {}, seen = {};
     // 관리자 보정: 라인별 티어 수정 (점수표로 다시 계산) · 팀 가산점 / 신청자가 고치면 같은 사람의 보정은 그대로 둬요
@@ -7111,7 +7151,7 @@ async function handleDoom(request, env) {
     if (!sid && action !== 'scrim-save') return bad('스크림을 골라 주세요');
     const isHost = !!(s && dUser && ((s.captain && String(s.captain.did) === String(dUser.did)) || (s.teamId && idOk(String(s.teamId)) && _dmIsCap(await rd(`${C}/doom_teams/${d.id}/${s.teamId}.json${authQ}`), dUser.did))));
     const sync = async () => { const f = await rd(`${SP}/${s.id}.json${authQ}`); if (f && f.threadId) await _scPost(env, cid, d, f); return f; };
-    const byDidOf = async () => { const pool = await loadPool(), m = {}; pool.forEach(p => { m[p.did] = p; }); return m; };
+    const byDidOf = async () => { const pool = await loadPool(d.id), m = {}; pool.forEach(p => { m[p.did] = p; }); return m; };
     // 스크림 방(음성 채널) 지우기 → 지운 개수
     // 스크림 방(구분선 · 대기실 · 두 팀 방) 지우기
     //   한꺼번에 지우면 디스코드가 일부를 거절(429)할 수 있어서 하나씩, 거절되면 기다렸다 다시 지워요
@@ -9479,7 +9519,8 @@ async function handleDiscordInteraction(request, env, ctx) {
         try {
           const chk = await _amCheck(env, cid, did);
           if (!chk.ok) return discordFollowup(appId, token, chk.msg, env);
-          await discordFollowup(appId, token, '🎮 **어떤 내전으로 열까요?**\n고르면 바로 내전 포스트가 만들어지고, 내가 진행자가 돼요.\n-# 10명 고정 · 만든 뒤 1시간이 지나면 자동으로 쫑 처리돼요', env, _amModeButtons(cid));
+          const ff = await _amFeeOf(env, cid);
+          await discordFollowup(appId, token, '🎮 **어떤 내전으로 열까요?**\n고르면 ' + (ff.fee > 0 ? `💸 개설 비용(**${_fmtN(ff.fee)} ${ff.unit}**)을 확인한 뒤 ` : '바로 ') + '내전 포스트가 만들어지고, 내가 진행자가 돼요.\n-# 10명 고정 · 만든 뒤 1시간이 지나면 자동으로 쫑 처리돼요', env, _amModeButtons(cid));
         } catch (e) { await discordFollowup(appId, token, '❌ 오류: ' + e.message, env); }
       })());
       return discordDefer(true);
@@ -9496,26 +9537,56 @@ async function handleDiscordInteraction(request, env, ctx) {
       return _ephemeralComponents(`🎙️ **${m.name}** 진행자 페이지예요.\n나만 보이는 링크예요 · 들어가면 디스코드 로그인으로 진행자인지 한 번 더 확인해요.\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요.`,
         [{ type: 1, components: [{ type: 2, style: 5, label: '🎙️ 진행자 페이지 열기', url: L.host }, { type: 2, style: 5, label: '👀 관전 링크', url: L.watch }] }]);
     }
-    if (customId.startsWith('am_mode__')) {
-      const [cid, mode] = customId.slice('am_mode__'.length).split('__');
+    if (customId.startsWith('am_mode__') || customId.startsWith('am_pay__') || customId.startsWith('am_wal__')) {
+      const kind = customId.slice(0, customId.indexOf('__'));   // am_mode · am_pay(비용 내고 열기) · am_wal(지갑 만들기)
+      const pr = customId.slice(kind.length + 2).split('__');
+      const cid = pr[0], mode = pr[1], payFee = kind === 'am_pay' ? parseInt(pr[2], 10) : null;
       const did = String(interaction.member?.user?.id || interaction.user?.id || '');
       const appId = env.DISCORD_APP_ID || '1500717088984010883', token = interaction.token;
       ctx.waitUntil((async () => {
         const edit = (content, components) => fetch(`https://discord.com/api/v10/webhooks/${appId}/${token}/messages/@original`, {
           method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': `Bot ${env.DISCORD_BOT_TOKEN}` }, body: JSON.stringify({ content, components: components || [] }) }).catch(() => {});
+        let paid = null, fee = 0, created = false;
         try {
+          if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid || '') || !_AM_MODES[mode]) return edit('❌ 내전 종류를 다시 골라 주세요.');
+          // 💸 개설 비용: 먼저 열 수 있는지(시간 · 동시 개수 · 내 진행 중 내전) 확인하고 → 금액 · 잔액 확인 창
+          const ff = await _amFeeOf(env, cid); fee = ff.fee;
+          if (fee > 0) {
+            const chk0 = await _amCheck(env, cid, did); if (!chk0.ok) return edit(chk0.msg);
+            if (kind === 'am_wal') {
+              const u = interaction.member?.user || interaction.user || {};
+              const prof0 = await _amRd(env, `communities/${cid}/discord_profiles/${did}`) || {};
+              if (!prof0.riotName) return edit('❌ 소환사 계정을 먼저 등록해주세요.\n내전 포스트의 **🎮 소환사 계정 등록** 버튼을 눌러 등록할 수 있습니다.');
+              const dt = _dmSignDiscord({ id: did, username: u.global_name || u.username || '', avatar: u.avatar || null });
+              const rr = await handlePoints({ json: async () => ({ cid, op: 'create', dtoken: dt }), headers: { get: () => null } }, env);
+              const jj = await rr.json().catch(() => ({}));
+              if (!jj.ok && !/이미/.test(jj.error || '')) return edit('❌ 지갑을 만들지 못했어요: ' + (jj.error || '잠시 후 다시 시도해 주세요'));
+            }
+            if (payFee !== fee) { const q = await _amFeeAsk(env, cid, mode, did, fee, payFee != null); return edit(q.content, q.components); }
+            paid = await _ptLaneCharge(env, cid, did, fee);
+            if (!paid.ok) { const q = await _amFeeAsk(env, cid, mode, did, fee, false); return edit(q.content, q.components); }
+          }
           const r = await _amCreate(env, ctx, cid, mode, interaction);
-          if (!r.ok) return edit(r.msg);
+          if (!r.ok) {
+            if (paid && paid.ok) { await _ptLaneRefund(env, cid, did, fee).catch(() => {}); paid = null; }
+            return edit(r.msg + (fee > 0 ? '\n(개설 비용은 빠지지 않았어요)' : ''));
+          }
+          created = true;
+          if (paid && paid.ok) await _ptFeeLog(env, cid, did, paid, fee, 'am', `자율 내전 개설 · ${r.name}`).catch(() => {});
           const md = _AM_MODES[r.mode], endK = _amKst(Date.now() + _AM_TTL);
           const btns = [{ type: 2, style: 5, label: '🎙️ 진행자 페이지', url: r.links.host }, { type: 2, style: 5, label: '👀 관전 링크', url: r.links.watch }];
           if (r.post && r.post.threadId && r.guild) btns.push({ type: 2, style: 5, label: '📋 내전 포스트', url: `https://discord.com/channels/${r.guild}/${r.post.threadId}` });
-          const txt = `✅ **${r.name}** 을(를) 열었어요!\n\n${md.emo} 종류: **${md.label}**\n👥 정원: **10명**\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요\n\n🎙️ 진행자 페이지는 **나만** 들어갈 수 있어요 (디스코드 로그인으로 확인해요). 언제든 거기서 쫑을 칠 수 있어요.` +
+          const txt = `✅ **${r.name}** 을(를) 열었어요!\n\n${md.emo} 종류: **${md.label}**${paid && paid.ok ? `\n💸 개설 비용: **-${_fmtN(fee)} ${paid.unit}** · 남은 지갑 **${_fmtN(paid.bal)} ${paid.unit}**` : ''}\n👥 정원: **10명**\n⏰ **${_amP2(endK.h)}:${_amP2(endK.mi)}** 에 자동으로 쫑 처리돼요\n\n🎙️ 진행자 페이지는 **나만** 들어갈 수 있어요 (디스코드 로그인으로 확인해요). 언제든 거기서 쫑을 칠 수 있어요.` +
             (r.post && !r.post.ok ? '\n⚠️ 포럼 포스트를 만들지 못했어요: ' + (r.post.error || '').slice(0, 120) : (!r.post ? '\n⚠️ 커뮤니티에 내전 포럼 채널이 설정돼 있지 않아 포스트는 만들지 않았어요.' : ''));
           await edit(txt, [{ type: 1, components: btns }]);
           await _scDm(env, did, txt, [{ type: 1, components: btns }]).catch(() => {});   // 이 안내는 나만 보이고 사라지니까 DM 으로도
-        } catch (e) { await edit('❌ 오류: ' + e.message); }
+        } catch (e) {
+          // 내전을 만들기 전에 오류가 나면 낸 비용을 돌려줘요 (이미 열린 뒤의 오류는 내전이 있으니 그대로)
+          if (paid && paid.ok && !created) { await _ptLaneRefund(env, cid, did, fee).catch(() => {}); paid = null; }
+          await edit('❌ 오류: ' + e.message + (fee > 0 && !created ? '\n(개설 비용은 빠지지 않았어요)' : ''));
+        }
       })());
-      return _updateComponentMsg('⏳ 자율 내전을 만드는 중이에요…', []);
+      return _updateComponentMsg('⏳ 처리 중이에요…', []);
     }
 
     // ── 업적 수락 버튼 ──
@@ -10054,6 +10125,36 @@ async function handleDiscordInteraction(request, env, ctx) {
       return discordDefer(true);
     }
 
+    // ── 💸 라인 변경 비용 확인 창: lnfok__{cid}__{matchId}__{lane}__{비용} · lnfw__{cid}__{matchId}__{lane}(지갑 만들기) · lnfx__(취소) ──
+    if (customId.startsWith('lnfx__')) return _updateComponentMsg('라인 변경을 취소했어요.', []);
+    if (customId.startsWith('lnfok__') || customId.startsWith('lnfw__')) {
+      const isOk = customId.startsWith('lnfok__');
+      const parts = customId.slice(isOk ? 7 : 6).split('__');
+      const fee = isOk ? parseInt(parts.pop(), 10) : null;
+      const lane = parts.pop(), cid = parts.shift(), matchId = parts.join('__');
+      const did = String(interaction.member?.user?.id || interaction.user?.id || '');
+      const u = interaction.member?.user || interaction.user || {};
+      const appIdF = env.DISCORD_APP_ID || '1500717088984010883', tokenF = interaction.token;
+      const edit = (content, comps) => _laneFeeEdit(env, appIdF, tokenF, content, comps);
+      ctx.waitUntil((async () => {
+        try {
+          if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid || '') || !matchId || !lane) return edit('❌ 잘못된 요청이에요.');
+          await edit('⏳ 처리 중이에요…');   // 두 번 누르지 않게 버튼부터 치워요
+          const dbUrl2 = env.FB_DATABASE_URL, authQ2 = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+          const ep = await fetch(`${dbUrl2}/communities/${cid}/discord_profiles/${did}.json${authQ2}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+          if (!ep.riotName) return edit('❌ 소환사 계정을 먼저 등록해주세요.\n포스트의 **🎮 소환사 계정 등록** 버튼을 눌러 등록할 수 있습니다.');
+          if (!isOk) {
+            // 지갑 만들기 (전적 페이지 지갑과 같은 방법 · 같은 소환사의 소환사 지갑이 있으면 합쳐요) → 다시 비용 확인
+            const dt = _dmSignDiscord({ id: did, username: u.global_name || u.username || '', avatar: u.avatar || null });
+            const r = await handlePoints({ json: async () => ({ cid, op: 'create', dtoken: dt }), headers: { get: () => null } }, env);
+            const j = await r.json().catch(() => ({}));
+            if (!j.ok && !/이미/.test(j.error || '')) return edit('❌ 지갑을 만들지 못했어요: ' + (j.error || '잠시 후 다시 시도해 주세요'));
+          }
+          await handleLaneJoin(cid, matchId, lane, ep, did, u.username || '', appIdF, tokenF, env, isOk && isFinite(fee) ? fee : null, edit);
+        } catch (e) { await edit('❌ 오류: ' + e.message); }
+      })());
+      return new Response(JSON.stringify({ type: 6 }), { headers: { 'Content-Type': 'application/json' } });
+    }
     if (customId.startsWith('join_lane__')) {
       const parts = customId.slice('join_lane__'.length).split('__');
       const lane = parts.pop();
@@ -11746,6 +11847,7 @@ async function _doJjong(cid, matchId, env) {
   });
   if (!pr.ok) return { ok:false, msg:'❌ 저장 실패 (' + pr.status + ')' };
   await mdClean(env, cid, matchId, 'jjong').catch(() => {});   // 쫑 → 음성방 정리 · 코드 반납
+  await _ftSync(env, cid, matchId, { discordForumThread: m.discordForumThread, name: m.name, status: '내전 쫑', jjong: true }).catch(() => {});   // 제목 [🔴 쫑]
   if (m.autoMatch) await fetch(`${dbUrl}/auto_match_active/${cid}/${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {});   // 자율 내전 진행 목록에서 빼기
   if (!m.communityId) m.communityId = cid;
   const text = await _jjongMentionText(m, env);
@@ -11819,6 +11921,22 @@ async function _amCheck(env, cid, did) {
   if (mine) return { ok: false, msg: `❌ 이미 진행 중인 자율 내전이 있어요: **${mine.name}**\n진행자 페이지에서 쫑을 치거나 끝날 때까지 기다려 주세요.` };
   if (act.length >= max) return { ok: false, msg: `❌ 자율 내전은 동시에 ${max}개까지만 열 수 있어요. 지금 ${act.length}개가 진행 중이에요.` };
   return { ok: true, ci, cfg };
+}
+// ══ 🎮 자율 내전 개설 비용 (포인트 경제 설정 amFee · 0 = 무료) ══
+//   종류를 고르면 → 금액 · 지갑 잔액 확인 창 → [내고 열기] → 지갑에서 빼고 내전 생성 (생성이 실패하면 바로 돌려줘요)
+//   지갑이 없으면 [지갑 만들기] · 모자라면 모자란다고만 알려줘요 · 금액은 항상 서버 설정에서 읽고, 확인 창의 금액과 다르면 다시 확인받아요
+async function _amFeeOf(env, cid) { const c = await _amRd(env, `points/${cid}/cfg`) || {}; return { fee: Math.max(0, Math.min(1e6, _ptInt(c.amFee))), unit: c.unit || _PT_DEF.unit }; }
+async function _amFeeAsk(env, cid, mode, did, fee, changed) {
+  const { w, unit } = await _ptLaneState(env, cid, did);
+  const md = _AM_MODES[mode] || { emo: '🎮', label: mode };
+  const head = (changed ? '⚠️ 자율 내전 개설 비용이 바뀌었어요. 다시 확인해 주세요.\n' : '') + `${md.emo} **${md.label}** 자율 내전 열기\n💸 개설 비용 **${_fmtN(fee)} ${unit}**가 발생합니다.`;
+  const cancel = { type: 2, style: 2, label: '취소', custom_id: 'lnfx__' };
+  if (!w) return { content: `${head}\n👛 아직 지갑이 없어요. 지갑을 먼저 만들어 주세요.`, components: [{ type: 1, components: [{ type: 2, style: 1, label: '👛 지갑 만들기', custom_id: `am_wal__${cid}__${mode}` }, cancel] }] };
+  const bal = _ptInt(w.bal);
+  if (w.frz) return { content: `${head}\n👛 현재 지갑: **${_fmtN(bal)} ${unit}**\n🔒 거래가 정지된 지갑이라 자율 내전을 열 수 없어요. 관리자에게 문의해 주세요.`, components: [] };
+  if (bal < fee) return { content: `${head}\n👛 현재 지갑: **${_fmtN(bal)} ${unit}**\n❌ 돈이 부족해서 자율 내전을 열 수 없어요. (**${_fmtN(fee - bal)} ${unit}** 모자라요)`, components: [] };
+  return { content: `${head}\n👛 현재 지갑: **${_fmtN(bal)} ${unit}** → 연 뒤 **${_fmtN(bal - fee)} ${unit}**`,
+    components: [{ type: 1, components: [{ type: 2, style: 3, label: `✅ ${_fmtN(fee)} ${unit} 내고 열기`, custom_id: `am_pay__${cid}__${mode}__${fee}` }, cancel] }] };
 }
 function _amLinks(cid, mid) { return { host: `${_AM_SITE}/?host=${cid}__${mid}`, watch: `${_AM_SITE}/?match=${cid}__${mid}` }; }
 async function _amCreate(env, ctx, cid, mode, interaction) {
@@ -12725,11 +12843,13 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
   const authQ = secret ? '?auth='+secret : '';
   const botToken = env.DISCORD_BOT_TOKEN;
   if (!botToken) return { ok:false, error:'BOT_TOKEN 없음' };
+  const _stM = await Promise.all(['status', 'jjong'].map(k => fetch(`${dbUrl}/communities/${cid}/matches/${matchId}/${k}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const _st = _ftState({ status: _stM[0], jjong: _stM[1] });
   const discordRes = await fetch(`https://discord.com/api/v10/channels/${forumChannelId}/threads`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken },
     body: JSON.stringify({
-      name: _forumPostTitle(matchName),
+      name: _forumPostTitle(matchName, _st),
       auto_archive_duration: 10080,
       message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin), components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) },
     }),
@@ -12745,6 +12865,10 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
     // 내전 삭제 시 함께 지울 수 있도록 커뮤니티 단위 색인에도 기록 (내전 데이터와 별도 위치)
     await fetch(`${dbUrl}/communities/${cid}/forum_threads/${matchId}/${threadId}.json${authQ}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'true',
+    }).catch(() => {});
+    // 제목 앞 상태 표시 기록 (상태가 바뀔 때만 제목을 고치려고)
+    await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: _st, tid: String(threadId) }),
     }).catch(() => {});
     // 참가자 현황 댓글 생성 (discordForumThread 를 새로 써서 댓글 ID·해시도 초기화됨)
     if (ctx && ctx.waitUntil) ctx.waitUntil(updateForumPostMembers(cid, matchId, env));
@@ -12795,7 +12919,75 @@ async function _moveForumPost(cid, matchId, env, ctx) {
 }
 
 // ── 포럼 포스트 제목·원문 (생성 / 내전 제목 수정 공용) ──
-function _forumPostTitle(matchName) { return ('⚔️ ' + matchName).slice(0, 100); }
+function _forumPostTitle(matchName, st) { return ((st ? '[' + (_FT_ST[st] || _FT_ST.open) + '] ' : '') + '⚔️ ' + matchName).slice(0, 100); }
+// ── 포럼 포스트 제목 앞 상태 표시: [🟢 모집중] / [🔵 모집완료] / [🔴 쫑] / [⚫ 종료] ──
+//   모집중 = 1단계(내전 모집·내전 대기) · 모집완료 = 2단계 이후 · 쫑 · 종료 = '내전 종료'
+//   마지막으로 붙인 상태는 communities/{cid}/forum_title_state/{matchId} = { st, tid } 에 저장 → 상태가 바뀔 때만 제목 변경
+//   디스코드는 포스트 제목 변경을 10분에 2번까지만 허용 → 막히면 forum_title_pending 에 적어 두고 15분 스케줄러가 다시 시도
+const _FT_ST = { open: '🟢 모집중', full: '🔵 모집완료', jjong: '🔴 쫑', end: '⚫ 종료' };
+function _ftState(m) {
+  if (!m) return 'open';
+  if (_isJjong(m)) return 'jjong';
+  if (m.status === '내전 종료') return 'end';
+  return _isMatchStage1(m) ? 'open' : 'full';
+}
+async function _ftRename(BOT, tid, body) {
+  const H = { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + BOT };
+  const U = `https://discord.com/api/v10/channels/${tid}`;
+  let r = await fetch(U, { method: 'PATCH', headers: H, body: JSON.stringify(body) });
+  if (r.status === 400) {
+    const t = await r.text().catch(() => '');
+    if (!/50083|archiv/i.test(t)) return { ok: false, status: 400, error: t.slice(0, 200) };
+    // 보관된 포스트 → 잠깐 보관 해제하고 제목 바꾼 뒤 다시 보관
+    r = await fetch(U, { method: 'PATCH', headers: H, body: JSON.stringify(Object.assign({}, body, { archived: false })) });
+    if (r.ok) await fetch(U, { method: 'PATCH', headers: H, body: JSON.stringify({ archived: true }) }).catch(() => {});
+  }
+  if (r.status === 429) { const j = await r.json().catch(() => ({})); return { ok: false, status: 429, retry: Math.max(5, Number(j.retry_after) || 600) }; }
+  if (!r.ok) return { ok: false, status: r.status, error: (await r.text().catch(() => '')).slice(0, 200) };
+  return { ok: true };
+}
+async function _ftSync(env, cid, mid, pre) {
+  const BOT = env.DISCORD_BOT_TOKEN;
+  if (!BOT || !cid || !mid) return { ok: false };
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rj = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const base = `${dbUrl}/communities/${cid}/matches/${mid}`;
+  const SK = `${dbUrl}/communities/${cid}/forum_title_state/${mid}.json${authQ}`;
+  const PK = `${dbUrl}/forum_title_pending/${cid}__${mid}.json${authQ}`;
+  const put = (u, v) => fetch(u, { method: v == null ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: v == null ? undefined : JSON.stringify(v) }).catch(() => {});
+  let m = pre, cur;
+  if (m) cur = await rj(SK);
+  else {
+    const r = await Promise.all([rj(`${base}/discordForumThread.json${authQ}`), rj(`${base}/status.json${authQ}`), rj(`${base}/jjong.json${authQ}`), rj(`${base}/name.json${authQ}`), rj(SK)]);
+    m = { discordForumThread: r[0], status: r[1], jjong: r[2], name: r[3] }; cur = r[4];
+  }
+  const ft = m.discordForumThread;
+  if (!ft || !ft.threadId || !m.name) return { ok: true, skipped: true };
+  const st = _ftState(m), tid = String(ft.threadId);
+  if (cur && cur.st === st && String(cur.tid) === tid) return { ok: true, same: true };
+  const r = await _ftRename(BOT, tid, { name: _forumPostTitle(m.name, st) });
+  if (r.ok) { await put(SK, { st, tid }); if (cur && cur.wait) await put(PK, null); return { ok: true, st }; }
+  if (r.status === 429) {
+    await put(SK, Object.assign({}, cur || {}, { wait: true }));
+    await put(PK, Date.now() + r.retry * 1000);
+    return { ok: false, retryAfter: r.retry };
+  }
+  console.warn('[forum-title]', cid, mid, r.status, r.error || '');
+  return { ok: false, status: r.status };
+}
+// 15분 스케줄러: 디스코드 제한으로 못 바꾼 제목 다시 시도 (호출 한도를 나눠 쓰므로 한 번에 2개까지)
+async function runForumTitleRetry(env) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const all = await fetch(`${dbUrl}/forum_title_pending.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!all) return;
+  const now = Date.now();
+  const due = Object.entries(all).filter(([, at]) => Number(at) <= now).sort((a, b) => a[1] - b[1]).slice(0, 2);
+  for (const [k] of due) {
+    const i = k.indexOf('__'), cid = k.slice(0, i), mid = k.slice(i + 2);
+    const r = i > 0 ? await _ftSync(env, cid, mid).catch(() => ({ ok: false })) : { ok: true };
+    if (!(r && r.retryAfter)) await fetch(`${dbUrl}/forum_title_pending/${k}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+  }
+}
 function _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin) {
   let timeStr = '—';
   if (matchTime === 'mobasi') timeStr = '모바시 (모두 모이면 바로 시작)';
@@ -13186,11 +13378,13 @@ async function _updateForumPostTitle(cid, matchId, env) {
   const botToken = env.DISCORD_BOT_TOKEN;
   if (!botToken) return { ok:false, error:'BOT_TOKEN 없음', status:500 };
   const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
-  const [ftRes, nmRes, tmRes, adRes] = await Promise.all([
+  const [ftRes, nmRes, tmRes, adRes, stRes, jjRes] = await Promise.all([
     fetch(`${base}/discordForumThread.json${authQ}`),
     fetch(`${base}/name.json${authQ}`),
     fetch(`${base}/time.json${authQ}`),
     fetch(`${base}/admin.json${authQ}`),
+    fetch(`${base}/status.json${authQ}`),
+    fetch(`${base}/jjong.json${authQ}`),
   ]);
   const ft = ftRes.ok ? await ftRes.json() : null;
   if (!ft || !ft.threadId) return { ok:true, skipped:true }; // 포럼 포스트 없는 내전
@@ -13200,10 +13394,17 @@ async function _updateForumPostTitle(cid, matchId, env) {
   const admin = adRes.ok ? await adRes.json() : null;
   const H = { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken };
   // 1) 포스트(스레드) 제목 — 보관된 포스트면 보관 해제하면서 변경
+  const _st = _ftState({ status: stRes.ok ? await stRes.json() : null, jjong: jjRes.ok ? await jjRes.json() : null });
   const t1 = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}`, {
-    method: 'PATCH', headers: H, body: JSON.stringify({ name: _forumPostTitle(name), archived: false }),
+    method: 'PATCH', headers: H, body: JSON.stringify({ name: _forumPostTitle(name, _st), archived: false }),
   });
-  if (!t1.ok) return { ok:false, error:'제목 변경 실패 Discord API ' + t1.status + ': ' + (await t1.text()).slice(0, 200), status:500 };
+  if (t1.status === 429) {
+    // 디스코드 제목 변경 제한(10분에 2번) → 원문은 바로 고치고, 제목은 스케줄러가 다시 시도
+    await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: '', tid: String(ft.threadId), wait: true }) }).catch(() => {});
+    const j = await t1.json().catch(() => ({}));
+    await fetch(`${dbUrl}/forum_title_pending/${cid}__${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Date.now() + Math.max(5, Number(j.retry_after) || 600) * 1000) }).catch(() => {});
+  } else if (!t1.ok) return { ok:false, error:'제목 변경 실패 Discord API ' + t1.status + ': ' + (await t1.text()).slice(0, 200), status:500 };
+  else await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: _st, tid: String(ft.threadId) }) }).catch(() => {});
   // 2) 포스트 원문(첫 메시지 ID = 스레드 ID)의 제목 줄
   const t2 = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}/messages/${ft.threadId}`, {
     method: 'PATCH', headers: H, body: JSON.stringify({ content: _forumPostContent(cid, matchId, name, time, admin) }),
@@ -13261,28 +13462,109 @@ async function _checkLaneEligible(env, cid, discordUserId, ep, lane) {
   return null;
 }
 
+// ══ 💸 라인 변경 비용 (1단계 라인고정 모집 · 라인변경금지 OFF · 진행자가 정한 금액) ══
+//   디스코드 라인 참여 버튼으로 이미 들어간 라인을 바꿀 때마다 지갑에서 빠져요 (처음 참여는 무료 · 빠진 돈은 소각)
+//   버튼 → 금액 · 지갑 잔액 확인 창 → [내고 변경] → 지갑에서 빼고 라인 변경 (변경이 실패하면 바로 돌려줘요)
+//   지갑이 없으면 [지갑 만들기] · 모자라면 모자란다고만 알려줘요
+//   금액은 서버가 내전 정보(matches/{id}/laneChangeFee)에서 읽어요 · 확인 창 버튼의 금액과 다르면 다시 확인받아요
+function _laneFeeOf(m) { if (!m || m.laneLock || !m.laneFixedRecruit) return 0; const n = Math.floor(Number(m.laneChangeFee)); return isFinite(n) && n > 0 ? Math.min(n, 1000000) : 0; }
+function _fmtN(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+async function _laneFeeEdit(env, appId, token, content, comps) {
+  return fetch(`https://discord.com/api/v10/webhooks/${appId || env.DISCORD_APP_ID || '1500717088984010883'}/${token}/messages/@original`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': `Bot ${env.DISCORD_BOT_TOKEN}` },
+    body: JSON.stringify({ content, components: comps || [] }),
+  }).catch(() => {});
+}
+async function _ptLaneState(env, cid, did) {
+  const P = `${env.FB_DATABASE_URL}/points/${cid}`, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const rj = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [w, cfg] = await Promise.all([rj(`${P}/wallets/${did}.json${authQ}`), rj(`${P}/cfg.json${authQ}`)]);
+  return { w, unit: (cfg && cfg.unit) || _PT_DEF.unit };
+}
+async function _laneFeeAsk(env, cid, matchId, lane, did, fee, fromLane, say, changed) {
+  const { w, unit } = await _ptLaneState(env, cid, did);
+  const K = Object.fromEntries(_FIXED_LANES), to = K[lane] || lane, from = K[fromLane] || fromLane || '-';
+  const head = (changed ? '⚠️ 진행자가 라인 변경 비용을 바꿨어요. 다시 확인해 주세요.\n' : '') + `🔄 **${from} → ${to}** 라인 변경\n💸 라인 변경 비용 **${_fmtN(fee)} ${unit}**가 발생합니다.`;
+  const cancel = { type: 2, style: 2, label: '취소', custom_id: 'lnfx__' };
+  if (!w) return say(`${head}\n👛 아직 지갑이 없어요. 지갑을 먼저 만들어 주세요.`, [{ type: 1, components: [{ type: 2, style: 1, label: '👛 지갑 만들기', custom_id: `lnfw__${cid}__${matchId}__${lane}` }, cancel] }]);
+  const bal = _ptInt(w.bal);
+  if (w.frz) return say(`${head}\n👛 현재 지갑: **${_fmtN(bal)} ${unit}**\n🔒 거래가 정지된 지갑이라 라인을 바꿀 수 없어요. 관리자에게 문의해 주세요.`, []);
+  if (bal < fee) return say(`${head}\n👛 현재 지갑: **${_fmtN(bal)} ${unit}**\n❌ 돈이 부족해서 라인을 바꿀 수 없어요. (**${_fmtN(fee - bal)} ${unit}** 모자라요)`, []);
+  return say(`${head}\n👛 현재 지갑: **${_fmtN(bal)} ${unit}** → 변경 후 **${_fmtN(bal - fee)} ${unit}**\n⚠️ 라인을 바꾸면 참가 순서가 맨 뒤로 이동합니다.`,
+    [{ type: 1, components: [{ type: 2, style: 3, label: `✅ ${_fmtN(fee)} ${unit} 내고 변경`, custom_id: `lnfok__${cid}__${matchId}__${lane}__${fee}` }, cancel] }]);
+}
+// 지갑에서 빼기 (동시 요청 안전) → { ok, bal, ln, unit } | { ok:false, why }
+async function _ptLaneCharge(env, cid, did, amt) {
+  const P = `${env.FB_DATABASE_URL}/points/${cid}`, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const { unit } = await _ptLaneState(env, cid, did);
+  const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
+    if (!cur) return { abort: 'nowallet' };
+    if (cur.frz) return { abort: 'frozen' };
+    const b = _ptInt(cur.bal); if (b < amt) return { abort: 'short' };
+    const nx = Object.assign({}, cur, { bal: b - amt, outS: _ptInt(cur.outS) + amt, n: _ptInt(cur.n) + 1, lastTx: Date.now() });
+    return { value: nx, result: { bal: nx.bal, ln: cur.ln || '' } };
+  });
+  if (tx.aborted) return { ok: false, why: tx.result };
+  return { ok: true, bal: tx.result.bal, ln: tx.result.ln, unit };
+}
+// 라인 변경이 실패했을 때 바로 돌려주기 (기록은 남기지 않아요)
+async function _ptLaneRefund(env, cid, did, amt) {
+  const P = `${env.FB_DATABASE_URL}/points/${cid}`, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => cur ? { value: Object.assign({}, cur, { bal: _ptInt(cur.bal) + amt, outS: Math.max(0, _ptInt(cur.outS) - amt), n: Math.max(0, _ptInt(cur.n) - 1) }) } : { abort: 'gone' });
+}
+// 지갑 내역 · 경제 기록 (상점 구매처럼 소각으로 잡아요) — k: 'lane' 라인 변경 · 'am' 자율 내전 개설
+async function _ptFeeLog(env, cid, did, paid, amt, k, memo) {
+  const P = `${env.FB_DATABASE_URL}/points/${cid}`, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const t = Date.now(), id = t.toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
+  const ent = { t, k, a: amt, fr: String(did), fn: paid.ln || '', m: String(memo || '').slice(0, 80), b1: paid.bal };
+  const upd = {}; upd[`log/${id}`] = ent; upd[`wlog/${did}/${id}`] = ent;
+  const d = _ptDay(t); upd[`stats/d/${d}/burn`] = { '.sv': { increment: amt } }; upd[`stats/d/${d}/tx`] = { '.sv': { increment: 1 } };
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+  try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+}
+async function _ptLaneLog(env, cid, did, paid, amt, matchName, fromKo, toKo) {
+  const P = `${env.FB_DATABASE_URL}/points/${cid}`, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const t = Date.now(), id = t.toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6);
+  const ent = { t, k: 'lane', a: amt, fr: String(did), fn: paid.ln || '', m: `${String(matchName || '내전').slice(0, 40)} · ${fromKo} → ${toKo}`, b1: paid.bal };
+  const upd = {}; upd[`log/${id}`] = ent; upd[`wlog/${did}/${id}`] = ent;
+  const d = _ptDay(t); upd[`stats/d/${d}/burn`] = { '.sv': { increment: amt } }; upd[`stats/d/${d}/tx`] = { '.sv': { increment: 1 } };
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+  try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {}
+}
+
 // ── 라인 고정 모집: 라인 참여 버튼 처리 ──
-async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName, appId, token, env) {
+async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName, appId, token, env, payFee, edit) {
+  // edit: 비용 확인 창(버튼)에서 온 요청이면 그 창을 결과로 고쳐요 · 아니면 새 안내 메시지
+  const say = (content, comps) => edit ? _laneFeeEdit(env, appId, token, content, comps) : discordFollowup(appId, token, content, env, comps);
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
   const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
   const laneKo = Object.fromEntries(_FIXED_LANES)[lane] || lane;
   const matchRes = await fetch(`${base}.json${authQ}`);
   const matchData = matchRes.ok ? await matchRes.json() : null;
-  if (!matchData) return discordFollowup(appId, token, '❌ 내전 정보를 불러올 수 없습니다.', env);
-  if (_isJjong(matchData)) return discordFollowup(appId, token, '❌ 쫑 처리된 내전이라 참여할 수 없습니다.', env);
-  if (!_isMatchStage1(matchData)) return discordFollowup(appId, token, '❌ 이미 멤버 모집(1단계)이 끝난 내전이라 참여하거나 라인을 바꿀 수 없습니다.', env);
-  if (!matchData.laneFixedRecruit) return discordFollowup(appId, token, '❌ 라인 고정 모집 중인 내전이 아닙니다.', env);
-  if (!matchData.discordJoinable) return discordFollowup(appId, token, '❌ 이 내전은 디스코드 참가가 비활성화되어 있습니다.', env);
+  if (!matchData) return say('❌ 내전 정보를 불러올 수 없습니다.');
+  if (_isJjong(matchData)) return say('❌ 쫑 처리된 내전이라 참여할 수 없습니다.');
+  if (!_isMatchStage1(matchData)) return say('❌ 이미 멤버 모집(1단계)이 끝난 내전이라 참여하거나 라인을 바꿀 수 없습니다.');
+  if (!matchData.laneFixedRecruit) return say('❌ 라인 고정 모집 중인 내전이 아닙니다.');
+  if (!matchData.discordJoinable) return say('❌ 이 내전은 디스코드 참가가 비활성화되어 있습니다.');
 
   const members = Array.isArray(matchData._members) ? matchData._members.filter(Boolean) : Object.values(matchData._members || {}).filter(Boolean);
   const isMe = (m) => (m.discordId && m.discordId === discordUserId) || (ep.riotName && m.name === ep.riotName && m.tag === ep.riotTag);
   const mine = members.find(isMe);
   if (mine) {
-    if (mine.mainLane === lane) return discordFollowup(appId, token, '이미 참여된 라인입니다', env);
-    if (matchData.laneLock) return discordFollowup(appId, token, `🔒 이 내전은 **라인 변경 금지**예요. 처음 넣은 라인(**${Object.fromEntries(_FIXED_LANES)[mine.mainLane] || mine.mainLane || '-'}**)으로 참여 중입니다.`, env);
+    if (mine.mainLane === lane) return say('이미 참여된 라인입니다');
+    if (matchData.laneLock) return say(`🔒 이 내전은 **라인 변경 금지**예요. 처음 넣은 라인(**${Object.fromEntries(_FIXED_LANES)[mine.mainLane] || mine.mainLane || '-'}**)으로 참여 중입니다.`);
     const _denyC = matchData.laneRestrictOff ? null : await _checkLaneEligible(env, cid, discordUserId, ep, lane);
-    if (_denyC) return discordFollowup(appId, token, _denyC, env);
+    if (_denyC) return say(_denyC);
+    // 💸 라인 변경 비용: 먼저 금액 · 잔액을 보여주고 확인을 받은 뒤에 지갑에서 빼요
+    const _fee = _laneFeeOf(matchData);
+    let _paid = null;
+    if (_fee > 0) {
+      if (payFee !== _fee) return _laneFeeAsk(env, cid, matchId, lane, discordUserId, _fee, mine.mainLane, say, payFee != null && payFee !== _fee);
+      _paid = await _ptLaneCharge(env, cid, discordUserId, _fee);
+      if (!_paid.ok) return _laneFeeAsk(env, cid, matchId, lane, discordUserId, _fee, mine.mainLane, say, false);
+    }
+    const _refund = async () => { if (_paid && _paid.ok) { await _ptLaneRefund(env, cid, discordUserId, _fee).catch(() => {}); _paid = null; } };
     // 최신 값 기준으로 내 항목만 바꿔서 저장 (동시 요청 대비)
     let _laneChangeResult = null;
     try {
@@ -13297,27 +13579,36 @@ async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName
         list.push(moved);
         return { value: list, result: { list, moved } };
       });
-      if (ctx2.aborted && ctx2.result === 'same') return discordFollowup(appId, token, '이미 참여된 라인입니다', env);
-      if (ctx2.aborted) return discordFollowup(appId, token, '❌ 참가 정보가 바뀌었습니다. 다시 시도해주세요.', env);
+      if (ctx2.aborted && ctx2.result === 'same') { await _refund(); return say('이미 참여된 라인입니다' + (_fee > 0 ? ' (비용은 빠지지 않았어요)' : '')); }
+      if (ctx2.aborted) { await _refund(); return say('❌ 참가 정보가 바뀌었습니다. 다시 시도해주세요.' + (_fee > 0 ? ' (비용은 빠지지 않았어요)' : '')); }
       _laneChangeResult = ctx2.result;
     } catch (eTx) {
-      return discordFollowup(appId, token, '❌ 라인 변경 중 오류가 발생했습니다. ' + eTx.message, env);
+      await _refund();
+      return say('❌ 라인 변경 중 오류가 발생했습니다. ' + eTx.message + (_fee > 0 ? ' (비용은 빠지지 않았어요)' : ''));
     }
+    if (_paid && _paid.ok) await _ptLaneLog(env, cid, discordUserId, _paid, _fee, matchData.name, Object.fromEntries(_FIXED_LANES)[mine.mainLane] || mine.mainLane, laneKo).catch(() => {});
     // 라인을 옮겨서 원래 라인에 자리가 났으면 그 라인 대기자를 참가시켜요
     const _mxL = parseInt(matchData.maxMembers) || 0;
     if (_mxL) { try { const _pr = await _txPromoteWaitlist(base, authQ, _mxL, 10, true); if (_pr.length) await _dmPromoted(env, _pr, matchData, _mxL); } catch (eP) {} }
     await updateForumPostMembers(cid, matchId, env);
     const _ord = _laneChangeResult ? _orderInfoText(_laneChangeResult.list, _laneChangeResult.moved, true, parseInt(matchData.maxMembers) || 0) : '';
-    return discordFollowup(appId, token, `🔄 **${mine.name}#${mine.tag}** 라인이 **${laneKo}**(으)로 변경되었습니다.\n⚠️ 라인을 바꾸면 참가 순서가 맨 뒤로 이동합니다.${_ord ? '\n' + _ord : ''}`, env);
+    return say(`🔄 **${mine.name}#${mine.tag}** 라인이 **${laneKo}**(으)로 변경되었습니다.${_paid && _paid.ok ? `\n💸 라인 변경 비용 **-${_fmtN(_fee)} ${_paid.unit}** · 남은 지갑 **${_fmtN(_paid.bal)} ${_paid.unit}**` : ''}\n⚠️ 라인을 바꾸면 참가 순서가 맨 뒤로 이동합니다.${_ord ? '\n' + _ord : ''}`);
   }
   // 대기 중이면 대기 라인 변경
   const waitlist = Array.isArray(matchData._waitlist) ? matchData._waitlist.filter(Boolean) : [];
   const myWait = waitlist.find(w => w.discordId === discordUserId);
   if (myWait) {
-    if (myWait.mainLane === lane) return discordFollowup(appId, token, '이미 참여된 라인입니다', env);
-    if (matchData.laneLock) return discordFollowup(appId, token, `🔒 이 내전은 **라인 변경 금지**예요. 처음 넣은 라인(**${Object.fromEntries(_FIXED_LANES)[myWait.mainLane] || myWait.mainLane || '-'}**)으로 대기 중입니다.`, env);
+    if (myWait.mainLane === lane) return say('이미 참여된 라인입니다');
+    if (matchData.laneLock) return say(`🔒 이 내전은 **라인 변경 금지**예요. 처음 넣은 라인(**${Object.fromEntries(_FIXED_LANES)[myWait.mainLane] || myWait.mainLane || '-'}**)으로 대기 중입니다.`);
     const _denyW = matchData.laneRestrictOff ? null : await _checkLaneEligible(env, cid, discordUserId, ep, lane);
-    if (_denyW) return discordFollowup(appId, token, _denyW, env);
+    if (_denyW) return say(_denyW);
+    const _feeW = _laneFeeOf(matchData);
+    let _paidW = null;
+    if (_feeW > 0) {
+      if (payFee !== _feeW) return _laneFeeAsk(env, cid, matchId, lane, discordUserId, _feeW, myWait.mainLane, say, payFee != null && payFee !== _feeW);
+      _paidW = await _ptLaneCharge(env, cid, discordUserId, _feeW);
+      if (!_paidW.ok) return _laneFeeAsk(env, cid, matchId, lane, discordUserId, _feeW, myWait.mainLane, say, false);
+    }
     let _newWaitNum = null;
     try {
       const wtx2 = await _fbTx(`${base}/_waitlist.json${authQ}`, cur => {
@@ -13331,10 +13622,14 @@ async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName
         wl.push(moved);
         return { value: wl, result: num };
       });
+      if (wtx2 && wtx2.aborted) { if (_paidW) await _ptLaneRefund(env, cid, discordUserId, _feeW).catch(() => {}); return say('❌ 대기 정보가 바뀌었습니다. 다시 시도해주세요.' + (_feeW > 0 ? ' (비용은 빠지지 않았어요)' : '')); }
       _newWaitNum = wtx2 && wtx2.result;
     } catch (eTx) {
-      return discordFollowup(appId, token, '❌ 라인 변경 중 오류가 발생했습니다. ' + eTx.message, env);
+      if (_paidW) await _ptLaneRefund(env, cid, discordUserId, _feeW).catch(() => {});
+      return say('❌ 라인 변경 중 오류가 발생했습니다. ' + eTx.message + (_feeW > 0 ? ' (비용은 빠지지 않았어요)' : ''));
     }
+    if (_paidW && _paidW.ok) await _ptLaneLog(env, cid, discordUserId, _paidW, _feeW, matchData.name, Object.fromEntries(_FIXED_LANES)[myWait.mainLane] || myWait.mainLane, laneKo).catch(() => {});
+    const _feeTxt = _paidW && _paidW.ok ? `\n💸 라인 변경 비용 **-${_fmtN(_feeW)} ${_paidW.unit}** · 남은 지갑 **${_fmtN(_paidW.bal)} ${_paidW.unit}**` : '';
     // 바꾼 라인에 자리가 있으면 바로 참가
     const _mxW = parseInt(matchData.maxMembers) || 0;
     if (_mxW) {
@@ -13344,14 +13639,14 @@ async function handleLaneJoin(cid, matchId, lane, ep, discordUserId, discordName
         const _othersP = _prW.filter(x => x !== _meP);
         if (_othersP.length) await _dmPromoted(env, _othersP, matchData, _mxW);
         if (_prW.length) await updateForumPostMembers(cid, matchId, env);
-        if (_meP) return discordFollowup(appId, token, `🔄 라인을 **${laneKo}**(으)로 바꿨고, 이 라인에 자리가 있어 **바로 참가**되었습니다! (${_meP.count}${_mxW ? '/' + _mxW : ''}명)`, env);
+        if (_meP) return say(`🔄 라인을 **${laneKo}**(으)로 바꿨고, 이 라인에 자리가 있어 **바로 참가**되었습니다! (${_meP.count}${_mxW ? '/' + _mxW : ''}명)${_feeTxt}`);
       } catch (eP) {}
     }
-    return discordFollowup(appId, token, `🔄 대기 라인이 **${laneKo}**(으)로 변경되었습니다.\n⚠️ 라인을 바꾸면 대기 순서가 맨 뒤로 이동합니다. (새 대기번호 **${_newWaitNum || myWait.waitNum}번**)`, env);
+    return say(`🔄 대기 라인이 **${laneKo}**(으)로 변경되었습니다.\n⚠️ 라인을 바꾸면 대기 순서가 맨 뒤로 이동합니다. (새 대기번호 **${_newWaitNum || myWait.waitNum}번**)${_feeTxt}`);
   }
   // 신규 참여: 주라인/부라인 조건 확인 후 해당 라인으로 등록 (자동 라인 설정 없이)
   const _denyN = matchData.laneRestrictOff ? null : await _checkLaneEligible(env, cid, discordUserId, ep, lane);
-  if (_denyN) return discordFollowup(appId, token, _denyN, env);
+  if (_denyN) return say(_denyN);
   return handleJoinMatch(ep.riotName, ep.riotTag, lane, [], matchId, discordUserId, discordName, appId, token, env, ep.highTier || '', ep.icon || '', true);
 }
 
@@ -15436,7 +15731,7 @@ function casinoBjSim(g, hands, seed) {
   return { rtp, edge: -ev, sd, se: sd / Math.sqrt(hands) };
 }
 
-const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' } };
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' }, amFee: 0 };
 function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
 function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
 // ══════════════════════════════════════════════════════════════
@@ -16554,7 +16849,9 @@ async function handlePoints(request, env) {
     if (alert.on && !(alert.amt > 0)) return json({ ok: false, error: '큰 금액 감시 기준 금액을 1 이상으로 넣어 주세요' }, 400);
     const prev = prev0;
     const sendOn = c.sendOn === undefined ? prev0.sendOn !== false : !!c.sendOn;   // 유저 간 송금 켜기 / 끄기
-    const nx = { unit, name, feePct, sendOn, attend, match, alert };
+    // 🎮 자율 내전 개설 비용 (일반 유저가 디스코드에서 자율 내전을 열 때 지갑에서 빠져요 · 0 = 무료 · 소각)
+    const amFee = c.amFee === undefined ? _ptInt(prev0.amFee) : Math.max(0, Math.min(1e6, _ptInt(c.amFee)));
+    const nx = { unit, name, feePct, sendOn, attend, match, alert, amFee };
     await fetch(`${P}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
     const ch = [];
     if (prev.unit !== unit || prev.name !== name) ch.push(`화폐 ${prev.name}(${prev.unit}) → ${name}(${unit})`);
@@ -16565,6 +16862,7 @@ async function handlePoints(request, env) {
     if (mtx(prev.match) !== mtx(match)) ch.push(`내전 보상 ${mtx(prev.match)} → ${mtx(match)}`);
     const atx = (a) => a.on ? `${a.amt} 이상${a.ch ? ' · 디스코드 알림' : ''}` : '꺼짐';
     if (atx(prev.alert) !== atx(alert) || prev.alert.ch !== alert.ch) ch.push(`큰 금액 감시 ${atx(prev.alert)} → ${atx(alert)}`);
+    if (_ptInt(prev.amFee) !== amFee) ch.push(`자율 내전 개설 비용 ${_ptInt(prev.amFee) || '무료'} → ${amFee || '무료'}`);
     if (ch.length) await record({ k: 'cfg', a: 0, by: await adminName(), m: ch.join(' · ') }, {});
     return json({ ok: true, cfg: nx });
   }

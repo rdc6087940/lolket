@@ -2285,56 +2285,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
     return _workerWrite('applies/' + id + '/status', status, 'master');
   }
 
- // ── 커뮤니티 메시지 ──────────────────────────────
- function _msgRoomId(cidA, cidB) {
-   return [cidA, cidB].sort().join('___');
- }
- function fbMsgSubscribeRoom(cidA, cidB, callback) {
-   const roomId = _msgRoomId(cidA, cidB);
-   const unsub = onValue(ref(db, `community_messages/${roomId}/messages`), snap => {
-     const raw = snap.val() || {};
-     const list = Object.values(raw).sort((a,b) => (a.sentAt||0) - (b.sentAt||0));
-     callback(list);
-   });
-   return unsub;
- }
- async function fbMsgSend(cidA, cidB, senderCid, senderName, text) {
-   const roomId = _msgRoomId(cidA, cidB);
-   const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
-   const token = localStorage.getItem('injeong_session_token') || '';
-   const headers = { 'Content-Type': 'application/json', 'X-Session-Token': token };
-   await fetch(_workerBase + '/db-write', { method:'POST', headers,
-     body: JSON.stringify({ path: `community_messages/${roomId}/messages/${msgId}`,
-       data: { text, senderCid, senderName, sentAt: Date.now() } }) });
-   await fetch(_workerBase + '/db-write', { method:'POST', headers,
-     body: JSON.stringify({ path: `community_messages/${roomId}/meta`,
-       data: { participants: [cidA, cidB], lastMessage: text.length > 40 ? text.slice(0,40)+'…' : text, lastAt: Date.now() } }) });
- }
- async function fbMsgSetRead(cidA, cidB, myCid) {
-   const roomId = _msgRoomId(cidA, cidB);
-   const key = myCid.replace(/[.$\[\]#\/]/g,'_');
-   const token = localStorage.getItem('injeong_session_token') || '';
-   await fetch(_workerBase + '/db-write', { method:'POST',
-     headers: { 'Content-Type': 'application/json', 'X-Session-Token': token },
-     body: JSON.stringify({ path: `community_messages/${roomId}/meta/readAt/${key}`, data: Date.now() }) });
- }
- async function fbMsgGetRooms(myCid) {
-   const snap = await get(ref(db, 'community_messages'));
-   const raw = snap.val() || {};
-   return Object.entries(raw)
-     .filter(([roomId]) => roomId.includes(myCid))
-     .map(([roomId, data]) => ({ roomId, ...data?.meta, messages: data?.messages || {} }));
- }
- function fbMsgSubscribeRoomList(myCid, callback) {
-   return onValue(ref(db, 'community_messages'), snap => {
-     const raw = snap.val() || {};
-     const rooms = Object.entries(raw)
-       .filter(([roomId]) => roomId.includes(myCid))
-       .map(([roomId, data]) => ({ roomId, ...data?.meta, messages: data?.messages || {} }));
-     callback(rooms);
-   });
- }
-
  // ── 관전 모드 실시간 구독 ──────────────────────
  function fbSubscribeLive(cid, matchId, callback) {
    const path = `communities/${cid}/matches/${matchId}`;
@@ -2352,7 +2302,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  fbSaveRecruit, fbGetRecruits, fbDeleteRecruit, fbSaveRecruitComment, fbGetRecruitComments, fbDeleteRecruitComment, fbToggleRecruitBookmark,
  fbSaveRecruitApply, fbGetRecruitApplies, fbDeleteRecruitApply,
  fbSaveMatchAlarm, fbUpdateMatchAlarmTime, fbDeleteMatchAlarm,
- fbMsgSubscribeRoom, fbMsgSend, fbMsgSetRead, fbMsgGetRooms, fbMsgSubscribeRoomList,
  fbSubscribeLive, fbSubscribePath,
  ready: false
  };
@@ -2556,9 +2505,8 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
   /* list-grid 여백 */
   #screen-0 > div { padding: .75rem !important; gap: .5rem !important; }
 
-  /* ── 헤더: 블랙리스트/메시지 모바일 숨김, 드로어로 이동 ── */
+  /* ── 헤더: 블랙리스트 모바일 숨김, 드로어로 이동 ── */
   #btn-blacklist { display: none !important; }
-  #btn-msg { display: none !important; }
   .mobile-drawer-admin-btns { display: flex !important; }
 
   /* ── match-bar 모바일 그리드 재설계 ── */
@@ -2794,11 +2742,10 @@ body:has(#screen-community.active){background-color:var(--rg-bg)!important;backg
 #hdr-account-menu #btn-auth:hover{background:rgba(255,90,90,.08)!important}
 .hdr-item-text{display:flex;flex-direction:column;gap:1px}
 .hdr-item-sub{font-size:12px;font-weight:400;color:var(--rg-t3)}
-#msg-badge{position:static!important;margin-left:auto;min-width:20px;height:20px;padding:0 6px!important;border-radius:999px!important;background:#FF5A5A!important;color:#fff!important;font-family:inherit!important;font-size:11px!important;font-weight:700;line-height:20px!important;text-align:center}
 #hdr-account-menu .hdr-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 12px;border-radius:8px}
 #hdr-account-menu .patch-toggle-label{font-size:14px!important;font-weight:600!important;letter-spacing:0!important;color:var(--rg-t1)!important}
 #hdr-account-menu .hdr-sep{height:1px;background:var(--rg-ring);margin:4px 6px}
-.hdr-account.logged #hdr-account-menu #btn-msg,.hdr-account.logged #hdr-account-menu #btn-blacklist{display:flex!important}
+.hdr-account.logged #hdr-account-menu #btn-blacklist{display:flex!important}
 .mobile-menu-btn{width:40px;height:40px;border-radius:8px!important;color:var(--rg-t2)!important}
 
 /* ── 홈 레이아웃 ── */
@@ -4021,6 +3968,31 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
 #screen-1 .match-bar>div:first-child{gap:6px!important}
 #screen-1 .match-bar>div:first-child span[style*="font-size:9px"]{font-size:10.5px!important;letter-spacing:0!important;color:var(--rg-t3)!important}
 #screen-1 .match-bar>div:first-child>div>button,#screen-1 .match-bar>div:first-child>div>div>button{border-radius:999px!important;min-width:44px;padding:2px 10px!important;background:var(--rg-s3)!important}
+/* 1단계 상단 개편: 위 줄 = 내전 정보 · 아래 줄 = 설정 칩 (넘치면 다음 줄로 · 가로 스크롤 없음) */
+#screen-1 .match-bar{display:flex!important;flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;overflow:visible!important;gap:12px!important;padding:14px 18px!important}
+#screen-1 .match-bar>.s1-info{order:-1;display:flex;align-items:center;gap:14px;min-width:0}
+#screen-1 .s1-info>.match-bar-field{flex-shrink:0;white-space:nowrap}
+#screen-1 .s1-info .match-bar-value,#screen-1 .s1-info .match-bar-label{white-space:nowrap}
+#screen-1 .s1-info>.match-bar-spacer{flex:1 1 auto}
+#screen-1 .s1-info>.match-bar-divider:first-child{display:none!important}
+#screen-1 .s1-info .status-badge{width:max-content}
+#screen-1 .s1-info>.progress-block{flex:0 1 280px;min-width:180px}
+#screen-1 .match-bar>div:first-child{flex-wrap:wrap!important;row-gap:6px!important;padding-top:12px;border-top:1px solid var(--rg-line)}
+/* 라인고정모집 묶음: 한 칩 안에 하위 설정(라인제한 · 라인변경금지 · 라인변경 비용) */
+#screen-1 .s1-lgrp{display:flex;align-items:stretch;background:var(--rg-s2);border-radius:10px;box-shadow:0 0 0 1px var(--rg-line);transition:box-shadow .25s var(--rg-ease),background .25s}
+#screen-1 .s1-lgrp.on{background:linear-gradient(135deg,rgba(167,139,250,.11),var(--rg-s2) 65%);box-shadow:0 0 0 1px rgba(167,139,250,.38)}
+#screen-1 .s1-lgrp>div{padding:5px 10px;gap:4px!important;justify-content:center}
+#screen-1 .s1-lgrp>div+div{border-left:1px solid rgba(167,139,250,.18);animation:s1SubIn .3s var(--rg-ease) both}
+#screen-1 .s1-lgrp>div>button{border-radius:999px!important;min-width:44px;padding:2px 10px!important;background:var(--rg-s3)!important}
+#screen-1 .s1-lgrp #inp-lane-fee{border-radius:999px!important;background:var(--rg-s3)!important;height:22px!important;width:68px!important}
+@keyframes s1SubIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media (max-width:768px){
+  #screen-1 .match-bar{padding:12px 12px!important}
+  #screen-1 .match-bar>.s1-info{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .75rem}
+  #screen-1 .s1-info>.match-bar-field,#screen-1 .s1-info .match-bar-value{white-space:normal}
+  #screen-1 .s1-info>.progress-block{grid-column:1/-1;min-width:0}
+  #screen-1 .s1-lgrp{flex-wrap:wrap}
+}
 #screen-1 .member-card.present{border-left-width:1px!important;background:linear-gradient(135deg,rgba(43,217,197,.07),var(--rg-s2) 45%)!important;box-shadow:inset 3px 0 0 var(--rg-accent)}
 #screen-1 .member-card .member-name{font-size:14px!important;font-weight:700!important}
 /* 3단계 팀 패널 강조 */
@@ -4070,7 +4042,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   @media (prefers-reduced-motion:reduce){.rg-tour-btn::after{animation:none}}
 </style>
 </head>
-<body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-msg" onclick="closeAccountMenu();toggleMsgPanel()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="hdr-item-title">메시지</span><span id="msg-badge" style="display:none;">0</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
+<body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
   <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileDrawer()" aria-label="메뉴">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
       <rect x="2" y="4" width="16" height="2" rx="1" fill="currentColor"/>
@@ -4194,7 +4166,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   <label class="cm-official-toggle"><input type="checkbox" id="cm-official" onchange="_updateOfficialPreview(this.checked)"><span class="cm-official-toggle-slider"></span></label>
   <span style="font-size:12px;color:var(--text-muted);">공식 커뮤니티로 지정</span>
   <span class="official-badge" id="cm-official-preview" style="display:none;">공식</span>
-</div></div></details><details class="cm-sec" data-sec="discord"><summary><span class="cm-sec-ico">🤖</span><span class="cm-sec-txt"><span class="cm-sec-title">디스코드 봇 · 포럼</span><span class="cm-sec-desc">봇 연동 서버 · 내전 포스트 포럼 · 자동 공유 채널</span></span><span class=cm-sec-count></span><span class="cm-sec-chev">›</span></summary><div class="cm-sec-body"><div class="cm-field"><label class="cm-lbl">디스코드 서버 ID <span class="cm-sub">(봇 연동용)</span></label><input class="form-input" type="text" id="cm-discord-server-id" placeholder="예) 1499401481097449636" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">디스코드 봇 /내전참가 커맨드 연동에 사용됩니다. 서버 우클릭 → ID 복사</span></div><div class="cm-field"><label class="cm-lbl">⚔️ 내전 포럼 채널 ID <span class="cm-sub">(내전 생성 시 포럼 포스트 자동 등록)</span></label><input class="form-input" type="text" id="cm-discord-forum-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">📋 내전이 생성될 때마다 해당 포럼 채널에 포스트가 자동으로 올라갑니다. 포럼 채널 우클릭 → ID 복사</span></div><div class="cm-field"><label class="cm-lbl">❄️ 칼바람 내전 포럼 채널 ID <span class="cm-sub">(선택)</span></label><input class="form-input" type="text" id="cm-discord-aram-forum-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(125,211,252,.3);"><span class="cm-hint">1단계에서 칼바람을 ON 하면 내전 포럼의 포스트를 지우고 이 채널에 새로 올립니다. OFF 하면 다시 내전 포럼으로 옮깁니다.</span></div><div class="cm-field"><label class="cm-lbl">🔧 관리 메뉴 역할 ID <span class="cm-sub">(여러 개 가능)</span></label><div id="cm-admin-roles" class="cm-promo-roles"></div><button type="button" class="cm-promo-add" onclick="_cmAdminRoleAdd()">＋ 역할 추가</button><span class="cm-hint">내전 포스트의 "🔧 관리 메뉴" 버튼은 이 역할을 가진 사람만 열 수 있습니다 (본인 화면에만 내전 쫑 버튼이 보임). 서버 설정 → 역할 → 역할 우클릭 → ID 복사</span></div><div class="cm-field"><label class="cm-lbl">🎮 디스코드 내전 기록 채널 ID <span class="cm-sub">(내전 결과 자동 공유 · 4단계 팀 정보 자동 전송)</span> <button type="button" onclick="openDiscordGuideModal()" style="width:16px;height:16px;border-radius:50%;border:1px solid #7289DA;background:rgba(88,101,242,.15);color:#7289DA;font-size:9px;font-weight:700;cursor:pointer;line-height:1;padding:0;vertical-align:middle;flex-shrink:0;">?</button></label><input class="form-input" type="text" id="cm-discord-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">값이 있으면 3단계 → 4단계로 넘어갈 때 룽잉봇이 팀 정보를 이 채널에 자동으로 올립니다. 3단계로 돌아갔다가 다시 4단계로 오면 올린 메시지를 새 팀 정보로 수정합니다.</span></div><div class="cm-field"><label class="cm-lbl">❄️ 칼바람 내전 기록 채널 ID <span class="cm-sub">(선택)</span></label><input class="form-input" type="text" id="cm-discord-aram-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(125,211,252,.3);"><span class="cm-hint">2단계에서 "칼바람 내전"으로 진행한 내전은 4단계 팀 정보를 위 내전 기록 채널 대신 이 채널에 올립니다. 비워 두면 내전 기록 채널에 올립니다.</span></div><div class="cm-field"><label class="cm-lbl">🔨 경매 어시스트 채널 ID <span class="cm-sub">(낙찰 시 자동 전송)</span></label><input class="form-input" type="text" id="cm-auction-assist-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"></div><div class="cm-field"><label class="cm-lbl">🎙️ 내전 음성방 카테고리 ID <span class="cm-sub">(선택)</span></label><input class="form-input" type="text" id="cm-voice-cat" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">값이 있으면 내전을 만들 때 이 카테고리 안에 "══ 내전명 ══" 구분선과 대기실 음성방을 만들고, 4단계 "대진 확정(디스코드 세팅)"을 누르면 팀별 음성방과 토너먼트 코드를 올립니다. 내전 정리 버튼 · 내전 종료 · 쫑 · 삭제 때 모두 지워집니다. 봇에 채널 관리 · 역할 관리 · 메시지 보내기 권한이 필요해요.</span></div><div class="cm-field"><label class="cm-lbl">🎟️ 토너먼트 코드 <span class="cm-sub">(딥롤 클래시에서 만든 코드 · 돌려쓰기)</span></label><div id="cm-tc-wrap" class="tc-wrap"><div class="tc-note">커뮤니티를 저장한 뒤 수정 화면에서 쓸 수 있어요.</div></div><span class="cm-hint">대진 확정 때 대진마다 3개씩 "사용 중"으로 배정되고, 내전 정리 · 종료 · 삭제 때 "사용 가능"으로 돌아옵니다. 6시간 넘게 사용 중인 코드는 정리를 깜빡한 걸로 보고 자동으로 다시 씁니다.</span></div></div></details><details class="cm-sec" data-sec="alarm"><summary><span class="cm-sec-ico">🔔</span><span class="cm-sec-txt"><span class="cm-sec-title">내전 시작 알림</span><span class="cm-sec-desc">시작 1시간 전 자동 알림 채널 · 문구</span></span><span class=cm-sec-count></span><span class="cm-sec-chev">›</span></summary><div class="cm-sec-body"><div class="cm-field"><label class="cm-lbl">디스코드 내전 알림 채널 ID <span class="cm-sub">(시작 1시간 전 자동 알림)</span></label><input class="form-input" type="text" id="cm-discord-alarm-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"></div><div style="display:flex;flex-direction:column;gap:6px;background:rgba(88,101,242,.04);border:1px solid rgba(88,101,242,.12);border-radius:4px;padding:.6rem .75rem;">
+</div></div></details><details class="cm-sec" data-sec="discord"><summary><span class="cm-sec-ico">🤖</span><span class="cm-sec-txt"><span class="cm-sec-title">디스코드 봇 · 포럼</span><span class="cm-sec-desc">봇 연동 서버 · 내전 포스트 포럼 · 자동 공유 채널</span></span><span class=cm-sec-count></span><span class="cm-sec-chev">›</span></summary><div class="cm-sec-body"><a class="cm-dcguide" href="/discord-guide.html" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px;border-radius:10px;border:1px solid rgba(88,101,242,.4);background:linear-gradient(135deg,rgba(88,101,242,.14),rgba(43,217,197,.05));color:var(--text-white);text-decoration:none;font-size:12.5px;line-height:1.5;"><span style="font-size:18px;">📘</span><span style="flex:1;min-width:0;"><b style="display:block;font-size:13px;">디스코드 연동 가이드 보기</b><span style="color:var(--text-muted);font-size:11.5px;">룽봇 초대부터 기능별 설정까지 순서대로 안내해요</span></span><span style="color:#8b93ff;font-weight:700;">↗</span></a><div class="cm-field"><label class="cm-lbl">디스코드 서버 ID <span class="cm-sub">(봇 연동용)</span></label><input class="form-input" type="text" id="cm-discord-server-id" placeholder="예) 1499401481097449636" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">디스코드 봇 /내전참가 커맨드 연동에 사용됩니다. 서버 우클릭 → ID 복사</span></div><div class="cm-field"><label class="cm-lbl">⚔️ 내전 포럼 채널 ID <span class="cm-sub">(내전 생성 시 포럼 포스트 자동 등록)</span></label><input class="form-input" type="text" id="cm-discord-forum-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">📋 내전이 생성될 때마다 해당 포럼 채널에 포스트가 자동으로 올라갑니다. 포럼 채널 우클릭 → ID 복사</span></div><div class="cm-field"><label class="cm-lbl">❄️ 칼바람 내전 포럼 채널 ID <span class="cm-sub">(선택)</span></label><input class="form-input" type="text" id="cm-discord-aram-forum-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(125,211,252,.3);"><span class="cm-hint">1단계에서 칼바람을 ON 하면 내전 포럼의 포스트를 지우고 이 채널에 새로 올립니다. OFF 하면 다시 내전 포럼으로 옮깁니다.</span></div><div class="cm-field"><label class="cm-lbl">🔧 관리 메뉴 역할 ID <span class="cm-sub">(여러 개 가능)</span></label><div id="cm-admin-roles" class="cm-promo-roles"></div><button type="button" class="cm-promo-add" onclick="_cmAdminRoleAdd()">＋ 역할 추가</button><span class="cm-hint">내전 포스트의 "🔧 관리 메뉴" 버튼은 이 역할을 가진 사람만 열 수 있습니다 (본인 화면에만 내전 쫑 버튼이 보임). 서버 설정 → 역할 → 역할 우클릭 → ID 복사</span></div><div class="cm-field"><label class="cm-lbl">🎮 디스코드 내전 기록 채널 ID <span class="cm-sub">(내전 결과 자동 공유 · 4단계 팀 정보 자동 전송)</span> <button type="button" onclick="openDiscordGuideModal()" style="width:16px;height:16px;border-radius:50%;border:1px solid #7289DA;background:rgba(88,101,242,.15);color:#7289DA;font-size:9px;font-weight:700;cursor:pointer;line-height:1;padding:0;vertical-align:middle;flex-shrink:0;">?</button></label><input class="form-input" type="text" id="cm-discord-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">값이 있으면 3단계 → 4단계로 넘어갈 때 룽잉봇이 팀 정보를 이 채널에 자동으로 올립니다. 3단계로 돌아갔다가 다시 4단계로 오면 올린 메시지를 새 팀 정보로 수정합니다.</span></div><div class="cm-field"><label class="cm-lbl">❄️ 칼바람 내전 기록 채널 ID <span class="cm-sub">(선택)</span></label><input class="form-input" type="text" id="cm-discord-aram-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(125,211,252,.3);"><span class="cm-hint">2단계에서 "칼바람 내전"으로 진행한 내전은 4단계 팀 정보를 위 내전 기록 채널 대신 이 채널에 올립니다. 비워 두면 내전 기록 채널에 올립니다.</span></div><div class="cm-field"><label class="cm-lbl">🔨 경매 어시스트 채널 ID <span class="cm-sub">(낙찰 시 자동 전송)</span></label><input class="form-input" type="text" id="cm-auction-assist-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"></div><div class="cm-field"><label class="cm-lbl">🎙️ 내전 음성방 카테고리 ID <span class="cm-sub">(선택)</span></label><input class="form-input" type="text" id="cm-voice-cat" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"><span class="cm-hint">값이 있으면 내전을 만들 때 이 카테고리 안에 "══ 내전명 ══" 구분선과 대기실 음성방을 만들고, 4단계 "대진 확정(디스코드 세팅)"을 누르면 팀별 음성방과 토너먼트 코드를 올립니다. 내전 정리 버튼 · 내전 종료 · 쫑 · 삭제 때 모두 지워집니다. 봇에 채널 관리 · 역할 관리 · 메시지 보내기 권한이 필요해요.</span></div><div class="cm-field"><label class="cm-lbl">🎟️ 토너먼트 코드 <span class="cm-sub">(딥롤 클래시에서 만든 코드 · 돌려쓰기)</span></label><div id="cm-tc-wrap" class="tc-wrap"><div class="tc-note">커뮤니티를 저장한 뒤 수정 화면에서 쓸 수 있어요.</div></div><span class="cm-hint">대진 확정 때 대진마다 3개씩 "사용 중"으로 배정되고, 내전 정리 · 종료 · 삭제 때 "사용 가능"으로 돌아옵니다. 6시간 넘게 사용 중인 코드는 정리를 깜빡한 걸로 보고 자동으로 다시 씁니다.</span></div></div></details><details class="cm-sec" data-sec="alarm"><summary><span class="cm-sec-ico">🔔</span><span class="cm-sec-txt"><span class="cm-sec-title">내전 시작 알림</span><span class="cm-sec-desc">시작 1시간 전 자동 알림 채널 · 문구</span></span><span class=cm-sec-count></span><span class="cm-sec-chev">›</span></summary><div class="cm-sec-body"><div class="cm-field"><label class="cm-lbl">디스코드 내전 알림 채널 ID <span class="cm-sub">(시작 1시간 전 자동 알림)</span></label><input class="form-input" type="text" id="cm-discord-alarm-channel" placeholder="예) 1234567890123456789" style="border-color:rgba(88,101,242,.3);"></div><div style="display:flex;flex-direction:column;gap:6px;background:rgba(88,101,242,.04);border:1px solid rgba(88,101,242,.12);border-radius:4px;padding:.6rem .75rem;">
     <div style="display:flex;align-items:center;gap:8px;">
       <input type="checkbox" id="cm-alarm-everyone" style="width:14px;height:14px;accent-color:#7289DA;cursor:pointer;">
       <label for="cm-alarm-everyone" style="font-size:11px;color:var(--text-muted);cursor:pointer;">@everyone 태그 사용 <span style="color:var(--text-muted);font-size:9px;">(알림 전송 시 전체 멘션)</span></label>
@@ -4410,6 +4382,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
       <button id="btn-discord-leave-disabled" onclick="toggleDiscordLeaveDisabled()" style="padding:2px 8px;border-radius:3px;border:1px solid var(--border-subtle);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">OFF</button>
     </div>
     <div style="width:1px;height:28px;background:var(--border-subtle);margin:0 2px;"></div>
+    <div class="s1-lgrp" id="s1-lgrp">
     <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
       <span style="font-size:9px;letter-spacing:1px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;white-space:nowrap;">라인고정모집</span>
       <button id="btn-lane-fixed" onclick="toggleLaneFixedRecruit()" title="참가자가 있으면 변경할 수 없습니다" style="padding:2px 8px;border-radius:3px;border:1px solid var(--border-subtle);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">OFF</button>
@@ -4421,6 +4394,11 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
     <div id="lane-lock-wrap" style="display:none;flex-direction:column;align-items:center;gap:3px;">
       <span style="font-size:9px;letter-spacing:1px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;white-space:nowrap;">라인변경금지</span>
       <button id="btn-lane-lock" onclick="toggleLaneLock()" title="ON: 디스코드에서 한 번 넣은 라인은 바꿀 수 없음 / OFF: 라인 참여 버튼으로 라인 변경 가능" style="padding:2px 8px;border-radius:3px;border:1px solid var(--border-subtle);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">OFF</button>
+    </div>
+    <div id="lane-fee-wrap" style="display:none;flex-direction:column;align-items:center;gap:3px;" title="디스코드에서 라인을 바꿀 때마다 지갑에서 빠지는 금액 · 0이면 무료 (처음 참여는 항상 무료)">
+      <span style="font-size:9px;letter-spacing:1px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;white-space:nowrap;">라인변경 비용</span>
+      <input id="inp-lane-fee" type="number" min="0" max="1000000" step="10" inputmode="numeric" placeholder="0" onchange="setLaneChangeFee(this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="width:62px;height:20px;padding:0 6px;border-radius:3px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-white);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;text-align:center;outline:none;">
+    </div>
     </div>
     <div style="width:1px;height:28px;background:var(--border-subtle);margin:0 2px;"></div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
@@ -4446,7 +4424,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
       <button onclick="refreshDiscordMembers()" id="btn-refresh-discord" style="padding:3px 8px;border-radius:3px;border:1px solid var(--border-subtle);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;" title="새로고침">교체</button>
     </div>
   </div>
-  <div class="match-bar-divider"></div> <div class="match-bar-field"> <div class="match-bar-label">내전명</div> <div class="match-bar-value" id="bar-name">—</div> </div> <div class="match-bar-divider"></div> <div class="match-bar-field" style="flex-direction:row;align-items:center;gap:10px;"> <div> <div class="match-bar-label">시작 시간</div> <div class="match-bar-value" id="bar-time">—</div> </div> <button id="btn-edit-time" onclick="openEditTimeModal()" style="display:none;padding:3px 9px;background:transparent;border:1px solid var(--border-subtle);border-radius:2px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)';this.style.color='var(--text-muted)'">수정</button> </div> <div class="match-bar-divider"></div> <div class="match-bar-field"> <div class="match-bar-label">상태</div> <div class="status-badge" id="bar-status">내전 모집</div> </div> <div class="match-bar-divider"></div> <div class="match-bar-field"> <div class="match-bar-label">진행 관리자</div> <div class="match-bar-value" id="bar-admin">—</div> </div> <div class="match-bar-spacer"></div> <div class="progress-block"> <div class="progress-label"> <span>출석 현황</span> <span id="prog-text">0 / 0</span> </div> <div class="progress-bar-bg"> <div class="progress-bar-fill" id="prog-fill" style="width:0%"></div> </div> </div> </div> <div class="panel" style="display:flex;flex-direction:column;height:calc(100vh - 200px);"> <div class="panel-header"> <div class="panel-title"> <div class="panel-title-dot"></div>
+  <div class="s1-info"><div class="match-bar-divider"></div> <div class="match-bar-field"> <div class="match-bar-label">내전명</div> <div class="match-bar-value" id="bar-name">—</div> </div> <div class="match-bar-divider"></div> <div class="match-bar-field" style="flex-direction:row;align-items:center;gap:10px;"> <div> <div class="match-bar-label">시작 시간</div> <div class="match-bar-value" id="bar-time">—</div> </div> <button id="btn-edit-time" onclick="openEditTimeModal()" style="display:none;padding:3px 9px;background:transparent;border:1px solid var(--border-subtle);border-radius:2px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)';this.style.color='var(--text-muted)'">수정</button> </div> <div class="match-bar-divider"></div> <div class="match-bar-field"> <div class="match-bar-label">상태</div> <div class="status-badge" id="bar-status">내전 모집</div> </div> <div class="match-bar-divider"></div> <div class="match-bar-field"> <div class="match-bar-label">진행 관리자</div> <div class="match-bar-value" id="bar-admin">—</div> </div> <div class="match-bar-spacer"></div> <div class="progress-block"> <div class="progress-label"> <span>출석 현황</span> <span id="prog-text">0 / 0</span> </div> <div class="progress-bar-bg"> <div class="progress-bar-fill" id="prog-fill" style="width:0%"></div> </div> </div> </div> </div> <div class="panel" style="display:flex;flex-direction:column;height:calc(100vh - 200px);"> <div class="panel-header"> <div class="panel-title"> <div class="panel-title-dot"></div>
  내전 대기 멤버
  </div> <div style="display:flex;align-items:center;gap:6px;"> <div class="filter-active-dot" id="s1-filter-dot"></div> <div id="member-count" class="count-badge">0명</div> </div> </div> <div class="filter-bar"> <div class="filter-search-row"> <input class="filter-search-input" id="s1-search" placeholder="닉네임 검색..." oninput="applyFilter('s1')"> <button class="filter-search-clear" id="s1-search-clear" onclick="clearSearch('s1')">✕</button> </div> <div class="filter-row"> <span class="filter-label">포지션</span> <button id="s1-lane-mode-main" onclick="setLaneMode('s1','main')" style="padding:2px 7px;border-radius:2px;border:1px solid var(--border-subtle);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;font-weight:700;cursor:pointer;letter-spacing:.5px;">주라인</button><button id="s1-lane-mode-both" onclick="setLaneMode('s1','both')" style="padding:2px 7px;border-radius:2px;border:1px solid rgba(10,200,185,.4);background:rgba(10,200,185,.1);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;font-weight:700;cursor:pointer;letter-spacing:.5px;margin-right:4px;">주+보조</button><button class="lane-filter-btn" data-lane="top" onclick="toggleLaneFilter('s1','top')">TOP</button> <button class="lane-filter-btn" data-lane="jg" onclick="toggleLaneFilter('s1','jg')">JG</button> <button class="lane-filter-btn" data-lane="mid" onclick="toggleLaneFilter('s1','mid')">MID</button> <button class="lane-filter-btn" data-lane="bot" onclick="toggleLaneFilter('s1','bot')">BOT</button> <button class="lane-filter-btn" data-lane="sup" onclick="toggleLaneFilter('s1','sup')">SUP</button> </div> <div class="filter-row" style="flex-wrap:wrap;"> <span class="filter-label">티어</span> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="MASTER+" onclick="toggleTierFilter('s1','MASTER+')" style="color:var(--tier-master);">마스터+</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="DIAMOND" onclick="toggleTierFilter('s1','DIAMOND')" style="color:var(--tier-diamond);">다이아</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="EMERALD" onclick="toggleTierFilter('s1','EMERALD')" style="color:var(--tier-emerald);">에메랄드</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="PLATINUM" onclick="toggleTierFilter('s1','PLATINUM')" style="color:var(--tier-plat);">플레티넘</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="GOLD" onclick="toggleTierFilter('s1','GOLD')" style="color:var(--tier-gold);">골드</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="SILVER" onclick="toggleTierFilter('s1','SILVER')" style="color:var(--tier-silver);">실버</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="BRONZE" onclick="toggleTierFilter('s1','BRONZE')" style="color:var(--tier-bronze);">브론즈</button> <button class="lane-filter-btn" data-tier-filter="s1" data-tier="IRON" onclick="toggleTierFilter('s1','IRON')" style="color:var(--tier-iron);">아이언</button> <button onclick="resetTierFilter('s1')" style="padding:3px 8px;border-radius:2px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;margin-left:2px;">↺ 초기화</button> </div> <div class="filter-row"> <span class="filter-label">정렬</span> <select class="sort-select" id="s1-sort" onchange="applyFilter('s1')"> <option value="">기본</option> <option value="tier-asc">티어 낮은순</option> <option value="tier-desc">티어 높은순</option> <option value="name-asc">이름 ㄱ→ㅎ</option> <option value="name-desc">이름 ㅎ→ㄱ</option> </select> </div> </div> 
  <div class="member-grid" id="member-grid" style="flex:1;overflow-y:auto;max-height:none;"> <div class="empty-state" id="empty-state"> <div class="empty-hex">◇</div> <div class="empty-text">우측 패널에서 소환사를 검색해 추가하세요</div> </div> </div> <div id="waitlist-section" style="display:none;"></div> </div>
@@ -5880,7 +5858,6 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   <!-- 관리자 전용 버튼 (모바일에서만 표시) -->
   <div class="mobile-drawer-admin-btns admin-only" style="display:none;padding:.5rem .75rem;gap:.5rem;flex-direction:column;border-bottom:1px solid var(--border-subtle);">
     <button onclick="closeMobileDrawer();openBlacklist();" style="width:100%;padding:9px;background:rgba(192,48,48,.07);border:1px solid rgba(192,48,48,.3);border-radius:3px;color:#E05050;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;text-align:left;">블랙리스트</button>
-    <button onclick="closeMobileDrawer();toggleMsgPanel();" style="width:100%;padding:9px;background:rgba(10,200,185,.06);border:1px solid rgba(10,200,185,.2);border-radius:3px;color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;text-align:left;position:relative;">메시지<span id="mdrawer-msg-badge" style="display:none;margin-left:8px;background:#E05050;color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;">0</span></button>
   </div>
   <div class="mobile-drawer-content">
     <!-- 공지사항 섹션 -->
@@ -6305,7 +6282,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
         <div style="font-size:12px;color:var(--text-muted);line-height:1.7;margin-bottom:.75rem;">
           아래 링크를 클릭해 룽잉닷컴 봇을 내전 기록을 남길 <b style="color:var(--text-white);">서버</b>에 초대하세요.
         </div>
-        <a href="https://discord.com/oauth2/authorize?client_id=1500717088984010883&permissions=309237681152&scope=bot" target="_blank"
+        <a href="https://discord.com/oauth2/authorize?client_id=1500717088984010883&permissions=395406724112&integration_type=0&scope=bot+applications.commands" target="_blank"
            style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#7289DA;border-radius:4px;color:#fff;font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-decoration:none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
           봇 초대하기
@@ -15370,8 +15347,6 @@ async function submitBlacklist() {
 function updateBlacklistBtnVisibility() {
   const btn = document.getElementById('btn-blacklist');
   if (btn) btn.style.display = (isAdmin || isMaster) ? '' : 'none';
-  const msgBtn = document.getElementById('btn-msg');
-  if (msgBtn) msgBtn.style.display = (isAdmin || isMaster) ? '' : 'none';
 }
 
 function toggleCommunityExpand() {
@@ -17767,7 +17742,7 @@ function _normTeams(v) {
 function restoreMatch(snapshot) {
 window._mBaseAt = snapshot._updatedAt || 0; window._mLastSentAt = 0; window._mClearedAt = snapshot._teamsClearedAt || 0;
 window._mSeen = {}; window._mLatestAt = snapshot._updatedAt || 0; if (window._mLatestAt) window._mSeen[window._mLatestAt] = 1;
-match = { id: snapshot.id, name: snapshot.name, time: snapshot.time, admin: snapshot.admin, status: snapshot.status, discordJoinable: snapshot.discordJoinable || false, discordLeaveDisabled: snapshot.discordLeaveDisabled || false, isAram: snapshot.isAram || false, maxMembers: snapshot.maxMembers || null, laneFixedRecruit: snapshot.laneFixedRecruit || false, laneRestrictOff: snapshot.laneRestrictOff || false, laneLock: snapshot.laneLock || false, cutMembers: snapshot.cutMembers || null, tierLimit: snapshot.tierLimit || null, aramTeam: snapshot.aramTeam || false, randomTeam: snapshot.randomTeam || false, balVoteMode: snapshot.balVoteMode || false, balVoteLimit: snapshot.balVoteLimit != null ? snapshot.balVoteLimit : 5, balVoteApplied: snapshot.balVoteApplied || null, randomDraft: snapshot.randomDraft || null, jjong: snapshot.jjong || false, jjongAt: snapshot.jjongAt || null, stage4At: snapshot.stage4At || null, autoResultAt: snapshot.autoResultAt || null, autoResultChecked: snapshot.autoResultChecked || false, autoResult: snapshot.autoResult || null, reviewDmSent: snapshot.reviewDmSent || false, reviewDmAt: snapshot.reviewDmAt || null };
+match = { id: snapshot.id, name: snapshot.name, time: snapshot.time, admin: snapshot.admin, status: snapshot.status, discordJoinable: snapshot.discordJoinable || false, discordLeaveDisabled: snapshot.discordLeaveDisabled || false, isAram: snapshot.isAram || false, maxMembers: snapshot.maxMembers || null, laneFixedRecruit: snapshot.laneFixedRecruit || false, laneRestrictOff: snapshot.laneRestrictOff || false, laneLock: snapshot.laneLock || false, laneChangeFee: snapshot.laneChangeFee || null, cutMembers: snapshot.cutMembers || null, tierLimit: snapshot.tierLimit || null, aramTeam: snapshot.aramTeam || false, randomTeam: snapshot.randomTeam || false, balVoteMode: snapshot.balVoteMode || false, balVoteLimit: snapshot.balVoteLimit != null ? snapshot.balVoteLimit : 5, balVoteApplied: snapshot.balVoteApplied || null, randomDraft: snapshot.randomDraft || null, jjong: snapshot.jjong || false, jjongAt: snapshot.jjongAt || null, stage4At: snapshot.stage4At || null, autoResultAt: snapshot.autoResultAt || null, autoResultChecked: snapshot.autoResultChecked || false, autoResult: snapshot.autoResult || null, reviewDmSent: snapshot.reviewDmSent || false, reviewDmAt: snapshot.reviewDmAt || null };
 members = snapshot._members || [];
 // 내전 점수 로드
 if (typeof loadDoomScores === 'function') loadDoomScores();
@@ -19450,7 +19425,7 @@ function toggleFabMenu() {
 
 function openFabBotInvite() {
   toggleFabMenu();
-  window.open('https://discord.com/oauth2/authorize?client_id=1500717088984010883&permissions=309237681152&scope=bot', '_blank');
+  window.open('https://discord.com/oauth2/authorize?client_id=1500717088984010883&permissions=395406724112&integration_type=0&scope=bot+applications.commands', '_blank');
 }
 
 function openFabDiscord() {
@@ -20627,228 +20602,7 @@ function _propagateWinner(roundIdx, matchIdx, winner) {
   }
 }
 // ═══════════════════════════════════════════
-let _msgOpen = false;
-let _msgCurrentRoom = null; // { roomId, otherCid, otherName }
-let _msgRoomUnsub = null;
-let _msgListUnsub = null;
-let _msgAllCommunities = [];
-let _msgMyReadAt = {};
-
-function _msgMyCid() {
-  return isMaster ? 'master' : (window._currentCommunityId || currentAdminData?.communityId || '');
-}
-function _msgMyName() {
-  return isMaster ? '마스터' : (currentCommunity?.name || '');
-}
-
-function toggleMsgPanel() {
-  const panel = document.getElementById('msg-panel');
-  _msgOpen = !_msgOpen;
-  panel.style.display = _msgOpen ? 'flex' : 'none';
-  if (_msgOpen) {
-    _msgInitPanel();
-  } else {
-    if (_msgListUnsub) { _msgListUnsub(); _msgListUnsub = null; }
-    if (_msgRoomUnsub) { _msgRoomUnsub(); _msgRoomUnsub = null; }
-  }
-}
-
-async function _msgInitPanel() {
-  const myCid = _msgMyCid();
-  if (!myCid || !_fbReady) return;
-  // 읽음 타임스탬프 로드
-  const stored = localStorage.getItem('msg_read_' + myCid);
-  _msgMyReadAt = stored ? JSON.parse(stored) : {};
-  // 대화 목록 실시간 구독
-  if (_msgListUnsub) _msgListUnsub();
-  _msgListUnsub = window._fb.fbMsgSubscribeRoomList(myCid, rooms => {
-    _renderMsgRoomList(rooms);
-    _updateMsgBadge(rooms);
-  });
-}
-
-function _renderMsgRoomList(rooms) {
-  const el = document.getElementById('msg-room-list');
-  if (!el) return;
-  const myCid = _msgMyCid();
-  if (!rooms.length) {
-    el.innerHTML = '<div style="padding:1.5rem 1rem;text-align:center;font-size:11px;color:var(--text-muted);font-family:\'IBM Plex Sans KR\',sans-serif;letter-spacing:.5px;">대화가 없습니다</div>';
-    return;
-  }
-  const sorted = [...rooms].sort((a,b) => (b.lastAt||0) - (a.lastAt||0));
-  el.innerHTML = sorted.map(room => {
-    const [cA, cB] = room.roomId.split('___');
-    const otherCid = cA === myCid ? cB : cA;
-    const otherName = _msgGetCommunityName(otherCid);
-    const lastAt = room.lastAt ? _msgFmtTime(room.lastAt) : '';
-    const readAt = _msgMyReadAt[room.roomId] || 0;
-    const msgList = Object.values(room.messages || {});
-    const unread = msgList.filter(m => m.sentAt > readAt && m.senderCid !== myCid).length;
-    const isActive = _msgCurrentRoom?.roomId === room.roomId;
-    return `<div onclick="openMsgRoom('${room.roomId}','${otherCid}')" style="padding:.65rem 1rem;cursor:pointer;border-bottom:1px solid var(--border-subtle);background:${isActive ? 'rgba(200,170,110,.06)' : 'transparent'};transition:background .12s;display:flex;flex-direction:column;gap:3px;" onmouseover="this.style.background='rgba(200,170,110,.06)'" onmouseout="this.style.background='${isActive ? 'rgba(200,170,110,.06)' : 'transparent'}'">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span style="font-size:12px;font-weight:600;color:${isActive ? 'var(--gold)' : 'var(--text-white)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${_escHtml(otherName)}</span>
-        <span style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;flex-shrink:0;">${lastAt}</span>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-        <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${_escHtml(room.lastMessage||'')}</span>
-        ${unread > 0 ? `<span style="min-width:16px;height:16px;border-radius:8px;background:#E05050;color:#fff;font-size:9px;font-family:'IBM Plex Sans KR',sans-serif;font-weight:700;line-height:16px;text-align:center;padding:0 3px;flex-shrink:0;">${unread}</span>` : ''}
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function _updateMsgBadge(rooms) {
-  const myCid = _msgMyCid();
-  let total = 0;
-  rooms.forEach(room => {
-    const readAt = _msgMyReadAt[room.roomId] || 0;
-    const msgList = Object.values(room.messages || {});
-    total += msgList.filter(m => m.sentAt > readAt && m.senderCid !== myCid).length;
-  });
-  const _hdrDot = document.getElementById('hdr-msg-dot');
-  if (_hdrDot) _hdrDot.style.display = total > 0 ? 'block' : 'none';
-  const badge = document.getElementById('msg-badge');
-  if (!badge) return;
-  if (total > 0) { badge.style.display = 'block'; badge.textContent = total > 99 ? '99+' : total; }
-  else badge.style.display = 'none';
-}
-
-function openMsgRoom(roomId, otherCid) {
-  const myCid = _msgMyCid();
-  const otherName = _msgGetCommunityName(otherCid);
-  _msgCurrentRoom = { roomId, otherCid, otherName };
-  document.getElementById('msg-chat-title').textContent = otherName;
-  document.getElementById('msg-chat-sub').textContent = otherCid;
-  document.getElementById('msg-input').disabled = false;
-  // 이전 구독 해제
-  if (_msgRoomUnsub) { _msgRoomUnsub(); _msgRoomUnsub = null; }
-  // 메시지 구독
-  const [cA, cB] = roomId.split('___');
-  _msgRoomUnsub = window._fb.fbMsgSubscribeRoom(cA, cB, msgs => {
-    _renderMsgChat(msgs);
-    // 읽음 처리
-    window._fb.fbMsgSetRead(cA, cB, myCid);
-    _msgMyReadAt[roomId] = Date.now();
-    localStorage.setItem('msg_read_' + myCid, JSON.stringify(_msgMyReadAt));
-  });
-}
-
-function _renderMsgChat(msgs) {
-  const el = document.getElementById('msg-chat-body');
-  if (!el) return;
-  const myCid = _msgMyCid();
-  if (!msgs.length) {
-    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:12px;font-family:\'IBM Plex Sans KR\',sans-serif;letter-spacing:1px;">첫 메시지를 보내보세요</div>';
-    return;
-  }
-  let lastDate = '';
-  el.innerHTML = msgs.map(m => {
-    const isMine = m.senderCid === myCid;
-    const dt = new Date(m.sentAt);
-    const dateStr = dt.toLocaleDateString('ko-KR');
-    const timeStr = dt.toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
-    let dateSep = '';
-    if (dateStr !== lastDate) {
-      lastDate = dateStr;
-      dateSep = `<div style="text-align:center;margin:8px 0;"><span style="font-size:10px;color:var(--text-muted);background:var(--bg-dark);padding:2px 10px;border-radius:10px;font-family:'IBM Plex Sans KR',sans-serif;">${dateStr}</span></div>`;
-    }
-    const bubble = isMine
-      ? `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
-          <div style="max-width:75%;background:rgba(200,170,110,.15);border:1px solid rgba(200,170,110,.3);border-radius:12px 12px 2px 12px;padding:7px 11px;font-size:12px;color:var(--text-white);line-height:1.6;word-break:break-word;">${_escHtml(m.text).replace(/\n/g,'<br>')}</div>
-          <span style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">${timeStr}</span>
-        </div>`
-      : `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
-          <span style="font-size:10px;color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-weight:700;">${_escHtml(m.senderName)}</span>
-          <div style="max-width:75%;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:2px 12px 12px 12px;padding:7px 11px;font-size:12px;color:var(--text-white);line-height:1.6;word-break:break-word;">${_escHtml(m.text).replace(/\n/g,'<br>')}</div>
-          <span style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">${timeStr}</span>
-        </div>`;
-    return dateSep + bubble;
-  }).join('');
-  // 스크롤 맨 아래
-  el.scrollTop = el.scrollHeight;
-}
-
-async function sendMsg() {
-  const input = document.getElementById('msg-input');
-  const text = input.value.trim();
-  if (!text || !_msgCurrentRoom) return;
-  const myCid = _msgMyCid();
-  const myName = _msgMyName();
-  if (!myCid) return;
-  const [cA, cB] = _msgCurrentRoom.roomId.split('___');
-  input.value = '';
-  input.style.height = '38px';
-  try {
-    await window._fb.fbMsgSend(cA, cB, myCid, myName, text);
-  } catch(e) { toast('전송 실패: ' + e.message, 'err'); }
-}
-
-function msgInputKeydown(e) {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
-}
-
-async function openNewMsgModal() {
-  document.getElementById('new-msg-search').value = '';
-  document.getElementById('new-msg-modal').style.display = 'flex';
-  // 커뮤니티 목록 로드
-  if (!_msgAllCommunities.length) {
-    try {
-      const list = await window._fb.fbGetCommunities();
-      _msgAllCommunities = list || [];
-    } catch(e) {}
-  }
-  renderNewMsgList();
-}
-
-function renderNewMsgList() {
-  const q = (document.getElementById('new-msg-search')?.value || '').toLowerCase();
-  const myCid = _msgMyCid();
-  const el = document.getElementById('new-msg-community-list');
-  if (!el) return;
-  let list = _msgAllCommunities.filter(c => c.id !== myCid);
-  if (q) list = list.filter(c => (c.name||'').toLowerCase().includes(q) || (c.id||'').includes(q));
-  if (!list.length) {
-    el.innerHTML = '<div style="text-align:center;padding:1rem;font-size:11px;color:var(--text-muted);">커뮤니티가 없습니다</div>';
-    return;
-  }
-  el.innerHTML = list.map(c => `
-    <div onclick="startMsgWith('${c.id}','${_escHtml(c.name||c.id)}')" style="padding:10px 12px;border-radius:3px;border:1px solid var(--border-subtle);background:var(--bg-dark);cursor:pointer;transition:all .12s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)'">
-      <div style="font-size:13px;font-weight:600;color:var(--text-white);">${_escHtml(c.name||c.id)}</div>
-      <div style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">${c.id}</div>
-    </div>`).join('');
-}
-
-function startMsgWith(otherCid, otherName) {
-  document.getElementById('new-msg-modal').style.display = 'none';
-  const myCid = _msgMyCid();
-  if (!myCid) return;
-  const roomId = [myCid, otherCid].sort().join('___');
-  openMsgRoom(roomId, otherCid);
-}
-
-function _msgGetCommunityName(cid) {
-  if (cid === 'master') return '마스터';
-  const found = _msgAllCommunities.find(c => c.id === cid);
-  return found?.name || cid;
-}
-function _msgFmtTime(ts) {
-  const dt = new Date(ts);
-  const now = new Date();
-  if (dt.toDateString() === now.toDateString()) return dt.toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit'});
-  return dt.toLocaleDateString('ko-KR', {month:'numeric',day:'numeric'});
-}
-
-// fb-ready 이후 커뮤니티 목록 미리 로드 (이미 로드됐으면 skip)
 window.addEventListener('fb-ready', function() {
-  if (window._fb?.fbGetCommunities) {
-    // _allCommunities에 이미 있으면 재사용
-    if (_allCommunities && _allCommunities.length > 0) {
-      _msgAllCommunities = _allCommunities;
-    } else {
-      window._fb.fbGetCommunities().then(list => { _msgAllCommunities = list || []; }).catch(()=>{});
-    }
-  }
   // 페이지 로드 시 Worker 세션 자동 복구
   if (!localStorage.getItem('injeong_admin')) return;
   const savedToken = localStorage.getItem('injeong_session_token');
@@ -20868,49 +20622,6 @@ window.addEventListener('fb-ready', function() {
   });
 });
 </script>
-<!-- 커뮤니티 메시지 패널 -->
-<div id="msg-panel" style="display:none;position:fixed;top:0;right:0;bottom:0;width:680px;max-width:100vw;background:var(--bg-panel);border-left:1px solid var(--border-subtle);z-index:800;display:none;flex-direction:row;box-shadow:-4px 0 24px rgba(0,0,0,.5);">
-  <!-- 좌: 대화 목록 -->
-  <div style="width:220px;flex-shrink:0;border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;">
-    <div style="padding:.85rem 1rem;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;background:rgba(200,170,110,.04);">
-      <span style="font-family:'IBM Plex Sans KR',sans-serif;font-size:15px;letter-spacing:2px;color:var(--gold);">메시지</span>
-      <button onclick="toggleMsgPanel()" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;padding:0 2px;">✕</button>
-    </div>
-    <div style="padding:.5rem;border-bottom:1px solid var(--border-subtle);">
-      <button onclick="openNewMsgModal()" style="width:100%;padding:6px;border-radius:2px;border:1px dashed var(--border-subtle);background:transparent;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border-subtle)';this.style.color='var(--text-muted)'">+ 새 대화</button>
-    </div>
-    <div id="msg-room-list" style="flex:1;overflow-y:auto;"></div>
-  </div>
-  <!-- 우: 채팅창 -->
-  <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
-    <div id="msg-chat-header" style="padding:.75rem 1.25rem;border-bottom:1px solid var(--border-subtle);background:rgba(200,170,110,.04);display:flex;align-items:center;gap:10px;">
-      <div style="flex:1;">
-        <div id="msg-chat-title" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:14px;font-weight:700;color:var(--text-white);">대화를 선택하세요</div>
-        <div id="msg-chat-sub" style="font-size:10px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;"></div>
-      </div>
-    </div>
-    <div id="msg-chat-body" style="flex:1;overflow-y:auto;padding:.75rem 1rem;display:flex;flex-direction:column;gap:6px;">
-      <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-size:12px;font-family:'IBM Plex Sans KR',sans-serif;letter-spacing:1px;">대화를 선택하거나 새 대화를 시작하세요</div>
-    </div>
-    <div id="msg-input-area" style="padding:.75rem 1rem;border-top:1px solid var(--border-subtle);display:flex;gap:8px;align-items:flex-end;">
-      <textarea id="msg-input" placeholder="메시지 입력..." style="flex:1;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:3px;padding:8px 10px;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;color:var(--text-white);outline:none;resize:none;height:38px;max-height:120px;line-height:1.5;transition:border .15s;overflow-y:hidden;" onkeydown="msgInputKeydown(event)" oninput="this.style.height='38px';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
-      <button onclick="sendMsg()" style="padding:8px 16px;border-radius:2px;border:1px solid var(--border-gold);background:rgba(200,170,110,.12);color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .15s;white-space:nowrap;height:38px;" onmouseover="this.style.background='rgba(200,170,110,.22)'" onmouseout="this.style.background='rgba(200,170,110,.12)'">전송</button>
-    </div>
-  </div>
-</div>
-<!-- 새 대화 모달 -->
-<div class="modal-overlay" id="new-msg-modal" style="display:none;z-index:900;">
-  <div class="modal" style="max-width:400px;display:flex;flex-direction:column;max-height:80vh;padding:0;overflow:hidden;">
-    <div class="modal-title" style="padding:1.25rem 1.5rem 1rem;flex-shrink:0;">새 대화 시작</div>
-    <div style="padding:0 1.5rem .75rem;flex-shrink:0;">
-      <input type="text" id="new-msg-search" placeholder="커뮤니티 검색..." oninput="renderNewMsgList()" class="form-input" style="font-size:12px;padding:7px 10px;">
-    </div>
-    <div id="new-msg-community-list" style="flex:1;overflow-y:auto;padding:0 1rem .75rem;display:flex;flex-direction:column;gap:4px;"></div>
-    <div class="modal-actions" style="padding:.75rem 1.5rem 1.25rem;border-top:1px solid var(--border-subtle);flex-shrink:0;">
-      <button class="btn-secondary" onclick="document.getElementById('new-msg-modal').style.display='none'">취소</button>
-    </div>
-  </div>
-</div>
 <!-- 관전 화면 -->
 <div id="screen-live" style="display:none;position:fixed;inset:0;background:var(--bg-darkest);z-index:9999;overflow-y:auto;">
   <div style="background:linear-gradient(180deg,#0A1628 0%,rgba(10,22,40,0.95) 100%);border-bottom:1px solid var(--border-gold);padding:0 1.5rem;position:sticky;top:0;z-index:10;">
@@ -25682,6 +25393,16 @@ function _renderLaneFixedBtn() {
     lb.style.color = lon ? '#A78BFA' : 'var(--muted)';
     lb.style.borderColor = lon ? 'rgba(167,139,250,.45)' : 'var(--border-subtle)';
   }
+  var lg = document.getElementById('s1-lgrp'); if (lg) lg.classList.toggle('on', on);
+  // 라인변경 비용: 라인고정모집 ON · 라인변경금지 OFF 일 때만 (기본 0 = 무료)
+  var fw = document.getElementById('lane-fee-wrap'), fi = document.getElementById('inp-lane-fee');
+  if (fw) fw.style.display = on && !match.laneLock ? 'flex' : 'none';
+  if (fi && document.activeElement !== fi) {
+    var fee = parseInt(match.laneChangeFee, 10) || 0;
+    fi.value = fee > 0 ? fee : '';
+    fi.style.color = fee > 0 ? '#F5B544' : 'var(--text-white)';
+    fi.style.borderColor = fee > 0 ? 'rgba(245,181,68,.45)' : 'var(--border-subtle)';
+  }
   try { _renderTierLimitBtn(); } catch (e) {}
   try { _applyAramLocks(); } catch (e) {}
 }
@@ -25693,6 +25414,20 @@ async function toggleLaneRestrict() {
   _renderLaneFixedBtn();
   await saveCurrentMatch();
   toast(match.laneRestrictOff ? '라인제한 OFF (아무 라인이나 참여 가능)' : '라인제한 ON (주라인·부라인만 참여 가능)', 'ok');
+}
+// ── 라인변경 비용 (라인고정모집 ON · 라인변경금지 OFF · 기본 0) ──
+// 디스코드 라인 참여 버튼으로 이미 들어간 라인을 바꿀 때마다 그 사람 지갑에서 빠져요 (처음 참여는 무료)
+async function setLaneChangeFee(v) {
+  if (!match || !match.laneFixedRecruit || match.laneLock) return;
+  var n = Math.floor(Number(String(v || '').replace(/[^\d.]/g, '')));
+  if (!isFinite(n) || n < 0) n = 0;
+  if (n > 1000000) n = 1000000;
+  var prev = parseInt(match.laneChangeFee, 10) || 0;
+  if (n === prev) { _renderLaneFixedBtn(); return; }
+  match.laneChangeFee = n || null;
+  _renderLaneFixedBtn();
+  await saveCurrentMatch();
+  toast(n ? '라인변경 비용 ' + n.toLocaleString('ko-KR') + ' · 디스코드에서 라인을 바꿀 때마다 지갑에서 빠져요' : '라인변경 비용 없음 (무료로 라인 변경)', 'ok');
 }
 // ── 라인변경금지 토글 (라인고정모집 ON일 때 · 기본 OFF) ──
 // ON: 디스코드 라인 참여 버튼으로 한 번 넣은 라인은 바꿀 수 없음 (참가자 · 대기자 모두)
@@ -26646,6 +26381,7 @@ async function toggleLaneFixedRecruit() {
     match.laneFixedRecruit = !match.laneFixedRecruit;
     if (match.laneFixedRecruit) match.laneRestrictOff = false; // 라인고정 켤 때 라인제한은 기본 ON
     match.laneLock = false; // 라인변경금지는 기본 OFF (라인고정을 켜고 끌 때마다 초기화)
+    match.laneChangeFee = null; // 라인변경 비용도 기본 0
     _renderLaneFixedBtn();
     await saveCurrentMatch();
     // 포럼 포스트 원문 버튼 갱신 (탑/정글/미드/원딜/서폿 참여 ↔ 참가 신청)
@@ -29132,6 +28868,7 @@ function renderLaneBuilder() {
   // 전체 초기화 버튼
   var resetAllBtn = document.createElement('button');
   resetAllBtn.textContent = '↺ 전체 대기열로 초기화';
+  resetAllBtn.className = 'ln-reset';
   resetAllBtn.style.cssText = 'display:block;margin:0 0 8px auto;padding:4px 12px;background:transparent;border:1px solid rgba(255,255,255,.18);border-radius:3px;color:var(--text-muted);font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:background .15s,color .15s;';
   resetAllBtn.addEventListener('mouseenter', function() { this.style.background='rgba(255,255,255,.07)'; this.style.color='var(--text-bright)'; });
   resetAllBtn.addEventListener('mouseleave', function() { this.style.background='transparent'; this.style.color='var(--text-muted)'; });
@@ -29192,6 +28929,7 @@ function renderLaneBuilder() {
     LANE_SLOTS.forEach(function(slot) {
       var m = t.slots[slot];
       var slotEl = document.createElement('div');
+      slotEl.className = 'ln-slot ln-' + slot + (m ? ' on' : ' empty');
       slotEl.style.cssText = 'display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid rgba(30,45,64,.5);min-height:52px;transition:background .15s;position:relative;' + (m ? '' : 'background:rgba(10,20,40,0.3);');
       slotEl.addEventListener('dragover', function(ev) { ev.preventDefault(); slotEl.style.background='rgba(10,200,185,0.06)'; });
       slotEl.addEventListener('dragleave', function() { slotEl.style.background = m ? '' : 'rgba(10,20,40,0.3)'; });
@@ -29202,11 +28940,14 @@ function renderLaneBuilder() {
       // 라인 레이블
       var lbl = document.createElement('div');
       lbl.style.cssText = 'width:28px;flex-shrink:0;font-size:9px;font-family:IBM Plex Sans KR,sans-serif;font-weight:700;color:var(--blue-bright);background:rgba(10,200,185,.1);border:1px solid rgba(10,200,185,.2);border-radius:2px;padding:2px 3px;text-align:center;';
-      lbl.textContent = LANE_SLOT_LABEL[slot];
+      lbl.className = 'ln-lbl';
+      lbl.title = LANE_SLOT_LABEL[slot];
+      lbl.innerHTML = '<img src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-' + ({ top: 'top', jg: 'jungle', mid: 'middle', bot: 'bottom', sup: 'utility' }[slot]) + '.png" alt="" draggable="false" onerror="this.remove()"><span>' + LANE_SLOT_LABEL[slot] + '</span>';
       slotEl.appendChild(lbl);
 
       if (m) {
         var card = makeMiniCard(m, 'lane-team', 'normal', false, slot);
+        card.classList.add('ln-card');
         card.style.flex = '1';
         card.style.minWidth = '0';
         card.style.paddingRight = '34px'; // 우측 상단 ✕ 버튼과 겹치지 않도록
@@ -29214,6 +28955,7 @@ function renderLaneBuilder() {
           return function(ev) { onLaneDragStart(ev, capturedM.id); };
         })(m));
         var rmBtn = document.createElement('button');
+        rmBtn.className = 'ln-rm'; rmBtn.title = '대기로 빼기';
         rmBtn.textContent = '✕';
         rmBtn.style.cssText = 'position:absolute;top:4px;right:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:3px;color:var(--text-muted);cursor:pointer;font-size:13px;padding:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;z-index:2;line-height:1;transition:background .15s,color .15s;';
         rmBtn.addEventListener('click', (function(capturedSlot2, capturedTeamId2) {
@@ -29224,6 +28966,7 @@ function renderLaneBuilder() {
       } else {
         var ph = document.createElement('div');
         ph.style.cssText = 'font-size:10px;color:var(--border-subtle);font-family:IBM Plex Sans KR,sans-serif;letter-spacing:.5px;';
+        ph.className = 'ln-ph';
         ph.textContent = '드래그하여 배치';
         slotEl.appendChild(ph);
       }
@@ -35315,5 +35058,57 @@ async function _hrLoad() {
 @media(prefers-reduced-motion:reduce){.gx-ov *,.gx-ov{animation:none!important;transition:none!important}.gx-chart .bars i{transform:none}.gx-flow li::after{transform:none!important}.gx-msg,.gx-wallet .feed span{opacity:1!important}.gx-step.leave{display:none}}
 </style>
 
+<style id="rg-lane-v2">
+/* ═══ 3단계 대기 칸 · 라인 고정 팀 슬롯 v2 (디자인만) ═══ */
+/* 대기 칸: 가로폭에 맞춰 같은 너비로 · 넘치지 않게 */
+#n-pool,#lane-pool-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr))!important;gap:8px!important;overflow-x:hidden!important}
+[id^="screen-3"] .pool-body{overflow-x:hidden!important;grid-auto-rows:max-content!important;align-content:start!important}
+[id^="screen-3"] .pool-body>.mini-card{min-width:0!important;width:auto!important;max-width:100%!important}
+[id^="screen-3"] .mini-card .mini-info{min-width:0!important;overflow:hidden}
+[id^="screen-3"] .mini-card .mini-name{min-width:0!important;overflow:hidden}
+[id^="screen-3"] .mini-card .mini-name>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[id^="screen-3"] .pool-body>.mini-card{position:relative;padding:11px 12px!important;gap:11px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.07)!important;
+  background:radial-gradient(120% 90% at 0% 0%,rgba(43,217,197,.07),transparent 55%),linear-gradient(180deg,#141C27,#10161F)!important;
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 24px -18px rgba(0,0,0,.9)!important;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s!important;animation:lnPop .35s cubic-bezier(.2,.8,.2,1) both}
+[id^="screen-3"] .pool-body>.mini-card:hover{transform:translateY(-2px)!important;border-color:rgba(43,217,197,.38)!important;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 16px 30px -18px rgba(43,217,197,.45)!important}
+[id^="screen-3"] .pool-body>.mini-card .mini-avatar{width:42px!important;height:42px!important;border-radius:12px!important;box-shadow:0 6px 14px -8px rgba(0,0,0,.9)}
+[id^="screen-3"] .pool-body>.mini-card .mini-name{font-size:13.5px!important;letter-spacing:-.2px}
+[id^="screen-3"] .pool-body>.mini-card .mini-info>div[style*="border-top"]{border-top-color:rgba(255,255,255,.05)!important}
+@keyframes lnPop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+/* 라인 고정 팀: 라인 칸 = 라인 아이콘 열 + 칸을 꽉 채우는 멤버 */
+#screen-3-lane#screen-3-lane .team-panel>.ln-slot{display:grid!important;grid-template-columns:58px minmax(0,1fr);align-items:stretch!important;gap:0!important;padding:0!important;min-height:74px!important;border-bottom:1px solid rgba(255,255,255,.05)!important;position:relative;overflow:hidden}
+#screen-3-lane#screen-3-lane .team-panel>.ln-slot:last-child{border-bottom:0!important}
+#screen-3-lane#screen-3-lane .team-panel>.ln-slot:hover{background:rgba(255,255,255,.012)}
+#screen-3-lane#screen-3-lane .team-panel>.ln-slot>.ln-lbl{width:auto!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0!important;margin:0!important;border:0!important;border-right:1px solid rgba(255,255,255,.05)!important;border-radius:0!important;background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.01))!important;color:#7D8797!important;font-size:10px!important;font-weight:700!important;letter-spacing:.2px;transition:background .3s,color .3s}
+#screen-3-lane#screen-3-lane .ln-lbl img{width:22px;height:22px;opacity:.5;filter:grayscale(1) brightness(1.3);transition:opacity .3s,filter .3s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-lbl{color:#7FE9D8!important;background:linear-gradient(180deg,rgba(43,217,197,.13),rgba(43,217,197,.04))!important;border-right-color:rgba(43,217,197,.22)!important}
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-lbl img{opacity:1;filter:drop-shadow(0 0 6px rgba(43,217,197,.55)) brightness(1.15) sepia(1) hue-rotate(125deg) saturate(3.2)}
+#screen-3-lane#screen-3-lane .ln-slot.on:hover>.ln-lbl img{transform:scale(1.08)}
+/* 빈 칸 */
+#screen-3-lane#screen-3-lane .ln-slot.empty>.ln-ph{display:flex;align-items:center;justify-content:center;margin:8px 10px;border:1px dashed rgba(255,255,255,.09);border-radius:12px;color:#4F5967!important;font-size:11.5px!important;font-weight:600;letter-spacing:0!important;transition:border-color .25s,color .25s,background .25s}
+#screen-3-lane#screen-3-lane .ln-slot.empty:hover>.ln-ph{border-color:rgba(43,217,197,.3);color:#7D8797!important}
+#screen-3-lane#screen-3-lane .ln-slot.empty[style*="rgba(10, 200, 185"]>.ln-ph,#screen-3-lane#screen-3-lane .ln-slot.empty[style*="rgba(10,200,185"]>.ln-ph{border-color:rgba(43,217,197,.7);color:#7FE9D8!important;background:rgba(43,217,197,.06)}
+/* 들어간 멤버: 칸에 그대로 스며들게 (테두리 · 둥근 박스 없이 칸 전체) */
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card{height:100%;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;padding:10px 44px 10px 14px!important;
+  background:linear-gradient(90deg,rgba(43,217,197,.075),rgba(43,217,197,.015) 55%,transparent)!important;animation:lnFill .45s cubic-bezier(.2,.8,.2,1) both}
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card:hover{transform:none!important;border:0!important;box-shadow:none!important;background:linear-gradient(90deg,rgba(43,217,197,.11),rgba(43,217,197,.025) 55%,transparent)!important}
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card.captain{background:linear-gradient(90deg,rgba(232,203,134,.11),rgba(232,203,134,.02) 55%,transparent)!important;box-shadow:inset 3px 0 0 #E8CB86!important}
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card .czb{border-radius:0!important}
+/* 칸 높이는 비었을 때와 찼을 때 똑같이 (팀끼리 줄이 맞게) */
+#screen-3-lane#screen-3-lane .team-panel>.ln-slot{height:108px!important;min-height:0!important}
+#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card{overflow:hidden;align-items:center!important}
+/* 전체 대기열로 초기화: 위 상태 줄 오른쪽으로 올려서 팀 칸이 대기 칸과 같은 높이에서 시작 */
+#screen-3-lane #lane-teams-panel{position:relative}
+@media (min-width:769px){#screen-3-lane #lane-teams-panel>.ln-reset{position:absolute!important;right:0;top:-34px;margin:0!important;height:28px;padding:0 12px!important;border-radius:8px!important;z-index:3}}
+#screen-3-lane #lane-teams-panel>.ln-reset{border-radius:8px!important}
+#screen-3-lane #lane-teams-panel>.teams-grid{margin-top:0!important}
+@keyframes lnFill{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+#screen-3-lane#screen-3-lane .ln-slot>.ln-rm{top:50%!important;right:10px!important;transform:translateY(-50%);width:26px!important;height:26px!important;border-radius:50%!important;display:grid!important;place-items:center;font-size:12px!important;line-height:1!important;background:rgba(0,0,0,.35)!important;border:1px solid rgba(255,255,255,.1)!important;color:#8B95A3!important;opacity:.0;transition:opacity .2s,background .2s,color .2s,border-color .2s;z-index:2}
+#screen-3-lane#screen-3-lane .ln-slot:hover>.ln-rm,#screen-3-lane#screen-3-lane .ln-slot>.ln-rm:focus-visible{opacity:1}
+#screen-3-lane#screen-3-lane .ln-slot>.ln-rm:hover{background:rgba(255,90,90,.18)!important;border-color:rgba(255,90,90,.45)!important;color:#FF9A9A!important}
+@media (hover:none){#screen-3-lane#screen-3-lane .ln-slot>.ln-rm{opacity:1}}
+@media (max-width:640px){#screen-3-lane#screen-3-lane .team-panel>.ln-slot{height:96px!important}#n-pool,#lane-pool-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important}#screen-3-lane#screen-3-lane .team-panel>.ln-slot{grid-template-columns:48px minmax(0,1fr);min-height:66px!important}#screen-3-lane#screen-3-lane .ln-lbl img{width:19px;height:19px}#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card{padding:8px 40px 8px 10px!important}}
+@media (prefers-reduced-motion:reduce){[id^="screen-3"] .pool-body>.mini-card,#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card{animation:none!important}}
+</style>
 </body>
 </html>

@@ -71,7 +71,7 @@
   function needCasino(cb) { if (window.ptCasinoAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-casino-admin.js?v=1'; s.onload = cb; s.onerror = function () { toast('카지노 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
   function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=19'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], buy: ['🛍️', '상점 구매'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'] };
   function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(Number(n || 0)).toLocaleString('ko-KR'); }
@@ -285,6 +285,9 @@
           '5단계에서 결과(승자)가 정해진 판마다 줘요 · 3판이면 3판만큼 · 부계정으로 뛴 판은 엮인 본계정 지갑으로 · 지갑이 없으면 안 줘요 · 결과를 고치면 차이만큼 바로잡아요 · 금액은 그 내전에서 처음 줄 때의 설정으로 고정돼요' +
           '<br>🎙️ 진행자 보상: 내전 목록 → 진행자 관리에 등록되고 디스코드가 연결된 진행자만 받아요 · 진행자가 여러 명이면 각자 전부 받아요 · 진행자의 디스코드 지갑으로 들어가요') +
       '</div></div>' +
+      '<div class="pta-sec"><div class="pta-sec-h">💸 사용처 <small>유저가 화폐를 쓰는 곳이에요 · 쓴 화폐는 소각돼요</small></div><div class="pta-f">' +
+        '<label>🎮 자율 내전 개설 비용<input id="pta-amfee" type="number" min="0" step="10" placeholder="0" value="' + (+cfg.amFee > 0 ? +cfg.amFee : '') + '"></label></div>' +
+        '<div class="pta-rw-d">일반 유저가 디스코드에서 자율 내전을 열 때마다 지갑에서 빠져요 · 0이면 무료 · 열기 전에 금액과 잔액을 먼저 보여 주고, 지갑이 없으면 만들 수 있게, 모자라면 열 수 없다고 알려 줘요</div></div>' +
       alertHtml() +
       '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="pta-b pri" onclick="ptAdminCfg()" style="min-width:160px">설정 저장</button></div></div>' +
       '<div class="pta-c"><h3>🎁 지급 · ↩️ 회수 (' + who + ')</h3><p>여러 명을 골라 한 번에 할 수 있어요 · 회수는 그 사람 잔액까지만 · 사유는 로그에 남아요</p>' +
@@ -704,7 +707,7 @@
     try { await post({ op: 'mgr-set', id: id, on: on }); toast(on ? '권한을 줬어요' : '권한을 뺐어요'); A.admins = (await post({ op: 'mgr-list' })).admins; render(); loadLogs(true); } catch (e) { toast(e.message); }
   };
   function logHtml() {
-    var types = [['all', '전체'], ['grant', '지급'], ['revoke', '회수'], ['attend', '출석'], ['match', '내전 보상'], ['csv', 'CSV'], ['link', '연동'], ['send', '송금'], ['buy', '상점 구매'], ['refund', '환불'], ['create', '지갑 생성'], ['cfg', '설정'], ['shopitem', '상품'], ['perm', '권한'], ['freeze', '거래 정지']];
+    var types = [['all', '전체'], ['grant', '지급'], ['revoke', '회수'], ['attend', '출석'], ['match', '내전 보상'], ['csv', 'CSV'], ['link', '연동'], ['send', '송금'], ['buy', '상점 구매'], ['lane', '라인 변경'], ['am', '자율 내전 개설'], ['refund', '환불'], ['create', '지갑 생성'], ['cfg', '설정'], ['shopitem', '상품'], ['perm', '권한'], ['freeze', '거래 정지']];
     var L = A.logs.filter(function (x) { return A.filt === 'all' || (A.filt === 'big' ? isBig(x) : x.k === A.filt || (A.filt === 'freeze' && x.k === 'unfreeze')); }), u = esc(A.cfg.unit), nBig = A.logs.filter(isBig).length;
     return '<div class="pta-c"><h3>📜 화폐 흐름 로그</h3><p>모든 발행 · 소각 · 송금 · 설정 변경이 시간순으로 남아요</p>' +
       '<div class="pta-chips">' + types.map(function (t) { return '<button class="' + (A.filt === t[0] ? 'on' : '') + '" onclick="ptAdminFilt(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
@@ -714,7 +717,7 @@
       (L.length ? L.map(function (x) {
         var k = KIND[x.k] || ['•', x.k];
         var src = x.k === 'grant' || x.k === 'attend' || x.k === 'wm' || x.k === 'ach' || ((x.k === 'match' || x.k === 'csv') && x.to) ? '<span class="pta-p">발행</span>' : x.fn ? esc(x.fn) : '-';
-        var dst = x.k === 'revoke' || x.k === 'achr' || ((x.k === 'match' || x.k === 'csv') && x.fr) ? '<span class="pta-m">소각</span>' : x.k === 'buy' ? '<span class="pta-m">상점</span>' : x.tn ? esc(x.tn) : '-';
+        var dst = x.k === 'revoke' || x.k === 'achr' || x.k === 'lane' || x.k === 'am' || ((x.k === 'match' || x.k === 'csv') && x.fr) ? '<span class="pta-m">소각</span>' : x.k === 'buy' ? '<span class="pta-m">상점</span>' : x.tn ? esc(x.tn) : '-';
         if (x.k === 'refund') src = '<span class="pta-p">상점 환불</span>';
         var big = isBig(x);
         return '<tr' + (big ? ' class="pta-big" title="큰 금액 이동"' : '') + '><td class="pta-dim">' + (big ? '<span class="pta-big-b">🚨</span> ' : '') + new Date(x.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + k[0] + ' ' + k[1] + '</td><td>' + src + '</td><td>' + dst + '</td><td class="n"><b>' + (x.a ? fmt(x.a) + ' ' + u : '-') + '</b></td><td class="n pta-m">' + (x.f ? fmt(x.f) : '') + '</td><td class="pta-dim">' + esc(x.by || (x.k === 'send' || x.k === 'attend' || x.k === 'wm' || x.k === 'create' ? '본인' : x.k === 'match' || x.k === 'ach' || x.k === 'achr' ? '자동' : '')) + '</td><td>' + esc(x.m || '') + '</td></tr>';
@@ -785,6 +788,7 @@
   };
   window.ptAdminCfg = async function () {
     var c = { name: document.getElementById('pta-name').value, unit: document.getElementById('pta-unit').value, feePct: +document.getElementById('pta-fee').value || 0, sendOn: document.getElementById('pta-son').value === '1', attend: { on: document.getElementById('pta-aon').value === '1', amt: +document.getElementById('pta-aamt').value || 0 }, match: { on: document.getElementById('pta-mon').value === '1', win: +document.getElementById('pta-mwin').value || 0, lose: +document.getElementById('pta-mlose').value || 0, host: +document.getElementById('pta-mhost').value || 0 }, alert: { on: document.getElementById('pta-alon').value === '1', amt: +document.getElementById('pta-alamt').value || 0, ch: document.getElementById('pta-alch').value } };
+    var amf = document.getElementById('pta-amfee'); if (amf) c.amFee = Math.max(0, Math.floor(+amf.value || 0));
     try { var j = await post({ op: 'cfg-save', cfg: c }); A.cfg = Object.assign(A.cfg, j.cfg); toast('화폐 설정을 저장했어요'); render(); loadLogs(true); } catch (e) { toast(e.message); }
   };
   window.ptAdminGrant = async function (op) {

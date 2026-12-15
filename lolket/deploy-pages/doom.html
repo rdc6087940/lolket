@@ -2093,7 +2093,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       if (first || changed) { applyList(j); renderChips(); renderList(first); }
     } catch (e) { if (window.rgReportErr && !/^요청 실패|Failed to fetch|Load failed|NetworkError/.test(e.message || '')) rgReportErr(e, '목록'); if (seq === _seq && first) $('app').innerHTML = '<div class="empty view"><b>불러오지 못했어요</b>' + esc(e.message) + '</div>'; }
   }
-  function applyDetail(c) { if (!S.doom || !c.doom || S.doom.id !== c.doom.id) { S.bracket = null; if (typeof BR !== 'undefined') BR.edit = null; } S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); S.capps = c.capps || null; }
+  function applyDetail(c) { if (!S.doom || !c.doom || S.doom.id !== c.doom.id) { S.bracket = null; S.pool = null; if (typeof BR !== 'undefined') BR.edit = null; } S.doom = c.doom; S.teams = c.teams || []; S.isAdmin = c.isAdmin; S.isMaster = !!c.isMaster; S.me = c.me; S.scrims = c.scrims || []; S.apps = c.apps || []; S.favs = (c.favs || []).map(String); S.capps = c.capps || null; }
   async function refreshDetail(id, seq, first, force) {
     var c = C.detail[id];
     if (!force && !first && c && Date.now() - c.at < FRESH) return;
@@ -3310,7 +3310,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
   window.apDel = async function (did) {
     if (!confirm('이 신청서를 지울까요?')) return;
-    try { await api('app-delete', { doomId: S.doom.id, did: did }); toast('신청서를 지웠어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
+    try { S.pool = null; await api('app-delete', { doomId: S.doom.id, did: did }); toast('신청서를 지웠어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
   };
   // ── 신청서 쓰기 ──
   var _ap = null;
@@ -3472,12 +3472,12 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (b) b.disabled = true;
     try {
       await api('app-save', { doomId: S.doom.id, forDid: _ap.target ? _ap.target.did : undefined, agreed: _ap.agree, tier: _ap.tier, lanes: LANES.filter(function (l) { return _ap.lanes.indexOf(l) >= 0; }), adv: Number(_ap.adv) || 0, comment: String(_ap.comment || '').trim() });
-      closeModal(); toast(_ap.edit ? '신청서를 고쳤어요' : '신청서를 냈어요 · 팀장들이 볼 수 있어요'); await reloadDetail();
+      S.pool = null; closeModal(); toast(_ap.edit ? '신청서를 고쳤어요' : '신청서를 냈어요 · 팀장들이 볼 수 있어요'); await reloadDetail();
     } catch (e) { toast(e.message, true); if (b) b.disabled = false; }
   };
   window.apMyDel = async function () {
     if (!confirm(_ap && _ap.target ? '이 신청서를 지울까요?' : '내 신청서를 지울까요?')) return;
-    try { await api('app-delete', { doomId: S.doom.id, did: _ap && _ap.target ? _ap.target.did : undefined }); closeModal(); toast('신청서를 지웠어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
+    try { S.pool = null; await api('app-delete', { doomId: S.doom.id, did: _ap && _ap.target ? _ap.target.did : undefined }); closeModal(); toast('신청서를 지웠어요'); await reloadDetail(); } catch (e) { toast(e.message, true); }
   };
 
   // 스크림 방송(OBS) 모듈이 쓰는 연결 고리 (아래 전역 스크립트)
@@ -4632,7 +4632,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   function needLogin(t) {
     openModal('<h2>디스코드 로그인</h2><div class="sub">' + esc(t) + '</div><div class="mact"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn gold" onclick="dcLogin()">디스코드 로그인</button></div>');
   }
-  async function ensurePool() { if (!S.pool) { var pj = await api('pool'); S.pool = pj.pool; S.table = pj.table || []; fillTiers(); } }
+  async function ensurePool() { if (!S.pool) { var pj = await api('pool', { doomId: S.doom && S.doom.id }); S.pool = pj.pool; S.table = pj.table || []; fillTiers(); } }
   // 티어 정보가 없는 멤버는 뒤에서 딥롤 최고티어(없으면 현재 티어)를 8명씩 불러와 점수를 채워요 (한 번 불러오면 저장돼요)
   var _filling = false;
   async function fillTiers() {
@@ -4847,7 +4847,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     LANES.forEach(function (l) { var m = t && t.members && t.members[l]; _tm.lanes[l] = m ? String(m.did) : ''; _tm.adj[l] = m && m.adj ? m.tier : ''; });
     if (isClub()) clubInit(t);
     if (!S.pool) openModal('<div class="mini-spin"></div>');
-    try { if (!S.pool) { var pj = await api('pool'); S.pool = pj.pool; S.table = pj.table || []; fillTiers(); } } catch (e) { openModal('<h2>팀 신청</h2><div class="note warn">' + esc(e.message) + '</div><div class="mact"><button class="btn" onclick="closeModal()">닫기</button></div>'); return; }
+    try { if (!S.pool) { var pj = await api('pool', { doomId: S.doom && S.doom.id }); S.pool = pj.pool; S.table = pj.table || []; fillTiers(); } } catch (e) { openModal('<h2>팀 신청</h2><div class="note warn">' + esc(e.message) + '</div><div class="mact"><button class="btn" onclick="closeModal()">닫기</button></div>'); return; }
     drawTeam();
   };
   function poolBy(did) { return (S.pool || []).find(function (p) { return p.did === did; }); }
@@ -4948,7 +4948,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window.pickSet = function (did) { if (_tm.lanes[_pickLane] !== did) _tm.adj[_pickLane] = ''; _tm.lanes[_pickLane] = did; drawTeam(); };
   window.curTier = async function (did) {
     var p = poolBy(did); if (!p) return;
-    try { await api('refresh-cur', { riotPuuids: [p.riotPuuid] }); var pj = await api('pool'); S.pool = pj.pool; S.table = pj.table || S.table; drawPick(); toast('현재 티어를 불러왔어요'); }
+    try { await api('refresh-cur', { riotPuuids: [p.riotPuuid] }); var pj = await api('pool', { doomId: S.doom && S.doom.id }); S.pool = pj.pool; S.table = pj.table || S.table; drawPick(); toast('현재 티어를 불러왔어요'); }
     catch (e) { toast(e.message, true); }
   };
   // ══════════ 🏟️ 구단전 (고티어 5 + 저티어 5 · 경매로 팀 구성) ══════════
