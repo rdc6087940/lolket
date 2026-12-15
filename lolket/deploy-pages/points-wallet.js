@@ -6,6 +6,8 @@
   var API = 'https://api.roonging.com/points';
   var CSS = "" +
     ".ptw-ov{position:fixed;inset:0;z-index:9800;background:rgba(2,5,9,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'IBM Plex Sans KR',sans-serif}" +
+    ".ptw-czb{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit;animation:ptwCz .6s ease both}.ptw-czb img{width:100%;height:100%;object-fit:cover;object-position:center 15%}.ptw-czb:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,21,29,.55) 0%,rgba(14,21,29,.78) 40%,rgba(14,21,29,.93) 75%)}@keyframes ptwCz{from{opacity:0}}" +
+    ".ptw.has-czb .ptw-card{background:radial-gradient(120% 140% at 100% 0%,rgba(255,213,74,.22),transparent 55%),linear-gradient(150deg,rgba(42,33,16,.8),rgba(21,17,10,.72) 60%,rgba(15,12,8,.7))}.ptw.has-czb{position:relative;isolation:isolate}.ptw.has-czb .ptw-hl,.ptw.has-czb #ptw-sub{background:transparent}" +
     ".ptw{width:min(440px,100%);height:min(660px,calc(100vh - 28px));height:min(660px,calc(100dvh - 28px));display:flex;flex-direction:column;background:#0E151D;border:1px solid rgba(240,198,97,.3);border-radius:16px;overflow:hidden;color:#E8EDF3;box-shadow:0 24px 60px rgba(0,0,0,.6)}" +
     ".ptw-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06)}.ptw-h b{font-size:15px}.ptw-h .x{margin-left:auto;background:none;border:0;color:#8B95A3;font-size:20px;cursor:pointer}" +
     ".ptw-b{flex:1;min-height:0;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}" +
@@ -57,7 +59,7 @@
   if (!document.getElementById('ptw-css')) { var st = document.createElement('style'); st.id = 'ptw-css'; st.textContent = CSS; document.head.appendChild(st); }
 
   var W = { cid: '', data: null, dir: null, to: null, busy: false, tab: 'w' };
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=16'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=19'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
@@ -114,11 +116,15 @@
     });
     mo.observe(sub, { childList: true });
   }
+  // 🎨 지갑 치장을 바꾸면 열린 지갑에 바로 반영
+  window.ptWalletCosm = function (v) { W.czw = v || null; if (W.data) W.data.cosmW = W.czw; if (document.getElementById('ptw-ov')) render(); };
   function close() { W.shownBal = null; W.shownTab = null; var ov = document.getElementById('ptw-ov'); if (ov) ov.remove(); }
   function render() {
     var old = document.querySelector('#ptw-ov .ptw'), oldH = old ? old.offsetHeight : 0, oldTab = W.shownTab, wasLoad = !!(old && old.querySelector('.ptw-load'));
     var ov = shell(), d = W.data, cfg = (d && d.cfg) || { unit: 'RC', name: '룽코인', feePct: 0, attend: {} };
-    var h = '<div class="ptw"><div class="ptw-h">🪙 <b>내 ' + esc(cfg.name) + ' 지갑</b><button class="x" onclick="ptWalletClose()">✕</button></div>' +
+    if (d && Object.prototype.hasOwnProperty.call(d, 'cosmW')) W.czw = d.cosmW || null;
+    var cw = W.czw, czb = cw && /^[A-Za-z0-9]{1,30}$/.test(String(cw.c)) ? '<div class="ptw-czb" aria-hidden="true"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/' + cw.c + '_' + (parseInt(cw.n, 10) || 0) + '.jpg" alt="" onerror="this.parentNode.remove()"></div>' : '';
+    var h = '<div class="ptw' + (czb ? ' has-czb' : '') + '">' + czb + '<div class="ptw-h">🪙 <b>내 ' + esc(cfg.name) + ' 지갑</b><button class="x" onclick="ptWalletClose()">✕</button></div>' +
       '<div class="ptw-tabs">' + [['w', '🪙 지갑'], ['i', '🎒 보관함']].map(function (t) { return '<button class="' + (W.tab === t[0] ? 'on' : '') + '" onclick="ptWalletTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div><div class="ptw-b">';
     if (W.tab !== 'w') { ov.innerHTML = h + '<div id="ptw-sub"><div class="ptw-load" role="status"><div class="ptw-coin" aria-hidden="true"><span>' + (W.tab === 's' ? '🛍️' : '🎒') + '</span></div><div class="ptw-lt">' + (W.tab === 's' ? '상점' : '보관함') + '을 여는 중<i>.</i><i>.</i><i>.</i></div></div></div></div></div>'; var sub = document.getElementById('ptw-sub'); after(ov, oldH, !old); watchSub(sub, ov.querySelector('.ptw')); needShop(function () { if (W.tab === 's') window.ptShopEmbed(sub, W.cid); else window.ptShopInv(sub, W.cid); }); return; }
     if (!myId() || !dtoken()) {
@@ -200,7 +206,7 @@
   };
   window.ptWalletAttend = async function () {
     if (W.busy) return; W.busy = true;
-    try { var j = await post({ op: 'attend' }); toast('출석 보상 +' + fmt(j.amt) + ' ' + (W.data.cfg.unit || '')); await load(); } catch (e) { toast(e.message); }
+    try { var j = await post({ op: 'attend' }); toast('출석 보상 +' + fmt(j.amt) + ' ' + (W.data.cfg.unit || '') + (j.streak > 1 ? ' · 🔥 연속 ' + j.streak + '일' : '')); await load(); } catch (e) { toast(e.message); }
     W.busy = false;
   };
   window.ptWalletSendToggle = async function () {

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>컨텐츠 기획부 · 룽잉닷컴</title><meta name="robots" content="noindex"><meta name="theme-color" content="#070B10"><link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#070B10;color:#E8EDF3;font-family:'IBM Plex Sans KR',sans-serif;min-height:100vh}body{background:radial-gradient(900px 400px at 50% -10%,rgba(47,211,165,.10),transparent 70%),#070B10}.pg-msg{max-width:420px;margin:80px auto;padding:24px;text-align:center;color:#8B95A3;font-size:14px;line-height:1.7}.pg-msg a{color:#4FE0B8}</style>
+</head><body>
+<div id="ct-root"></div>
+<script src="content.js?v=2"></script>
+<script>
+// 관리자 로그인은 홈(index)에서 한 것을 그대로 써요 · 권한은 서버가 확인해요
+var _ctCid = new URLSearchParams(location.search).get('cid') || '', _ctTok = '';
+try { _ctTok = localStorage.getItem('injeong_session_token') || ''; } catch (e) {}
+if (!/^[A-Za-z0-9_\-]{1,80}$/.test(_ctCid)) document.getElementById('ct-root').innerHTML = '<div class="pg-msg">커뮤니티 정보가 없어요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
+else if (!_ctTok) document.getElementById('ct-root').innerHTML = '<div class="pg-msg">관리자 로그인이 필요해요.<br>홈에서 로그인한 뒤 다시 열어 주세요.<br><a href="/">룽잉닷컴 홈으로</a></div>';
+else { try { var _cn = localStorage.getItem('pt_cname_' + _ctCid); if (_cn) document.title = '컨텐츠 기획부 · ' + _cn; } catch (e) {} ctOpen(_ctCid); }
+</script>
+</body></html>

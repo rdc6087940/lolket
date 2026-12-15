@@ -54,6 +54,9 @@
     ".sh-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;max-height:220px;overflow-y:auto}.sh-imgs button{aspect-ratio:1;border-radius:8px;border:2px solid transparent;background:#0A1017;padding:0;overflow:hidden;cursor:pointer}.sh-imgs button.on{border-color:#FFD34D}.sh-imgs img{width:100%;height:100%;object-fit:cover}",
     ".sh-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}",
     ".sh-t{width:100%;border-collapse:collapse;font-size:12.5px}.sh-t th{color:#7A8594;font-size:10.5px;text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}.sh-t td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}.sh-t td.n{text-align:right;font-variant-numeric:tabular-nums}",
+    ".sh-sw{display:inline-flex;align-items:center;gap:7px;padding:3px 9px 3px 3px;border-radius:20px;border:1px solid rgba(255,107,107,.3);background:rgba(255,107,107,.08);color:#FF9A9A;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .25s,border-color .25s,color .25s}" +
+    ".sh-sw i{position:relative;width:30px;height:18px;border-radius:9px;background:rgba(255,255,255,.12);transition:background .25s}.sh-sw i:after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#C9D0DA;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .28s cubic-bezier(.3,1.4,.5,1),background .25s}" +
+    ".sh-sw.on{border-color:rgba(91,227,139,.35);background:rgba(91,227,139,.1);color:#7EE0AE}.sh-sw.on i{background:#2FBF71}.sh-sw.on i:after{transform:translateX(12px);background:#fff}.sh-sw:hover{filter:brightness(1.15)}.sh-sw:disabled{opacity:.6;cursor:progress}" +
     ".sh-st{padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:800}.sh-st.own{background:rgba(90,176,255,.15);color:#8CC8FF}.sh-st.req{background:rgba(255,181,71,.18);color:#FFC977}.sh-st.done{background:rgba(91,227,139,.15);color:#7EE0AE}.sh-st.refund{background:rgba(255,107,107,.15);color:#FF9C94}",
     ".sh-tabs{display:flex;gap:4px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:6px;flex-wrap:wrap}.sh-tabs button{height:30px;padding:0 13px;border-radius:7px 7px 0 0;border:0;background:transparent;color:#8B95A3;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.sh-tabs button.on{background:rgba(255,213,74,.12);color:#FFE08A}",
     ".sh-tw{overflow-x:auto}",
@@ -203,10 +206,10 @@
     var it = U.d && U.d.items.find(function (x) { return x.id === id; }); if (!it) return;
     if (!dtoken()) return toast('디스코드 로그인이 필요해요');
     // 🎨 치장 상품: 챔피언 · 스킨 · 위치를 고르는 전용 구매 화면 (points-cosm.js)
-    if (it.orig === 'cardbg') {
+    if (it.orig === 'cardbg' || it.orig === 'walletbg' || it.orig === 'statsbg') {
       var go = function () { window.ptCosmBuy(U.cid, it, U.d, function () { loadShop(); }); };
       if (window.ptCosmBuy) return go();
-      var sc = document.createElement('script'); sc.src = 'points-cosm.js?v=2'; sc.onload = go; sc.onerror = function () { toast('치장 화면을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(sc); return;
+      var sc = document.createElement('script'); sc.src = 'points-cosm.js?v=4'; sc.onload = go; sc.onerror = function () { toast('치장 화면을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(sc); return;
     }
     var d = U.d, q = it.q || {}, unit = esc(d.cfg.unit), bal = d.wallet ? Number(d.wallet.bal) || 0 : null;
     var after = bal == null ? null : bal - q.price, short = after != null && after < 0;
@@ -296,7 +299,7 @@
             '<td>' + esc((d.cats[it.cat] || {}).name || '-') + '</td><td style="font-size:11.5px">' + esc(ruleText(it.price)) + (it.saleOn ? ' <span style="color:#FF8A8A">-' + it.sale.pct + '%</span>' : '') + '</td>' +
             '<td style="font-size:11px">' + ((it.conds || []).map(function (c) { return esc(c.t === 'games' ? '내전 ' + c.min + '판+' : c.t === 'wins' ? '내전 ' + c.min + '승+' : c.t === 'wallet_days' ? '지갑 ' + c.min + '일+' : '@' + (c.name || '역할')); }).join('<br>') || '-') + '</td>' +
             '<td class="n">' + fmt(it.sold) + '</td><td style="font-size:11px">' + (it.stock != null ? '재고 ' + Math.max(0, it.stock - it.sold) + '/' + it.stock : '재고 무제한') + (it.limit && it.limit.n ? '<br>' + ({ all: '1인', day: '하루', week: '주', month: '월' }[it.limit.per]) + ' ' + it.limit.n + '개' : '') + '</td>' +
-            '<td>' + (it.on ? '<span class="sh-st done">판매 중</span>' : '<span class="sh-st refund">중지</span>') + '</td><td>' + (can ? '<button class="sh-b sm" onclick="ptSmEdit(\'' + it.id + '\')">수정</button>' : '') + '</td></tr>';
+            '<td>' + (can ? '<button type="button" class="sh-sw' + (it.on ? ' on' : '') + '" role="switch" aria-checked="' + !!it.on + '" title="눌러서 바로 ' + (it.on ? '판매 중지' : '판매 시작') + '" onclick="ptSmOn(\'' + it.id + '\',this)"><i></i><span>' + (it.on ? '판매 중' : '중지') + '</span></button>' : (it.on ? '<span class="sh-st done">판매 중</span>' : '<span class="sh-st refund">중지</span>')) + '</td><td>' + (can ? '<button class="sh-b sm" onclick="ptSmEdit(\'' + it.id + '\')">수정</button>' : '') + '</td></tr>';
         }).join('') : '<tr><td colspan="9" style="color:#7A8594">아직 상품이 없어요</td></tr>') + '</table></div>';
     } else if (M.tab === 'orders') {
       var O = M.orders || [], fl = [['req', '사용 요청'], ['own', '보관 중'], ['done', '처리 완료'], ['refund', '환불'], ['all', '전체']];
@@ -328,6 +331,20 @@
     }
     M.el.innerHTML = h;
   }
+  // 판매 중 ↔ 판매 중지 토글 (저장 버튼 없이 바로 적용)
+  window.ptSmOn = async function (id, btn) {
+    var it = M.d && (M.d.items || []).find(function (x) { return x.id === id; }); if (!it || (btn && btn.disabled)) return;
+    var on = !it.on, paint = function (v) { if (!btn) return; btn.classList.toggle('on', v); btn.setAttribute('aria-checked', v); btn.title = '눌러서 바로 ' + (v ? '판매 중지' : '판매 시작'); var t = btn.querySelector('span'); if (t) t.textContent = v ? '판매 중' : '중지'; };
+    paint(on); if (btn) btn.disabled = true;
+    try {
+      await post(M.cid, { op: 'item-on', id: id, on: on });
+      it.on = on; (M.d.orig || []).forEach(function (o) { if (o.itemId === id) o.on = on; });
+      var og = it.orig && (M.d.orig || []).find(function (o) { return o.key === it.orig; });
+      toast(on ? '판매 중으로 바꿨어요' + (og && og.days ? ' · 이 커뮤니티 stats 의 해당 탭이 잠겨요' : '') : '판매를 중지했어요');
+      mDraw();
+    } catch (e) { paint(!on); toast(e.message); }
+    finally { if (btn) btn.disabled = false; }
+  };
   async function mLoad() { M.d = null; mDraw(); try { M.d = await post(M.cid, { op: 'shop' }); } catch (e) { M.el.innerHTML = '<div class="sh-empty">' + esc(e.message) + '</div>'; return; } mDraw(); window.ptSmLoadOrders(true); }
   window.ptShopAdmin = function (el, cid) { M.el = el; M.cid = cid; mLoad(); };
   window.ptSmTab = async function (t) { M.tab = t; mDraw(); if (t === 'cfg' && !M.meta) { try { M.meta = await post(M.cid, { op: 'shop-meta' }); } catch (e) { M.meta = { channels: [], roles: [] }; } mDraw(); } };
@@ -383,7 +400,7 @@
     ['e-name', 'e-cat', 'e-use'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.disabled = true; el.title = '룽잉 오리지널 상품은 바꿀 수 없어요'; } });
     var md = document.getElementById('sm-edit'); if (!md) return;
     md.querySelectorAll('.sh-sec').forEach(function (sec) { var b = sec.querySelector('b'); if (b && /이미지/.test(b.textContent)) sec.innerHTML = '<b>🖼️ 이미지</b><p>룽잉 오리지널 이미지를 써요</p><img src="' + esc(E.img) + '" style="width:88px;height:88px;border-radius:12px;object-fit:cover">'; });
-    var h3 = md.querySelector('h3'); if (h3 && !md.querySelector('.sh-orig-note')) h3.insertAdjacentHTML('afterend', (E.orig === 'cardbg' ? '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널 · 치장</b> · 살 때 챔피언 · 스킨 · 보일 위치를 고르고, 산 물건은 치장 보관함에 들어가요 · 사용 요청 없음</div>' : '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널</b> · 판매 중이면 이 커뮤니티 stats 의 ' + ({ doomsim: '멸망전 시뮬레이션', strategy: '전략 시뮬레이터', ailab: '유저 상세 AI 분석', makgora: '유저 상세 막고라' }[E.orig] || '') + ' 탭이 잠기고, 산 사람만 30일 동안 열려요 · 산 즉시 적용돼요 (사용 요청 없음)</div>'));
+    var h3 = md.querySelector('h3'); if (h3 && !md.querySelector('.sh-orig-note')) h3.insertAdjacentHTML('afterend', (E.orig === 'cardbg' || E.orig === 'walletbg' || E.orig === 'statsbg' ? '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널 · 치장</b> · 살 때 챔피언 · 스킨' + (E.orig === 'cardbg' ? ' · 보일 위치' : '') + '를 고르고, 산 물건은 치장 보관함에 들어가요 · 사용 요청 없음</div>' : '<div class="sh-orig-note">🏷️ <b>룽잉 오리지널</b> · 판매 중이면 이 커뮤니티 stats 의 ' + ({ doomsim: '멸망전 시뮬레이션', strategy: '전략 시뮬레이터', ailab: '유저 상세 AI 분석', makgora: '유저 상세 막고라' }[E.orig] || '') + ' 탭이 잠기고, 산 사람만 30일 동안 열려요 · 산 즉시 적용돼요 (사용 요청 없음)</div>'));
   }
   function eDraw0() {
     var md = document.getElementById('sm-edit'); if (!md || !E) return; var d = M.d, r = E.price;

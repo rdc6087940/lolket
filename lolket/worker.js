@@ -454,6 +454,7 @@ const _WORKER = {
     if (path === '/auto-match' && request.method === 'POST') return handleAutoMatch(request, env, ctx);   // 자율 내전
     if (path === '/tpl-panel' && request.method === 'POST') return handleTplPanel(request, env);
     if (path === '/justice' && request.method === 'POST') return handleJustice(request, env);   // ⚖️ 사법부
+    if (path === '/content' && request.method === 'POST') return handleContent(request, env);   // 🎯 컨텐츠 기획부
     if (path === '/host-rank' && request.method === 'POST') return handleHostRank(request, env);   // 🏆 진행자 랭킹   // 📋 템플릿 내전 생성 채널
     if (path === '/tcodes' && request.method === 'POST') return handleTcodes(request, env);
     // 관리자: 부계정 수동 연동 · 해제 (전적 페이지)
@@ -636,6 +637,7 @@ const _WORKER = {
       return json({ ok: true, results });
     }
 
+    if (path === '/discord-register-attend') return json(await _ensureAttendCmd(env));
     if (path === '/discord-register-commands' && request.method === 'POST') {
       const appId = env.DISCORD_APP_ID || '1500717088984010883';
       const botToken = env.DISCORD_BOT_TOKEN;
@@ -2730,6 +2732,184 @@ async function handleDbRead(request, env) {
 }
 
 // ══ DB 쓰기 프록시 ══
+// ══════════════════════════════════════════════════════════════
+// 🎯 컨텐츠 기획부 (content.html) — 주간 미션 · 업적
+//   보기: 이 커뮤니티 관리자 · 마스터 / 만들기 · 수정 · 삭제 · 지급 · 회수 · 수령 요청 처리: 마스터 + 기획 관리자
+//   기획 관리자: communities/{cid}/content_mgr/{관리자 ID} = { at, by } (마스터가 줘요)
+//   기록: communities/{cid}/content_log/{id} = { t, by, m }
+// ══════════════════════════════════════════════════════════════
+const _CT_IMG_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/achievements/';
+const _CT_ACH_NOTIFY = '1499422238338711732';   // stats 업적 승인 · 거절 알림과 같은 채널
+async function _ctCan(env, session, cid) {
+  if (!session) return false;
+  if (session.role === 'master') return true;
+  if (session.role !== 'admin' || (session.communityId && String(session.communityId) !== String(cid))) return false;
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const r = await fetch(`${env.FB_DATABASE_URL}/communities/${cid}/content_mgr/${encodeURIComponent(session.id)}.json${authQ}`).catch(() => null);
+  return !!(r && r.ok && await r.json());
+}
+// db-write · db-delete: 업적 정의 · 부여 · 수령 요청 처리는 마스터 + 기획 관리자만 (본인 수령 신청 만들기는 그대로)
+async function _ctGuard(env, session, path, data) {
+  const m = /^communities\/([^/]+)\/(achievements|member_achievements|ach_requests)($|\/)/.exec(String(path || ''));
+  if (!m || !session) return null;
+  if (m[2] === 'ach_requests' && /^communities\/[^/]+\/ach_requests\/[^/]+$/.test(path) && data && typeof data === 'object' && data.status === 'pending') return null;
+  if (await _ctCan(env, session, m[1])) return null;
+  return '업적 수정 · 지급은 마스터나 기획 관리자만 할 수 있어요 (컨텐츠 기획부에서 권한을 받아요)';
+}
+function _ctAch(x, prev) {
+  const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const img = (v) => { const u = s(v, 400); return u && u.indexOf(_CT_IMG_BASE) === 0 && !/[\s"'<>]/.test(u) ? u : ''; };
+  const title = s(x.title, 40); if (!title) return { error: '업적 이름을 넣어 주세요' };
+  const imageUrl = img(x.imageUrl), icon = imageUrl ? '' : s(x.icon, 8);
+  if (!imageUrl && !icon) return { error: '아이콘(이모지)이나 이미지를 골라 주세요' };
+  const pts = Math.max(0, Math.min(1e9, Math.floor(Number(x.pts) || 0))), ptsOn = !!x.ptsOn && pts > 0;
+  if (x.ptsOn && !ptsOn) return { error: '포인트 금액을 넣어 주세요' };
+  const grantType = ['instant', 'auto_condition', 'approval'].indexOf(x.grantType) >= 0 ? x.grantType : 'instant';
+  let conditions = null;
+  if (grantType === 'auto_condition') {
+    conditions = (Array.isArray(x.conditions) ? x.conditions : []).slice(0, 10).map(c => {
+      const type = c && _ACH_COND[c.type] ? c.type : 'min_games', value = Math.max(0, Math.min(1e9, Math.floor(Number(c && c.value))));
+      if (!(value >= 1)) return null;
+      const o = { type, value }, dp = _ACH_COND[type].p;
+      if (dp === 'game') o.param = Object.prototype.hasOwnProperty.call(_ACH_GAMES, c.param) ? String(c.param || '') : '';
+      if (dp === 'slot') o.param = Object.prototype.hasOwnProperty.call(_ACH_SLOTS, c.param) ? String(c.param || '') : '';
+      if (type === 'period_games') { const d = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : ''; o.dateFrom = d(c.dateFrom); o.dateTo = d(c.dateTo); if (!o.dateFrom || !o.dateTo) return null; }
+      return o;
+    }).filter(Boolean);
+    if (!conditions.length) return { error: '자동 확인 조건을 하나 이상 넣어 주세요' };
+  }
+  return { value: { title, desc: s(x.desc, 200), stars: Math.max(1, Math.min(10, Math.floor(Number(x.stars) || 1))), icon, imageUrl: imageUrl || null, bigImageUrl: img(x.bigImageUrl) || null,
+    ptsOn, pts: ptsOn ? pts : 0, grantType, conditions, createdAt: (prev && prev.createdAt) || Date.now(), updatedAt: Date.now() } };
+}
+async function handleContent(request, env) {
+  let b; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '커뮤니티 정보가 없어요' }, 400);
+  const session = getSession(request.headers.get('X-Session-Token') || b.token || '');
+  const isMaster = !!(session && session.role === 'master');
+  const isAdmin = isMaster || !!(session && session.role === 'admin' && (!session.communityId || String(session.communityId) === cid));
+  if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요 · 홈에서 로그인한 뒤 다시 열어 주세요', relogin: !session }, 403);
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const C = `${dbUrl}/communities/${cid}`;
+  const rd = async (p) => { const r = await fetch(`${C}/${p}.json${authQ}`); return r.ok ? await r.json() : null; };
+  const put = (p, v) => fetch(`${C}/${p}.json${authQ}`, v === null ? { method: 'DELETE' } : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+  const op = String(b.op || '');
+  const can = await _ctCan(env, session, cid);
+  const byName = async () => { if (isMaster) return '마스터'; const a = await fetch(`${dbUrl}/admin/${encodeURIComponent(session.id)}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null); return (a && a.nickname) || session.id; };
+  const log = async (m) => { const id = Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6); await put(`content_log/${id}`, { t: Date.now(), by: await byName(), m: String(m).slice(0, 200) }); };
+  const names = async () => { const n = await rd('nickname_current') || {}; const o = {}; Object.entries(n).forEach(([k, v]) => { if (typeof v === 'string') o[k] = v; }); return o; };
+
+  if (op === 'me') {
+    const ci = await fetch(`${dbUrl}/communities_info/${cid}/name.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    return json({ ok: true, isMaster, can, nick: isMaster ? '마스터' : await byName(), cname: ci || '' });
+  }
+  // 📊 현황: 이번 주 미션 달성 · 최근 8주 · 업적 보유 · 수령 요청 · 최근 기록
+  if (op === 'dash') {
+    const [cfgM, rew, achs, ma, reqs, lg, nm] = await Promise.all([rd('weekly_missions/config'), rd('weekly_missions/rewards'), rd('achievements'), rd('member_achievements'), rd('ach_requests'),
+      fetch(`${C}/content_log.json${authQ ? authQ + '&' : '?'}orderBy="$key"&limitToLast=20`).then(r => r.ok ? r.json() : null).catch(() => null), names()]);
+    const ms = _wmNorm(cfgM), wk = getWeekKey(new Date()), weeks = [];
+    for (let i = 7; i >= 0; i--) weeks.push(getWeekKey(new Date(Date.now() - i * 7 * 864e5)));
+    const per = {}, perWeek = {}, ppl = {}; ms.forEach(m => { per[m.id] = 0; });
+    Object.values(rew || {}).forEach(W => Object.entries(W || {}).forEach(([k, list]) => {
+      if (!Array.isArray(list)) return;
+      if (weeks.indexOf(k) >= 0) perWeek[k] = (perWeek[k] || 0) + list.length;
+      if (k === wk) { ms.forEach(m => { if (_wmClaimed(list, m)) per[m.id]++; }); }
+    }));
+    Object.entries(rew || {}).forEach(([puu, W]) => { if (W && Array.isArray(W[wk]) && W[wk].length) ppl[puu] = 1; });
+    const A = achs || {}, hold = {}, recent = [];
+    Object.entries(ma || {}).forEach(([puu, M]) => Object.entries(M || {}).forEach(([aid, g]) => { if (!g || !A[aid]) return; hold[aid] = (hold[aid] || 0) + 1; recent.push({ puu, name: nm[puu] || '', ach: aid, t: g.grantedAt || 0 }); }));
+    recent.sort((x, y) => y.t - x.t);
+    const pend = Object.values(reqs || {}).filter(r => r && r.status === 'pending').length;
+    return json({ ok: true, can, isMaster, week: wk, missions: ms.map(m => Object.assign({}, m, { done: per[m.id] || 0 })), weeks: weeks.map(k => ({ k, n: perWeek[k] || 0 })), wkPeople: Object.keys(ppl).length,
+      members: Object.keys(nm).length, achs: Object.entries(A).map(([id, a]) => ({ id, title: a.title, icon: a.icon || '', imageUrl: a.imageUrl || '', stars: a.stars || 1, ptsOn: !!a.ptsOn, pts: a.pts || 0, grantType: a.grantType || 'instant', n: hold[id] || 0 })),
+      recent: recent.slice(0, 12), pending: pend, log: Object.entries(lg || {}).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => (x.id < y.id ? 1 : -1)) });
+  }
+  // 🏆 업적 데이터: 정의 · 보유자 · 수령 요청 · 멤버 목록 (지급 고르기용)
+  if (op === 'ach-data') {
+    const [achs, ma, reqs, nm] = await Promise.all([rd('achievements'), rd('member_achievements'), rd('ach_requests'), names()]);
+    const holders = {};
+    Object.entries(ma || {}).forEach(([puu, M]) => Object.entries(M || {}).forEach(([aid, g]) => { if (g) (holders[aid] = holders[aid] || []).push({ puu, t: g.grantedAt || 0, by: g.grantedBy || '' }); }));
+    const R = Object.entries(reqs || {}).filter(([, r]) => r && r.achId).map(([id, r]) => Object.assign({ id }, r)).sort((x, y) => (y.appliedAt || 0) - (x.appliedAt || 0)).slice(0, 200);
+    return json({ ok: true, can, achs: Object.entries(achs || {}).map(([id, a]) => Object.assign({ id }, a)), holders, reqs: R, names: nm });
+  }
+  // ── 여기부터 고치기: 마스터 · 기획 관리자 ──
+  if (op === 'mgr-list' || op === 'mgr-set') {
+    if (!isMaster) return json({ ok: false, error: '마스터만 할 수 있어요' }, 403);
+    if (op === 'mgr-set') {
+      const id = String(b.id || ''); if (!id || id.length > 80 || /[.#$\[\]/]/.test(id)) return json({ ok: false, error: '관리자 아이디' }, 400);
+      const ad = await fetch(`${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`).then(r => r.ok ? r.json() : null);
+      if (!ad || String(ad.communityId || '') !== cid || (ad.role || 'admin') === 'master') return json({ ok: false, error: '이 커뮤니티의 일반 관리자가 아니에요' }, 400);
+      await put(`content_mgr/${encodeURIComponent(id)}`, b.on ? { at: Date.now(), by: '마스터' } : null);
+      await log(`${ad.nickname || id} 기획 관리자 권한 ${b.on ? '부여' : '회수'}`);
+    }
+    const [admins, mg] = await Promise.all([fetch(`${dbUrl}/admin.json${authQ}`).then(r => r.ok ? r.json() : null), rd('content_mgr')]);
+    return json({ ok: true, admins: Object.entries(admins || {}).filter(([, a]) => a && String(a.communityId || '') === cid && (a.role || 'admin') !== 'master')
+      .map(([id, a]) => ({ id, nickname: a.nickname || '', granted: !!(mg && mg[encodeURIComponent(id)]) })) });
+  }
+  if (op === 'log') {
+    const q = `orderBy="$key"&limitToLast=101` + (b.before ? `&endAt=${encodeURIComponent(JSON.stringify(String(b.before)))}` : '');
+    const L = await fetch(`${C}/content_log.json${authQ ? authQ + '&' : '?'}${q}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    let list = Object.entries(L || {}).map(([id, v]) => Object.assign({ id }, v)).sort((x, y) => (x.id < y.id ? 1 : -1));
+    if (b.before) list = list.filter(x => x.id !== b.before);
+    return json({ ok: true, list: list.slice(0, 100), more: list.length > 100 });
+  }
+  if (!can) return json({ ok: false, error: '마스터나 기획 관리자만 고칠 수 있어요 · 지금은 조회만 할 수 있어요' }, 403);
+  if (op === 'ach-save') {
+    const id = /^[A-Za-z0-9_-]{1,60}$/.test(String(b.id || '')) ? String(b.id) : 'ach_' + Date.now();
+    const prev = b.id ? await rd(`achievements/${id}`) : null;
+    const r = _ctAch(b.ach || {}, prev);
+    if (r.error) return json({ ok: false, error: r.error }, 400);
+    await put(`achievements/${id}`, r.value);
+    await log(`업적 ${prev ? '수정' : '만들기'} · ${r.value.title}`);
+    return json({ ok: true, id, ach: Object.assign({ id }, r.value) });
+  }
+  if (op === 'ach-del') {
+    const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,60}$/.test(id)) return json({ ok: false, error: 'bad id' }, 400);
+    const prev = await rd(`achievements/${id}`); if (!prev) return json({ ok: false, error: '없는 업적이에요' }, 404);
+    await put(`achievements/${id}`, null);
+    await log(`업적 삭제 · ${prev.title || id}`);
+    return json({ ok: true });
+  }
+  if (op === 'grant' || op === 'revoke') {
+    const aid = String(b.achId || ''); if (!/^[A-Za-z0-9_-]{1,60}$/.test(aid)) return json({ ok: false, error: 'bad id' }, 400);
+    const ach = await rd(`achievements/${aid}`); if (!ach) return json({ ok: false, error: '없는 업적이에요' }, 404);
+    const puus = (Array.isArray(b.puus) ? b.puus : [b.puu]).map(String).filter(p => /^[A-Za-z0-9_-]{3,100}$/.test(p)).slice(0, 300);
+    if (!puus.length) return json({ ok: false, error: '멤버를 골라 주세요' }, 400);
+    const by = await byName(), now = Date.now(), upd = {};
+    puus.forEach(p => { upd[`${p}/${aid}`] = op === 'grant' ? { grantedAt: now, grantedBy: by } : null; });
+    await fetch(`${C}/member_achievements.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    // 🪙 업적 포인트 (지급 · 회수) — db-write 와 같은 방식
+    const tg = puus.map(p => ({ cid, puu: p, ach: aid, on: op === 'grant' }));
+    for (let i = 0; i < tg.length; i += 20) await _achHookRun(env, tg.slice(i, i + 20));
+    await log(`업적 ${op === 'grant' ? '지급' : '회수'} · ${ach.title || aid} · ${puus.length}명`);
+    return json({ ok: true, n: puus.length });
+  }
+  if (op === 'req-act') {
+    const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return json({ ok: false, error: 'bad id' }, 400);
+    const rq = await rd(`ach_requests/${id}`); if (!rq) return json({ ok: false, error: '없는 신청이에요' }, 404);
+    if (rq.status !== 'pending') return json({ ok: false, error: '이미 처리된 신청이에요' }, 400);
+    const ok = !!b.approve, who = (rq.riotName && rq.riotTag) ? rq.riotName + '#' + rq.riotTag : (rq.memberName || rq.puuId || '?');
+    if (ok) {
+      if (!/^[A-Za-z0-9_-]{3,100}$/.test(String(rq.puuId || '')) || !/^[A-Za-z0-9_-]{1,60}$/.test(String(rq.achId || ''))) return json({ ok: false, error: '신청 정보가 잘못됐어요' }, 400);
+      await put(`member_achievements/${rq.puuId}/${rq.achId}`, { grantedAt: Date.now(), grantedBy: await byName() });
+      await _achHookRun(env, [{ cid, puu: rq.puuId, ach: rq.achId, on: true }]);
+    }
+    await put(`ach_requests/${id}/status`, ok ? 'approved' : 'rejected');
+    await log(`업적 신청 ${ok ? '승인' : '거절'} · ${who} · ${rq.achTitle || rq.achId}`);
+    if (env.DISCORD_BOT_TOKEN) {
+      const msg = ok ? `✅ **업적 승인됨**\n> **${who}** 님의 **${rq.achTitle || rq.achId}** 업적이 승인됐습니다.` : `❌ **업적 거절됨**\n> **${who}** 님의 **${rq.achTitle || rq.achId}** 업적 신청이 거절됐습니다.`;
+      await fetch(`https://discord.com/api/v10/channels/${_CT_ACH_NOTIFY}/messages`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ content: msg }) }).catch(() => {});
+    }
+    return json({ ok: true });
+  }
+  if (op === 'req-clear') {
+    const reqs = await rd('ach_requests') || {}, del = {};
+    Object.entries(reqs).forEach(([k, r]) => { if (r && r.status === 'rejected') del[k] = null; });
+    if (Object.keys(del).length) await fetch(`${C}/ach_requests.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(del) });
+    return json({ ok: true, n: Object.keys(del).length });
+  }
+  return json({ ok: false, error: '알 수 없는 요청' }, 400);
+}
 async function handleDbWrite(request, env, ctx) {
   const token = request.headers.get('X-Session-Token');
   let session = getSession(token);
@@ -2772,6 +2952,7 @@ async function handleDbWrite(request, env, ctx) {
       if (!checkPermission(session, p, requireRole)) {
         return json({ ok: false, error: '권한이 없습니다: ' + p }, 403);
       }
+      const _ctE = await _ctGuard(env, session, p, multiPath[p]); if (_ctE) return json({ ok: false, error: _ctE }, 403);
     }
     if (!dbUrl) return json({ ok: false, error: 'FB_DATABASE_URL 환경변수 없음' }, 500);
     try {
@@ -2807,6 +2988,7 @@ async function handleDbWrite(request, env, ctx) {
   if (!permitted) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
   }
+  { const _ctE = await _ctGuard(env, session, dbPath, data); if (_ctE) return json({ ok: false, error: _ctE }, 403); }
 
   try {
     if (!dbUrl) return json({ ok: false, error: 'FB_DATABASE_URL 환경변수 없음' }, 500);
@@ -3049,6 +3231,7 @@ async function handleDbDelete(request, env, ctx) {
   if (!permitted) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
   }
+  { const _ctE = await _ctGuard(env, session, dbPath, null); if (_ctE) return json({ ok: false, error: _ctE }, 403); }
 
   const dbUrl  = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
@@ -7957,6 +8140,8 @@ async function handleWeeklyMissionConfigWrite(request, env) {
   const ses = body.token ? getSession(body.token) : null;
   const okAdm = ses && (ses.role === 'master' || (ses.role === 'admin' && (!ses.communityId || String(ses.communityId) === String(communityId))));
   if (!okAdm) return json({ok:false,error:'관리자 로그인이 필요해요 (다시 로그인해 주세요)'},403);
+  // 🎯 주간 미션 고치기: 마스터 + 기획 관리자 (컨텐츠 기획부)
+  if (!(await _ctCan(env, ses, communityId))) return json({ok:false,error:'주간 미션 수정은 마스터나 기획 관리자만 할 수 있어요 (컨텐츠 기획부에서 권한을 받아요)'},403);
   const seen = new Set(), ids = new Set();
   const missions = (Array.isArray(body.missions) ? body.missions : []).slice(0, 30).map(m => {
     const th = Math.floor(Number(m && m.threshold));
@@ -7964,6 +8149,7 @@ async function handleWeeklyMissionConfigWrite(request, env) {
     let param = '';
     if (kind === 'lane') { param = _WM_LANES.includes(m.param) ? m.param : ''; if (!param) return null; }
     if (kind === 'type') param = /^[A-Za-z0-9_-]{1,60}$/.test(String(m.param || '')) ? String(m.param) : 'normal';
+    if (kind === 'czplay' || kind === 'czwin') param = CASINO_GAMES.includes(String(m.param || '')) ? String(m.param) : '';
     const sig = kind + ':' + param + ':' + th;
     if (!(th >= 1 && th <= 500) || seen.has(sig)) return null; seen.add(sig);
     let id = /^[A-Za-z0-9_-]{1,24}$/.test(String(m.id || '')) ? String(m.id) : (kind === 'games' ? 'g' + th : 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
@@ -8109,6 +8295,8 @@ const _WM_KINDS = {
   bet:    { name: '멸망전 배팅 참여', unit: '경기' },
   bethit: { name: '멸망전 배팅 적중', unit: '회' },
   clean:  { name: '클린 내전', unit: '판' },
+  czplay: { name: '카지노 플레이', unit: '판' },   // param: '' 전체 · bj · oe · shell · hilo · dice
+  czwin:  { name: '카지노 승리', unit: '판' },     // 순이익이 난 판
 };
 const _WM_LANES = ['top', 'jg', 'mid', 'bot', 'sup'];
 function _wmLane(v) { const s = String(v || '').trim(); return LANE_MAP[s] || LANE_MAP[s.toLowerCase()] || ({ jungle: 'jg', middle: 'mid', bottom: 'bot', utility: 'sup', adc: 'bot', support: 'sup' })[s.toLowerCase()] || ''; }
@@ -8146,15 +8334,23 @@ async function _wmProgress(env, cid, did) {
     Object.entries(prof.subAccounts || {}).forEach(([sk, a]) => { if (!a || blk[sk]) return; if (a.riotPuuid) P.add(String(a.riotPuuid)); if (a.riotName) K.add(key(a.riotName, a.riotTag)); });
     const isMe = (x, f) => !!x && ((x.puuid && P.has(String(x.puuid))) || (f && f.puuid && P.has(String(f.puuid))) || K.has(key(x.name || (f && f.name), x.tag || (f && f.tag))) || (f && f.discordId && String(f.discordId) === did) || (x.discordId && String(x.discordId) === did));
     const mk = (n) => String(Math.floor(n)).padStart(13, '0');
-    const [ms, hosts, wl, jus, doomBets, doomLogs] = await Promise.all([
+    const [ms, hosts, wl, jus, doomBets, doomLogs, czp] = await Promise.all([
       cachedFetch(`wm-matches-${cid}-${W.key}`, async () => { const r = await fetch(`${dbUrl}/communities/${cid}/matches.json${QS}orderBy="$key"&startAt="match_${W.a - 30 * 864e5}"`); return r.ok ? (await r.json() || {}) : {}; }, 180),
       cachedFetch(`wm-hosts-${cid}`, async () => await _amRd(env, `communities/${cid}/hosts`) || {}, 600),
       fetch(`${dbUrl}/points/${cid}/wlog/${did}.json${QS}orderBy="$key"&startAt="${W.a.toString(36).padStart(9, '0')}"`).then(r => r.ok ? r.json() : null).catch(() => null),
       _amRd(env, `justice/${cid}/users/${did}`),
       cachedFetch(`wm-doombets-${cid}`, async () => await _amRd(env, `communities/${cid}/doom_bets`) || {}, 180),
       cachedFetch(`wm-doomlog-${cid}`, async () => await _amRd(env, `communities/${cid}/doom_bet_log`) || {}, 180),
+      fetch(`${dbUrl}/points/${cid}/casino/plays/${did}.json${QS}orderBy="$key"&startAt="${W.a.toString(36).padStart(9, '0')}"`).then(r => r.ok ? r.json() : null).catch(() => null),
     ]);
-    const out = { wins: 0, host: 0, games: 0, lane: { top: 0, jg: 0, mid: 0, bot: 0, sup: 0 }, type: { aram: 0, normal: 0 }, dcjoin: 0, attend: 0, send: 0, buy: 0, bet: 0, bethit: 0, pen: 0 };
+    const out = { wins: 0, host: 0, games: 0, lane: { top: 0, jg: 0, mid: 0, bot: 0, sup: 0 }, type: { aram: 0, normal: 0 }, dcjoin: 0, attend: 0, send: 0, buy: 0, bet: 0, bethit: 0, pen: 0, czplay: { all: 0 }, czwin: { all: 0 } };
+    // 🎰 카지노 (이번 주 · 전체 + 게임별)
+    Object.values(czp || {}).forEach(e => {
+      if (!e || !(e.t >= W.a && e.t < W.z)) return;
+      const g = String(e.g || '');
+      out.czplay.all++; out.czplay[g] = (out.czplay[g] || 0) + 1;
+      if (Number(e.net) > 0) { out.czwin.all++; out.czwin[g] = (out.czwin[g] || 0) + 1; }
+    });
     // 진행자 이름 (호스트 등록에 이 디스코드가 연결된 이름)
     const myHosts = new Set(Object.values(hosts || {}).filter(h => h && h.name && h.discord && String(h.discord.id) === did).map(h => String(h.name)));
     for (const [mid, m] of Object.entries(ms || {})) {
@@ -8212,6 +8408,7 @@ function _wmValue(m, pr) {
   if (m.kind === 'lane') return (pr.lane && pr.lane[m.param]) || 0;
   if (m.kind === 'type') return (pr.type && pr.type[m.param || 'normal']) || 0;
   if (m.kind === 'clean') return pr.pen ? 0 : pr.games || 0;
+  if (m.kind === 'czplay' || m.kind === 'czwin') return (pr[m.kind] && pr[m.kind][m.param || 'all']) || 0;
   return pr[m.kind] || 0;
 }
 // 이번 주 진행 상황 (누구나 · 딥롤 puu_id 기준)
@@ -9231,12 +9428,28 @@ const LANE_MAP = {
   '서폿':'sup','sup':'sup','SUP':'sup','서포터':'sup','support':'sup','Support':'sup',
 };
 
+// 디스코드 서버 ID → 커뮤니티 ID
+async function _guildCid(env, gid) {
+  const ci = await cachedFetch('ci-all', async () => { const r = await fetch(`${env.FB_DATABASE_URL}/communities_info.json?auth=${env.FB_DB_SECRET}`); return r.ok ? (await r.json() || {}) : {}; }, 300);
+  for (const [k, v] of Object.entries(ci || {})) if (v && (String(v.discordServerId) === String(gid) || String(v.discordGuildId) === String(gid))) return k;
+  return null;
+}
+// /출석 슬래시 명령어 등록 (다른 명령어는 건드리지 않아요 · 이름이 같으면 덮어써요)
+async function _ensureAttendCmd(env) {
+  const appId = env.DISCORD_APP_ID || '1500717088984010883';
+  if (!env.DISCORD_BOT_TOKEN) return { ok: false, error: 'BOT_TOKEN 없음' };
+  const r = await fetch(`https://discord.com/api/v10/applications/${appId}/commands`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: '출석', type: 1, description: '오늘 출석하고 포인트 받기 (지갑을 열지 않아도 돼요)', dm_permission: false }) });
+  return { ok: r.ok, status: r.status };
+}
 async function handleDiscordInteraction(request, env, ctx) {
   // 서명 검증
   const bodyText = await verifyDiscordSignature(request.clone(), env);
   if (bodyText === false) return new Response('Unauthorized', { status: 401 });
 
   const interaction = JSON.parse(bodyText);
+  // /출석 명령어가 아직 없으면 한 번 등록해 둬요 (한 달에 한 번 확인)
+  if (ctx && ctx.waitUntil) ctx.waitUntil(cachedFetch('cmd-attend-v1', async () => { const r = await _ensureAttendCmd(env); if (!r.ok) throw new Error('reg ' + r.status); return 1; }, 30 * 86400).catch(() => {}));
 
   // PING
   if (interaction.type === 1) {
@@ -10123,6 +10336,29 @@ async function handleDiscordInteraction(request, env, ctx) {
     console.log('[discord] cmdName:', cmdName, 'subCmd:', subCmd, 'activeCmd:', activeCmd);
 
     try {
+
+    // ── /출석 (또는 /룽봇 출석) : 지갑을 열지 않고 출석 보상 받기 ──
+    if (activeCmd === '출석') {
+      const appIdA = env.DISCORD_APP_ID || '1500717088984010883', tokenA = interaction.token;
+      const u = interaction.member?.user || interaction.user || {};
+      const run = async () => {
+        if (!interaction.guild_id) return '❌ 서버 채널에서 써 주세요.';
+        const cid = await _guildCid(env, interaction.guild_id);
+        if (!cid) return '❌ 이 디스코드 서버와 연결된 커뮤니티를 찾을 수 없어요.\n관리자에게 디스코드 서버 ID 설정을 요청해 주세요.';
+        const dt = _dmSignDiscord({ id: u.id, username: u.global_name || u.username || '', avatar: u.avatar || null });
+        const r = await handlePoints({ json: async () => ({ cid, op: 'attend', dtoken: dt }), headers: { get: () => null } }, env);
+        const j = await r.json().catch(() => ({}));
+        const unit = j.unit || 'RC', f = (n) => Number(n || 0).toLocaleString('ko-KR');
+        if (j.ok) return `✅ **출석 완료!**\n📅 출석 보상 **+${f(j.amt)} ${unit}**\n🔥 연속 출석 **${j.streak || 1}일**\n💰 지금 잔액 **${f(j.bal)} ${unit}**`;
+        if (j.off) return '⏸️ 지금은 출석 보상이 **비활성화** 상태예요.';
+        if (j.nowallet || j.nolink) return '👛 아직 지갑이 없어요. 전적(stats) 페이지에서 **🪙 지갑**을 열어 먼저 지갑을 만들어 주세요.';
+        if (j.done) return `👌 오늘은 이미 출석했어요.\n🔥 연속 출석 **${j.streak || 1}일**\n💰 지금 잔액 **${f(j.bal)} ${unit}**`;
+        if (j.frozen) return '🔒 거래가 정지된 지갑이에요 · 관리자에게 문의해 주세요.';
+        return '❌ ' + (j.error || '출석하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      };
+      ctx.waitUntil(run().catch(e => '❌ 오류: ' + e.message).then(msg => discordFollowup(appIdA, tokenA, msg, env)));
+      return discordDefer(true);
+    }
 
     // ── /룽봇 내전목록 (또는 /내전목록) ──
     if (activeCmd === '내전목록') {
@@ -14600,6 +14836,64 @@ async function _achDlCount(puuId, fromMs, toMs, need) {
   return cnt;
 }
 
+// ── 🏆 업적 조건 (자동 확인) — 서버가 직접 세요 ──
+//   p: 'game' = 카지노 게임('' 전체) · 'slot' = 치장 부위('' 전체)
+const _ACH_COND = {
+  min_games:   { l: '내전 총 판수', u: '판' },
+  period_games:{ l: '기간 내 내전 판수', u: '판', period: 1 },
+  cz_plays:    { l: '카지노 플레이', u: '판', p: 'game' },
+  cz_wins:     { l: '카지노 승리', u: '판', p: 'game' },
+  cz_bet:      { l: '카지노 누적 베팅', u: 'pt' },
+  cz_bigwin:   { l: '카지노 한 판 최고 순이익', u: 'pt' },
+  cosm_items:  { l: '치장 수집', u: '개', p: 'slot' },
+  cosm_champs: { l: '치장 챔피언 수집 (서로 다른 챔피언)', u: '명', p: 'slot' },
+  pt_bal:      { l: '지갑 잔액', u: 'pt' },
+  pt_earn:     { l: '지금까지 받은 포인트', u: 'pt' },
+  att_streak:  { l: '연속 출석', u: '일' },
+  shop_buy:    { l: '상점 구매 (환불 제외)', u: '회' },
+  ach_count:   { l: '가진 업적 수', u: '개' },
+  wm_claims:   { l: '주간 미션 누적 수령', u: '개' },
+  doom_hit:    { l: '멸망전 배팅 적중', u: '회' },
+};
+const _ACH_GAMES = { '': '전체', bj: '블랙잭', oe: '홀짝', shell: '야바위', hilo: '하이로우', dice: '주사위 예측' };
+const _ACH_SLOTS = { '': '전체', card: '멤버카드', stats: '전적 페이지', wallet: '지갑' };
+function _achCondText(c) {
+  const d = _ACH_COND[c && c.type]; if (!d) return String(c && c.type || '');
+  const pn = d.p === 'game' ? (c.param ? _ACH_GAMES[c.param] + ' ' : '') : d.p === 'slot' ? (c.param ? _ACH_SLOTS[c.param] + ' ' : '') : '';
+  return (d.period ? (c.dateFrom || '?') + '~' + (c.dateTo || '?') + ' ' : '') + pn + d.l + ' ' + Number(c.value || 0).toLocaleString('ko-KR') + d.u + ' 이상';
+}
+// 지금 값 (min_games · period_games 는 handleAchClaim 이 딥롤로 세요)
+async function _achCondValue(env, cid, did, puuId, c, achId) {
+  const { dbUrl, authQ } = _amBase(env), P = `${dbUrl}/points/${cid}`, rdj = (u) => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const t = c.type, prm = String(c.param || '');
+  if (t === 'cz_plays' || t === 'cz_wins' || t === 'cz_bet' || t === 'cz_bigwin') {
+    const L = Object.values(await rdj(`${P}/casino/plays/${did}.json${authQ}`) || {});
+    let v = 0;
+    L.forEach(e => { if (!e) return; if (prm && t !== 'cz_bet' && t !== 'cz_bigwin' && e.g !== prm) return;
+      if (t === 'cz_plays') v++; else if (t === 'cz_wins') { if (Number(e.net) > 0) v++; } else if (t === 'cz_bet') v += Number(e.bet) || 0; else v = Math.max(v, Number(e.net) || 0); });
+    return v;
+  }
+  if (t === 'cosm_items' || t === 'cosm_champs') {
+    const it = Object.values(await rdj(`${P}/cosm/${did}/items.json${authQ}`) || {}).filter(x => x && (!prm || x.k === prm));
+    return t === 'cosm_items' ? it.length : new Set(it.map(x => x.c).filter(Boolean)).size;
+  }
+  if (t === 'pt_bal' || t === 'pt_earn' || t === 'att_streak') {
+    const w = await rdj(`${P}/wallets/${did}.json${authQ}`) || {};
+    if (t === 'pt_bal') return _ptInt(w.bal);
+    if (t === 'pt_earn') return _ptInt(w.inS);
+    const ok = w.lastAtt === _ptDay() || w.lastAtt === _ptDay(Date.now() - 86400e3);   // 오늘 · 어제 출석했어야 이어지는 중
+    return ok ? (_ptInt(w.attSt) || 1) : 0;
+  }
+  if (t === 'shop_buy') return Object.values(await rdj(`${P}/shop/uorders/${did}.json${authQ}`) || {}).filter(o => o && o.st !== 'refund').length;
+  if (t === 'ach_count') return Object.entries(await rdj(`${dbUrl}/communities/${cid}/member_achievements/${puuId}.json${authQ}`) || {}).filter(([k, g]) => g && k !== achId).length;
+  if (t === 'wm_claims') return Object.values(await rdj(`${dbUrl}/communities/${cid}/weekly_missions/rewards/${puuId}.json${authQ}`) || {}).reduce((s, l) => s + (Array.isArray(l) ? l.length : 0), 0);
+  if (t === 'doom_hit') {
+    let v = 0;
+    Object.values(await rdj(`${dbUrl}/communities/${cid}/doom_bets.json${authQ}`) || {}).forEach(mm => Object.values(mm || {}).forEach(b => { const st = b && b._settled, me = b && b[did]; if (st && me && me.side && st.winner === me.side) v++; }));
+    return v;
+  }
+  return null;
+}
 // ── 업적 즉시/조건 수령 (디스코드 유저 전용) ──
 // discordId + cid + puuId: discord_link 연동 확인 후 member_achievements에 기록
 async function handleAchClaim(request, env) {
@@ -14654,6 +14948,12 @@ async function handleAchClaim(request, env) {
         const n = await _achDlCount(puuId, f, t + 86400000 - 1, needed);
         if (n === null) return json({ok:false,error:'판수를 확인하지 못했어요 · 잠시 후 다시 시도해 주세요'},503);
         if (n < needed) return json({ok:false,error:`조건 미충족: 기간 내 내전 판수가 부족합니다. (현재: ${n}판 / 필요: ${needed}판)`},400);
+      } else if (_ACH_COND[c.type] && c.type !== 'min_games' && c.type !== 'period_games') {
+        // 🎰 카지노 · 🎨 치장 · 🪙 포인트 · 🎯 미션 · ⚔️ 멸망전 조건
+        const needed = Math.max(1, parseInt(c.value) || 0), d = _ACH_COND[c.type];
+        const v = await _achCondValue(env, cid, discordId, puuId, c, achId);
+        if (v === null) return json({ok:false,error:'조건을 확인하지 못했어요 · 잠시 후 다시 시도해 주세요'},503);
+        if (v < needed) return json({ok:false,error:`조건 미충족: ${_achCondText(c)} (현재: ${Number(v).toLocaleString('ko-KR')}${d.u})`},400);
       }
     }
   }
@@ -15445,7 +15745,7 @@ async function handlePoints(request, env) {
 
   if (op === 'cfg') return json({ ok: true, cfg: await cfgOf() });
   // 🛍️ 상점
-  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'order-done', 'order-refund', 'feat', 'orig-add'].indexOf(op) >= 0) {
+  if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'item-on', 'order-done', 'order-refund', 'feat', 'orig-add'].indexOf(op) >= 0) {
     return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
   }
 
@@ -15654,9 +15954,22 @@ async function handlePoints(request, env) {
   //   points/{cid}/cosm/{did}/items/{id} : { k: 'card', c: 챔피언 id, cn, n: 스킨 번호, sn, y: 0~560, t }
   //   points/{cid}/cosm/{did}/eq/{부위}   : 끼고 있는 치장 id  (부위: card · stats · wallet)
   //   points/{cid}/cosm_pub/card/{did}    : 누구나 보는 요약 { c, n, y } (내전 진행 · 관전 페이지 멤버 카드 배경)
+  //   points/{cid}/cosm_pub/stats/{did}   : 전적 상세 배경 { c, n } → cosm-map 은 딥롤 puuid 기준(stats)으로도 줘요
   if (op === 'cosm-map') {
-    const m = await cachedFetch('cosm-map-' + cid, async () => await rd('cosm_pub/card') || {}, 60);
-    return json({ ok: true, card: m || {} });
+    const m = await cachedFetch('cosm-map-' + cid, async () => {
+      const [card, st] = await Promise.all([rd('cosm_pub/card'), rd('cosm_pub/stats')]);
+      const stats = {};
+      if (st && Object.keys(st).length) {
+        const profs = await fetch(`${dbUrl}/communities/${cid}/discord_profiles.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+        Object.entries(st).forEach(([did, v]) => {
+          const p = profs[did]; if (!p || !v) return;
+          const blk = p.subBlock || {}, L = [p.dlPuuid].concat(Object.entries(p.subAccounts || {}).filter(([k, a]) => a && !blk[k]).map(([, a]) => a.dlPuuid));
+          L.filter(Boolean).forEach(pu => { stats[String(pu)] = { c: v.c, n: v.n }; });
+        });
+      }
+      return { card: card || {}, stats };
+    }, 60);
+    return json({ ok: true, card: (m && m.card) || {}, stats: (m && m.stats) || {} });
   }
   if (op === 'cosm-inv' || op === 'cosm-equip' || op === 'cosm-y') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
@@ -15664,8 +15977,8 @@ async function handlePoints(request, env) {
     if (!_PT_WID.test(did)) return json({ ok: false, error: '잘못된 요청이에요' }, 400);
     const SLOTS = ['card', 'stats', 'wallet'];
     const pubSet = async (slot, it) => {
-      if (slot !== 'card') return;
-      await fetch(`${P}/cosm_pub/card/${did}.json${authQ}`, it ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: it.c, n: it.n, y: it.y }) } : { method: 'DELETE' });
+      if (slot !== 'card' && slot !== 'stats') return;   // 지갑 치장은 본인만 봐요
+      await fetch(`${P}/cosm_pub/${slot}/${did}.json${authQ}`, it ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(slot === 'card' ? { c: it.c, n: it.n, y: it.y } : { c: it.c, n: it.n }) } : { method: 'DELETE' });
       try { await invalidateCache('cosm-map-' + cid); } catch (e) {}
     };
     if (op === 'cosm-inv') {
@@ -15691,6 +16004,7 @@ async function handlePoints(request, env) {
       const y = Math.max(0, Math.min(_COSM_Y_MAX, Math.round(Number(body.y) || 0)));
       const it = await rd(`cosm/${did}/items/${id}`);
       if (!it) return json({ ok: false, error: '내 보관함에 없는 치장이에요' }, 404);
+      if (it.k !== 'card') return json({ ok: false, error: '멤버카드 치장만 위치를 바꿀 수 있어요' }, 400);
       await fetch(`${P}/cosm/${did}/items/${id}/y.json${authQ}`, { method: 'PUT', body: JSON.stringify(y) });
       const eq = await rd(`cosm/${did}/eq/${it.k}`);
       if (eq === id) await pubSet(it.k, Object.assign({}, it, { y }));
@@ -15702,6 +16016,7 @@ async function handlePoints(request, env) {
   if (op === 'me' || op === 'create' || op === 'attend' || op === 'send' || op === 'dir' || op === 'link-create' || op === 'wm-claim' || op === 'ach-pts') {
     if (!du) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
     const did = String(du.did), cfg = await cfgOf();
+    if (op === 'attend' && (!cfg.attend.on || !(cfg.attend.amt > 0))) return json({ ok: false, error: '지금은 출석 보상이 꺼져 있어요', off: true }, 400);
     // 지갑 창에서 바로 소환사 등록 (닉네임#태그 · 라이엇 계정 확인) → 지갑 만들기 (같은 소환사의 소환사 지갑이 있으면 합쳐요)
     if (op === 'link-create') {
       const r0 = await _linkSummonerSelf(env, cid, du, body.name, body.tag, 'wallet');
@@ -15734,7 +16049,9 @@ async function handlePoints(request, env) {
         hist = Object.entries(h || {}).map(([k, v]) => Object.assign({ id: k }, v, v && (v.k === 'freeze' || v.k === 'unfreeze') ? { m: '', by: '' } : {})).sort((a, b) => b.t - a.t);
       }
       const cz0 = casinoNorm(await rd('casino/cfg') || CASINO_DEF);
-      return json({ ok: true, cfg, wallet: w && w.frz ? Object.assign({}, w, { frz: { t: w.frz.t || 0 } }) : w, hist, today: _ptDay(), linked, merged: mg, casino: { on: cz0.on, minBal: cz0.minBal } });   // 정지 사유(관리자 메모)는 본인에게 안 보내요
+      // 🎨 지갑 치장 (끼고 있는 챔피언 배경)
+      const weq = w ? await rd(`cosm/${did}/eq/wallet`) : null, wit = weq ? await rd(`cosm/${did}/items/${weq}`) : null;
+      return json({ ok: true, cosmW: wit && wit.k === 'wallet' ? { c: wit.c, n: wit.n } : null, cfg, wallet: w && w.frz ? Object.assign({}, w, { frz: { t: w.frz.t || 0 } }) : w, hist, today: _ptDay(), linked, merged: mg, casino: { on: cz0.on, minBal: cz0.minBal } });   // 정지 사유(관리자 메모)는 본인에게 안 보내요
     }
     const prof = await _getSummonerProfile(env, cid, did, op === 'wm-claim' || op === 'ach-pts');
     if (!prof || prof.error) return json({ ok: false, error: '먼저 이 커뮤니티에 소환사 계정을 등록해 주세요 (디스코드 내전 포스트의 🎮 소환사 계정 등록)', nolink: true }, 403);
@@ -15837,18 +16154,22 @@ async function handlePoints(request, env) {
       return json({ ok: true });
     }
     if (op === 'attend') {
-      if (!cfg.attend.on || !(cfg.attend.amt > 0)) return json({ ok: false, error: '지금은 출석 보상이 꺼져 있어요' }, 400);
-      const today = _ptDay(), amt = _ptInt(cfg.attend.amt);
+      if (!cfg.attend.on || !(cfg.attend.amt > 0)) return json({ ok: false, error: '지금은 출석 보상이 꺼져 있어요', off: true }, 400);
+      const today = _ptDay(), yday = _ptDay(Date.now() - 86400e3), amt = _ptInt(cfg.attend.amt);
+      let dup = null;
       const tx = await _fbTx(`${P}/wallets/${did}.json${authQ}`, cur => {
         if (!cur) return { abort: 'nowallet' };
         if (cur.frz) return { abort: 'frozen' };
-        if (cur.lastAtt === today) return { abort: 'done' };
-        const nx = Object.assign({}, cur, { bal: _ptInt(cur.bal) + amt, inS: _ptInt(cur.inS) + amt, n: _ptInt(cur.n) + 1, lastTx: Date.now(), lastAtt: today, ln });
+        if (cur.lastAtt === today) { dup = { bal: _ptInt(cur.bal), streak: _ptInt(cur.attSt) || 1 }; return { abort: 'done' }; }
+        // 연속 출석: 어제 출석했으면 +1, 아니면 1일부터
+        const st = cur.lastAtt === yday ? (_ptInt(cur.attSt) || 1) + 1 : 1;
+        const nx = Object.assign({}, cur, { bal: _ptInt(cur.bal) + amt, inS: _ptInt(cur.inS) + amt, n: _ptInt(cur.n) + 1, lastTx: Date.now(), lastAtt: today, attSt: st, ln });
         return { value: nx, result: nx };
       });
-      if (tx.aborted) return json({ ok: false, error: tx.result === 'frozen' ? '거래가 정지된 지갑이에요 · 관리자에게 문의해 주세요' : tx.result === 'done' ? '오늘은 이미 출석했어요' : '먼저 지갑을 만들어 주세요', frozen: tx.result === 'frozen' || undefined }, 400);
+      if (tx.aborted) return json(Object.assign({ ok: false, error: tx.result === 'frozen' ? '거래가 정지된 지갑이에요 · 관리자에게 문의해 주세요' : tx.result === 'done' ? '오늘은 이미 출석했어요' : '먼저 지갑을 만들어 주세요',
+        frozen: tx.result === 'frozen' || undefined, nowallet: tx.result === 'nowallet' || undefined, done: tx.result === 'done' || undefined, unit: cfg.unit }, dup || {}), 400);
       await record({ k: 'attend', a: amt, to: did, tn: ln, b2: tx.result.bal }, { mint: amt, att: 1, tx: 1 });
-      return json({ ok: true, bal: tx.result.bal, amt });
+      return json({ ok: true, bal: tx.result.bal, amt, streak: tx.result.attSt, unit: cfg.unit, name: cfg.name });
     }
     if (op === 'send') {
       if (cfg.sendOn === false) return json({ ok: false, error: '지금은 유저 간 송금이 꺼져 있어요' }, 400);
@@ -16322,6 +16643,10 @@ const _SHOP_ORIG = {
   // 🎨 치장 상품: 살 때 옵션(챔피언 · 스킨 · 보일 위치 y)을 고르고, 산 물건은 치장 보관함에 들어가요 (이용권이 아니라 feat · days 없음)
   cardbg: { name: '내전 카드 치장 - 챔피언 배경', cosm: 'card', img: 'https://roonging.com/shop-orig-cardbg.webp',
     desc: '내전 진행 · 관전 페이지의 내 멤버 카드 뒤에 고른 챔피언 스킨 일러스트가 보여요.\n살 때 챔피언 · 스킨 · 보일 위치를 고르고, 치장 보관함에서 언제든 바꿔 낄 수 있어요.' },
+  walletbg: { name: '지갑 치장 - 챔피언 배경', cosm: 'wallet', img: 'https://roonging.com/shop-orig-walletbg.webp',
+    desc: '내 지갑 창 뒤에 고른 챔피언 스킨 일러스트가 보여요.\n살 때 챔피언 · 스킨을 고르고, 치장 보관함에서 언제든 바꿔 낄 수 있어요.' },
+  statsbg: { name: '전적 상세 치장 - 챔피언 배경', cosm: 'stats', img: 'https://roonging.com/shop-orig-statsbg.webp',
+    desc: '전적(stats) 페이지에서 내 상세 창을 열면 뒤에 고른 챔피언 스킨 일러스트가 보여요 · 누가 열어도 보여요.\n살 때 챔피언 · 스킨을 고르고, 치장 보관함에서 언제든 바꿔 낄 수 있어요.' },
 };
 // 🎨 치장 — ddragon 챔피언 · 스킨 확인 (서버가 직접 확인해서 없는 스킨은 못 사요)
 async function _ddVer() {
@@ -16505,12 +16830,14 @@ async function handleShop(request, env, body, ctx) {
       if (og && String(did).startsWith('r_')) return json({ ok: false, error: (og.cosm ? '치장은' : '이용권은') + ' 디스코드로 로그인한 본인만 살 수 있어요 (소환사 지갑 대신 구매 불가)' }, 400);
       // 🎨 치장: 고른 챔피언 · 스킨이 진짜 있는지 서버가 ddragon 으로 확인해요 · y 는 0 ~ 560
       let cosmOpt = null;
-      if (og && og.cosm === 'card') {
+      if (og && og.cosm) {
         const o = body.opt || {}, ch = await _ddChamp(String(o.c || ''));
         if (!ch) return json({ ok: false, error: '챔피언을 골라 주세요' }, 400);
         const sk = ch.skins.find(k => k.num === Number(o.n));
         if (!sk) return json({ ok: false, error: '스킨을 골라 주세요' }, 400);
-        cosmOpt = { k: 'card', c: ch.id, cn: ch.name, n: sk.num, sn: sk.name, y: Math.max(0, Math.min(_COSM_Y_MAX, Math.round(Number(o.y) || 0))) };
+        cosmOpt = { k: og.cosm, c: ch.id, cn: ch.name, n: sk.num, sn: sk.name };
+        // 멤버카드만 보일 위치(y)가 있어요 · 지갑 · 전적 상세는 세로로 긴 화면이라 위치를 안 정해요
+        if (og.cosm === 'card') cosmOpt.y = Math.max(0, Math.min(_COSM_Y_MAX, Math.round(Number(o.y) || 0)));
       }
       const [prof0, w, u, soldN] = await Promise.all([profIn === undefined ? _getSummonerProfile(env, cid, did, false) : Promise.resolve(null), rd(`wallets/${did}`), rs(`uorders/${did}`), rs(`sold/${itId}`)]);
       const prof = profIn === undefined ? prof0 : (w ? swProf(w) : null);
@@ -16671,6 +16998,20 @@ async function handleShop(request, env, body, ctx) {
     await record({ k: 'shopitem', a: 0, by, m: '상품 삭제 · ' + prev.name }, {});
     await bust();
     return json({ ok: true });
+  }
+  // 판매 중 ↔ 판매 중지 바로 바꾸기 (상품 목록 토글)
+  if (op === 'item-on') {
+    const id = String(body.id || '');
+    if (!/^[a-z0-9]{6,20}$/.test(id)) return json({ ok: false, error: 'bad id' }, 400);
+    const prev = await rs(`items/${id}`);
+    if (!prev) return json({ ok: false, error: '없는 상품이에요' }, 404);
+    const on = !!body.on;
+    if (!!prev.on !== on) {
+      await fetch(`${S}/items/${id}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on, up: now }) });
+      await record({ k: 'shopitem', a: 0, by, m: (on ? '판매 시작 · ' : '판매 중지 · ') + prev.name }, {});
+      await bust();
+    }
+    return json({ ok: true, id, on });
   }
   // 🏷️ 룽잉 오리지널 상품을 이 커뮤니티 상점에 추가 (처음엔 판매 중지 · 가격은 관리자가)
   if (op === 'orig-add') {
