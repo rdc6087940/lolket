@@ -83,7 +83,7 @@
     cz_plays: { g: '🎰 카지노', l: '카지노 플레이', u: '판', p: 'game' }, cz_wins: { g: '🎰 카지노', l: '카지노 승리', u: '판', p: 'game' }, cz_bet: { g: '🎰 카지노', l: '카지노 누적 베팅', u: 'pt' }, cz_bigwin: { g: '🎰 카지노', l: '카지노 한 판 최고 순이익', u: 'pt' },
     cosm_items: { g: '🎨 치장', l: '치장 수집', u: '개', p: 'slot' }, cosm_champs: { g: '🎨 치장', l: '서로 다른 챔피언 치장 수집', u: '명', p: 'slot' },
     pt_bal: { g: '🪙 포인트', l: '지갑 잔액', u: 'pt' }, pt_earn: { g: '🪙 포인트', l: '지금까지 받은 포인트', u: 'pt' }, att_streak: { g: '🪙 포인트', l: '연속 출석', u: '일' }, shop_buy: { g: '🪙 포인트', l: '상점 구매 (환불 제외)', u: '회' },
-    ach_count: { g: '🏆 활동', l: '가진 업적 수', u: '개' }, wm_claims: { g: '🏆 활동', l: '주간 미션 누적 수령', u: '개' }, doom_hit: { g: '🏆 활동', l: '멸망전 배팅 적중', u: '회' }
+    ach_count: { g: '🏆 활동', l: '가진 업적 수', u: '개' }, wm_claims: { g: '🏆 활동', l: '주간 미션 누적 수령', u: '개' }, doom_hit: { g: '🏆 활동', l: '멸망전 배팅 적중', u: '회' }, cal_bd: { g: '🏆 활동', l: '캘린더에 생일 등록', u: '회' }
   };
   function condText(c) { var d = COND[c.type]; if (!d) return c.type; var pn = d.p === 'game' ? (c.param ? CZ_GAMES[c.param] + ' ' : '') : d.p === 'slot' ? (c.param ? SLOTS[c.param] + ' ' : '') : ''; return (d.period ? (c.dateFrom || '?') + '~' + (c.dateTo || '?') + ' ' : '') + pn + d.l + ' ' + fmt(c.value) + d.u + '+'; }
   var LANE = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };

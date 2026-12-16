@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>룽잉 모닝 브리핑</title>
+<meta name="description" content="출근길 5분, 오늘의 날씨 · 기념일 · 우리 커뮤니티 소식 · 롤 · 경제 · 과학 · 연예 뉴스를 한 번에.">
+<meta property="og:title" content="룽잉 모닝 브리핑">
+<meta property="og:description" content="출근길 5분, 오늘 꼭 알아야 할 소식만 모았어요">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://roonging.com/og-news.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="룽잉닷컴 뉴스 - 뉴스룸에 앉은 룽잉 캐릭터">
+<meta property="og:url" content="https://roonging.com/news.html">
+<meta property="og:site_name" content="룽잉닷컴">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="룽잉 모닝 브리핑">
+<meta name="twitter:description" content="출근길 5분, 오늘 꼭 알아야 할 소식만 모았어요">
+<meta name="twitter:image" content="https://roonging.com/og-news.jpg">
+<meta name="theme-color" content="#0B0E15">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0E15;--s1:#121721;--s2:#171D29;--s3:#1E2533;--line:#222A38;--ring:#2C3546;
+  --t1:#EEF1F6;--t2:#AEB6C4;--t3:#8690A2;--acc:#2BD9C5;--dawn1:#FF9A62;--dawn2:#B57BFF;
+  --c-wx:#5DB4FF;--c-an:#FF7AA8;--c-cm:#2BD9C5;--c-lol:#C89B3C;--c-eco:#4ADE80;--c-sci:#8B93FF;--c-ent:#FF8A5B;
+  --ease:cubic-bezier(.2,.7,.2,1);--safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:'IBM Plex Sans KR',system-ui,sans-serif;background:var(--bg);color:var(--t1);line-height:1.6;font-size:15px;min-height:100vh;padding-bottom:calc(28px + var(--safe-b))}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+
+/* 상단 */
+.top{position:relative;overflow:hidden;padding:calc(18px + env(safe-area-inset-top,0px)) 0 20px;background:
+  radial-gradient(420px 220px at 85% -40px,rgba(255,154,98,.28),transparent 70%),
+  radial-gradient(380px 220px at 0% 0%,rgba(181,123,255,.22),transparent 70%)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.brand a{display:flex;align-items:center;gap:8px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;letter-spacing:.3px}
+.brand a i{width:9px;height:9px;background:var(--acc);transform:rotate(45deg);border-radius:2px;box-shadow:0 0 10px rgba(43,217,197,.6)}
+.brand .cm{font-size:12px;font-weight:600;color:var(--t2);background:rgba(255,255,255,.06);border:1px solid var(--ring);border-radius:999px;padding:3px 10px;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hello{font-size:13px;font-weight:600;color:#FFC9A6;letter-spacing:.3px;margin-bottom:4px}
+.date{font-size:26px;font-weight:700;letter-spacing:-.6px;line-height:1.25}
+.date small{display:block;font-size:14px;font-weight:500;color:var(--t2);letter-spacing:0;margin-top:6px}
+.issue-note{display:inline-block;margin-top:10px;font-size:12px;color:var(--t3);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:3px 9px}
+
+/* 카테고리 칩 */
+.nav{position:sticky;top:0;z-index:20;background:rgba(11,14,21,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+.nav .wrap::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;background:var(--s2);border:1px solid var(--ring);color:var(--t2);transition:all .2s var(--ease)}
+.chip.on{color:#0B0E15;background:var(--cc,var(--acc));border-color:var(--cc,var(--acc))}
+
+/* 섹션 */
+section{scroll-margin-top:60px;margin-top:18px}
+.sh{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
+.sh .bar{width:4px;height:16px;border-radius:2px;background:var(--cc)}
+.sh h2{font-size:17px;font-weight:700;letter-spacing:-.2px}
+.sh .sub{margin-left:auto;font-size:12px;color:var(--t3)}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:16px;animation:up .5s var(--ease) both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.empty{color:var(--t3);font-size:14px;text-align:center;padding:10px 0}
+.sk{background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sk 1.2s linear infinite;border-radius:8px}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* 날씨 */
+.wx-top{display:flex;align-items:center;gap:14px}
+.wx-ic{font-size:46px;line-height:1}
+.wx-t{font-family:'Space Grotesk',sans-serif;font-size:44px;font-weight:600;letter-spacing:-1.5px;line-height:1}
+.wx-t sup{font-size:20px;vertical-align:top;margin-left:1px}
+.wx-m{flex:1;min-width:0}
+.wx-place{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t2)}
+.wx-place button{font-size:12px;color:var(--c-wx);padding:2px 0}
+.wx-desc{font-size:15px;font-weight:600;margin-top:2px}
+.wx-hl{font-size:13px;color:var(--t2)}
+.wx-hl b{color:#FF9D8A;font-weight:600}.wx-hl i{font-style:normal;color:#8EC5FF;font-weight:600}
+.commute{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.cmt{background:var(--s2);border-radius:12px;padding:10px 12px}
+.cmt small{display:block;font-size:11.5px;color:var(--t3)}
+.cmt b{font-size:15px}
+.tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tip{font-size:12.5px;padding:5px 10px;border-radius:999px;background:rgba(93,180,255,.1);color:#BFE0FF;border:1px solid rgba(93,180,255,.25)}
+.hours{display:flex;gap:6px;overflow-x:auto;margin:14px -16px 0;padding:0 16px 2px;scrollbar-width:none;scroll-snap-type:x proximity}
+.hours::-webkit-scrollbar{display:none}
+.hr{flex-shrink:0;width:54px;text-align:center;background:var(--s2);border-radius:12px;padding:8px 0 7px;scroll-snap-align:start}
+.hr.now{background:linear-gradient(180deg,rgba(93,180,255,.22),rgba(93,180,255,.06));box-shadow:inset 0 0 0 1px rgba(93,180,255,.4)}
+.hr small{display:block;font-size:11px;color:var(--t3)}
+.hr span{display:block;font-size:20px;line-height:1.5}
+.hr b{display:block;font-size:14px}
+.hr em{display:block;font-style:normal;font-size:10.5px;color:#8EC5FF;min-height:15px}
+.loc-pick{display:none;margin-top:12px}
+.loc-pick.on{display:block}
+.loc-pick select{width:100%;height:42px;border-radius:12px;background:var(--s2);color:var(--t1);border:1px solid var(--ring);padding:0 12px;font-family:inherit;font-size:14px}
+
+/* 기념일 */
+.an{display:flex;flex-direction:column;gap:8px}
+.an-i{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+.an-i .d{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,122,168,.12);font-size:17px;flex-shrink:0}
+.an-i .hol{font-size:11px;font-weight:700;color:#FF8FB3;background:rgba(255,122,168,.12);border-radius:6px;padding:1px 7px;margin-left:6px}
+.an-h{font-size:12.5px;font-weight:700;color:var(--t3);margin-bottom:8px;letter-spacing:.2px}
+.anw{display:flex;flex-direction:column;gap:6px}
+.anw-i{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--s2)}
+.anw-i .e{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+.anw-i .n{flex:1;min-width:0;font-size:14px;font-weight:600}
+.anw-i small{font-size:11px;color:var(--t3);white-space:nowrap}
+.dday{margin-top:12px;padding-top:12px;border-top:1px dashed var(--ring);font-size:13.5px;color:var(--t2)}
+.dday b{color:#FFB3CB;font-family:'Space Grotesk',sans-serif}
+
+/* 커뮤니티 */
+.cm-b{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.cm-b:last-child{border-bottom:0;padding-bottom:0}
+.cm-b:first-child{padding-top:0}
+.cm-b .d{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(43,217,197,.1);font-size:17px;flex-shrink:0}
+.cm-b .c{flex:1;min-width:0}
+.cm-b h4{font-size:12.5px;color:var(--t3);font-weight:600;margin-bottom:3px}
+.cm-b p{font-size:14.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line}
+.names{display:flex;flex-wrap:wrap;gap:5px}
+.cm-b p.soft{color:var(--t3);font-size:13.5px}
+.names span.nb{background:rgba(43,217,197,.1);border-color:rgba(43,217,197,.35);color:#BFF5EE}
+.names span{font-size:13.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--s2);border:1px solid var(--ring)}
+.mvps{display:flex;flex-direction:column;gap:7px;max-height:236px;overflow-y:auto;overscroll-behavior:contain;margin:2px -8px 0 0;padding:2px 8px 2px 0;scrollbar-width:thin;scrollbar-color:rgba(232,203,134,.55) transparent}
+.mvps::-webkit-scrollbar{width:5px}
+.mvps::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:3px;margin:4px 0}
+.mvps::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#F4D58D,#B8862E);border-radius:3px}
+.mvp{position:relative;flex-shrink:0;display:flex;align-items:center;gap:11px;padding:11px 12px 9px 9px;border-radius:14px;
+  background:linear-gradient(100deg,rgba(232,203,134,.13),rgba(232,203,134,.03) 55%,transparent),var(--s2);box-shadow:inset 0 0 0 1px rgba(232,203,134,.18)}
+.mvp::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#F4D58D,#B8862E)}
+.mvp .pf{position:relative;flex-shrink:0;margin-left:4px}
+.mvp .ch{display:block;width:42px;height:42px;border-radius:12px;background:var(--s3);box-shadow:0 0 0 2px rgba(232,203,134,.75),0 4px 12px -4px rgba(232,203,134,.5);object-fit:cover}
+.mvp .crown{position:absolute;top:-10px;right:-7px;font-size:15px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.mvp .who{flex:1;min-width:0;line-height:1.3}
+.mvp .who b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvp .who small{display:block;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvp .kda{flex-shrink:0;text-align:right;line-height:1.25}
+.mvp .kda b{display:block;font-family:'Space Grotesk',sans-serif;font-size:15.5px;font-weight:600;letter-spacing:.3px;color:var(--t1)}
+.mvp .kda b i{font-style:normal;color:#FF8A8A}
+.mvp .kda b u{text-decoration:none;color:var(--t3);margin:0 2px}
+.mvp .kda small{display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:#F4D58D;background:rgba(232,203,134,.12);border-radius:6px;padding:0 6px}
+.nb-at{display:block;margin-top:6px;font-size:11.5px;color:var(--t3)}
+.nb-up{margin-top:10px;width:100%;height:38px;border-radius:10px;background:rgba(43,217,197,.1);border:1px solid rgba(43,217,197,.35);color:#BFF5EE;font-size:13px;font-weight:600}
+.nb-up:disabled{opacity:.7}
+
+/* 뉴스 */
+.nl{display:flex;flex-direction:column}
+.ni{display:block;padding:12px 0;border-bottom:1px solid var(--line);transition:opacity .15s}
+.ni:first-child{padding-top:0}
+.ni:last-child{border-bottom:0;padding-bottom:0}
+.ni:active{opacity:.6}
+.ni h3{font-size:15px;font-weight:600;line-height:1.45;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.ni p{font-size:13px;color:var(--t2);line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ni .meta{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--t3)}
+.ni .meta .pr{font-weight:600;color:var(--cc)}
+.ni.lead h3{font-size:16.5px}
+.more{display:block;width:100%;margin-top:10px;height:40px;border-radius:12px;background:var(--s2);border:1px solid var(--ring);font-size:13px;font-weight:600;color:var(--t2)}
+
+.foot{margin-top:26px;text-align:center;font-size:11.5px;color:var(--t3);line-height:1.8}
+.foot a{color:var(--t2);text-decoration:underline}
+.err{margin-top:30px;text-align:center;color:var(--t2)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><a href="/"><i></i>룽잉 모닝</a><span class="cm" id="cm-name" style="display:none"></span></div>
+  <div class="hello" id="hello">좋은 아침이에요 ☀️</div>
+  <h1 class="date" id="date">&nbsp;<small>출근길 5분, 오늘 꼭 알아야 할 소식만 모았어요</small></h1>
+  <span class="issue-note" id="issue-note" style="display:none"></span>
+</div></header>
+
+<nav class="nav"><div class="wrap" id="nav">
+  <a class="chip" href="#wx" style="--cc:var(--c-wx)">🌤️ 날씨</a>
+  <a class="chip" href="#an" style="--cc:var(--c-an)">🎉 기념일</a>
+  <a class="chip" href="#cm" id="nav-cm" style="--cc:var(--c-cm);display:none">🏠 우리 소식</a>
+  <a class="chip" href="#lol" style="--cc:var(--c-lol)">🎮 롤</a>
+  <a class="chip" href="#eco" style="--cc:var(--c-eco)">💹 경제</a>
+  <a class="chip" href="#sci" style="--cc:var(--c-sci)">🔬 과학</a>
+  <a class="chip" href="#ent" style="--cc:var(--c-ent)">🎬 연예</a>
+</div></nav>
+
+<main class="wrap">
+  <section id="wx" style="--cc:var(--c-wx)">
+    <div class="sh"><span class="bar"></span><h2>오늘 날씨</h2><span class="sub" id="wx-sub"></span></div>
+    <div class="card" id="wx-card"><div class="sk" style="height:96px"></div><div class="sk" style="height:70px;margin-top:12px"></div></div>
+  </section>
+
+  <section id="an" style="--cc:var(--c-an)">
+    <div class="sh"><span class="bar"></span><h2>오늘은 무슨 날</h2></div>
+    <div class="card" id="an-card"><div class="sk" style="height:40px"></div></div>
+  </section>
+
+  <section id="cm" style="--cc:var(--c-cm);display:none">
+    <div class="sh"><span class="bar"></span><h2 id="cm-title">투데이 커뮤니티 뉴스</h2></div>
+    <div class="card" id="cm-card"></div>
+  </section>
+
+  <section id="lol" style="--cc:var(--c-lol)"><div class="sh"><span class="bar"></span><h2>롤 · e스포츠</h2></div><div class="card nl" data-k="lol"><div class="sk" style="height:120px"></div></div></section>
+  <section id="eco" style="--cc:var(--c-eco)"><div class="sh"><span class="bar"></span><h2>경제</h2></div><div class="card nl" data-k="eco"><div class="sk" style="height:120px"></div></div></section>
+  <section id="sci" style="--cc:var(--c-sci)"><div class="sh"><span class="bar"></span><h2>과학 · IT</h2></div><div class="card nl" data-k="sci"><div class="sk" style="height:120px"></div></div></section>
+  <section id="ent" style="--cc:var(--c-ent)"><div class="sh"><span class="bar"></span><h2>연예</h2></div><div class="card nl" data-k="ent"><div class="sk" style="height:120px"></div></div></section>
+
+  <div class="foot">매일 아침 6시에 새 브리핑이 올라와요<br>뉴스 제공: 네이버 뉴스 검색 · 기사를 누르면 언론사 원문으로 이동해요<br>날씨: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · 위치는 날씨에만 쓰고 저장하지 않아요</div>
+</main>
+
+<script>
+(function () {
+  var API = 'https://api.roonging.com';
+  var qs = new URLSearchParams(location.search), CID = (qs.get('c') || qs.get('cid') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function safeUrl(u) { return /^https?:\/\//i.test(String(u || '')) ? String(u) : '#'; }
+  function ago(ms) { var m = Math.max(1, Math.round((Date.now() - ms) / 60000)); return m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; }
+  function kst() { var d = new Date(Date.now() + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), dow: d.getUTCDay(), ymd: d.toISOString().slice(0, 10) }; }
+  function hello(h) { return h < 5 ? '아직 새벽이에요 🌙' : h < 11 ? '좋은 아침이에요 ☀️' : h < 17 ? '좋은 오후예요 🌤️' : h < 21 ? '수고한 하루, 좋은 저녁이에요 🌆' : '편안한 밤 보내세요 🌙'; }
+  function setDate(ymd) {
+    var p = ymd.split('-'), dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    document.getElementById('date').innerHTML = (+p[1]) + '월 ' + (+p[2]) + '일 ' + DOW[dt.getUTCDay()] + '요일<small>출근길 5분, 오늘 꼭 알아야 할 소식만 모았어요</small>';
+  }
+  var K = kst();
+  document.getElementById('hello').textContent = hello(K.h);
+  setDate(K.ymd);
+
+  // ── 뉴스 · 기념일 · 커뮤니티 ──
+  var NEWS = {};
+  function renderNews(k, all) {
+    var box = document.querySelector('.nl[data-k="' + k + '"]'); if (!box) return;
+    var list = NEWS[k] || [];
+    if (!list.length) { box.innerHTML = '<div class="empty">' + (window._noNaver ? '뉴스 연결을 준비하고 있어요' : '아직 모인 기사가 없어요') + '</div>'; return; }
+    var show = all ? list : list.slice(0, 4);
+    box.innerHTML = show.map(function (n, i) {
+      return '<a class="ni' + (i === 0 ? ' lead' : '') + '" href="' + esc(safeUrl(n.u)) + '" target="_blank" rel="noopener nofollow"><h3>' + esc(n.t) + '</h3>' + (n.s ? '<p>' + esc(n.s) + '</p>' : '') +
+        '<div class="meta"><span class="pr">' + esc(n.p || '') + '</span>' + (n.at ? '<span>· ' + ago(n.at) + '</span>' : '') + '</div></a>';
+    }).join('') + (!all && list.length > 4 ? '<button class="more" data-more="' + k + '">기사 ' + (list.length - 4) + '개 더 보기</button>' : '');
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-more]'); if (b) renderNews(b.dataset.more, true); });
+
+  // 세계의 기념일 · 이색 데이 — 사이트에 같이 올린 정적 파일(anniv-world.json)에서 읽어요 (서버 호출 없음 · 브라우저 캐시)
+  var WORLD = null, ISSUE = null;
+  fetch('/anniv-world.json').then(function (r) { return r.json(); }).then(function (j) { WORLD = j; if (ISSUE) renderAnniv(ISSUE); }).catch(function () { WORLD = { fixed: {}, rules: [], cats: {} }; if (ISSUE) renderAnniv(ISSUE); });
+  function worldOn(ymd) {
+    if (!WORLD) return [];
+    var p = ymd.split('-'), y = +p[0], m = +p[1], d = +p[2], out = (WORLD.fixed[ymd.slice(5)] || []).slice();
+    (WORLD.rules || []).forEach(function (r) {   // [월, n번째(-1=마지막), 요일, 더할 날, 이름, 분류]
+      var day;
+      if (r[1] > 0) { var first = new Date(Date.UTC(y, r[0] - 1, 1)).getUTCDay(); day = 1 + ((r[2] - first + 7) % 7) + (r[1] - 1) * 7; }
+      else { var last = new Date(Date.UTC(y, r[0], 0)), ld = last.getUTCDate(); day = ld - ((last.getUTCDay() - r[2] + 7) % 7); }
+      var dt = new Date(Date.UTC(y, r[0] - 1, day + (r[3] || 0)));
+      if (dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d) out.push([r[4], r[5]]);
+    });
+    return out;
+  }
+  function renderAnniv(is) {
+    ISSUE = is;
+    var A = (is && is.anniv) || [], box = document.getElementById('an-card');
+    var major = {}; A.forEach(function (a) { major[a.n] = 1; });
+    var W = worldOn((is && is.date) || K.ymd).filter(function (x) { return !major[x[0]]; });
+    var h = '';
+    if (A.length) h += '<div class="an-h">⭐ 주요 기념일</div><div class="an">' + A.map(function (a) { return '<div class="an-i"><span class="d">' + (a.h ? '🎌' : '📌') + '</span><span>' + esc(a.n) + (a.h ? '<span class="hol">공휴일</span>' : '') + '</span></div>'; }).join('') + '</div>';
+    if (W.length) h += '<div class="an-h"' + (A.length ? ' style="margin-top:14px"' : '') + '>🌍 세계의 기념일 · 이색 데이</div><div class="anw">' + W.map(function (x) { var c = (WORLD.cats || {})[x[1]] || ['📅', '']; return '<div class="anw-i"><span class="e">' + c[0] + '</span><span class="n">' + esc(x[0]) + '</span><small>' + esc(c[1]) + '</small></div>'; }).join('') + '</div>';
+    if (!h) h = WORLD ? '<div class="empty" style="text-align:left;padding:0">오늘은 특별한 기념일이 없어요. 평범해서 더 소중한 하루 되세요 🙂</div>' : '<div class="sk" style="height:40px"></div>';
+    if (is && is.next) h += '<div class="dday">🏖️ 다음 공휴일 <b>' + esc(is.next.n) + '</b>까지 <b>D-' + is.next.dd + '</b></div>';
+    box.innerHTML = h;
+  }
+  // 챔피언 초상화 (Data Dragon · 경기 기록의 버전, 없으면 최신 버전)
+  var DDV = '';
+  fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(function (r) { return r.json(); }).then(function (v) { DDV = v[0] || ''; if (DDV) loadKo(DDV); document.querySelectorAll('img.ch[data-c]').forEach(function (im) { if (!im.dataset.v) im.src = 'https://ddragon.leagueoflegends.com/cdn/' + DDV + '/img/champion/' + im.dataset.c + '.png'; }); }).catch(function () {});
+  function champImg(name, ver) {
+    var c = String(name || '').replace(/[^A-Za-z0-9]/g, ''), v = ver || DDV || '16.14.1';
+    return c ? '<img class="ch" data-c="' + c + '"' + (ver ? ' data-v="1"' : '') + ' src="https://ddragon.leagueoflegends.com/cdn/' + esc(v) + '/img/champion/' + c + '.png" alt="' + esc(name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="ch"></span>';
+  }
+  // 챔피언 한글 이름 (Data Dragon ko_KR · 브라우저 캐시)
+  var CKO = {};
+  function champKo(c) { var k = String(c || '').replace(/[^A-Za-z0-9]/g, ''); return CKO[k] || c || ''; }
+  function loadKo(v) {
+    fetch('https://ddragon.leagueoflegends.com/cdn/' + v + '/data/ko_KR/champion.json').then(function (r) { return r.json(); }).then(function (j) {
+      Object.values(j.data || {}).forEach(function (x) { CKO[x.id] = x.name; });
+      document.querySelectorAll('.cn[data-c]').forEach(function (el) { if (CKO[el.dataset.c]) el.textContent = CKO[el.dataset.c]; });
+    }).catch(function () {});
+  }
+  function hm(ms) { var d = new Date(ms + 9 * 3600e3); return d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }
+  function newbiesHtml(c) {
+    var at = c.newbiesAt ? '<small class="nb-at">' + hm(c.newbiesAt) + ' 기준 최근 24시간</small>' : '';
+    return (c.newbies && c.newbies.length) ? '<p style="margin-bottom:6px">' + c.newbies.length + '명이 새로 함께하게 됐어요! 내전에서 만나면 따뜻하게 인사해 주세요 🙌</p><div class="names">' + c.newbies.map(function (n) { return '<span class="nb">🎉 ' + esc(n) + '</span>'; }).join('') + '</div>' + at
+      : '<p class="soft">최근 24시간 동안 새로 오신 분은 없어요. 친구를 초대해 보세요 💌</p>' + at;
+  }
+  // 마스터 관리자: 룽잉닷컴에 마스터로 로그인한 브라우저면 "지금 시점으로 업데이트" 버튼
+  var TOKEN = ''; try { TOKEN = localStorage.getItem('injeong_session_token') || ''; } catch (e) {}
+  var IS_MASTER = false, LAST_COMM = null;
+  if (TOKEN && CID) fetch(API + '/news-refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: TOKEN, check: true }) })
+    .then(function (r) { return r.json(); }).then(function (j) { if (j && j.master) { IS_MASTER = true; if (LAST_COMM) renderComm(LAST_COMM); } }).catch(function () {});
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('#nb-up'); if (!b || b.disabled) return;
+    b.disabled = true; b.textContent = '⏳ 모으는 중…';
+    fetch(API + '/news-refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: TOKEN, c: CID }) }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || '업데이트하지 못했어요');
+      LAST_COMM.newbies = j.newbies; LAST_COMM.newbiesAt = j.newbiesAt;
+      document.getElementById('nb-box').innerHTML = newbiesHtml(LAST_COMM);
+      b.textContent = '✅ ' + hm(j.newbiesAt) + ' 기준으로 업데이트했어요';
+      setTimeout(function () { b.disabled = false; b.textContent = '🔄 지금 시점으로 업데이트'; }, 2500);
+    }).catch(function (er) { b.disabled = false; b.textContent = '❌ ' + er.message; setTimeout(function () { b.textContent = '🔄 지금 시점으로 업데이트'; }, 2500); });
+  });
+  function renderComm(c) {
+    LAST_COMM = c;
+    if (!c) return;
+    var sec = document.getElementById('cm'), nav = document.getElementById('nav-cm');
+    sec.style.display = ''; nav.style.display = '';
+    if (c.name) { var nm = document.getElementById('cm-name'); nm.textContent = c.name; nm.style.display = ''; document.getElementById('cm-title').textContent = '투데이 ' + c.name + ' 뉴스'; }
+    var B = [];
+    if (c.notice) B.push(['📢', '공지', '<p>' + esc(c.notice) + '</p>']);
+    if (c.birthdays && c.birthdays.length) B.push(['🎂', '오늘 생일이에요! 축하해 주세요', '<div class="names">' + c.birthdays.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>']);
+    B.push(['🏅', '어제 내전 MVP' + (c.mvp && c.mvp.length ? ' · ' + c.mvp.length + '경기' : ''), !(c.mvp && c.mvp.length) ? '<p class="soft">어제는 경기 기록이 남은 내전이 없었어요. 오늘 내전의 MVP는 내일 아침에 소개할게요 🏆</p>'
+      : '<div class="mvps">' + c.mvp.map(function (m) {
+          var p = String(m.kda || '0/0/0').split('/').map(Number), r = p[1] ? ((p[0] + p[2]) / p[1]).toFixed(1) : 'Perfect';
+          return '<div class="mvp" title="' + esc(m.m + ' ' + m.g) + '"><div class="pf">' + champImg(m.c, m.ver) + '<span class="crown">👑</span></div>' +
+            '<div class="who"><b>' + esc(m.n) + '</b><small><span class="cn" data-c="' + esc(String(m.c || '').replace(/[^A-Za-z0-9]/g, '')) + '">' + esc(champKo(m.c)) + '</span> · ' + esc(m.g) + '</small></div>' +
+            '<div class="kda"><b>' + p[0] + '<u>/</u><i>' + p[1] + '</i><u>/</u>' + p[2] + '</b><small>' + (r === 'Perfect' ? 'Perfect' : r + ' 평점') + '</small></div></div>';
+        }).join('') + '</div>']);
+    B.push(['👋', '새로 오신 분들 · 반갑게 맞아 주세요', '<div id="nb-box">' + newbiesHtml(c) + '</div>' + (IS_MASTER ? '<button class="nb-up" id="nb-up">🔄 지금 시점으로 업데이트</button>' : '')]);
+    document.getElementById('cm-card').innerHTML = B.length ? B.map(function (b) { return '<div class="cm-b"><span class="d">' + b[0] + '</span><div class="c"><h4>' + b[1] + '</h4>' + b[2] + '</div></div>'; }).join('')
+      : '<div class="empty">오늘은 조용한 하루예요. 오늘 내전에서 만나요 ⚔️</div>';
+  }
+  fetch(API + '/news' + (CID ? '?c=' + encodeURIComponent(CID) : '')).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) throw new Error(j.error || '불러오지 못했어요');
+    if (j.date && j.date !== K.ymd) { var n = document.getElementById('issue-note'); n.textContent = '🌙 오늘 브리핑은 아침 6시에 올라와요 · 지금은 어제 브리핑이에요'; n.style.display = ''; setDate(j.date); }
+    var is = j.issue || {};
+    window._noNaver = is.naver === false;
+    NEWS = is.news || {};
+    ['lol', 'eco', 'sci', 'ent'].forEach(function (k) { renderNews(k, false); });
+    renderAnniv(is);
+    renderComm(j.comm);
+  }).catch(function (e) {
+    document.querySelectorAll('.nl,#an-card').forEach(function (b) { b.innerHTML = '<div class="empty">소식을 불러오지 못했어요. 잠시 후 다시 열어 주세요</div>'; });
+  });
+
+  // ── 날씨: 현재 위치 → 가장 가까운 도시 이름 · 위치를 못 쓰면 도시 고르기 ──
+  var CITIES = [['서울', 37.5665, 126.978], ['인천', 37.4563, 126.7052], ['수원', 37.2636, 127.0286], ['성남', 37.42, 127.1265], ['고양', 37.6584, 126.832], ['용인', 37.2411, 127.1776], ['부천', 37.5034, 126.766], ['안산', 37.3219, 126.8309],
+    ['화성', 37.1995, 126.8312], ['평택', 36.9921, 127.1129], ['의정부', 37.7381, 127.0337], ['파주', 37.76, 126.78], ['남양주', 37.6360, 127.2165], ['춘천', 37.8813, 127.7298], ['원주', 37.3422, 127.9202], ['강릉', 37.7519, 128.8761],
+    ['청주', 36.6424, 127.489], ['천안', 36.8151, 127.1139], ['세종', 36.48, 127.289], ['대전', 36.3504, 127.3845], ['전주', 35.8242, 127.148], ['군산', 35.9676, 126.7366], ['광주', 35.1595, 126.8526], ['목포', 34.8118, 126.3922],
+    ['여수', 34.7604, 127.6622], ['순천', 34.9507, 127.4872], ['대구', 35.8714, 128.6014], ['구미', 36.1195, 128.3446], ['포항', 36.019, 129.3435], ['안동', 36.5684, 128.7294], ['경주', 35.8562, 129.2247], ['울산', 35.5384, 129.3114],
+    ['부산', 35.1796, 129.0756], ['창원', 35.228, 128.6811], ['김해', 35.2285, 128.8894], ['진주', 35.18, 128.1076], ['제주', 33.4996, 126.5312], ['서귀포', 33.2541, 126.5601]];
+  function near(lat, lon) {
+    var best = null, bd = 1e9;
+    CITIES.forEach(function (c) { var dx = (c[2] - lon) * Math.cos(lat * Math.PI / 180), dy = c[1] - lat, d = Math.sqrt(dx * dx + dy * dy) * 111; if (d < bd) { bd = d; best = c[0]; } });
+    return bd < 40 ? best + ' 근처' : '현재 위치';
+  }
+  var LS = 'rg_news_city';
+  function pickHtml(sel) {
+    return '<div class="loc-pick' + (sel ? ' on' : '') + '" id="loc-pick"><select id="loc-sel"><option value="">도시를 골라 주세요</option><option value="__geo">📍 현재 위치로</option>' + CITIES.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === sel ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select></div>';
+  }
+  function renderWx(w, place, manual) {
+    var box = document.getElementById('wx-card');
+    var H = w.hourly || [];
+    function at(h) { return H.find(function (x) { return x.h === h && x.d === K.ymd; }); }
+    var m = at(8) || at(7), e = at(18) || at(19);
+    var tips = [];
+    if (w.pop >= 60) tips.push('☔ 우산 꼭 챙기세요 (강수 확률 ' + w.pop + '%)'); else if (w.pop >= 30) tips.push('🌂 작은 우산 있으면 좋아요 (' + w.pop + '%)');
+    if (w.min <= -5) tips.push('🧣 많이 추워요 · 목도리 장갑'); else if (w.min <= 3) tips.push('🧥 두꺼운 외투 챙기세요');
+    if (w.max - w.min >= 10) tips.push('🌡️ 일교차 ' + (w.max - w.min) + '° · 겉옷 챙기기');
+    if (w.max >= 31) tips.push('🥵 더워요 · 물 자주 마시기');
+    if (w.uv >= 6) tips.push('🧴 자외선 강해요 · 선크림');
+    box.innerHTML = '<div class="wx-top"><div class="wx-ic">' + esc(w.now.ic) + '</div><div class="wx-t">' + esc(w.now.temp) + '<sup>°</sup></div><div class="wx-m">' +
+      '<div class="wx-place">📍 ' + esc(place) + ' <button id="loc-btn">' + (manual ? '바꾸기' : '도시 고르기') + '</button></div>' +
+      '<div class="wx-desc">' + esc(w.now.tx) + ' · 체감 ' + esc(w.now.feel) + '°</div><div class="wx-hl">최고 <b>' + esc(w.max) + '°</b> · 최저 <i>' + esc(w.min) + '°</i> · 비 ' + esc(w.pop) + '%</div></div></div>' +
+      ((m || e) ? '<div class="commute">' + (m ? '<div class="cmt"><small>🚇 출근길 ' + m.h + '시</small><b>' + m.ic + ' ' + m.temp + '°</b> <small style="display:inline">' + (m.pop ? '비 ' + m.pop + '%' : esc(m.tx)) + '</small></div>' : '<div class="cmt"><small>🚇 출근길</small><b>지났어요</b></div>') +
+        (e ? '<div class="cmt"><small>🏠 퇴근길 ' + e.h + '시</small><b>' + e.ic + ' ' + e.temp + '°</b> <small style="display:inline">' + (e.pop ? '비 ' + e.pop + '%' : esc(e.tx)) + '</small></div>' : '') + '</div>' : '') +
+      (tips.length ? '<div class="tips">' + tips.map(function (t) { return '<span class="tip">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="hours">' + H.map(function (x, i) { return '<div class="hr' + (i === 0 ? ' now' : '') + '"><small>' + (i === 0 ? '지금' : (x.d !== K.ymd ? '내일 ' : '') + x.h + '시') + '</small><span>' + esc(x.ic) + '</span><b>' + esc(x.temp) + '°</b><em>' + (x.pop >= 20 ? '💧' + x.pop + '%' : '') + '</em></div>'; }).join('') + '</div>' +
+      pickHtml(manual ? (localStorage.getItem(LS) || '') : '');
+    bindPick();
+  }
+  function bindPick() {
+    var b = document.getElementById('loc-btn'), sel = document.getElementById('loc-sel');
+    if (b) b.onclick = function () { document.getElementById('loc-pick').classList.toggle('on'); };
+    if (sel) sel.onchange = function () { if (!sel.value) return; if (sel.value === '__geo') { try { localStorage.removeItem(LS); } catch (e) {} return geo(); } try { localStorage.setItem(LS, sel.value); } catch (e) {} var c = CITIES.find(function (x) { return x[0] === sel.value; }); loadWx(c[1], c[2], c[0], true); };
+  }
+  function loadWx(lat, lon, place, manual) {
+    fetch(API + '/news-weather?lat=' + lat.toFixed(3) + '&lon=' + lon.toFixed(3)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error);
+      renderWx(j.wx, place, manual);
+      document.getElementById('wx-sub').textContent = '한 시간마다 업데이트';
+    }).catch(function () { document.getElementById('wx-card').innerHTML = '<div class="empty">날씨를 불러오지 못했어요</div>' + pickHtml(''); var p = document.getElementById('loc-pick'); if (p) p.classList.add('on'); bindPick(); });
+  }
+  function askPick(msg) {
+    var saved = ''; try { saved = localStorage.getItem(LS) || ''; } catch (e) {}
+    var c = CITIES.find(function (x) { return x[0] === saved; });
+    if (c) return loadWx(c[1], c[2], c[0], true);
+    document.getElementById('wx-card').innerHTML = '<div class="empty" style="text-align:left;padding:0">' + esc(msg) + '</div>' + pickHtml('');
+    document.getElementById('loc-pick').classList.add('on'); bindPick();
+  }
+  function geo() {
+    if (!navigator.geolocation) return askPick('📍 도시를 골라 주세요');
+    navigator.geolocation.getCurrentPosition(function (p) { loadWx(p.coords.latitude, p.coords.longitude, near(p.coords.latitude, p.coords.longitude), false); },
+      function () { askPick('📍 위치를 쓸 수 없어서 도시를 골라 주세요. 한 번 고르면 이 폰에 기억해 둘게요.'); }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 30 * 60000 });
+  }
+  var saved0 = ''; try { saved0 = localStorage.getItem(LS) || ''; } catch (e) {}
+  if (saved0) askPick(''); else geo();   // 도시를 직접 고른 적이 있으면 그 도시, 아니면 현재 위치
+
+  // ── 카테고리 칩: 지금 보는 섹션 표시 ──
+  var chips = document.querySelectorAll('#nav .chip'), cur = '';
+  function spy() {
+    var y = window.scrollY + 90, id = 'wx';
+    ['wx', 'an', 'cm', 'lol', 'eco', 'sci', 'ent'].forEach(function (s) { var el = document.getElementById(s); if (el && el.style.display !== 'none' && el.offsetTop <= y) id = s; });
+    if (id === cur) return; cur = id;
+    chips.forEach(function (c) { var on = c.getAttribute('href') === '#' + id; c.classList.toggle('on', on); if (on) c.parentNode.scrollTo({ left: c.offsetLeft - 14, behavior: 'smooth' }); });
+  }
+  window.addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

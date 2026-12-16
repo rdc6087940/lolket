@@ -454,6 +454,10 @@ const _WORKER = {
     if (path === '/auto-match' && request.method === 'POST') return handleAutoMatch(request, env, ctx);   // 자율 내전
     if (path === '/tpl-panel' && request.method === 'POST') return handleTplPanel(request, env);
     if (path === '/justice' && request.method === 'POST') return handleJustice(request, env);   // ⚖️ 사법부
+    if (path === '/news' && request.method === 'GET') return handleNews(request, env, url);              // 📰 룽잉 모닝 뉴스
+    if (path === '/news-weather' && request.method === 'GET') return handleNewsWeather(env, url);
+    if (path === '/news-warm' && request.method === 'GET') return handleNewsWarm(env);
+    if (path === '/news-refresh' && request.method === 'POST') return handleNewsRefresh(request, env);
     if (path === '/content' && request.method === 'POST') return handleContent(request, env);   // 🎯 컨텐츠 기획부
     if (path === '/host-rank' && request.method === 'POST') return handleHostRank(request, env);   // 🏆 진행자 랭킹   // 📋 템플릿 내전 생성 채널
     if (path === '/tcodes' && request.method === 'POST') return handleTcodes(request, env);
@@ -1260,6 +1264,8 @@ const _WORKER = {
       ctx.waitUntil(runAutoResultCheck(env).catch(e => console.error('[auto-result]', e.message)));   // 내전 결과 자동 저장
       ctx.waitUntil(runAutoMatchExpire(env).catch(e => console.error('[auto-match]', e.message)));   // 자율 내전 1시간 지나면 쫑
       ctx.waitUntil(runForumTitleRetry(env).catch(e => console.error('[forum-title]', e.message)));   // 포럼 포스트 제목 상태 표시 재시도
+      // 📰 모닝 뉴스: 한국 시간 6시대에 오늘 호를 미리 만들어 둬요 (자기 자신을 한 번 불러서 별도 요청 한도로 실행)
+      { const _nk = _nwKst(); if (_nk.h === 6) ctx.waitUntil(fetch('https://api.roonging.com/news-warm').catch(() => {})); }
     } else if (cron === '0 */6 * * *') {
       ctx.waitUntil(runScheduledRatingCalc(env));
     } else if (cron === '0 15 * * *') {
@@ -5945,6 +5951,7 @@ async function handleDoom(request, env) {
       discordId: dUser.did, discordName: dUser.name || '', updatedAt: Date.now(), via: 'doom-web' };
     if (dl) prof.dlPuuid = dl;
     await put(`${C}/discord_profiles/${dUser.did}.json${authQ}`, prof);
+    await _profMark(env, cid, dUser.did);
     return json({ ok: true, profile: { name, tag } });
   }
 
@@ -8798,14 +8805,20 @@ async function handleCalendarEventWrite(request, env) {
   });
   if (!res.ok) return json({ok:false,error:'저장 실패'},500);
   await invalidateCache('pub-communities-' + communityId + '-calendar-' + monthKey).catch(()=>{});
+  await invalidateCache('pub-communities-' + communityId + '-calendar').catch(()=>{});   // 생일 매년 표시용 전체 캘린더
   return json({ok:true});
 }
 
 // 캘린더 생일 등록 (디스코드 로그인 유저)
 async function handleCalendarBirthdayWrite(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'잘못된 요청'},400); }
-  const { communityId, discordUserId, puuId, date } = body;
-  if (!communityId || !discordUserId || !puuId || !date) return json({ok:false,error:'필수 파라미터 누락'},400);
+  const { communityId, puuId, date } = body;
+  // 🔒 디스코드 로그인 확인 (보낸 discordUserId 를 그대로 믿지 않아요 · 생일 등록은 업적 조건이기도 해요)
+  const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!du) return json({ok:false,error:'디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin:true},401);
+  const discordUserId = String(du.did);
+  if (!communityId || !puuId || !date) return json({ok:false,error:'필수 파라미터 누락'},400);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(communityId)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !/^[A-Za-z0-9_-]{10,100}$/.test(String(puuId))) return json({ok:false,error:'잘못된 값'},400);
 
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
@@ -8842,9 +8855,26 @@ async function handleCalendarBirthdayWrite(request, env) {
   });
   if (!res.ok) return json({ok:false,error:'저장 실패'},500);
   await invalidateCache('pub-communities-' + communityId + '-calendar-' + monthKey).catch(()=>{});
+  await invalidateCache('pub-communities-' + communityId + '-calendar').catch(()=>{});   // 생일 매년 표시용 전체 캘린더
   return json({ok:true});
 }
 
+// 🎂 생일은 매년 반복: 등록한 해와 상관없이 월-일(MM-DD)로 찾아요
+async function _calAllBirthdays(dbUrl, authQ, cid) {
+  const all = await fetch(`${dbUrl}/communities/${cid}/calendar.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) || {};
+  const out = [];
+  Object.values(all).forEach(mm => Object.values(mm || {}).forEach(ev => { if (ev && ev.type === 'birthday' && /^\d{4}-\d{2}-\d{2}$/.test(String(ev.date || ''))) out.push(ev); }));
+  return out;
+}
+// 오늘(포함) 이후 그 생일이 돌아오는 날 (2월 29일은 윤년이 아니면 2월 28일)
+function _bdNext(md, today) {
+  const y = +today.slice(0, 4);
+  for (const yy of [y, y + 1]) {
+    let m = md; if (m === '02-29' && !((yy % 4 === 0 && yy % 100 !== 0) || yy % 400 === 0)) m = '02-28';
+    const d = yy + '-' + m; if (d >= today) return d;
+  }
+  return (y + 1) + '-' + md;
+}
 // 캘린더 이벤트 삭제 (본인 or 관리자)
 async function handleCalendarBirthdayDelete(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'잘못된 요청'},400); }
@@ -8883,6 +8913,7 @@ async function handleCalendarBirthdayDelete(request, env) {
 
   await fetch(`${dbUrl}/communities/${communityId}/calendar/${monthKey}/${docId}.json${authQ}`, { method: 'DELETE' });
   await invalidateCache('pub-communities-' + communityId + '-calendar-' + monthKey).catch(()=>{});
+  await invalidateCache('pub-communities-' + communityId + '-calendar').catch(()=>{});   // 생일 매년 표시용 전체 캘린더
   return json({ok:true});
 }
 
@@ -9688,12 +9719,9 @@ async function handleDiscordInteraction(request, env, ctx) {
           }
           if (!cid) { await discordFollowup(appId, token, '❌ 이 디스코드 서버와 연결된 커뮤니티를 찾을 수 없습니다.\n관리자에게 디스코드 서버 ID 설정을 요청하세요.', env); return; }
 
-          const monthKey = dateStr.slice(0,7);
-          const calRes = await fetch(`${dbUrl}/communities/${cid}/calendar/${monthKey}.json${authQ}`);
-          const calData = await calRes.json() || {};
-
-          // 해당 날짜 생일 찾기
-          const birthdays = Object.values(calData).filter(ev => ev && ev.type === 'birthday' && ev.date === dateStr);
+          // 해당 날짜 생일 찾기 (매년 반복 · 등록한 해와 상관없이 월-일로)
+          const _md = dateStr.slice(5), _leap = (y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)(+dateStr.slice(0, 4));
+          const birthdays = (await _calAllBirthdays(dbUrl, authQ, cid)).filter(ev => ev.date.slice(5) === _md || (!_leap && _md === '02-28' && ev.date.slice(5) === '02-29'));
           if (!birthdays.length) {
             await discordFollowup(appId, token, `🎂 **${dateStr}** 에 등록된 생일이 없습니다.`, env);
             return;
@@ -9737,28 +9765,14 @@ async function handleDiscordInteraction(request, env, ctx) {
           const kstNow = new Date(Date.now() + 9*3600*1000);
           const today = kstNow.toISOString().slice(0,10);
 
-          // 향후 365일치 캘린더 조회
-          const months = new Set();
-          for (let i = 0; i < 12; i++) {
-            const d = new Date(kstNow);
-            d.setUTCMonth(d.getUTCMonth() + i);
-            months.add(d.toISOString().slice(0,7));
-          }
-          const allBirthdays = [];
-          await Promise.all([...months].map(async (m) => {
-            const r = await fetch(`${dbUrl}/communities/${cid}/calendar/${m}.json${authQ}`);
-            if (!r.ok) return;
-            const data = await r.json() || {};
-            Object.values(data).forEach(ev => {
-              if (ev && ev.type === 'birthday' && ev.date >= today) allBirthdays.push(ev);
-            });
-          }));
+          // 생일은 매년 반복 → 등록된 모든 생일의 '다음에 돌아오는 날' 중 가장 가까운 날
+          const allBirthdays = (await _calAllBirthdays(dbUrl, authQ, cid)).map(ev => Object.assign({}, ev, { nx: _bdNext(ev.date.slice(5), today) }));
           if (!allBirthdays.length) { await discordFollowup(appId, token, '🎂 앞으로 등록된 생일이 없습니다.', env); return; }
 
           // 가장 가까운 날짜
-          allBirthdays.sort((a,b) => a.date > b.date ? 1 : -1);
-          const nextDate = allBirthdays[0].date;
-          const nextBds = allBirthdays.filter(ev => ev.date === nextDate);
+          allBirthdays.sort((a,b) => a.nx > b.nx ? 1 : -1);
+          const nextDate = allBirthdays[0].nx;
+          const nextBds = allBirthdays.filter(ev => ev.nx === nextDate);
 
           // nickname_current에서 puuId → 닉네임 조회
           const nickRes2 = await fetch(`${dbUrl}/communities/${cid}/nickname_current.json${authQ}`);
@@ -10369,6 +10383,7 @@ async function handleDiscordInteraction(request, env, ctx) {
             await discordFollowup(_spAppId, _spToken, '❌ 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.', env);
             return;
           }
+          if (profileCid) await _profMark(env, profileCid, discordUserId);   // 처음 등록한 시각 (이미 있으면 그대로)
           await discordFollowup(_spAppId, _spToken,
             `✅ 참여 양식이 저장되었습니다!\n🎮 소환사: **${riotName}#${_tagClean}**\n${highTier ? `🏅 최고/임시 티어: **${highTier}**` : ''}\n\n내전 참가 버튼을 누르면 자동으로 입력됩니다.`, env);
         } catch (e) {
@@ -10619,6 +10634,7 @@ async function handleDiscordInteraction(request, env, ctx) {
             method: 'PUT', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(profile)
           });
+          await _profMark(env, cid, discordUserId);
 
           const laneKo = { top:'탑', jg:'정글', mid:'미드', bot:'원딜', sup:'서폿' };
           const mainStr = mainLane ? laneKo[mainLane] || mainLane : '알 수 없음';
@@ -14539,6 +14555,7 @@ async function _linkSummonerSelf(env, cid, du, name, tag, via) {
   if (dl) prof.dlPuuid = dl;
   if (!prof.riotPuuid) delete prof.riotPuuid;
   await fetch(`${dbUrl}/communities/${cid}/discord_profiles/${did}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prof) });
+  await _profMark(env, cid, did);
   const merged = puu ? await _ptSwMerge(env, cid, did, prof).catch(() => null) : null;
   return { ok: true, prof, merged };
 }
@@ -14614,6 +14631,7 @@ async function handleDiscordLinkUpdate(request, env) {
   const updated = { ...prev, discordId, riotName: name, riotTag: tag, riotPuuid: rp.ok ? rp.puuid : null, dlPuuid: dp || null, updatedAt: Date.now() };
   const res = await fetch(path, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(updated) });
   if (!res.ok) return json({ok:false,error:'수정 실패'},500);
+  if (!prev.riotName) await _profMark(env, cid, discordId);   // 처음 등록일 때만
   return json({ok:true, data:_profileAsLink(cid, discordId, updated)});
 }
 
@@ -15149,6 +15167,7 @@ const _ACH_COND = {
   ach_count:   { l: '가진 업적 수', u: '개' },
   wm_claims:   { l: '주간 미션 누적 수령', u: '개' },
   doom_hit:    { l: '멸망전 배팅 적중', u: '회' },
+  cal_bd:      { l: '캘린더에 생일 등록', u: '회' },
 };
 const _ACH_GAMES = { '': '전체', bj: '블랙잭', oe: '홀짝', shell: '야바위', hilo: '하이로우', dice: '주사위 예측' };
 const _ACH_SLOTS = { '': '전체', card: '멤버카드', stats: '전적 페이지', wallet: '지갑' };
@@ -15182,6 +15201,12 @@ async function _achCondValue(env, cid, did, puuId, c, achId) {
   if (t === 'shop_buy') return Object.values(await rdj(`${P}/shop/uorders/${did}.json${authQ}`) || {}).filter(o => o && o.st !== 'refund').length;
   if (t === 'ach_count') return Object.entries(await rdj(`${dbUrl}/communities/${cid}/member_achievements/${puuId}.json${authQ}`) || {}).filter(([k, g]) => g && k !== achId).length;
   if (t === 'wm_claims') return Object.values(await rdj(`${dbUrl}/communities/${cid}/weekly_missions/rewards/${puuId}.json${authQ}`) || {}).reduce((s, l) => s + (Array.isArray(l) ? l.length : 0), 0);
+  if (t === 'cal_bd') {
+    // 디스코드 로그인으로 캘린더에 생일을 등록했는지 (본인 등록 문서 bd_{디스코드ID} 가 어느 달에든 있으면 1)
+    const cal = await rdj(`${dbUrl}/communities/${cid}/calendar.json${authQ}&shallow=true`) || {};
+    for (const m of Object.keys(cal)) { if (await rdj(`${dbUrl}/communities/${cid}/calendar/${m}/bd_${did}.json${authQ}`)) return 1; }
+    return 0;
+  }
   if (t === 'doom_hit') {
     let v = 0;
     Object.values(await rdj(`${dbUrl}/communities/${cid}/doom_bets.json${authQ}`) || {}).forEach(mm => Object.values(mm || {}).forEach(b => { const st = b && b._settled, me = b && b[did]; if (st && me && me.side && st.winner === me.side) v++; }));
@@ -17371,3 +17396,293 @@ async function handleShop(request, env, body, ctx) {
 // ══ 부캐 · 티어 검증 화면 코드 (smurf-code 로 내려가요 · 분석 · 저장은 마스터만) ══
 const SMURF_JS = "var $ = H.$, CID = H.CID, DEMO = H.DEMO, LANES = H.LANES, KO = H.KO, S = H.S, api = H.api, esc = H.esc, toast = H.toast, luTeams = H.luTeams, luLogo = H.luLogo, luTier = H.luTier, stOf = H.stOf, renderPanel = H.renderPanel;\n  // ══ 🕵️ 부캐 · 티어 검증 (마스터 관리자 전용) ══\n  //   최종 라인업 출전 인원마다 딥롤(계정 레벨 · 시즌 기록 · 이번 시즌 솔랭 · AI 점수)과\n  //   커뮤니티 내전 학습 데이터(내전 레이팅)를 모아서 근거별 점수를 더해 의심 확률을 추정해요\n  var SM = { doom: null, loaded: false, loading: false, rows: null, at: 0, busy: false, done: 0, total: 0, lab: undefined, dd: null, filter: 'all', open: {}, scope: 'lineup' };\n  var DL = 'https://b2c-api-cdn.deeplol.gg';\n  var LAB = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/';\n  var DLPOS = { top: 'Top', jg: 'Jungle', mid: 'Middle', bot: 'Bot', sup: 'Supporter' };\n  var TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];\n  var TKO = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아', MASTER: '마스터', GRANDMASTER: '그마', CHALLENGER: '챌린저' };\n  var CAT = { smurf: '부캐 의심', tier: '티어 숨김 의심', disguise: '위장 출전 의심' };\n  // 내전 학습 데이터에서 구한 \"티어 → 내전 레이팅\" 관계 (레이팅 ≈ 390 + 55.8 × 티어 점수, 오차 표준편차 ≈ 141)\n  var ELO_A = 390.45, ELO_B = 55.83, ELO_SD = 141;\n\n  // ── 티어 점수: 아이언4 = 0 … 다이아1 = 27 · 마스터 28 · 그마 29 · 챌린저 30 (내전 학습 데이터와 같은 기준) ──\n  function tierScale(txt, div) {\n    var s = String(txt || '').toUpperCase().replace(/GRAND\\s+MASTER/, 'GRANDMASTER').trim(); if (!s || s === 'UNRANKED' || s === 'NONE') return null;\n    var p = s.split(/\\s+/), t = p[0];\n    if (t === 'MASTER') return 28; if (t === 'GRANDMASTER') return 29; if (t === 'CHALLENGER') return 30;\n    var i = TIERS.indexOf(t); if (i < 0) return null;\n    var d = div != null && +div > 0 ? +div : ({ I: 1, II: 2, III: 3, IV: 4 }[p[1]] || +p[1] || 4);\n    return i * 4 + (4 - Math.min(4, Math.max(1, d)));\n  }\n  function scaleKo(v) {\n    if (v == null) return '언랭';\n    v = Math.round(v); if (v >= 30) return '챌린저'; if (v >= 29) return '그마'; if (v >= 28) return '마스터'; if (v < 0) v = 0;\n    return TKO[TIERS[Math.floor(v / 4)]] + (4 - v % 4);\n  }\n  function tierKo(txt) { return scaleKo(tierScale(txt)); }\n  function seasonYear(n) { n = +n; return n ? (2026 - (27 - n) / 2) : null; }\n  function key(n, t) { return (String(n || '') + '#' + String(t || '')).toLowerCase().replace(/\\s+/g, ''); }\n  function pct(x) { return Math.round(x * 100); }\n  function n1(x) { return Math.round(x * 10) / 10; }\n  function _ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('doom_sm_' + k) || 'null'); localStorage.setItem('doom_sm_' + k, JSON.stringify(v)); } catch (e) { return null; } }\n\n  // ── 링크: FOW · DEEPLOL · OP.GG · YOUR.GG 전적 검색 ──\n  function links(m) {\n    var nm = String(m.name || ''), tg = String(m.tag || 'KR1'), e = encodeURIComponent;\n    return [\n      ['FOW', 'fow', 'https://www.fow.lol/find/kr/' + e(nm) + '-' + e(tg)],\n      ['DEEPLOL', 'dl', 'https://www.deeplol.gg/summoner/kr/' + e(nm) + '-' + e(tg)],\n      ['OP.GG', 'op', 'https://op.gg/ko/lol/summoners/kr/' + e(nm) + '-' + e(tg)],\n      ['YOUR.GG', 'yg', 'https://your.gg/ko/kr/profile/' + e(nm + '#' + tg)]\n    ].map(function (x) { return '<a class=\"sm-lk ' + x[1] + '\" href=\"' + esc(x[2]) + '\" target=\"_blank\" rel=\"noopener\">' + x[0] + '</a>'; }).join('');\n  }\n\n  // ── 대상: 최종 라인업(최종 확정 팀) 5명씩 · 확정 팀이 없으면 승인된 팀으로 볼 수 있어요 ──\n  function targets() {\n    var teams = SM.scope === 'approved' ? (S.teams || []).filter(function (t) { return stOf(t) === 'approved'; }) : luTeams();\n    var out = [];\n    teams.forEach(function (t) { LANES.forEach(function (l) { var m = (t.members || {})[l]; if (m && m.name) out.push({ k: t.id + '_' + l, t: t, l: l, m: m }); }); });\n    return out;\n  }\n\n  // ── 데이터 불러오기 ──\n  async function getJ(u) { var r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.json(); }\n  async function loadLab() {\n    if (SM.lab !== undefined) return SM.lab;\n    try {\n      var bust = Math.floor(Date.now() / 3600000), model = await getJ(LAB + 'latest.json?t=' + bust);\n      var com = (model.communities || []).find(function (c) { return c.cid === CID; }) || (DEMO ? (model.communities || [])[0] : null);\n      var pj = await getJ(LAB + (com ? com.file : (model.players_file || 'players.json')) + '?v=' + encodeURIComponent(model.version || bust));\n      var P = pj.players || pj, byKey = {}, byPuu = {};\n      Object.keys(P).forEach(function (k) { var p = P[k]; if (!p) return; byKey[key.apply(null, String(p.name || k).split('#'))] = p; if (p.puuid) byPuu[p.puuid] = p; });\n      SM.lab = { byKey: byKey, byPuu: byPuu, com: com ? com.name : '' };\n    } catch (e) { SM.lab = null; }\n    return SM.lab;\n  }\n  async function loadDD() {\n    if (SM.dd) return SM.dd;\n    var ver = '15.1.1', byKey = {};\n    try { var vs = await getJ('https://ddragon.leagueoflegends.com/api/versions.json'); if (vs && vs[0]) ver = vs[0]; } catch (e) {}\n    try { var cj = await getJ('https://ddragon.leagueoflegends.com/cdn/' + ver + '/data/ko_KR/champion.json'); Object.keys(cj.data || {}).forEach(function (id) { byKey[String(cj.data[id].key)] = cj.data[id].name; }); } catch (e) {}\n    SM.dd = { byKey: byKey }; return SM.dd;\n  }\n  async function fetchOne(m) {\n    var o = { sb: null, solo: null, champ: null, errs: [] };\n    var puu = m.dlPuuid || null;\n    try {\n      var j = await getJ(DL + '/summoner/summoner?riot_id_name=' + encodeURIComponent(m.name || '') + '&riot_id_tag_line=' + encodeURIComponent(m.tag || 'KR1') + '&platform_id=KR');\n      o.sb = j && j.summoner_basic_info_dict || null;\n      if (o.sb && o.sb.puu_id) { o.puuNow = o.sb.puu_id; puu = puu || o.sb.puu_id; }\n    } catch (e) { o.errs.push('계정'); }\n    if (!puu) { o.errs.push('딥롤 계정 없음'); return o; }\n    o.puu = puu;\n    var rs = await Promise.all([\n      getJ(DL + '/summoner/summoner-realtime?platform_id=KR&summoner_id=&puu_id=' + encodeURIComponent(puu)).catch(function () { o.errs.push('솔랭'); return null; }),\n      getJ(DL + '/summoner/champion-stat?puu_id=' + encodeURIComponent(puu) + '&season=27&platform_id=KR').catch(function () { o.errs.push('챔피언 통계'); return null; })\n    ]);\n    o.solo = rs[0] && rs[0].season_tier_info_dict && rs[0].season_tier_info_dict.ranked_solo_5x5 || null;\n    var cs = rs[1] && rs[1].counter_champion_stats && rs[1].counter_champion_stats.ranked_solo_5x5;\n    if (cs) {\n      var all = (cs.enemy_champion_stats && cs.enemy_champion_stats.All) || [];\n      o.champ = { tot: all.find(function (r) { return !r.champion_id; }) || null, list: all.filter(function (r) { return r.champion_id && r.games > 0; }).sort(function (a, b) { return b.games - a.games; }), pos: cs.position_rate || {} };\n    }\n    return o;\n  }\n\n  // ── 판정: 근거마다 점수(로그 오즈)를 더해 확률로 바꿔요 · 0점이면 약 7% ──\n  var BASE = -2.6;\n  function judge(x, lab) {\n    var m = x.m, d = x.d || {}, ev = [], st = {};\n    function add(cat, w, text) { ev.push({ cat: cat, w: w, text: text }); }\n    var R = tierScale(m.tier); st.reg = R;\n    var sb = d.sb, solo = d.solo, ch = d.champ;\n    // ① 계정 레벨\n    if (sb && sb.level != null) {\n      var lv = +sb.level; st.level = lv;\n      if (lv <= 60) add('smurf', 1.6, '계정 레벨 ' + lv + ' · 막 만든 계정 수준이에요');\n      else if (lv <= 120) add('smurf', 1.0, '계정 레벨 ' + lv + ' · 랭크를 시작한 지 얼마 안 된 계정이에요');\n      else if (lv <= 200) add('smurf', 0.4, '계정 레벨 ' + lv + ' · 비교적 새 계정이에요');\n      else if (lv >= 500) add('smurf', -0.5, '계정 레벨 ' + lv + ' · 오래 쓴 계정이에요');\n    }\n    // ② 이전 시즌 기록\n    var prev = (sb && sb.previous_season_tier_list) || [], pmax = null, pbest = null;\n    prev.forEach(function (p) { var v = tierScale(p.tier, p.division); if (v != null && (pmax == null || v > pmax)) { pmax = v; pbest = p; } });\n    st.prevN = prev.length; st.prevMax = pmax; st.prevBest = pbest;\n    if (sb) {\n      if (!prev.length && (st.level == null || st.level < 300)) add('smurf', 1.0, '이전 시즌 랭크 기록이 하나도 없어요 · 이번 시즌이 첫 랭크예요');\n      else if (prev.length === 1 && (st.level == null || st.level < 300)) add('smurf', 0.4, '이전 시즌 랭크 기록이 1시즌뿐이에요');\n      else if (prev.length >= 4) add('smurf', -0.3, '랭크 기록이 ' + prev.length + '시즌 이어져 있어요');\n    }\n    // ③ 이전 시즌 최고 티어 vs 등록 티어\n    if (pmax != null && R != null) {\n      var dp = pmax - R, lab1 = (seasonYear(pbest.season) || '이전') + ' 시즌 ' + scaleKo(pmax);\n      if (dp >= 8) add('tier', 2.2, lab1 + ' · 등록 티어(' + scaleKo(R) + ')보다 2티어 넘게 높아요');\n      else if (dp >= 4) add('tier', 1.3, lab1 + ' · 등록 티어(' + scaleKo(R) + ')보다 1티어 넘게 높아요');\n      else if (dp >= 2) add('tier', 0.5, lab1 + ' · 등록 티어(' + scaleKo(R) + ')보다 조금 높아요');\n    }\n    // ④ 이번 시즌 솔랭\n    var g = 0, wr = null;\n    if (solo) {\n      g = (+solo.wins || 0) + (+solo.losses || 0); wr = g ? (+solo.wins || 0) / g : null;\n      st.games = g; st.wr = wr; st.cur = solo.tier ? tierScale(solo.tier, solo.division) : null; st.high = solo.high_tier ? tierScale(solo.high_tier) : null;\n      if (st.high != null && R != null && st.high - R >= 2) add('tier', st.high - R >= 4 ? 1.2 : 0.5, '이번 시즌 최고 ' + scaleKo(st.high) + ' · 등록 티어(' + scaleKo(R) + ')보다 높아요');\n      if (g >= 20 && wr != null) {\n        if (wr >= 0.68) add('smurf', 1.4, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '% · 같은 티어에서 압도하고 있어요');\n        else if (wr >= 0.62) add('smurf', 0.9, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '% · 티어 대비 승률이 높아요');\n        else if (wr >= 0.57 && g >= 40) add('smurf', 0.4, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '%');\n        else if (wr <= 0.5 && g >= 60) add('smurf', -0.4, '이번 시즌 솔랭 ' + g + '판 승률 ' + pct(wr) + '% · 티어에 맞는 성적이에요');\n      }\n      if (g < 20 && pmax != null && R != null && pmax - R >= 2) add('tier', 0.6, '이번 시즌 솔랭이 ' + g + '판뿐이에요 · 티어를 낮게 둔 채 쉬고 있을 수 있어요');\n      if (!g && !solo.tier && !solo.high_tier) add('tier', 0.6, '이번 시즌 솔로랭크 기록이 없어요');\n    }\n    // ⑤ 이번 시즌 경기 내용 (딥롤 AI 점수 · 15분 골드 차 · KDA · 주력 챔피언)\n    var tot = ch && ch.tot;\n    if (tot && (tot.games || 0) >= 20) {\n      st.ai = tot.ai_score; st.gd15 = tot.gold_diff_15; st.kda = tot.kda; st.cspm = tot.cs_per_min;\n      if (tot.ai_score >= 62) add('smurf', 1.3, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 매 판 게임을 지배하는 수준이에요 (보통 50 안팎)');\n      else if (tot.ai_score >= 58) add('smurf', 0.8, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 같은 티어 평균(50)보다 확실히 높아요');\n      else if (tot.ai_score >= 55) add('smurf', 0.3, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 평균보다 조금 높아요');\n      else if (tot.ai_score <= 47) add('smurf', -0.3, '딥롤 AI 점수 평균 ' + n1(tot.ai_score) + ' · 티어에 맞는 경기력이에요');\n      if (tot.gold_diff_15 >= 700) add('smurf', 0.6, '15분 골드 차 평균 +' + Math.round(tot.gold_diff_15) + ' · 라인전을 크게 이겨요');\n      else if (tot.gold_diff_15 >= 400) add('smurf', 0.3, '15분 골드 차 평균 +' + Math.round(tot.gold_diff_15));\n      if (tot.kda >= 4.5) add('smurf', 0.4, 'KDA ' + n1(tot.kda) + ' · 죽지 않고 이기는 판이 많아요');\n    }\n    if (ch && ch.list.length) {\n      var top = ch.list[0]; st.topChamp = top;\n      if (top.games >= 15 && top.win_rate >= 70) add('smurf', 0.4, '주력 ' + champName(top.champion_id) + ' ' + top.games + '판 승률 ' + Math.round(top.win_rate) + '% · 한 챔피언으로 빠르게 올리는 패턴이에요');\n      // ⑥ 등록 라인을 솔랭에서 거의 안 해요\n      var pr = ch.pos && ch.pos[DLPOS[x.l]], ptot = 0; Object.keys(ch.pos || {}).forEach(function (k) { ptot += (ch.pos[k] && ch.pos[k].games) || 0; });\n      if (pr && ptot >= 30) { st.laneShare = (pr.games || 0) / ptot; if (st.laneShare < 0.1) add('disguise', 0.5, '솔랭에서 ' + KO[x.l] + ' 비중 ' + pct(st.laneShare) + '% · 등록한 라인을 거의 안 하는 계정이에요'); }\n    }\n    // ⑦ 내전 레이팅 vs 등록 티어 (커뮤니티 내전 학습 데이터)\n    var lp = lab ? (lab.byKey[key(m.name, m.tag)] || (d.puu && lab.byPuu[d.puu]) || (m.dlPuuid && lab.byPuu[m.dlPuuid])) : null;\n    if (lab) {\n      if (!lp || !(lp.custom_games > 0)) add('disguise', 0.3, '이 커뮤니티 내전 기록이 없어요 · 처음 보는 계정이에요');\n      else {\n        st.cg = lp.custom_games; st.cw = lp.custom_wins; st.elo = lp.custom_elo;\n        if (lp.custom_games >= 8 && lp.custom_elo && R != null) {\n          var z = (lp.custom_elo - (ELO_A + ELO_B * R)) / ELO_SD, imp = (lp.custom_elo - ELO_A) / ELO_B; st.eloZ = z; st.eloTier = imp;\n          var t2 = '내전 레이팅 ' + Math.round(lp.custom_elo) + ' (' + lp.custom_games + '판) · ' + scaleKo(imp) + ' 수준 실력이에요 (등록 ' + scaleKo(R) + ')';\n          if (z >= 2) add('tier', 1.8, t2); else if (z >= 1.3) add('tier', 1.0, t2); else if (z >= 0.8) add('tier', 0.4, t2);\n          else if (z <= -1) add('tier', -0.3, '내전 레이팅 ' + Math.round(lp.custom_elo) + ' · 등록 티어보다 낮거나 비슷해요');\n        } else if (lp.custom_games < 5) add('disguise', 0.15, '이 커뮤니티 내전이 ' + lp.custom_games + '판뿐이에요');\n      }\n    }\n    // ⑧ 등록할 때 계정과 지금 이름의 계정이 달라요\n    if (m.dlPuuid && d.puuNow && d.puuNow !== m.dlPuuid) add('disguise', 0.9, '지금 \"' + m.name + '#' + (m.tag || '') + '\" 이름의 계정이 등록할 때 계정과 달라요 · 이름을 바꿨거나 다른 계정일 수 있어요');\n    // ⑨ 관리자가 티어를 보정했어요\n    if (m.adj && m.origTier && tierScale(m.origTier) != null && R != null && tierScale(m.origTier) > R) add('tier', 0.4, '관리자 보정으로 등록 티어가 ' + tierKo(m.origTier) + ' → ' + scaleKo(R) + '로 낮아졌어요');\n\n    var sum = ev.reduce(function (a, e) { return a + e.w; }, 0), p = 1 / (1 + Math.exp(-(BASE + sum)));\n    var cs = { smurf: 0, tier: 0, disguise: 0 }; ev.forEach(function (e) { if (e.w > 0) cs[e.cat] += e.w; });\n    var cat = Object.keys(cs).sort(function (a, b) { return cs[b] - cs[a]; })[0];\n    // 이 사람의 실력 추정 티어: 근거 중 가장 높은 값 (이전 시즌 최고 · 이번 시즌 최고 · 내전 레이팅)\n    var est = [st.prevMax, st.high, st.eloTier].filter(function (v) { return v != null; });\n    st.est = est.length ? Math.max.apply(null, est) : null;\n    ev.sort(function (a, b) { return b.w - a.w; });\n    st.topName = st.topChamp ? champName(st.topChamp.champion_id) : ''; if (st.topChamp) st.topChamp = { games: st.topChamp.games };\n    return { p: p, ev: ev, cat: cs[cat] > 0 ? cat : null, st: st, src: { sb: !!sb, solo: !!solo, ch: !!ch, lab: !!lp }, srcN: (sb ? 1 : 0) + (solo ? 1 : 0) + (ch ? 1 : 0) + (lp ? 1 : 0) };\n  }\n  function champName(id) { return (SM.dd && SM.dd.byKey[String(id)]) || ('#' + id); }\n  function lvOf(p) { return p >= 0.7 ? 'hi' : p >= 0.4 ? 'md' : p >= 0.2 ? 'lo' : 'ok'; }\n  var LVK = { hi: '높음', md: '주의', lo: '낮음', ok: '정상' };\n\n  // ── 분석 실행 ──\n  async function run() {\n    if (SM.busy) return;\n    var list = targets(); if (!list.length) { toast('분석할 출전 인원이 없어요', true); return; }\n    SM.busy = true; SM.done = 0; SM.total = list.length; SM.rows = list.map(function (x) { return { k: x.k, t: x.t, l: x.l, m: x.m, st: 'wait' }; }); SM.at = 0;\n    draw();\n    var lab = await loadLab(); await loadDD();\n    var q = SM.rows.slice(), N = 4;\n    async function worker() {\n      while (q.length) {\n        var r = q.shift(); r.st = 'load'; drawRow(r);\n        try { r.d = await fetchOne(r.m); r.res = judge(r, lab); r.errs = r.d.errs; r.st = r.res.srcN ? 'ok' : 'err'; delete r.d; }\n        catch (e) { r.st = 'err'; r.res = null; }\n        SM.done++; drawProg();\n      }\n    }\n    await Promise.all(Array.apply(null, Array(N)).map(worker));\n    SM.busy = false; SM.at = Date.now();\n    draw();\n    // 서버에 저장해서 모든 사람이 볼 수 있게 (팀 · 소환사 이름 · 티어 · 판정 결과만)\n    try {\n      await api('smurf-save', { doomId: S.doom.id, report: { at: SM.at, scope: SM.scope, rows: SM.rows.map(function (r) { var t = r.t || {}, m = r.m || {}; return { k: r.k, tid: t.id, tn: t.name || '', tl: t.logo || '', l: r.l, m: { name: m.name || '', tag: m.tag || '', tier: m.tier || '' }, st: r.st, errs: r.errs || [], res: r.res || null }; }) } });\n    } catch (e) { toast('보고서를 저장하지 못했어요: ' + e.message, true); }\n    toast('분석을 마쳤어요 · ' + SM.rows.filter(function (r) { return r.res && r.res.p >= 0.4; }).length + '명이 주의 이상이에요');\n  }\n  // 저장된 보고서 불러오기 (모든 사람)\n  async function load() {\n    if (SM.loading) return; SM.loading = true; var did = S.doom.id;\n    try {\n      var j = await api('smurf-get', { doomId: did }), c = j.report;\n      if (SM.doom === did && c && c.rows && !SM.busy) {\n        SM.at = c.at; SM.scope = c.scope || 'lineup';\n        SM.rows = (Array.isArray(c.rows) ? c.rows : Object.values(c.rows)).filter(Boolean).map(function (r) { var t = (S.teams || []).find(function (x) { return x.id === r.tid; }) || { id: r.tid, name: r.tn || '-', logo: r.tl || '' }; return { k: r.k, t: t, l: r.l, m: r.m || {}, st: r.st, errs: r.errs || [], res: r.res }; });\n      }\n    } catch (e) {}\n    SM.loading = false; if (SM.doom === did) { SM.loaded = true; draw(); }\n  }\n  // ── 화면 ──\n  function sorted() {\n    return (SM.rows || []).slice().sort(function (a, b) { return ((b.res && b.res.p) || -1) - ((a.res && a.res.p) || -1); });\n  }\n  function ring(p) {\n    var lv = lvOf(p), C = 2 * Math.PI * 25;\n    return '<div class=\"sm-ring ' + lv + '\"><svg viewBox=\"0 0 60 60\"><circle cx=\"30\" cy=\"30\" r=\"25\" class=\"bg\"/><circle cx=\"30\" cy=\"30\" r=\"25\" class=\"fg\" stroke-dasharray=\"' + (C * p).toFixed(1) + ' ' + C.toFixed(1) + '\"/></svg><b>' + pct(p) + '<small>%</small></b></div>';\n  }\n  function badge(lab, v, cls) { return '<span class=\"sm-tb ' + (cls || '') + '\"><small>' + lab + '</small>' + esc(scaleKo(v)) + '</span>'; }\n  function rowHtml(r, i) {\n    var m = r.m, t = r.t, head = '<div class=\"sm-who\"><span class=\"sm-tm\">' + luLogo(t, 'sm') + '<span>' + esc(t.name || '') + '<i>' + KO[r.l] + '</i></span></span><b class=\"sm-nm\">' + esc(m.name) + '<i>#' + esc(m.tag || '') + '</i></b></div>';\n    var lk = '<div class=\"sm-lks\">' + links(m) + '</div>';\n    if (r.st === 'wait' || r.st === 'load') return '<div class=\"sm-card wait\" id=\"smr-' + r.k + '\"><div class=\"sm-ring ld\"><span></span></div>' + head + lk + '<div class=\"sm-st\">' + (r.st === 'load' ? '불러오는 중…' : '기다리는 중') + '</div></div>';\n    if (!r.res || !r.res.srcN) return '<div class=\"sm-card err\" id=\"smr-' + r.k + '\"><div class=\"sm-ring na\"><b>?</b></div>' + head + lk + '<div class=\"sm-st\">데이터를 불러오지 못했어요' + (r.errs && r.errs.length ? ' (' + esc(r.errs.join(' · ')) + ')' : '') + ' · 링크로 직접 확인해 주세요</div></div>';\n    var s = r.res, st = s.st, lv = lvOf(s.p), op = SM.open[r.k] != null ? SM.open[r.k] : s.p >= 0.7;\n    var tiers = '<div class=\"sm-tiers\">' + badge('등록', st.reg, 'reg') +\n      (st.high != null ? badge('이번 시즌 최고', st.high, st.reg != null && st.high - st.reg >= 2 ? 'up' : '') : '') +\n      (st.prevMax != null ? badge((seasonYear(st.prevBest && st.prevBest.season) || '이전') + ' 시즌', st.prevMax, st.reg != null && st.prevMax - st.reg >= 2 ? 'up' : '') : '') +\n      (st.eloTier != null ? badge('내전 실력', st.eloTier, st.eloZ >= 0.8 ? 'up' : '') : '') + '</div>';\n    var kv = [];\n    if (st.level != null) kv.push(['레벨', st.level]);\n    if (st.games != null) kv.push(['이번 시즌', st.games + '판' + (st.wr != null ? ' · ' + pct(st.wr) + '%' : '')]);\n    if (st.ai != null) kv.push(['AI 점수', n1(st.ai)]);\n    if (st.gd15 != null) kv.push(['15분 골드 차', (st.gd15 >= 0 ? '+' : '') + Math.round(st.gd15)]);\n    if (st.kda != null) kv.push(['KDA', n1(st.kda)]);\n    if (st.topChamp) kv.push(['주력', (st.topName || '-') + ' ' + st.topChamp.games + '판']);\n    if (st.cg != null) kv.push(['내전', st.cg + '판' + (st.elo ? ' · ' + Math.round(st.elo) : '')]);\n    kv.push(['기록 시즌', (st.prevN || 0) + '시즌']);\n    var evs = s.ev.map(function (e) {\n      var w = Math.min(100, Math.abs(e.w) / 2.2 * 100);\n      return '<li class=\"' + (e.w > 0 ? 'pos' : 'neg') + '\"><span class=\"sm-ec\">' + (e.w > 0 ? CAT[e.cat].replace(' 의심', '') : '정상 근거') + '</span><span class=\"sm-et\">' + esc(e.text) + '</span><span class=\"sm-ew\"><i style=\"width:' + w.toFixed(0) + '%\"></i><b>' + (e.w > 0 ? '+' : '−') + Math.abs(e.w).toFixed(1) + '</b></span></li>';\n    }).join('');\n    return '<div class=\"sm-card ' + lv + (op ? ' open' : '') + '\" id=\"smr-' + r.k + '\" style=\"--d:' + Math.min(i, 12) * 40 + 'ms\">' +\n      '<div class=\"sm-top\" onclick=\"smToggle(\\'' + r.k + '\\')\">' + ring(s.p) + head +\n        '<div class=\"sm-mid\">' + (s.cat && s.p >= 0.2 ? '<span class=\"sm-cat ' + s.cat + '\">' + CAT[s.cat] + '</span>' : '<span class=\"sm-cat ok\">특이점 적음</span>') + '<span class=\"sm-lv ' + lv + '\">' + LVK[lv] + '</span>' + tiers + '</div>' +\n        lk + '<span class=\"sm-chev\">▾</span></div>' +\n      '<div class=\"sm-body\"><div class=\"sm-kv\">' + kv.map(function (x) { return '<div><small>' + x[0] + '</small><b>' + esc(String(x[1])) + '</b></div>'; }).join('') + '</div>' +\n        (evs ? '<ul class=\"sm-ev\">' + evs + '</ul>' : '<div class=\"sm-none\">눈에 띄는 근거가 없어요</div>') +\n        '<div class=\"sm-src\">데이터 ' + s.srcN + '/4 · 딥롤 계정 ' + (s.src && s.src.sb ? '✓' : '✗') + ' · 솔랭 ' + (s.src && s.src.solo ? '✓' : '✗') + ' · 챔피언 통계 ' + (s.src && s.src.ch ? '✓' : '✗') + ' · 내전 기록 ' + (s.src && s.src.lab ? '✓' : '✗') + '</div></div></div>';\n  }\n  function progHtml() { return SM.busy ? '<div class=\"sm-prog\"><i style=\"width:' + (SM.total ? SM.done / SM.total * 100 : 0).toFixed(1) + '%\"></i><span>' + SM.done + ' / ' + SM.total + '명 분석 중</span></div>' : ''; }\n  function html() {\n    var MA = !!S.isMaster;\n    if (SM.doom !== S.doom.id) { SM.doom = S.doom.id; SM.rows = null; SM.open = {}; SM.scope = 'lineup'; SM.at = 0; SM.loaded = false; load(); }\n    if (!SM.loaded) return '<div class=\"sm\"><div class=\"sm-empty\"><b>보고서를 불러오는 중…</b></div></div>';\n    var nT = targets().length, rows = sorted(), ok = rows.filter(function (r) { return r.res && r.res.srcN; });\n    var cnt = { hi: 0, md: 0, lo: 0, ok: 0 }; ok.forEach(function (r) { cnt[lvOf(r.res.p)]++; });\n    var vis = rows.filter(function (r) { return SM.filter === 'all' || !r.res || (SM.filter === 'sus' ? r.res.p >= 0.4 : lvOf(r.res.p) === SM.filter); });\n    var noLineup = !luTeams().length;\n    var head = '<div class=\"sm-head\"><div><span class=\"sm-eb\">' + (MA ? 'MASTER · ' : 'REPORT · ') + esc(S.doom.name) + '</span><h2>🕵️ 부캐 · 티어 검증 보고서</h2>' +\n      '<p>' + (SM.scope === 'approved' ? '승인된 팀' : '최종 라인업') + ' 출전 인원 <b>' + (rows.length && !SM.busy ? rows.length : nT) + '명</b>의 계정 레벨 · 시즌 기록 · 이번 시즌 솔랭 · 딥롤 AI 점수 · 내전 레이팅을 모아 근거별로 점수를 매겨요.' +\n      (SM.at ? ' <span class=\"sm-at\">분석 ' + new Date(SM.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' : '') + '</p></div>' +\n      (MA ? '<div class=\"sm-acts\">' + (noLineup ? '<div class=\"seg sm-scope\"><button type=\"button\" class=\"' + (SM.scope === 'lineup' ? 'on' : '') + '\" onclick=\"smScope(\\'lineup\\')\">최종 라인업</button><button type=\"button\" class=\"' + (SM.scope === 'approved' ? 'on' : '') + '\" onclick=\"smScope(\\'approved\\')\">승인된 팀</button></div>' : '') +\n      (rows.length && !SM.busy ? '<button type=\"button\" class=\"btn sm ghost\" onclick=\"smCopy()\">보고서 복사</button>' : '') +\n      '<button type=\"button\" class=\"btn gold\" onclick=\"smRun()\"' + (SM.busy || !nT ? ' disabled' : '') + '>' + (SM.busy ? '분석 중…' : rows.length ? '↻ 다시 분석' : '▶ 분석 시작') + '</button></div>' : '') + '</div>';\n    var prog = '<div id=\"sm-prog\">' + progHtml() + '</div>';\n    if (!rows.length && !MA) return '<div class=\"sm\">' + head + '<div class=\"sm-empty\"><b>아직 공개된 보고서가 없어요</b>마스터 관리자가 분석하면 여기에 나와요</div></div>';\n    if (!rows.length) return '<div class=\"sm\">' + head + prog + '<div class=\"sm-empty\">' + (nT ? '<b>' + nT + '명을 분석할 수 있어요</b>분석 시작을 누르면 한 명씩 딥롤 · 내전 기록을 불러와요 (1분 안팎)' : '<b>분석할 출전 인원이 없어요</b>' + (noLineup ? '최종 확정된 팀이 아직 없어요 · 위에서 \"승인된 팀\"으로 바꿔서 볼 수 있어요' : '')) + '</div></div>';\n    var sum = '<div class=\"sm-sum\">' + [['hi', '높음', '70% 이상'], ['md', '주의', '40~69%'], ['lo', '낮음', '20~39%'], ['ok', '정상', '20% 미만']].map(function (x) {\n      return '<button type=\"button\" class=\"sm-sc ' + x[0] + (SM.filter === x[0] ? ' on' : '') + '\" onclick=\"smFilter(\\'' + x[0] + '\\')\"><b>' + cnt[x[0]] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></button>';\n    }).join('') + '</div>';\n    var tabs = '<div class=\"sm-fl\"><button type=\"button\" class=\"' + (SM.filter === 'all' ? 'on' : '') + '\" onclick=\"smFilter(\\'all\\')\">전체 ' + rows.length + '</button><button type=\"button\" class=\"' + (SM.filter === 'sus' ? 'on' : '') + '\" onclick=\"smFilter(\\'sus\\')\">주의 이상 ' + (cnt.hi + cnt.md) + '</button>' +\n      '<span class=\"sm-note\">높음은 근거가 펼쳐져 있어요 · 다른 카드는 누르면 펼쳐져요</span></div>';\n    return '<div class=\"sm\">' + head + prog + sum + tabs + '<div class=\"sm-list\" id=\"sm-list\">' + (vis.length ? vis.map(rowHtml).join('') : '<div class=\"sm-empty\">해당하는 인원이 없어요</div>') + '</div>' +\n      '<div class=\"sm-foot\">⚠️ 공개 전적으로 계산한 <b>추정치</b>예요. 확률이 높아도 확정 판정이 아니니, 옆의 FOW · DEEPLOL · OP.GG · YOUR.GG 링크로 전적을 직접 확인한 뒤 판단해 주세요. 분석과 보고서 복사는 마스터 관리자만 할 수 있어요.</div></div>';\n  }\n  function draw() { if (S.tab === 'smurf') renderPanel(); }\n  function drawRow(r) { var el = document.getElementById('smr-' + r.k); if (el) el.outerHTML = rowHtml(r, 0); }\n  function drawProg() {\n    var el = document.getElementById('sm-prog'); if (el) el.innerHTML = progHtml();\n    // 끝난 사람은 바로 카드에 결과를 그려요 (정렬은 다 끝난 뒤에)\n    (SM.rows || []).forEach(function (r) { if (r.st === 'ok' || r.st === 'err') { var el2 = document.getElementById('smr-' + r.k); if (el2 && el2.classList.contains('wait')) el2.outerHTML = rowHtml(r, 0); } });\n  }\n  window.smRun = function () { if (S.isMaster) run(); };\n  window.smFilter = function (f) { SM.filter = SM.filter === f && f !== 'all' ? 'all' : f; draw(); };\n  window.smScope = function (s) { if (SM.busy || !S.isMaster) return; SM.scope = s; SM.rows = null; SM.at = 0; draw(); };\n  window.smToggle = function (k) { var el = document.getElementById('smr-' + k); if (!el) return; var on = !el.classList.contains('open'); el.classList.toggle('open', on); SM.open[k] = on; };\n  window.smCopy = function () {\n    if (!S.isMaster) return;\n    var L = ['[' + S.doom.name + '] 부캐 · 티어 검증 보고서 (' + new Date(SM.at || Date.now()).toLocaleString('ko-KR') + ')', ''];\n    sorted().forEach(function (r, i) {\n      var m = r.m, s = r.res;\n      if (!s || !s.srcN) { L.push((i + 1) + '. ' + m.name + '#' + (m.tag || '') + ' (' + (r.t.name || '') + ' ' + KO[r.l] + ') · 데이터 없음'); return; }\n      L.push((i + 1) + '. ' + m.name + '#' + (m.tag || '') + ' (' + (r.t.name || '') + ' ' + KO[r.l] + ') · ' + pct(s.p) + '% ' + LVK[lvOf(s.p)] + (s.cat && s.p >= 0.2 ? ' · ' + CAT[s.cat] : '') + ' · 등록 ' + scaleKo(s.st.reg) + (s.st.est != null ? ' / 추정 ' + scaleKo(s.st.est) : ''));\n      s.ev.filter(function (e) { return e.w > 0; }).slice(0, 4).forEach(function (e) { L.push('   - ' + e.text); });\n    });\n    var txt = L.join('\\n');\n    try { navigator.clipboard.writeText(txt).then(function () { toast('보고서를 복사했어요'); }, function () { toast('복사하지 못했어요', true); }); } catch (e) { toast('복사하지 못했어요', true); }\n  };\n  return { html: html, _t: { tierScale: tierScale, scaleKo: scaleKo, judge: judge } };\n";
 const SMURF_CSS = ".sm{display:flex;flex-direction:column;gap:14px}\n.sm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:22px 24px;border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,rgba(255,92,92,.14),transparent 55%),linear-gradient(160deg,#141922,#0D1118);border:1px solid rgba(255,110,110,.22);position:relative;overflow:hidden}\n.sm-head::after{content:'';position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,92,92,.18),transparent 70%);pointer-events:none}\n.sm-eb{font-size:11px;font-weight:800;letter-spacing:.14em;color:#FF8A80}\n.sm-head h2{margin:4px 0 6px;font-size:22px;letter-spacing:-.01em}\n.sm-head p{margin:0;max-width:640px;font-size:13px;line-height:1.65;color:var(--muted)}\n.sm-head p b{color:var(--text)}\n.sm-at{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.06);font-size:11.5px;color:var(--text)}\n.sm-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;z-index:1}\n.sm-scope button{font-size:12px}\n.sm-prog{position:relative;height:30px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);overflow:hidden}\n.sm-prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(255,92,92,.35),rgba(240,198,97,.35));transition:width .35s ease}\n.sm-prog span{position:relative;display:grid;place-items:center;height:100%;font-size:12px;font-weight:700}\n.sm-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}\n.sm-sc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;text-align:left;transition:transform .15s,border-color .15s,background .15s}\n.sm-sc:hover{transform:translateY(-2px)}\n.sm-sc b{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}\n.sm-sc span{font-size:13px;font-weight:800}\n.sm-sc small{font-size:11px;color:var(--dim)}\n.sm-sc.hi b,.sm-sc.hi span{color:#FF6B6B}.sm-sc.md b,.sm-sc.md span{color:#FFB547}.sm-sc.lo b,.sm-sc.lo span{color:#E8D36A}.sm-sc.ok b,.sm-sc.ok span{color:#5ED39A}\n.sm-sc.on.hi{border-color:rgba(255,107,107,.6);background:rgba(255,107,107,.08)}.sm-sc.on.md{border-color:rgba(255,181,71,.6);background:rgba(255,181,71,.08)}.sm-sc.on.lo{border-color:rgba(232,211,106,.6);background:rgba(232,211,106,.07)}.sm-sc.on.ok{border-color:rgba(94,211,154,.6);background:rgba(94,211,154,.07)}\n.sm-fl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n.sm-fl button{padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;cursor:pointer}\n.sm-fl button.on{background:var(--text);color:#0B0E14;border-color:var(--text)}\n.sm-note{margin-left:auto;font-size:11.5px;color:var(--dim)}\n.sm-list{display:flex;flex-direction:column;gap:8px}\n.sm-card{border-radius:14px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));overflow:hidden;animation:smIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms);border-left:3px solid transparent}\n.sm-card.hi{border-left-color:#FF6B6B;background:linear-gradient(90deg,rgba(255,107,107,.08),rgba(255,255,255,.015) 40%)}\n.sm-card.md{border-left-color:#FFB547;background:linear-gradient(90deg,rgba(255,181,71,.07),rgba(255,255,255,.015) 40%)}\n.sm-card.lo{border-left-color:#E8D36A}\n.sm-card.ok{border-left-color:rgba(94,211,154,.6)}\n.sm-card.wait,.sm-card.err{display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap}\n.sm-card.wait .sm-st,.sm-card.err .sm-st{font-size:12px;color:var(--dim);flex-basis:100%;padding-left:62px;margin-top:-6px}\n@keyframes smIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}\n.sm-top{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;flex-wrap:wrap}\n.sm-ring{position:relative;width:52px;height:52px;flex-shrink:0;display:grid;place-items:center}\n.sm-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}\n.sm-ring circle{fill:none;stroke-width:5}\n.sm-ring .bg{stroke:rgba(255,255,255,.08)}\n.sm-ring .fg{stroke-linecap:round;animation:smRing .9s cubic-bezier(.2,.8,.2,1) both}\n@keyframes smRing{from{stroke-dasharray:0 200}}\n.sm-ring b{position:relative;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}\n.sm-ring b small{font-size:9px;font-weight:700;opacity:.7}\n.sm-ring.hi .fg{stroke:#FF6B6B}.sm-ring.hi b{color:#FF8A80}\n.sm-ring.md .fg{stroke:#FFB547}.sm-ring.md b{color:#FFC977}\n.sm-ring.lo .fg{stroke:#E8D36A}\n.sm-ring.ok .fg{stroke:#5ED39A}\n.sm-ring.na{border-radius:50%;border:2px dashed rgba(255,255,255,.15)}.sm-ring.na b{color:var(--dim)}\n.sm-ring.ld span{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.08);border-top-color:var(--gold);animation:smSpin .8s linear infinite}\n@keyframes smSpin{to{transform:rotate(360deg)}}\n.sm-who{display:flex;flex-direction:column;gap:3px;min-width:170px;flex:0 1 210px}\n.sm-tm{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-weight:700}\n.sm-tm i{font-style:normal;margin-left:6px;padding:0 6px;border-radius:4px;background:rgba(255,255,255,.07);color:var(--text);font-size:10.5px}\n.sm-tm .lu-logo.sm{width:20px;height:20px;border-radius:6px;font-size:10px}\n.sm-nm{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sm-nm i{font-style:normal;color:var(--dim);font-weight:600;font-size:12.5px;margin-left:2px}\n.sm-mid{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:220px}\n.sm-cat{padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:800}\n.sm-cat.smurf{background:rgba(255,107,107,.15);color:#FF8A80}\n.sm-cat.tier{background:rgba(199,125,255,.15);color:#D6A4FF}\n.sm-cat.disguise{background:rgba(90,176,255,.15);color:#8CC8FF}\n.sm-cat.ok{background:rgba(94,211,154,.12);color:#7EE0AE}\n.sm-lv{font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.06)}\n.sm-lv.hi{color:#FF6B6B}.sm-lv.md{color:#FFB547}.sm-lv.lo{color:#E8D36A}.sm-lv.ok{color:#5ED39A}\n.sm-tiers{display:flex;gap:4px;flex-wrap:wrap}\n.sm-tb{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);font-size:11.5px;font-weight:800}\n.sm-tb small{font-size:10px;font-weight:700;color:var(--dim)}\n.sm-tb.reg{border-color:rgba(240,198,97,.35);background:rgba(240,198,97,.08);color:var(--gold)}\n.sm-tb.up{border-color:rgba(255,107,107,.45);background:rgba(255,107,107,.1);color:#FF9C94}\n.sm-lks{display:flex;gap:4px;flex-wrap:wrap}\n.sm-lk{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:.02em;text-decoration:none;border:1px solid rgba(255,255,255,.1);transition:transform .12s,filter .12s}\n.sm-lk:hover{transform:translateY(-1px);filter:brightness(1.2)}\n.sm-lk.fow{background:rgba(0,174,239,.12);color:#5CCBFF;border-color:rgba(0,174,239,.35)}\n.sm-lk.dl{background:rgba(93,99,255,.14);color:#9EA2FF;border-color:rgba(93,99,255,.4)}\n.sm-lk.op{background:rgba(83,131,232,.14);color:#8EB0FF;border-color:rgba(83,131,232,.4)}\n.sm-lk.yg{background:rgba(255,196,0,.1);color:#FFD34D;border-color:rgba(255,196,0,.35)}\n.sm-chev{color:var(--dim);font-size:13px;transition:transform .2s}\n.sm-card.open .sm-chev{transform:rotate(180deg)}\n.sm-body{display:none;padding:0 16px 16px 82px;flex-direction:column;gap:10px}\n.sm-card.open .sm-body{display:flex;animation:smIn .3s ease both}\n.sm-kv{display:flex;flex-wrap:wrap;gap:6px}\n.sm-kv div{display:flex;flex-direction:column;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.035);min-width:74px}\n.sm-kv small{font-size:10.5px;color:var(--dim);font-weight:700}\n.sm-kv b{font-size:13px;font-variant-numeric:tabular-nums}\n.sm-ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}\n.sm-ev li{display:grid;grid-template-columns:78px 1fr 120px;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.025);font-size:12.5px;line-height:1.5}\n.sm-ec{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:5px;text-align:center;background:rgba(255,107,107,.12);color:#FF9C94}\n.sm-ev li.neg .sm-ec{background:rgba(94,211,154,.12);color:#7EE0AE}\n.sm-ev li.neg .sm-et{color:var(--muted)}\n.sm-ew{display:flex;align-items:center;gap:6px}\n.sm-ew i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#FF6B6B,#FFB547)}\n.sm-ev li.neg .sm-ew i{background:#5ED39A}\n.sm-ew b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto}\n.sm-none,.sm-src{font-size:11.5px;color:var(--dim)}\n.sm-empty{padding:40px 20px;text-align:center;border-radius:14px;border:1px dashed rgba(255,255,255,.12);color:var(--muted);font-size:13px;line-height:1.7}\n.sm-empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}\n.sm-foot{padding:12px 14px;border-radius:12px;background:rgba(255,181,71,.06);border:1px solid rgba(255,181,71,.2);font-size:12px;line-height:1.7;color:var(--muted)}\n.sm-foot b{color:#FFC977}\n@media (max-width:720px){\n  .sm-sum{grid-template-columns:repeat(2,1fr)}\n  .sm-head{padding:18px}\n  .sm-body{padding:0 12px 14px}\n  .sm-ev li{grid-template-columns:1fr;gap:4px}\n  .sm-ec{justify-self:start}\n  .sm-note{display:none}\n  .sm-card.wait .sm-st,.sm-card.err .sm-st{padding-left:0}\n}\n";
+
+// ══════════════════════════════════════════════════════════════════════
+// 📰 룽잉 모닝 뉴스 (news.html?c={cid}) — 매일 아침 6시(한국 시간) 새 호
+//   GET /news?c={cid}          → 오늘 호 (6시 전이면 어제 호) = 공통(기념일 · 뉴스) + 커뮤니티(생일 · 어제 MVP · 공지 · 새 얼굴)
+//   GET /news-weather?lat&lon  → 그 위치의 오늘 시간대별 날씨 (Open-Meteo · 키 없음 · 30분 캐시)
+//   GET /news-warm             → 오늘 호 공통 부분을 미리 만들어 둠 (15분 스케줄러가 6시대에 한 번 부름 · 이미 있으면 그대로)
+//   저장: news_daily/{YYYY-MM-DD} (공통) · communities/{cid}/news_daily/{YYYY-MM-DD} (커뮤니티) · communities/{cid}/news_seen (새 얼굴 비교용)
+//   뉴스: 네이버 뉴스 검색 API (worker 환경변수 NAVER_CLIENT_ID · NAVER_CLIENT_SECRET) — 제목 · 요약 · 언론사 · 원문 링크만
+// ══════════════════════════════════════════════════════════════════════
+// 소환사 계정을 처음 등록한 시각 (수정은 안 바뀜) — communities/{cid}/profile_created/{did} = ms
+//   모닝 브리핑 "새로 오신 분" = 이 시각이 브리핑 시점 기준 24시간 안인 사람
+async function _profMark(env, cid, did) {
+  if (!cid || !did) return;
+  const { dbUrl, authQ } = _amBase(env), U = `${dbUrl}/communities/${cid}/profile_created/${did}.json${authQ}`;
+  try { await _fbTx(U, cur => cur ? { abort: 'has' } : { value: Date.now() }); } catch (e) {}
+}
+function _nwKst(ms) { const d = new Date((ms || Date.now()) + 9 * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), dow: d.getUTCDay(), ymd: d.toISOString().slice(0, 10) }; }
+function _nwShift(ymd, days) { const t = Date.parse(ymd + 'T00:00:00Z') + days * 86400e3; return new Date(t).toISOString().slice(0, 10); }
+// 오늘 호 날짜: 한국 시간 6시 전이면 어제 호
+function _nwIssueDate(ms) { const k = _nwKst(ms); return k.h < 6 ? _nwShift(k.ymd, -1) : k.ymd; }
+
+// ── 기념일 (양력 고정) ── 공휴일은 h:1
+const _NW_FIXED = {
+  '01-01': [['신정', 1]], '02-14': [['밸런타인데이']], '03-01': [['삼일절', 1]], '03-03': [['납세자의 날']], '03-08': [['세계 여성의 날']], '03-14': [['화이트데이']], '03-22': [['세계 물의 날']],
+  '04-05': [['식목일']], '04-07': [['보건의 날']], '04-14': [['블랙데이']], '04-19': [['4·19 혁명 기념일']], '04-20': [['장애인의 날']], '04-21': [['과학의 날']], '04-22': [['정보통신의 날'], ['지구의 날']], '04-25': [['법의 날']],
+  '05-01': [['노동절(근로자의 날)']], '05-05': [['어린이날', 1]], '05-08': [['어버이날']], '05-11': [['입양의 날']], '05-15': [['스승의 날']], '05-18': [['5·18 민주화운동 기념일']], '05-19': [['발명의 날']], '05-21': [['부부의 날']], '05-31': [['바다의 날']],
+  '06-05': [['환경의 날']], '06-06': [['현충일', 1]], '06-10': [['6·10 민주항쟁 기념일']], '06-25': [['6·25 전쟁일']], '07-17': [['제헌절', 1]], '08-15': [['광복절', 1]], '09-07': [['사회복지의 날']],
+  '10-01': [['국군의 날']], '10-02': [['노인의 날']], '10-03': [['개천절', 1]], '10-05': [['세계 한인의 날']], '10-09': [['한글날', 1]], '10-15': [['체육의 날']], '10-24': [['국제연합일']], '10-25': [['독도의 날']], '10-31': [['핼러윈']],
+  '11-03': [['학생독립운동 기념일']], '11-11': [['빼빼로데이'], ['농업인의 날']], '11-17': [['순국선열의 날']], '12-03': [['소비자의 날']], '12-05': [['무역의 날']], '12-24': [['크리스마스 이브']], '12-25': [['성탄절', 1]], '12-31': [['올해의 마지막 날']],
+};
+// ── 음력 공휴일 (양력 날짜 · 한국천문연구원 음력 자료 기준) ──
+const _NW_LUNAR = {
+  2026: { '02-16': '설날 연휴', '02-17': '설날', '02-18': '설날 연휴', '05-24': '부처님 오신 날', '09-24': '추석 연휴', '09-25': '추석', '09-26': '추석 연휴' },
+  2027: { '02-06': '설날 연휴', '02-07': '설날', '02-08': '설날 연휴', '05-13': '부처님 오신 날', '09-14': '추석 연휴', '09-15': '추석', '09-16': '추석 연휴' },
+  2028: { '01-26': '설날 연휴', '01-27': '설날', '01-28': '설날 연휴', '05-02': '부처님 오신 날', '10-02': '추석 연휴', '10-03': '추석', '10-04': '추석 연휴' },
+};
+function _nwAnniv(ymd) {
+  const md = ymd.slice(5), y = +ymd.slice(0, 4), out = [];
+  ((_NW_LUNAR[y] || {})[md]) && out.push({ n: _NW_LUNAR[y][md], h: 1 });
+  (_NW_FIXED[md] || []).forEach(a => out.push({ n: a[0], h: a[1] ? 1 : 0 }));
+  return out;
+}
+// 다음 공휴일까지 (오늘 다음 날부터 1년 안)
+function _nwNextHoliday(ymd) {
+  for (let i = 1; i <= 370; i++) { const d = _nwShift(ymd, i), h = _nwAnniv(d).find(a => a.h); if (h) return { date: d, n: h.n, dd: i }; }
+  return null;
+}
+
+// ── 네이버 뉴스 ──
+const _NW_CATS = [
+  { k: 'lol', q: ['LCK', '롤 e스포츠'] },
+  { k: 'eco', q: ['증시 코스피', '경제 금리 환율'] },
+  { k: 'sci', q: ['과학기술 연구', '우주 인공지능'] },
+  { k: 'ent', q: ['연예', '아이돌 드라마'] },
+];
+const _NW_PRESS = { 'yna.co.kr': '연합뉴스', 'yonhapnewstv.co.kr': '연합뉴스TV', 'chosun.com': '조선일보', 'joongang.co.kr': '중앙일보', 'donga.com': '동아일보', 'hani.co.kr': '한겨레', 'khan.co.kr': '경향신문',
+  'mk.co.kr': '매일경제', 'hankyung.com': '한국경제', 'sedaily.com': '서울경제', 'edaily.co.kr': '이데일리', 'mt.co.kr': '머니투데이', 'fnnews.com': '파이낸셜뉴스', 'asiae.co.kr': '아시아경제', 'heraldcorp.com': '헤럴드경제',
+  'news1.kr': '뉴스1', 'newsis.com': '뉴시스', 'kbs.co.kr': 'KBS', 'imbc.com': 'MBC', 'sbs.co.kr': 'SBS', 'jtbc.co.kr': 'JTBC', 'ytn.co.kr': 'YTN', 'mbn.co.kr': 'MBN', 'nocutnews.co.kr': '노컷뉴스', 'ohmynews.com': '오마이뉴스',
+  'inven.co.kr': '인벤', 'thisisgame.com': '디스이즈게임', 'gamemeca.com': '게임메카', 'dailyesports.com': '데일리e스포츠', 'sportsseoul.com': '스포츠서울', 'osen.co.kr': 'OSEN', 'xportsnews.com': '엑스포츠뉴스',
+  'starnewskorea.com': '스타뉴스', 'sportschosun.com': '스포츠조선', 'isplus.com': '일간스포츠', 'tenasia.co.kr': '텐아시아', 'dongascience.com': '동아사이언스', 'zdnet.co.kr': '지디넷코리아', 'etnews.com': '전자신문', 'hellodd.com': '헬로디디' };
+function _nwText(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+function _nwPress(url) { try { const h = new URL(url).hostname.replace(/^(www|m|news|n|sports|biz|star|enter|game)\./, ''); for (const k in _NW_PRESS) if (h === k || h.endsWith('.' + k)) return _NW_PRESS[k]; return h; } catch (e) { return ''; } }
+// 네이버 뉴스 검색 — 새 NAVER API HUB(네이버클라우드) 키와 예전 네이버 개발자센터 '검색' 키 둘 다 돼요
+//   HUB: https://naverapihub.apigw.ntruss.com/search/v1/news (X-NCP-APIGW-API-KEY-ID / X-NCP-APIGW-API-KEY)
+//   예전: https://openapi.naver.com/v1/search/news.json (X-Naver-Client-Id / X-Naver-Client-Secret)
+//   한쪽이 인증 오류(401·403)면 다른 쪽으로 한 번 더 시도하고, 된 쪽을 기억해요
+let _nwNaverMode = null;
+async function _nwNaver(env, q) {
+  const id = env.NAVER_CLIENT_ID, sec = env.NAVER_CLIENT_SECRET, qs = 'display=30&sort=date&query=' + encodeURIComponent(q);
+  const hub = () => fetch('https://naverapihub.apigw.ntruss.com/search/v1/news?format=json&start=1&' + qs, { headers: { 'X-NCP-APIGW-API-KEY-ID': id, 'X-NCP-APIGW-API-KEY': sec } });
+  const old = () => fetch('https://openapi.naver.com/v1/search/news.json?' + qs, { headers: { 'X-Naver-Client-Id': id, 'X-Naver-Client-Secret': sec } });
+  const first = _nwNaverMode || (env.NAVER_API_HUB === '0' ? 'old' : 'hub');
+  let r = await (first === 'hub' ? hub() : old()), mode = first;
+  if (r.status === 401 || r.status === 403) { mode = first === 'hub' ? 'old' : 'hub'; r = await (mode === 'hub' ? hub() : old()); }
+  if (!r.ok) throw new Error('naver ' + r.status);
+  _nwNaverMode = mode;
+  const j = await r.json();
+  return (j.items || []).map(it => ({ t: _nwText(it.title), s: _nwText(it.description).slice(0, 160), u: it.originallink || it.link, at: Date.parse(it.pubDate) || 0 }));
+}
+async function _nwCollectNews(env) {
+  const out = {};
+  if (!env.NAVER_CLIENT_ID || !env.NAVER_CLIENT_SECRET) return { out, naver: false };
+  const since = Date.now() - 30 * 3600e3;
+  await Promise.all(_NW_CATS.map(async c => {
+    const lists = await Promise.all(c.q.map(q => _nwNaver(env, q).catch(() => [])));
+    const all = [].concat(...lists).filter(x => x.t && x.u && x.at >= since).sort((a, b) => b.at - a.at);
+    const seen = new Set(), pick = [];
+    for (const x of all) {
+      const key = x.t.replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 14);   // 비슷한 제목 하나만
+      if (seen.has(key) || seen.has(x.u)) continue;
+      seen.add(key); seen.add(x.u);
+      pick.push({ t: x.t, s: x.s, u: x.u, p: _nwPress(x.u), at: x.at });
+      if (pick.length >= 6) break;
+    }
+    out[c.k] = pick;
+  }));
+  return { out, naver: true };
+}
+// 오늘 호 공통 부분 (없으면 만들어서 저장)
+async function _nwIssue(env, date, build) {
+  const { dbUrl, authQ } = _amBase(env), U = `${dbUrl}/news_daily/${date}.json${authQ}`;
+  let is = await fetch(U).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (is && is.gen) return is;
+  const blank = { date, gen: 0, anniv: _nwAnniv(date), next: _nwNextHoliday(date), naver: true, news: {} };
+  if (!build) return blank;
+  // 네이버 호출은 그날 한 번만: 실패했으면 30분 동안은 다시 부르지 않아요 (보는 사람이 많아도 호출이 늘지 않게)
+  if (is && is.failAt && Date.now() - is.failAt < 30 * 60e3) return blank;
+  const n = await _nwCollectNews(env);
+  is = { date, gen: Date.now(), anniv: _nwAnniv(date), next: _nwNextHoliday(date), naver: n.naver, news: n.out };
+  const cnt = Object.values(n.out).reduce((s, l) => s + (l || []).length, 0);
+  if (!n.naver || cnt > 0) await fetch(U, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(is) }).catch(() => {});
+  else { await fetch(U, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ failAt: Date.now() }) }).catch(() => {}); return blank; }
+  return is;
+}
+
+// ── 커뮤니티 소식 (생일 · 어제 MVP · 새 얼굴) — 그날 처음 볼 때 한 번 만들어 저장 ──
+async function _nwComm(env, cid, date) {
+  const { dbUrl, authQ } = _amBase(env), C = `${dbUrl}/communities/${cid}`, U = `${C}/news_daily/${date}.json${authQ}`;
+  const rj = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const saved = await rj(U);
+  if (saved && saved.gen && saved.v === 5) return saved;
+  const yday = _nwShift(date, -1);
+  const fromKey = 'match_' + (Date.parse(yday + 'T00:00:00+09:00') - 10 * 86400e3);
+  const [bds, nick, matches, profs, created] = await Promise.all([
+    _calAllBirthdays(dbUrl, authQ, cid),
+    rj(`${C}/nickname_current.json${authQ}`),
+    rj(`${C}/matches.json${authQ}${authQ ? '&' : '?'}orderBy=%22%24key%22&startAt=${encodeURIComponent(JSON.stringify(fromKey))}`),
+    rj(`${C}/discord_profiles.json${authQ}`),
+    rj(`${C}/profile_created.json${authQ}`),
+  ]);
+  // 🎂 오늘 생일 (매년 반복 · 2월 29일은 평년엔 2월 28일)
+  const md = date.slice(5), y = +date.slice(0, 4), leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const birthdays = [...new Set(bds.filter(ev => ev.date.slice(5) === md || (!leap && md === '02-28' && ev.date.slice(5) === '02-29')).map(ev => (nick || {})[ev.puuId] || '').filter(Boolean))];
+  // 🏅 어제 내전 MVP (이긴 팀에서 킬+어시스트 최고 · 같으면 딜량) — 경기 기록이 있는 판만
+  const mvp = [];
+  Object.entries(matches || {}).forEach(([mk, m]) => {
+    if (!m || _isJjong(m)) return;
+    // 내전 날짜: 시작 시간(2026-12-15T21:00) · 모바시처럼 시간이 없으면 만든 시각(match_{ms})
+    let day = /^\d{4}-\d{2}-\d{2}/.test(String(m.time || '')) ? String(m.time).slice(0, 10) : '';
+    if (!day) { const ts = +String(mk || '').replace(/^match_/, '') || 0; if (ts) day = _nwKst(ts).ymd; }
+    if (day !== yday) return;
+    _arArr(m._resultMatches).forEach((rm, i) => {
+      const gd = rm && rm.gameData; if (!gd || (rm.winner !== 'a' && rm.winner !== 'b')) return;
+      const team = _arArr(rm.winner === 'a' ? gd.teamA : gd.teamB); if (!team.length) return;
+      const best = team.slice().sort((p, q) => ((q.k || 0) + (q.a || 0)) - ((p.k || 0) + (p.a || 0)) || (q.dmg || 0) - (p.dmg || 0))[0];
+      mvp.push({ m: String(m.name || '내전').slice(0, 40), g: rm.label || ((i + 1) + '경기'), n: String(best.name || '소환사').slice(0, 30), c: best.champion || '', kda: `${best.k || 0}/${best.d || 0}/${best.a || 0}`, ver: gd.ddVer || '' });
+    });
+  });
+  const _now = Date.now(), created2 = await _nwOldCheck(env, cid, await _nwBackfill(env, cid, profs, created), profs, _now);
+  const out = { v: 5, gen: _now, birthdays: birthdays.slice(0, 30), mvp: mvp.slice(0, 20), newbies: _nwNewbies(created2, profs, _now), newbiesAt: _now };
+  await fetch(U, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(out) }).catch(() => {});
+  return out;
+}
+
+// 👋 새로 오신 분: 소환사 계정을 처음 등록한 시각이 기준 시각(브리핑을 만든 때 · 또는 마스터가 업데이트한 때)에서 24시간 안인 사람 (수정은 해당 없음)
+// 첫 등록 시각 기록이 생기기 전에 등록한 멤버: 프로필의 마지막 저장 시각(updatedAt)으로 한 번만 채워요
+//   (그 뒤로는 이 기록이 고정이라 수정해도 바뀌지 않아요 · 시각을 모르면 0 = 예전 멤버)
+async function _nwBackfill(env, cid, profs, created) {
+  const { dbUrl, authQ } = _amBase(env), add = {}, c = created && typeof created === 'object' ? created : {};
+  Object.keys(profs || {}).forEach(k => { if (profs[k] && profs[k].riotName && c[k] == null) add[k] = Number(profs[k].updatedAt) || 0; });
+  if (Object.keys(add).length) await fetch(`${dbUrl}/communities/${cid}/profile_created.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(add) }).catch(() => {});
+  return Object.assign({}, c, add);
+}
+// 기존 멤버 걸러내기: 후보(24시간 안)가 ① 24시간보다 전에 디스코드로 내전에 참가한 기록이 있거나 ② stats 판수가 10판 이상이면(워커 캐시에 있을 때만) 기존 멤버 → 처음 등록 시각을 0으로 고정
+//   (디스코드 참가는 소환사를 등록해야 할 수 있어서) · 기준 시각 전에 만든 최근 내전 100개만 봐요 · 한 번 확인한 사람은 다시 안 봐요
+async function _nwOldCheck(env, cid, created, profs, ref) {
+  const c = Object.assign({}, created || {}), cand = _nwNewbieIds(c, profs, ref);
+  if (!cand.length) return c;
+  const { dbUrl, authQ } = _amBase(env), C = `${dbUrl}/communities/${cid}`, q = authQ ? authQ + '&' : '?';
+  const rj = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const okd = await rj(`${C}/profile_new_ok2.json${authQ}`) || {};
+  const need = cand.filter(d => !okd[d]);
+  if (!need.length) return c;
+  const cutoff = ref - 24 * 3600e3;
+  const [ms, dl] = await Promise.all([
+    rj(`${C}/matches.json${q}orderBy=%22%24key%22&endAt=${encodeURIComponent(JSON.stringify('match_' + cutoff))}&limitToLast=100`),
+    _nwDlCounts(env, cid),
+  ]);
+  const old = new Set();
+  // 📊 stats 판수: 이 커뮤니티 내전 판수(딥롤 멤버 목록)가 10판 이상이면 기존 멤버
+  const nk = (n, t) => (String(n || '') + '#' + String(t || '')).toLowerCase().replace(/\s+/g, '');
+  if (dl) need.forEach(d => { const p = profs[d] || {}; const n = Math.max((p.dlPuuid && dl.byPuu[p.dlPuuid]) || 0, dl.byName[nk(p.riotName, p.riotTag)] || 0); if (n >= 10) old.add(d); });
+  Object.entries(ms || {}).forEach(([mk, m]) => {
+    const mts = +String(mk).replace(/^match_/, '') || 0;
+    const walk = (o, dep) => {
+      if (!o || typeof o !== 'object' || dep > 6) return;
+      if (o.discordId != null && need.includes(String(o.discordId))) { const t = Number(o.joinedAt) || mts; if (t && t < cutoff) old.add(String(o.discordId)); }
+      for (const k in o) if (k !== 'gameData' && k !== '_resultMatches') walk(o[k], dep + 1);
+    };
+    walk(m, 0);
+  });
+  const fix = {}, ok = {};
+  // 기존 멤버로 확인된 사람은 고정 · "새 멤버 맞음"은 두 자료를 다 읽었을 때만 기록 (하나라도 못 읽으면 다음에 다시 확인)
+  need.forEach(d => { if (old.has(d)) { fix[d] = 0; c[d] = 0; } else if (ms && dl) ok[d] = ref; });
+  if (Object.keys(fix).length) await fetch(`${C}/profile_created.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fix) }).catch(() => {});
+  if (Object.keys(ok).length) await fetch(`${C}/profile_new_ok2.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ok) }).catch(() => {});
+  return c;
+}
+// stats 판수: 딥롤을 직접 부르지 않고, 워커에 이미 있는 서버 정보 캐시(server-info-{서버id} · /server-info · 오버레이가 채움)만 봐요
+//   캐시가 없으면 null → 판수 조건은 건너뛰어요
+async function _nwDlCounts(env, cid) {
+  const { dbUrl, authQ } = _amBase(env);
+  const sid = await cachedFetch(`deeplol-sid-${cid}`, async () => { const r = await fetch(`${dbUrl}/communities_info/${cid}/deeplolServerId.json${authQ}`); return r.ok ? await r.json() : null; }, 3600).catch(() => null);
+  if (!sid) return null;
+  try {
+    const hit = await caches.default.match(new Request('https://cache.roonging.com/server-info-' + sid));
+    const j = hit ? await hit.json() : null;
+    const list = (j && j.tournament_stats && j.tournament_stats.tournament_stats_all_list) || null;
+    if (!list || !list.length) return null;
+    const byPuu = {}, byName = {};
+    list.forEach(m => {
+      const n = Number(m.cnt) || 0; if (m.puu_id) byPuu[m.puu_id] = n;
+      if (m.riot_name) byName[(String(m.riot_name) + '#' + String(m.riot_tag || '')).toLowerCase().replace(/\s+/g, '')] = n;
+    });
+    return { byPuu, byName };
+  } catch (e) { return null; }
+}
+function _nwNewbieIds(created, profs, ref) {
+  return Object.entries(created || {}).filter(([k, t]) => Number(t) > 0 && ref - Number(t) <= 24 * 3600e3 && Number(t) <= ref && profs && profs[k] && profs[k].riotName).map(([k]) => k);
+}
+function _nwNewbies(created, profs, ref) {
+  return Object.entries(created || {}).filter(([k, t]) => Number(t) > 0 && ref - Number(t) <= 24 * 3600e3 && Number(t) <= ref && profs && profs[k] && profs[k].riotName)
+    .sort((a, b) => a[1] - b[1]).slice(0, 30).map(([k]) => profs[k].riotName + (profs[k].riotTag ? '#' + profs[k].riotTag : ''));
+}
+// POST /news-refresh { c, token, check? } — 마스터만: 지금 시점 기준으로 "새로 오신 분" 목록 다시 모으기 (6시가 아니어도)
+async function handleNewsRefresh(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) {}
+  const s = b.token ? getSession(String(b.token)) : null, master = !!(s && s.role === 'master');
+  if (b.check) return json({ ok: true, master });
+  if (!master) return json({ ok: false, error: '마스터 관리자만 할 수 있어요' }, 403);
+  const cid = String(b.c || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '잘못된 커뮤니티' }, 400);
+  const date = _nwIssueDate(), { dbUrl, authQ } = _amBase(env), C = `${dbUrl}/communities/${cid}`;
+  const rj = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const base = await _nwComm(env, cid, date);   // 오늘 소식이 아직 없으면 먼저 만들고
+  const [profs, created] = await Promise.all([rj(`${C}/discord_profiles.json${authQ}`), rj(`${C}/profile_created.json${authQ}`)]);
+  const now = Date.now(), newbies = _nwNewbies(await _nwOldCheck(env, cid, await _nwBackfill(env, cid, profs, created), profs, now), profs, now);
+  await fetch(`${C}/news_daily/${date}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ newbies, newbiesAt: now }) }).catch(() => {});
+  await invalidateCache(`news-c-${cid}-${date}`).catch(() => {});
+  return json({ ok: true, newbies, newbiesAt: now, base: !!base });
+}
+async function handleNews(request, env, url) {
+  const cid = String(url.searchParams.get('c') || '');
+  if (cid && !/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '잘못된 커뮤니티' }, 400);
+  const date = _nwIssueDate();
+  try {
+    const issue = await cachedFetch('news-issue-' + date, () => _nwIssue(env, date, true), 600);
+    let comm = null;
+    if (cid) {
+      const { dbUrl, authQ } = _amBase(env);
+      const [c, ci] = await Promise.all([
+        cachedFetch(`news-c-${cid}-${date}`, () => _nwComm(env, cid, date), 600),
+        cachedFetch(`news-ci-${cid}`, () => fetch(`${dbUrl}/communities_info/${cid}.json${authQ}`).then(r => r.ok ? r.json() : null).then(v => v ? { name: v.name || '', notice: String(v.newsNotice || '').slice(0, 500) } : { name: '', notice: '' }), 300),
+      ]);
+      comm = Object.assign({ name: (ci && ci.name) || '', notice: (ci && ci.notice) || '' }, c || {});
+    }
+    return json({ ok: true, date, issue, comm });
+  } catch (e) { return json({ ok: false, error: e.message }, 500); }
+}
+async function handleNewsWarm(env) {
+  const k = _nwKst(); if (k.h < 6) return json({ ok: true, skip: 'before6' });
+  const is = await _nwIssue(env, k.ymd, true).catch(e => ({ error: e.message }));
+  return json({ ok: true, date: k.ymd, built: !!(is && is.gen) });
+}
+// ── 날씨 (Open-Meteo) ──
+const _NW_WMO = { 0: ['☀️', '맑음'], 1: ['🌤️', '대체로 맑음'], 2: ['⛅', '구름 조금'], 3: ['☁️', '흐림'], 45: ['🌫️', '안개'], 48: ['🌫️', '짙은 안개'], 51: ['🌦️', '약한 이슬비'], 53: ['🌦️', '이슬비'], 55: ['🌧️', '강한 이슬비'],
+  56: ['🌧️', '언 이슬비'], 57: ['🌧️', '언 이슬비'], 61: ['🌦️', '약한 비'], 63: ['🌧️', '비'], 65: ['🌧️', '강한 비'], 66: ['🌧️', '언 비'], 67: ['🌧️', '언 비'], 71: ['🌨️', '약한 눈'], 73: ['🌨️', '눈'], 75: ['❄️', '많은 눈'],
+  77: ['🌨️', '싸락눈'], 80: ['🌦️', '소나기'], 81: ['🌧️', '소나기'], 82: ['⛈️', '강한 소나기'], 85: ['🌨️', '눈 소나기'], 86: ['❄️', '강한 눈 소나기'], 95: ['⛈️', '뇌우'], 96: ['⛈️', '우박 뇌우'], 99: ['⛈️', '강한 우박 뇌우'] };
+async function handleNewsWeather(env, url) {
+  const lat = Number(url.searchParams.get('lat')), lon = Number(url.searchParams.get('lon'));
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ ok: false, error: '위치가 올바르지 않아요' }, 400);
+  const la = Math.round(lat * 20) / 20, lo = Math.round(lon * 20) / 20;   // 약 5km 격자로 묶어서 캐시
+  const k = _nwKst();
+  try {
+    const w = await cachedFetch(`news-wx-${la}-${lo}-${k.ymd}-${k.h}`, async () => {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,uv_index_max&current=temperature_2m,apparent_temperature,weather_code&timezone=Asia%2FSeoul&forecast_days=2`);
+      if (!r.ok) throw new Error('weather ' + r.status);
+      const j = await r.json(), H = j.hourly || {}, D = j.daily || {};
+      const hourly = (H.time || []).map((t, i) => ({ t: t.slice(0, 13), h: +t.slice(11, 13), d: t.slice(0, 10), temp: Math.round(H.temperature_2m[i]), feel: Math.round(H.apparent_temperature[i]), pop: H.precipitation_probability[i] || 0, code: H.weather_code[i] }))
+        .filter(x => (x.d === k.ymd && x.h >= k.h) || (x.d > k.ymd && x.h < 6)).slice(0, 24);
+      const wx = c => _NW_WMO[c] || ['🌡️', '-'];
+      hourly.forEach(x => { x.ic = wx(x.code)[0]; x.tx = wx(x.code)[1]; delete x.code; });
+      const cur = j.current || {};
+      return { now: { temp: Math.round(cur.temperature_2m), feel: Math.round(cur.apparent_temperature), ic: wx(cur.weather_code)[0], tx: wx(cur.weather_code)[1] },
+        max: Math.round((D.temperature_2m_max || [])[0]), min: Math.round((D.temperature_2m_min || [])[0]), pop: (D.precipitation_probability_max || [])[0] || 0, uv: Math.round((D.uv_index_max || [])[0] || 0),
+        day: { ic: wx((D.weather_code || [])[0])[0], tx: wx((D.weather_code || [])[0])[1] }, hourly };
+    }, 1800);
+    return json({ ok: true, lat: la, lon: lo, wx: w });
+  } catch (e) { return json({ ok: false, error: e.message }, 502); }
+}
