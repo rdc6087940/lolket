@@ -6285,6 +6285,7 @@ var _detailCurrentMemberForLog = null;
 // 업적 시스템
 // ══════════════════════════════════════════
 var _achievementList = []; // 커뮤니티 업적 정의 목록
+var _achCats = []; // 🗂️ 업적 카테고리 [{id,name,icon}] (컨텐츠 기획부에서 만들어요 · 순서대로 탭)
 var _memberAchievements = {}; // puuId → { achId: { grantedAt, grantedBy } }
 var _achListLoaded = false;
 var _achEditingId = null; // 현재 편집중인 업적 ID
@@ -6301,6 +6302,13 @@ async function loadAchievementList() {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ path: _achPath('achievements') })
     });
+    // 🗂️ 카테고리 (같이 불러와요)
+    fetch(WORKER_URL + '/db-public-read', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ path: _achPath('content_cats/ach') }) })
+      .then(function (r2) { return r2.json(); }).then(function (j2) {
+        var L = j2 && j2.ok && j2.data ? (Array.isArray(j2.data) ? j2.data : Object.values(j2.data)) : [];
+        _achCats = L.filter(function (c) { return c && /^[A-Za-z0-9_-]{1,24}$/.test(String(c.id || '')) && c.name; });
+        var pp = document.getElementById('ach-list-popup'); if (pp && pp.style.display !== 'none' && pp.style.display !== '') _renderAchievementsPopup();
+      }).catch(function () {});
     var j = await r.json();
     if (j.ok && j.data) {
       _achievementList = Object.entries(j.data).map(function(e) {
@@ -6881,6 +6889,8 @@ async function saveAchievement() {
   if (!_achEditingId) data.createdAt = Date.now();
   // 🪙 포인트 보상
   data.ptsOn = _ptsOn; data.pts = _ptsOn ? _pts : 0;
+  // 🗂️ 카테고리는 컨텐츠 기획부에서 정해요 → 고칠 때 원래 분류를 그대로 둬요
+  if (_achEditingId) { var _pa = _achievementList.find(function (x) { return x.id === _achEditingId; }); if (_pa && _pa.cat) data.cat = _pa.cat; }
   // 수령 방식
   data.grantType = _achGrantTypeEditing || 'instant';
   if (data.grantType === 'auto_condition') {
@@ -8034,7 +8044,11 @@ async function _rejectAchRequest(reqId) {
 window._rejectAchRequest = _rejectAchRequest;
 
 var _achViewFilter = 'all';
-var _achMyFilter = 'all'; // 'all' | 'mine' | 'not_mine' (로그인+멤버연결 시 활성화)
+var _achMyFilter = 'all'; // (예전 보유 필터 · 이제 안 써요)
+var _achCatFilter = 'all'; // 🗂️ 'all' | 카테고리 id | '_none'(미분류)
+function _achCatKey(a) { var c = a && a.cat; return c && _achCats.some(function (x) { return x.id === c; }) ? c : '_none'; }
+function _setAchCat(k) { _achCatFilter = k; _renderAchievementsPopup(); }
+window._setAchCat = _setAchCat;
 
 // 업적 팝업 열기 전 rejected 요청 클리어 (비동기)
 async function _clearRejectedAchPendings() {
@@ -8082,6 +8096,7 @@ function openAchievementsPopup() {
   if (sortEl) sortEl.value = 'stars_asc';
   _achViewFilter = 'all';
   _achMyFilter = 'all';
+  _achCatFilter = 'all';
   // rejected/approved된 pending 상태 클리어 후 렌더 갱신
   _clearRejectedAchPendings().then(function() { _renderAchievementsPopup(); }).catch(function(){});
   clearTimeout(popup._acpT);
@@ -8219,40 +8234,17 @@ function _renderAchievementsPopup() {
   var myPuuId = _getMyPuuId();
   var myGrants = myPuuId && _memberAchievements && _memberAchievements[myPuuId] ? _memberAchievements[myPuuId] : null;
 
-  // 필터 버튼 렌더링
+  // 🗂️ 카테고리 탭 (보유자 · 미보유 · 내 보유 필터 대신) — 전체 · 카테고리(순서대로) · 미분류(있을 때만)
+  if (_achCatFilter !== 'all' && _achCatFilter !== '_none' && !_achCats.some(function (c) { return c.id === _achCatFilter; })) _achCatFilter = 'all';
   if (filterEl) {
-    var cntAll = sorted.length;
-    var cntUnlocked = sorted.filter(function(a){return(achOwnerCount[a.id]||0)>0;}).length;
-    var cntLocked = cntAll - cntUnlocked;
-    var communityBtns =
-      '<button class="ach-view-filter-btn' + (_achViewFilter==='all'?' active':'') + '" onclick="_setAchFilter(\'all\')">전체 (' + cntAll + ')</button>' +
-      '<button class="ach-view-filter-btn' + (_achViewFilter==='unlocked'?' active':'') + '" onclick="_setAchFilter(\'unlocked\')">보유자 있음 (' + cntUnlocked + ')</button>' +
-      '<button class="ach-view-filter-btn' + (_achViewFilter==='locked'?' active':'') + '" onclick="_setAchFilter(\'locked\')">미보유 (' + cntLocked + ')</button>';
-
-    var myBtns = '';
-    if (myPuuId) {
-      var cntMine = sorted.filter(function(a){return myGrants && myGrants[a.id];}).length;
-      var cntNotMine = cntAll - cntMine;
-      myBtns =
-        '<span style="color:rgba(255,255,255,.18);font-size:11px;align-self:center;margin:0 2px;">|</span>' +
-        '<button class="ach-view-filter-btn' + (_achMyFilter==='mine'?' active':'') + '" onclick="_setAchMyFilter(\'mine\')" style="border-color:rgba(74,222,128,.3);' + (_achMyFilter==='mine'?'background:rgba(74,222,128,.15);color:#4ADE80;':'') + '">내 보유 (' + cntMine + ')</button>' +
-        '<button class="ach-view-filter-btn' + (_achMyFilter==='not_mine'?' active':'') + '" onclick="_setAchMyFilter(\'not_mine\')" style="border-color:rgba(248,113,113,.3);' + (_achMyFilter==='not_mine'?'background:rgba(248,113,113,.15);color:#F87171;':'') + '">미보유 (' + cntNotMine + ')</button>' +
-        (_achMyFilter !== 'all' ? '<button class="ach-view-filter-btn" onclick="_setAchMyFilter(\'all\')" style="opacity:.6;">초기화</button>' : '');
-    }
-    filterEl.innerHTML = communityBtns + myBtns;
+    var _cc = { _none: 0 };
+    sorted.forEach(function (a) { var k = _achCatKey(a); _cc[k] = (_cc[k] || 0) + 1; });
+    var _cb = function (k, label, n) { return '<button class="ach-view-filter-btn' + (_achCatFilter === k ? ' active' : '') + '" onclick="_setAchCat(\'' + k + '\')">' + label + ' (' + (n || 0) + ')</button>'; };
+    filterEl.innerHTML = _cb('all', '전체', sorted.length) +
+      _achCats.map(function (c) { return _cb(c.id, (c.icon ? esc(c.icon) + ' ' : '') + esc(c.name), _cc[c.id]); }).join('') +
+      (_cc._none && _achCats.length ? _cb('_none', '📁 미분류', _cc._none) : '');
   }
-
-  // 커뮤니티 필터 적용
-  var filtered = sorted;
-  if (_achViewFilter === 'unlocked') filtered = filtered.filter(function(a){return(achOwnerCount[a.id]||0)>0;});
-  else if (_achViewFilter === 'locked') filtered = filtered.filter(function(a){return!(achOwnerCount[a.id]||0);});
-
-  // 개인 필터 적용
-  if (myPuuId && _achMyFilter === 'mine') {
-    filtered = filtered.filter(function(a){return myGrants && !!myGrants[a.id];});
-  } else if (myPuuId && _achMyFilter === 'not_mine') {
-    filtered = filtered.filter(function(a){return !myGrants || !myGrants[a.id];});
-  }
+  var filtered = _achCatFilter === 'all' ? sorted : sorted.filter(function (a) { return _achCatKey(a) === _achCatFilter; });
 
   // 검색 필터 적용
   if (searchQ) {
@@ -8264,7 +8256,7 @@ function _renderAchievementsPopup() {
   }
 
   if (!filtered.length) {
-    body.innerHTML = '<div class="ach-steam-no-data">해당 조건에 업적이 없습니다.</div>';
+    body.innerHTML = '<div class="ach-steam-no-data">' + (searchQ ? '해당 조건에 업적이 없습니다.' : '이 카테고리에 업적이 없습니다.') + '</div>';
     return;
   }
 
@@ -9347,11 +9339,30 @@ var WM_LANE = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '�
 var _weeklyMissionConfig = null;  // [{ id, kind, param, threshold, emoji, label, ptsOn, pts }]
 var _weeklyRewardsCache = {};     // { puuId: [수령한 미션 id (예전: 판수)] }
 var _wmTypes = [];                // 내전 종류 [{ id, name }]
+var _wmCats = [];                 // 🗂️ 주간 미션 카테고리 [{ id, name, icon }] (컨텐츠 기획부)
+var _wmCatF = 'all';              // 보고 있는 카테고리 ('all' | id | '_none')
 function _wmNormList(arr) {
   return (Array.isArray(arr) ? arr : []).filter(function (m) { return m && m.threshold >= 1; }).map(function (m) {
     var k = WM_KIND[m.kind] ? m.kind : 'games';
-    return { id: m.id || ('g' + m.threshold), kind: k, param: m.param || (k === 'lane' ? 'jg' : k === 'type' ? 'normal' : ''), threshold: +m.threshold, emoji: m.emoji || '', label: m.label || '', ptsOn: !!m.ptsOn, pts: +m.pts || 0 };
+    return { id: m.id || ('g' + m.threshold), kind: k, param: m.param || (k === 'lane' ? 'jg' : k === 'type' ? 'normal' : ''), threshold: +m.threshold, emoji: m.emoji || '', label: m.label || '', ptsOn: !!m.ptsOn, pts: +m.pts || 0, cat: m.cat || '' };
   });
+}
+// 🗂️ 주간 미션 카테고리 칩 (카테고리가 있을 때만) — 카드는 그대로 두고 보이기만 바꿔요
+function _wmCatKey(m) { return m.cat && _wmCats.some(function (c) { return c.id === m.cat; }) ? m.cat : '_none'; }
+function _wmCatBar(list) {
+  if (!_wmCats.length) return '';
+  if (_wmCatF !== 'all' && _wmCatF !== '_none' && !_wmCats.some(function (c) { return c.id === _wmCatF; })) _wmCatF = 'all';
+  var cnt = { _none: 0 }; list.forEach(function (m) { var k = _wmCatKey(m); cnt[k] = (cnt[k] || 0) + 1; });
+  var b = function (k, label, n) { return '<button type="button" data-wcat="' + k + '" class="' + (_wmCatF === k ? 'on' : '') + '">' + label + ' <em>' + (n || 0) + '</em></button>'; };
+  return '<div class="wmx-cats" role="tablist">' + b('all', '전체', list.length) +
+    _wmCats.map(function (c) { return b(c.id, (c.icon ? esc(c.icon) + ' ' : '') + esc(c.name), cnt[c.id]); }).join('') +
+    (cnt._none ? b('_none', '📁 미분류', cnt._none) : '') + '</div>';
+}
+function _wmCatApply(el) {
+  var n = 0;
+  el.querySelectorAll('.wmx-card[data-wc]').forEach(function (c) { var on = _wmCatF === 'all' || c.getAttribute('data-wc') === _wmCatF; c.classList.toggle('cat-off', !on); if (on) n++; });
+  el.querySelectorAll('.wmx-cats button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-wcat') === _wmCatF); });
+  var e = el.querySelector('.wmx-cempty'); if (e) e.style.display = n ? 'none' : '';
 }
 function _wmClaimed(list, m) { return Array.isArray(list) && (list.indexOf(m.id) >= 0 || (m.kind === 'games' && m.id === 'g' + m.threshold && list.indexOf(m.threshold) >= 0)); }
 function _wmTypeName(p) { if (p === 'aram') return '칼바람'; if (p === 'normal') return '일반'; var t = _wmTypes.find(function (x) { return x.id === p; }); return t ? t.name : '내전'; }
@@ -9420,6 +9431,10 @@ function _wmToast(msg, bad) {
     '.wmx-hi{flex:1;min-width:0}.wmx-wk{font-size:10.5px;color:#7D8797;font-weight:700;letter-spacing:.04em}',
     '.wmx-big{font-size:24px;font-weight:800;line-height:1.15;margin:2px 0}.wmx-big em{font-style:normal;background:linear-gradient(180deg,#5FF0DF,#2BD9C5);-webkit-background-clip:text;background-clip:text;color:transparent}.wmx-big span{font-size:12px;color:#7D8797;font-weight:700;margin-left:4px}',
     '.wmx-left{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:10.5px;color:#A3ACBA;font-weight:700}',
+    '.wmx-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;padding:2px 0}.wmx-cats::-webkit-scrollbar{display:none}',
+    '.wmx-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);color:#8B95A7;font:700 11.5px "IBM Plex Sans KR",sans-serif;cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .12s}',
+    '.wmx-cats button:hover{color:#E9ECF1;background:rgba(255,255,255,.07)}.wmx-cats button:active{transform:scale(.96)}.wmx-cats button.on{border-color:rgba(246,220,160,.55);background:rgba(246,220,160,.12);color:#F6DCA0}',
+    '.wmx-cats button em{font-style:normal;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.07)}.wmx-card.cat-off{display:none}.wmx-cempty{padding:18px;text-align:center;color:#6E7888;font-size:12px}',
     '.wmx-note{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:11px;margin-bottom:10px;font-size:11px;line-height:1.5;color:#A9D3FF;background:rgba(79,168,255,.08);border:1px solid rgba(79,168,255,.22);animation:wmxRise .4s .05s both}',
     // 미션 카드
     '.wmx-card{position:relative;overflow:hidden;padding:12px 12px 11px;border-radius:14px;margin-bottom:8px;background:linear-gradient(180deg,#131922,#0F141B);border:1px solid var(--wl);transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s;animation:wmxRise .45s cubic-bezier(.2,.8,.2,1) both}',
@@ -9515,6 +9530,7 @@ async function _wmLoadConfig(force) {
     return await r.json();
   });
   _wmTypes = Array.isArray(cfgJson.types) ? cfgJson.types : [];
+  _wmCats = (Array.isArray(cfgJson.cats) ? cfgJson.cats : []).filter(function (c) { return c && /^[A-Za-z0-9_-]{1,24}$/.test(String(c.id || '')) && c.name; });
   _weeklyMissionConfig = _wmNormList(cfgJson.data);
   return _weeklyMissionConfig;
 }
@@ -9572,6 +9588,7 @@ async function loadWeeklyMission(member, fresh, targetId) {
       '<div class="wmx-hi"><div class="wmx-wk">' + fmt(mon) + ' ~ ' + fmt(sun) + ' 주간 미션</div><div class="wmx-big"><em>' + count + '</em><span>판 완료 (딥롤)</span></div><span class="wmx-left">⏳ 초기화까지 ' + _wmFmtLeft() + '</span></div></div>';
     if (needOther && !linked) h += '<div class="wmx-note"><span>🔗</span><span>디스코드 연동 정보가 없어서 판수 외 미션 진행도를 볼 수 없어요. 디스코드에서 소환사 계정을 등록하면 함께 세요.</span></div>';
     else if (!me && list.some(function (m) { return !_wmClaimed(collected, m); })) h += '<div class="wmx-note"><span>🔒</span><span>리워드는 본인만 받을 수 있어요 · 디스코드로 로그인한 본인 상세에서 수령 버튼이 보여요</span></div>';
+    h += _wmCatBar(list);
     list.forEach(function (m, i) {
       var K = WM_KIND[m.kind], v = valOf(m), done = _wmClaimed(collected, m), ok = v != null && v >= m.threshold, pct = v == null ? 0 : Math.min(100, Math.round(v / m.threshold * 100));
       var right;
@@ -9580,15 +9597,20 @@ async function loadWeeklyMission(member, fresh, targetId) {
       else if (ok && me) right = '<button class="wmx-btn" data-mid="' + esc(m.id) + '">' + (m.ptsOn && m.pts > 0 ? '🪙 받기' : '리워드 수령') + '</button>';
       else if (ok) right = '<span class="wmx-wait">달성 · 본인 수령 대기</span>';
       else right = '<span class="wmx-cnt"><em>' + (v == null ? '—' : v) + '</em> / ' + m.threshold + K.u + '</span>';
-      h += '<div class="wmx-card' + (done ? ' done' : ok ? ' ok' : '') + '" style="--kc:' + K.c + ';animation-delay:' + (80 + i * 55) + 'ms" data-card="' + esc(m.id) + '">' +
+      h += '<div class="wmx-card' + (done ? ' done' : ok ? ' ok' : '') + '" style="--kc:' + K.c + ';animation-delay:' + (80 + i * 55) + 'ms" data-card="' + esc(m.id) + '" data-wc="' + _wmCatKey(m) + '">' +
         '<div class="wmx-row"><div class="wmx-ic">' + K.i + (m.emoji ? '<i>' + esc(m.emoji) + '</i>' : '') + '</div>' +
         '<div class="wmx-t"><b>' + esc(m.label || _wmAuto(m)) + '</b><small><span class="wmx-kd">' + K.n + '</span><span>·</span><span>' + esc(_wmAuto(m)) + '</span>' +
         (m.ptsOn && m.pts > 0 ? '<span class="wmx-pt">🪙 +' + Number(m.pts).toLocaleString('ko-KR') + ' ' + esc(U) + '</span>' : '') + '</small></div>' +
         '<div class="wmx-st">' + right + '</div></div>' +
         '<div class="wmx-bar" title="' + esc(K.d) + '"><u style="width:' + (done ? 100 : pct) + '%;animation-delay:' + (200 + i * 55) + 'ms"></u></div></div>';
     });
+    if (_wmCats.length) h += '<div class="wmx-cempty" style="display:none">이 카테고리에 미션이 없어요</div>';
     h += '</div>';
     el.innerHTML = h;
+    if (_wmCats.length) {
+      _wmCatApply(el);
+      el.querySelectorAll('.wmx-cats button').forEach(function (b) { b.addEventListener('click', function () { _wmCatF = this.getAttribute('data-wcat'); _wmCatApply(el); }); });
+    }
     requestAnimationFrame(function () { setTimeout(function () { var fg = el.querySelector('.wmx-ring .fg'); if (fg) fg.style.strokeDashoffset = fg.getAttribute('data-off'); }, 120); });
 
     // 수령

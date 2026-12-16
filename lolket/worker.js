@@ -2421,6 +2421,7 @@ async function handleDbPublicRead(request, env) {
     /^communities\/[^/]+\/name$/,
     /^communities\/[^/]+\/member_analysis($|\/)/,
     /^communities\/[^/]+\/match_categories($|\/)/,
+    /^communities\/[^/]+\/content_cats($|\/)/,   // 업적 · 주간 미션 카테고리 (stats 에서 분류해서 보여줘요)
     /^communities\/[^/]+\/match_types($|\/)/,
     /^communities\/[^/]+\/seasons($|\/)/,
     /^communities\/[^/]+\/season_final($|\/)/,
@@ -2760,11 +2761,24 @@ async function _ctCan(env, session, cid) {
 }
 // db-write · db-delete: 업적 정의 · 부여 · 수령 요청 처리는 마스터 + 기획 관리자만 (본인 수령 신청 만들기는 그대로)
 async function _ctGuard(env, session, path, data) {
-  const m = /^communities\/([^/]+)\/(achievements|member_achievements|ach_requests)($|\/)/.exec(String(path || ''));
+  const m = /^communities\/([^/]+)\/(achievements|member_achievements|ach_requests|content_cats)($|\/)/.exec(String(path || ''));
   if (!m || !session) return null;
   if (m[2] === 'ach_requests' && /^communities\/[^/]+\/ach_requests\/[^/]+$/.test(path) && data && typeof data === 'object' && data.status === 'pending') return null;
   if (await _ctCan(env, session, m[1])) return null;
   return '업적 수정 · 지급은 마스터나 기획 관리자만 할 수 있어요 (컨텐츠 기획부에서 권한을 받아요)';
+}
+// 🗂️ 카테고리: communities/{cid}/content_cats = { ach: [{id,name,icon}], wm: [...] } (순서 = 보이는 순서)
+//   업적은 achievements/{id}/cat, 주간 미션은 config[i].cat 에 카테고리 id · 없는 id 는 "미분류"로 보여요
+function _ctCatId(v) { const x = String(v == null ? '' : v); return /^[A-Za-z0-9_-]{1,24}$/.test(x) ? x : null; }
+function _ctCatsNorm(L) {
+  const seen = new Set();
+  return (Array.isArray(L) ? L : Object.values(L || {})).slice(0, 20).map(c => {
+    if (!c) return null;
+    const name = String(c.name || '').trim().slice(0, 20); if (!name) return null;
+    let id = _ctCatId(c.id); if (!id || seen.has(id)) id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    seen.add(id);
+    return { id, name, icon: String(c.icon || '').trim().slice(0, 8) };
+  }).filter(Boolean);
 }
 function _ctAch(x, prev) {
   const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -2789,7 +2803,8 @@ function _ctAch(x, prev) {
     if (!conditions.length) return { error: '자동 확인 조건을 하나 이상 넣어 주세요' };
   }
   return { value: { title, desc: s(x.desc, 200), stars: Math.max(1, Math.min(10, Math.floor(Number(x.stars) || 1))), icon, imageUrl: imageUrl || null, bigImageUrl: img(x.bigImageUrl) || null,
-    ptsOn, pts: ptsOn ? pts : 0, grantType, conditions, createdAt: (prev && prev.createdAt) || Date.now(), updatedAt: Date.now() } };
+    ptsOn, pts: ptsOn ? pts : 0, grantType, conditions, cat: x.cat === undefined ? ((prev && _ctCatId(prev.cat)) || null) : _ctCatId(x.cat),
+    createdAt: (prev && prev.createdAt) || Date.now(), updatedAt: Date.now() } };
 }
 async function handleContent(request, env) {
   let b; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
@@ -2836,11 +2851,11 @@ async function handleContent(request, env) {
   }
   // 🏆 업적 데이터: 정의 · 보유자 · 수령 요청 · 멤버 목록 (지급 고르기용)
   if (op === 'ach-data') {
-    const [achs, ma, reqs, nm] = await Promise.all([rd('achievements'), rd('member_achievements'), rd('ach_requests'), names()]);
+    const [achs, ma, reqs, nm, cats] = await Promise.all([rd('achievements'), rd('member_achievements'), rd('ach_requests'), names(), rd('content_cats')]);
     const holders = {};
     Object.entries(ma || {}).forEach(([puu, M]) => Object.entries(M || {}).forEach(([aid, g]) => { if (g) (holders[aid] = holders[aid] || []).push({ puu, t: g.grantedAt || 0, by: g.grantedBy || '' }); }));
     const R = Object.entries(reqs || {}).filter(([, r]) => r && r.achId).map(([id, r]) => Object.assign({ id }, r)).sort((x, y) => (y.appliedAt || 0) - (x.appliedAt || 0)).slice(0, 200);
-    return json({ ok: true, can, achs: Object.entries(achs || {}).map(([id, a]) => Object.assign({ id }, a)), holders, reqs: R, names: nm });
+    return json({ ok: true, can, achs: Object.entries(achs || {}).map(([id, a]) => Object.assign({ id }, a)), holders, reqs: R, names: nm, cats: _ctCatsNorm(cats && cats.ach) });
   }
   // ── 여기부터 고치기: 마스터 · 기획 관리자 ──
   if (op === 'mgr-list' || op === 'mgr-set') {
@@ -2872,6 +2887,29 @@ async function handleContent(request, env) {
     await put(`achievements/${id}`, r.value);
     await log(`업적 ${prev ? '수정' : '만들기'} · ${r.value.title}`);
     return json({ ok: true, id, ach: Object.assign({ id }, r.value) });
+  }
+  // 🗂️ 카테고리 목록 저장 (업적 ach · 주간 미션 wm 따로)
+  if (op === 'cats-save') {
+    const kind = b.kind === 'wm' ? 'wm' : b.kind === 'ach' ? 'ach' : '';
+    if (!kind) return json({ ok: false, error: 'bad kind' }, 400);
+    const cats = _ctCatsNorm(b.cats);
+    await put(`content_cats/${kind}`, cats.length ? cats : null);
+    await invalidateCache(`ct-cats-${cid}`).catch(() => {});
+    await log(`${kind === 'ach' ? '업적' : '주간 미션'} 카테고리 저장 · ${cats.map(c => c.name).join(', ') || '없음'}`);
+    return json({ ok: true, cats });
+  }
+  // 🗂️ 업적 분류 바꾸기 (여러 개 한 번에)
+  if (op === 'ach-cat') {
+    const ids = (Array.isArray(b.ids) ? b.ids : [b.id]).map(String).filter(x => /^[A-Za-z0-9_-]{1,60}$/.test(x)).slice(0, 200);
+    if (!ids.length) return json({ ok: false, error: '업적을 골라 주세요' }, 400);
+    const cat = _ctCatId(b.cat), [achs, cats] = await Promise.all([rd('achievements'), rd('content_cats/ach')]);
+    if (cat && !_ctCatsNorm(cats).some(c => c.id === cat)) return json({ ok: false, error: '없는 카테고리예요' }, 400);
+    const upd = {}; ids.forEach(id => { if (achs && achs[id]) upd[`${id}/cat`] = cat; });
+    if (!Object.keys(upd).length) return json({ ok: false, error: '없는 업적이에요' }, 404);
+    await fetch(`${C}/achievements.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+    const cn = cat ? (_ctCatsNorm(cats).find(c => c.id === cat) || {}).name : '미분류';
+    await log(`업적 분류 · ${Object.keys(upd).length}개 → ${cn}`);
+    return json({ ok: true, n: Object.keys(upd).length });
   }
   if (op === 'ach-del') {
     const id = String(b.id || ''); if (!/^[A-Za-z0-9_-]{1,60}$/.test(id)) return json({ ok: false, error: 'bad id' }, 400);
@@ -8175,7 +8213,11 @@ async function handleWeeklyMissionConfigRead(request, env) {
     const r = await fetch(`${dbUrl}/communities/${communityId}/match_types.json${authQ}`); const t = r.ok ? await r.json() : null;
     return Object.entries(t || {}).map(([id, v]) => ({ id, name: String((v && (v.name || v.label)) || id).slice(0, 30) })).filter(x => /^[A-Za-z0-9_-]{1,60}$/.test(x.id));
   }, 600).catch(() => []);
-  return json({ ok:true, data: data || [], types });
+  // 🗂️ 주간 미션 카테고리
+  const cats = await cachedFetch(`ct-cats-${communityId}`, async () => {
+    const r = await fetch(`${dbUrl}/communities/${communityId}/content_cats.json${authQ}`); return r.ok ? (await r.json()) || {} : {};
+  }, 600).catch(() => ({}));
+  return json({ ok:true, data: data || [], types, cats: _ctCatsNorm(cats && cats.wm) });
 }
 
 // 미션 설정 저장 (마스터만)
@@ -8190,6 +8232,13 @@ async function handleWeeklyMissionConfigWrite(request, env) {
   // 🎯 주간 미션 고치기: 마스터 + 기획 관리자 (컨텐츠 기획부)
   if (!(await _ctCan(env, ses, communityId))) return json({ok:false,error:'주간 미션 수정은 마스터나 기획 관리자만 할 수 있어요 (컨텐츠 기획부에서 권한을 받아요)'},403);
   const seen = new Set(), ids = new Set();
+  // 🗂️ 카테고리: 보내지 않으면(예전 stats 편집기) 같은 id 의 이전 분류를 그대로 둬요
+  const _dbU = env.FB_DATABASE_URL, _aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const [_prevCfg, _catsAll] = await Promise.all([
+    fetch(`${_dbU}/communities/${communityId}/weekly_missions/config.json${_aq}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${_dbU}/communities/${communityId}/content_cats/wm.json${_aq}`).then(r => r.ok ? r.json() : false).catch(() => false)]);
+  const _prevCat = {}; (Array.isArray(_prevCfg) ? _prevCfg : Object.values(_prevCfg || {})).forEach(m => { if (m && m.id && m.cat) _prevCat[m.id] = m.cat; });
+  const _okCat = _catsAll === false ? null : new Set(_ctCatsNorm(_catsAll).map(c => c.id));   // 못 읽었으면 검사 생략 (분류가 지워지지 않게)
   const missions = (Array.isArray(body.missions) ? body.missions : []).slice(0, 30).map(m => {
     const th = Math.floor(Number(m && m.threshold));
     const kind = _WM_KINDS[m && m.kind] ? m.kind : 'games';
@@ -8202,7 +8251,8 @@ async function handleWeeklyMissionConfigWrite(request, env) {
     let id = /^[A-Za-z0-9_-]{1,24}$/.test(String(m.id || '')) ? String(m.id) : (kind === 'games' ? 'g' + th : 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     if (ids.has(id)) id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); ids.add(id);
     const pts = Math.max(0, Math.min(1e9, Math.floor(Number(m.pts) || 0)));
-    return { id, kind, param, threshold: th, emoji: String(m.emoji || '').slice(0, 8), label: String(m.label || '').slice(0, 40), ptsOn: !!(m.ptsOn && pts > 0), pts: m.ptsOn && pts > 0 ? pts : 0 };
+    const cat0 = m.cat === undefined ? (_prevCat[id] || null) : _ctCatId(m.cat), cat = cat0 && (!_okCat || _okCat.has(cat0)) ? cat0 : null;
+    return { id, kind, param, threshold: th, emoji: String(m.emoji || '').slice(0, 8), label: String(m.label || '').slice(0, 40), ptsOn: !!(m.ptsOn && pts > 0), pts: m.ptsOn && pts > 0 ? pts : 0, cat };
   }).filter(Boolean);
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
@@ -8353,7 +8403,7 @@ function _wmNorm(cfg) {
   return L.filter(m => m && Math.floor(Number(m.threshold)) >= 1).map(m => {
     const kind = _WM_KINDS[m.kind] ? m.kind : 'games', th = Math.floor(Number(m.threshold));
     return { id: /^[A-Za-z0-9_-]{1,24}$/.test(String(m.id || '')) ? String(m.id) : 'g' + th, kind, threshold: th, param: String(m.param || ''),
-      emoji: String(m.emoji || ''), label: String(m.label || ''), ptsOn: !!m.ptsOn, pts: Math.max(0, _ptInt(m.pts)) };
+      emoji: String(m.emoji || ''), label: String(m.label || ''), ptsOn: !!m.ptsOn, pts: Math.max(0, _ptInt(m.pts)), cat: m.cat || null };
   });
 }
 function _wmClaimed(list, m) { return Array.isArray(list) && (list.includes(m.id) || (m.kind === 'games' && m.id === 'g' + m.threshold && list.includes(m.threshold))); }
