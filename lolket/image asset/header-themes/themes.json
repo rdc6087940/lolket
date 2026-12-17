@@ -13,6 +13,21 @@
       "sizeM": "auto 175%",
       "fx": "snow",
       "dim": 0.66
+    },
+    {
+      "id": "newyear-sunrise",
+      "name": "새해 첫날 포로 마을",
+      "desc": "설날 · 한복 입은 포로들과 해돋이",
+      "bg": "newyear-sunrise/bg.webp",
+      "bgM": "newyear-sunrise/bg-m.webp",
+      "pos": "center 45%",
+      "posM": "50% 45%",
+      "sizeM": "cover",
+      "fx": "glow",
+      "fxAt": "45% 30%",
+      "fxAtM": "50% 36%",
+      "dim": 0.58,
+      "dimM": 0.72
     }
   ]
 }
