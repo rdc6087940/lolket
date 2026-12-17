@@ -1287,6 +1287,15 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
 .page-header[data-fx="embers"]::after{background-image:radial-gradient(circle at 70px 60px,rgba(255,150,50,.85) 0 1.8px,transparent 3px),radial-gradient(circle at 250px 220px,rgba(255,200,90,.8) 0 1.6px,transparent 2.8px);background-size:320px 300px;animation:hdrFxEmb2 9s linear infinite}
 @keyframes hdrFxEmb{from{background-position:0 0}to{background-position:40px -220px}}
 @keyframes hdrFxEmb2{from{background-position:0 0}to{background-position:-60px -300px}}
+/* 🌅 빛무리(glow): 천천히 떠오르며 반짝이는 빛 알갱이만 · 해 빛줄기까지 원하면 sunrays (해 위치 --fxx --fxy) */
+@property --hga{syntax:"<angle>";inherits:false;initial-value:0deg}
+.page-header[data-fx="glow"]::before{display:none}
+.page-header[data-fx="sunrays"]::before{background:radial-gradient(circle at var(--fxx,50%) var(--fxy,35%),rgba(255,236,190,.42) 0,rgba(255,206,140,.16) 18%,transparent 46%),repeating-conic-gradient(from var(--hga) at var(--fxx,50%) var(--fxy,35%),rgba(255,226,170,0) 0deg 6deg,rgba(255,226,170,.13) 8deg 10deg,rgba(255,226,170,0) 12deg 19deg);-webkit-mask-image:radial-gradient(ellipse 75% 140% at var(--fxx,50%) var(--fxy,35%),#000 0,rgba(0,0,0,.5) 40%,transparent 75%);mask-image:radial-gradient(ellipse 75% 140% at var(--fxx,50%) var(--fxy,35%),#000 0,rgba(0,0,0,.5) 40%,transparent 75%);mix-blend-mode:screen;animation:hdrGlowRot 22s ease-in-out infinite alternate,hdrGlowPulse 6s ease-in-out infinite}
+.page-header[data-fx="glow"]::after,.page-header[data-fx="sunrays"]::after{background-image:radial-gradient(circle at 20px 150px,rgba(255,236,180,.9) 0 1.4px,rgba(255,214,140,.25) 3px,transparent 6px),radial-gradient(circle at 120px 60px,rgba(255,246,210,.85) 0 1.1px,rgba(255,220,160,.2) 2.6px,transparent 5px),radial-gradient(circle at 190px 120px,rgba(255,230,170,.8) 0 1.8px,rgba(255,200,120,.22) 3.6px,transparent 7px),radial-gradient(circle at 70px 20px,rgba(255,250,225,.75) 0 1px,transparent 4px),radial-gradient(circle at 160px 200px,rgba(255,226,160,.7) 0 2.2px,rgba(255,200,120,.18) 4.4px,transparent 8px);background-size:240px 230px;background-repeat:repeat;mix-blend-mode:screen;animation:hdrGlowUp 16s linear infinite,hdrGlowTw 4.5s ease-in-out infinite}
+@keyframes hdrGlowRot{from{--hga:-6deg}to{--hga:6deg}}
+@keyframes hdrGlowPulse{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes hdrGlowUp{from{background-position:0 0}to{background-position:30px -230px}}
+@keyframes hdrGlowTw{0%,100%{opacity:.55}50%{opacity:.95}}
 @media(prefers-reduced-motion:reduce){.page-header[data-fx]::before,.page-header[data-fx]::after{animation:none!important}}
 </style>
 <script>
@@ -18276,6 +18285,6 @@ try { _featLoad(); } catch (e) {}
 })();
 </script>
 
-<script src="header-theme.js?v=1" defer></script>
+<script src="header-theme.js?v=2" defer></script>
 </body>
 </html>

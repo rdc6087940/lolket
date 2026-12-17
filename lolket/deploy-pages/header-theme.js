@@ -9,7 +9,7 @@
   var BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/lolket/image%20asset/header-themes/';
   // GitHub 을 못 읽을 때 쓰는 기본 테마 (사이트에 있는 이미지)
   var FALLBACK = { v: 1, default: 'poro-winter', themes: [{ id: 'poro-winter', name: '눈 내리는 포로 마을', bg: '/poro-header-bg.webp', bgM: '/poro-header-bg-m.webp', pos: 'center 60%', posM: '62% 70%', sizeM: 'auto 175%', fx: 'snow', dim: 0.66 }] };
-  var FX = { snow: '❄️ 눈', sakura: '🌸 벚꽃', rain: '🌧️ 비', stars: '✨ 반짝이는 별', leaves: '🍂 낙엽', embers: '🔥 불씨', none: '효과 없음' };
+  var FX = { snow: '❄️ 눈', sakura: '🌸 벚꽃', rain: '🌧️ 비', stars: '✨ 반짝이는 별', leaves: '🍂 낙엽', embers: '🔥 불씨', glow: '✨ 빛무리', sunrays: '🌅 해 빛줄기 + 빛무리', none: '효과 없음' };
   var H = { list: null, cfg: null, sel: null };
   function cid() { return typeof COMMUNITY_ID !== 'undefined' ? COMMUNITY_ID : (new URLSearchParams(location.search).get('cid') || ''); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -20,10 +20,13 @@
   }
   var cssVal = function (v, d) { v = String(v || '').trim(); return /^[\w\s.%-]{1,40}$/.test(v) ? v : d; };
   function css(t) {
-    var d = Math.max(.2, Math.min(.9, +t.dim || .66)), r = function (x) { return Math.max(0, Math.min(1, x)).toFixed(2); };
+    var d = Math.max(.2, Math.min(.9, +t.dim || .66)), dm = Math.max(.2, Math.min(.9, +t.dimM || d)), r = function (x) { return Math.max(0, Math.min(1, x)).toFixed(2); };
     var bg = url(t.bg), bgM = url(t.bgM) || bg;
-    return '.page-header{background:linear-gradient(90deg,rgba(7,9,13,' + r(d + .16) + ') 0%,rgba(7,9,13,' + r(d) + ') 40%,rgba(7,9,13,' + r(d - .08) + ') 100%),linear-gradient(180deg,rgba(7,9,13,.20) 0%,rgba(7,9,13,.55) 100%),url("' + bg + '") ' + cssVal(t.pos, 'center') + '/cover no-repeat #0A0D13 !important}' +
-      '@media(max-width:768px){.page-header{background:linear-gradient(180deg,rgba(7,9,13,' + r(d + .06) + ') 0%,rgba(7,9,13,' + r(d - .04) + ') 100%),url("' + bgM + '") ' + cssVal(t.posM, 'center') + '/' + cssVal(t.sizeM, 'cover') + ' no-repeat #0A0D13 !important}}';
+    var at = function (v, d) { v = String(v || '').trim(); var m = /^(-?\d{1,3}(?:\.\d+)?)%\s+(-?\d{1,3}(?:\.\d+)?)%$/.exec(v); return m ? [m[1] + '%', m[2] + '%'] : d; };
+    var fa = at(t.fxAt, ['50%', '35%']), fm = at(t.fxAtM, fa);
+    return '.page-header{--fxx:' + fa[0] + ';--fxy:' + fa[1] + '}@media(max-width:768px){.page-header{--fxx:' + fm[0] + ';--fxy:' + fm[1] + '}}' +
+      '.page-header{background:linear-gradient(90deg,rgba(7,9,13,' + r(d + .16) + ') 0%,rgba(7,9,13,' + r(d) + ') 40%,rgba(7,9,13,' + r(d - .08) + ') 100%),linear-gradient(180deg,rgba(7,9,13,.20) 0%,rgba(7,9,13,.55) 100%),url("' + bg + '") ' + cssVal(t.pos, 'center') + '/cover no-repeat #0A0D13 !important}' +
+      '@media(max-width:768px){.page-header{background:linear-gradient(180deg,rgba(7,9,13,' + r(dm + .06) + ') 0%,rgba(7,9,13,' + r(dm - .04) + ') 100%),url("' + bgM + '") ' + cssVal(t.posM, 'center') + '/' + cssVal(t.sizeM, 'cover') + ' no-repeat #0A0D13 !important}}';
   }
   function apply(t, keep) {
     if (!t) return;
