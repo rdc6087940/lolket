@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "default": "poro-winter",
+  "themes": [
+    {
+      "id": "poro-winter",
+      "name": "눈 내리는 포로 마을",
+      "desc": "겨울 기본 테마",
+      "bg": "poro-winter/bg.webp",
+      "bgM": "poro-winter/bg-m.webp",
+      "pos": "center 60%",
+      "posM": "62% 70%",
+      "sizeM": "auto 175%",
+      "fx": "snow",
+      "dim": 0.66
+    }
+  ]
+}
