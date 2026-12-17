@@ -1,0 +1,10 @@
+{
+  "name": "roongbot-voice",
+  "version": "1.0.0",
+  "description": "룽봇 음성방 상주 기록 — 6시간마다 룽잉닷컴 서버로 보내요 (포인트 계산·지급은 서버가 해요)",
+  "main": "index.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "discord.js": "^14.16.3" }
+}

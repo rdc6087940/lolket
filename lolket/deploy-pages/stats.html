@@ -1268,6 +1268,32 @@ body > div[style*="position: fixed"][style*="inset: 0"] > div,body > div[style*=
     url('/poro-header-bg-m.webp') 62% 70%/auto 175% no-repeat #0A0D13 !important}
 }
 @media(prefers-reduced-motion:reduce){.page-header::before,.page-header::after{animation:none}}
+/* ── 🎨 헤더 테마 효과 (data-fx · 기본은 눈) ── */
+.page-header[data-fx="none"]::before,.page-header[data-fx="none"]::after{display:none}
+.page-header[data-fx="sakura"]::before{background-image:radial-gradient(ellipse 4px 2.6px at 20px 30px,rgba(255,183,213,.9) 0 70%,transparent 75%),radial-gradient(ellipse 3.6px 2.4px at 140px 80px,rgba(255,204,226,.85) 0 70%,transparent 75%),radial-gradient(ellipse 4px 2.6px at 80px 160px,rgba(255,170,205,.85) 0 70%,transparent 75%),radial-gradient(ellipse 3.4px 2.2px at 190px 10px,rgba(255,215,232,.8) 0 70%,transparent 75%);background-size:220px 220px;animation:hdrFxSak 13s linear infinite}
+.page-header[data-fx="sakura"]::after{background-image:radial-gradient(ellipse 5.4px 3.4px at 60px 60px,rgba(255,170,205,.8) 0 70%,transparent 75%),radial-gradient(ellipse 5px 3.2px at 240px 200px,rgba(255,196,222,.75) 0 70%,transparent 75%);background-size:320px 320px;animation:hdrFxSak2 9s linear infinite}
+@keyframes hdrFxSak{from{background-position:0 0}to{background-position:-90px 220px}}
+@keyframes hdrFxSak2{from{background-position:0 0}to{background-position:-160px 320px}}
+.page-header[data-fx="rain"]::before{background-image:linear-gradient(105deg,transparent 0 48%,rgba(170,200,255,.45) 49% 51%,transparent 52%);background-size:26px 70px;animation:hdrFxRain .45s linear infinite;opacity:.55}
+.page-header[data-fx="rain"]::after{background-image:linear-gradient(105deg,transparent 0 48%,rgba(200,220,255,.35) 49% 51%,transparent 52%);background-size:41px 110px;animation:hdrFxRain2 .7s linear infinite;opacity:.45}
+@keyframes hdrFxRain{from{background-position:0 0}to{background-position:-18px 70px}}
+@keyframes hdrFxRain2{from{background-position:0 0}to{background-position:-28px 110px}}
+.page-header[data-fx="stars"]::before{background-image:radial-gradient(circle at 20px 30px,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 120px 70px,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 70px 140px,#fff 0 .9px,transparent 1.5px),radial-gradient(circle at 170px 20px,#fff 0 1px,transparent 1.6px);background-size:200px 180px;animation:hdrFxTw 3.2s ease-in-out infinite}
+.page-header[data-fx="stars"]::after{background-image:radial-gradient(circle at 50px 90px,#FFF6C8 0 1.4px,transparent 2.2px),radial-gradient(circle at 230px 30px,#CFE3FF 0 1.3px,transparent 2px),radial-gradient(circle at 160px 160px,#fff 0 1.1px,transparent 1.8px);background-size:280px 220px;animation:hdrFxTw 4.4s ease-in-out 1.3s infinite}
+@keyframes hdrFxTw{0%,100%{opacity:.25}50%{opacity:1}}
+.page-header[data-fx="leaves"]::before{background-image:radial-gradient(ellipse 5px 3px at 30px 40px,rgba(255,150,60,.85) 0 70%,transparent 75%),radial-gradient(ellipse 4.4px 2.8px at 150px 120px,rgba(230,90,40,.8) 0 70%,transparent 75%),radial-gradient(ellipse 4.6px 3px at 90px 190px,rgba(255,190,80,.8) 0 70%,transparent 75%);background-size:240px 240px;animation:hdrFxSak 11s linear infinite}
+.page-header[data-fx="leaves"]::after{background-image:radial-gradient(ellipse 6px 3.6px at 80px 70px,rgba(240,120,50,.75) 0 70%,transparent 75%),radial-gradient(ellipse 5.6px 3.4px at 260px 230px,rgba(255,170,70,.7) 0 70%,transparent 75%);background-size:330px 330px;animation:hdrFxSak2 8s linear infinite}
+.page-header[data-fx="embers"]::before{background-image:radial-gradient(circle at 30px 160px,rgba(255,170,60,.95) 0 1.3px,transparent 2.4px),radial-gradient(circle at 130px 90px,rgba(255,120,40,.9) 0 1.1px,transparent 2.2px),radial-gradient(circle at 190px 190px,rgba(255,210,90,.9) 0 1px,transparent 2px);background-size:220px 220px;animation:hdrFxEmb 6s linear infinite}
+.page-header[data-fx="embers"]::after{background-image:radial-gradient(circle at 70px 60px,rgba(255,150,50,.85) 0 1.8px,transparent 3px),radial-gradient(circle at 250px 220px,rgba(255,200,90,.8) 0 1.6px,transparent 2.8px);background-size:320px 300px;animation:hdrFxEmb2 9s linear infinite}
+@keyframes hdrFxEmb{from{background-position:0 0}to{background-position:40px -220px}}
+@keyframes hdrFxEmb2{from{background-position:0 0}to{background-position:-60px -300px}}
+@media(prefers-reduced-motion:reduce){.page-header[data-fx]::before,.page-header[data-fx]::after{animation:none!important}}
+</style>
+<script>
+/* 🎨 헤더 테마: 지난번에 본 테마를 먼저 바로 입혀요 (깜빡임 없이) · 최신 설정은 아래 hdrTheme 가 다시 확인해요 */
+(function(){try{var c=new URLSearchParams(location.search).get('cid')||'';var t=JSON.parse(localStorage.getItem('hdr_theme_'+c)||'null');if(t&&t.css){var s=document.createElement('style');s.id='hdr-theme-css';s.textContent=t.css;document.head.appendChild(s);window._hdrFx=t.fx||'snow';}}catch(e){}})();
+</script>
+<style>
 
 /* ── 대진 분석 탭 (전적 페이지) ── */
 #matchup-view .ma-wrap{max-width:980px;margin:0 auto;padding:1rem 1.25rem 2rem}
@@ -2012,8 +2038,10 @@ html.doom-live #mm-doom-live{display:inline-block!important}
           style="padding:4px 10px;border-radius:3px;border:1px solid rgba(10,200,185,.3);background:rgba(10,200,185,.06);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;display:none;">
           최고티어 전체 업데이트
         </button>
+        <button id="btn-header-theme" onclick="openHeaderTheme()" style="display:none;padding:4px 10px;border-radius:3px;border:1px solid rgba(255,143,208,.35);background:rgba(255,143,208,.07);color:#FF9FD5;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer">🎨 헤더 테마</button>
         <button onclick="openAchievementsPopup()" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);color:#F59E0B;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:all .15s;" onmouseover="this.style.background='rgba(245,158,11,.18)';this.style.borderColor='rgba(245,158,11,.6)'" onmouseout="this.style.background='rgba(245,158,11,.08)';this.style.borderColor='rgba(245,158,11,.35)'">업적 목록</button>
         <button class="wmb-btn" onclick="openMyWeeklyMission()" title="내 주간 미션"><span>🎯</span>주간 미션</button>
+        <button class="pgb-btn" onclick="openPtGuide()" title="포인트 받는 법 · 지금 받을 수 있는 것"><span>💰</span>포인트 받기</button>
         <button onclick="window.open('/guide','_blank')" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(10,200,185,.35);background:rgba(10,200,185,.08);color:#0AC8B9;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:all .15s;" onmouseover="this.style.background='rgba(10,200,185,.18)';this.style.borderColor='rgba(10,200,185,.6)'" onmouseout="this.style.background='rgba(10,200,185,.08)';this.style.borderColor='rgba(10,200,185,.35)'">가이드</button>
         <button id="btn-doom-m" onclick="goDoom()" aria-label="멸망전"><span class="bdm-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg></span><span class="bdm-t">멸망전</span><span class="bdm-live" aria-hidden="true">진행 중</span></button>
         <button class="btn-ranking" id="btn-ranking" onclick="goRanking()">주간 랭킹</button>
@@ -2794,7 +2822,7 @@ async function loadData(){
       if (adminLoginBtn) adminLoginBtn.style.display = 'none';
       // 마스터 전용 버튼 복원
       if (_statsAdminRole === 'master') {
-        ['btn-weekly-mission','btn-nickname-run','btn-init-rating','btn-cron-test','btn-deeplol-api-test','btn-update-all-peak'].forEach(function(bid) {
+        ['btn-weekly-mission','btn-nickname-run','btn-init-rating','btn-cron-test','btn-deeplol-api-test','btn-update-all-peak','btn-header-theme'].forEach(function(bid) {
           var el = document.getElementById(bid);
           if (el) el.style.display = '';
         });
@@ -2818,7 +2846,7 @@ async function loadData(){
       var saText = document.getElementById('admin-status-text');
       if (saText) saText.textContent = (_statsAdminRole==='master'?'👑 마스터':'🔑 관리자')+' '+_statsAdminId;
       if (_statsAdminRole === 'master') {
-        ['btn-weekly-mission','btn-nickname-run','btn-init-rating','btn-cron-test','btn-deeplol-api-test','btn-update-all-peak'].forEach(function(bid) {
+        ['btn-weekly-mission','btn-nickname-run','btn-init-rating','btn-cron-test','btn-deeplol-api-test','btn-update-all-peak','btn-header-theme'].forEach(function(bid) {
           var el = document.getElementById(bid); if (el) el.style.display = '';
         });
       }
@@ -5765,7 +5793,7 @@ async function doMasterAuth() {
     sessionStorage.setItem('master_token', _masterSessionToken);
     sessionStorage.setItem('master_id', id);
     sessionStorage.setItem('master_pw', pw);
-    ['btn-weekly-mission','btn-nickname-run','btn-init-rating','btn-cron-test','btn-deeplol-api-test','btn-update-all-peak'].forEach(function(bid) {
+    ['btn-weekly-mission','btn-nickname-run','btn-init-rating','btn-cron-test','btn-deeplol-api-test','btn-update-all-peak','btn-header-theme'].forEach(function(bid) {
       var el = document.getElementById(bid);
       if (el) el.style.display = '';
     });
@@ -7500,12 +7528,28 @@ function scheduleAutoRating() {
 
 
 // ── 메인 탭 전환 ──
+// 💰 포인트 받는 법 · 현황 (처음 누를 때 pt-guide.js 를 불러와요)
+function openPtGuide() {
+  if (window._ptGuideLoading) return; window._ptGuideLoading = true;   // 불러오면 window.openPtGuide 가 진짜로 바뀌어요
+  var sc = document.createElement('script'); sc.src = 'pt-guide.js?v=1';
+  sc.onload = function () { window.openPtGuide(); };
+  sc.onerror = function () { window._ptGuideLoading = false; alert('포인트 안내를 불러오지 못했어요 · 잠시 뒤 다시 눌러 주세요'); };
+  document.head.appendChild(sc);
+}
+// 디스코드 로그인하고 돌아오면 다시 열어요 (전적 · 연동 정보가 준비될 때까지 잠깐 기다려요)
+(function () {
+  try {
+    if (!sessionStorage.getItem('pg_open_after_login')) return;
+    sessionStorage.removeItem('pg_open_after_login');
+    var n = 0, iv = setInterval(function () { n++; if ((typeof _discordUser !== 'undefined' && _discordUser && typeof allData !== 'undefined' && allData && allData.length) || n > 60) { clearInterval(iv); openPtGuide(); } }, 250);
+  } catch (e) {}
+})();
 // ♟️ 롤토체스 랭킹 전환 (처음 누를 때 tft-rank.js 를 불러와요 · 롤 전적 코드와 따로)
 //   전환할 때 화면 전체를 덮는 아케이드풍 모션: 픽셀 블록이 대각선으로 덮고 → 화면을 바꾸고 → 다시 걷혀요
 function _tftLoad() {
   return new Promise(function (res, rej) {
     if (window.tftToggle) return res();
-    var sc = document.createElement('script'); sc.src = 'tft-rank.js?v=3';
+    var sc = document.createElement('script'); sc.src = 'tft-rank.js?v=6';
     sc.onload = function () { res(); }; sc.onerror = rej;
     document.head.appendChild(sc);
   });
@@ -7590,7 +7634,7 @@ function openPtCosm() {
 (function () { function go() { if (window.ptCosmOpen) return; var s = document.createElement('script'); s.src = 'points-cosm.js?v=4'; s.async = true; document.head.appendChild(s); } if (document.readyState === 'complete') setTimeout(go, 800); else window.addEventListener('load', function () { setTimeout(go, 800); }); })();
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=29';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=30';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -9578,6 +9622,9 @@ async function loadWeeklyMission(member, fresh, targetId) {
       return P[m.kind] || 0;
     };
     var list = missions.slice().sort(function (a, b) { return WM_ORDER.indexOf(a.kind) - WM_ORDER.indexOf(b.kind) || a.threshold - b.threshold; });
+    // 🎯 주간 미션 (팝업 · 멤버 상세 둘 다): 지금 수령 가능한 미션 → 진행 중 → 수령한 미션 순 (같은 묶음 안에서는 원래 순서)
+    var _rk = function (m) { if (_wmClaimed(collected, m)) return 2; var v = valOf(m); return v != null && v >= m.threshold ? 0 : 1; };
+    list = list.map(function (m, i) { return { m: m, i: i, r: _rk(m) }; }).sort(function (x, y) { return x.r - y.r || x.i - y.i; }).map(function (x) { return x.m; });
     var nDone = list.filter(function (m) { return _wmClaimed(collected, m); }).length, nTot = list.length;
     var C = 2 * Math.PI * 26, off = C * (1 - (nTot ? nDone / nTot : 0));
     var now = new Date(), kst = new Date(now.getTime() + 9 * 3600e3), dow = kst.getUTCDay();
@@ -15343,6 +15390,9 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
     <button class="mobile-menu-item" onclick="closeMobileMenu();openMyWeeklyMission();">
       <span class="mmi-icon">🎯</span>주간 미션
     </button>
+    <button class="mobile-menu-item" onclick="closeMobileMenu();openPtGuide();">
+      <span class="mmi-icon">💰</span>포인트 받는 법
+    </button>
     <button class="mobile-menu-item" onclick="closeMobileMenu();openAchievementsPopup();">
       <span class="mmi-icon">🏆</span>업적 목록
     </button>
@@ -18003,6 +18053,11 @@ try { _featLoad(); } catch (e) {}
 /* 🎯 주간 미션 버튼 */
 .wmb-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(43,217,197,.4);background:linear-gradient(180deg,rgba(43,217,197,.16),rgba(43,217,197,.05));color:#5FF0DF;font:700 11px 'IBM Plex Sans KR',sans-serif;cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .2s,border-color .2s,background .2s}
 .wmb-btn span{display:inline-block;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+/* 💰 포인트 받는 법 버튼 */
+.pgb-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,211,77,.45);background:linear-gradient(180deg,rgba(255,211,77,.18),rgba(255,211,77,.05));color:#FFD34D;font-family:'IBM Plex Sans KR',sans-serif;font-size:10.5px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s}
+.pgb-btn span{display:inline-block;transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.pgb-btn:before{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-140%) skewX(-18deg);animation:acpShine 4.5s ease-in-out 3s infinite}
+.pgb-btn:hover{transform:translateY(-1px);border-color:rgba(255,211,77,.8);box-shadow:0 6px 18px -8px rgba(255,190,40,.8)}.pgb-btn:hover span{transform:rotate(-14deg) scale(1.2)}.pgb-btn:active{transform:scale(.96)}
 .wmb-btn:before{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-140%) skewX(-18deg);animation:acpShine 4.5s ease-in-out 2s infinite}
 .wmb-btn:hover{transform:translateY(-1px);border-color:rgba(43,217,197,.75);box-shadow:0 6px 18px -8px rgba(43,217,197,.8)}.wmb-btn:hover span{transform:rotate(-18deg) scale(1.15)}.wmb-btn:active{transform:scale(.96)}
 /* 🎯 내 주간 미션 팝업 · 디스코드 로그인 팝업 */
@@ -18221,5 +18276,6 @@ try { _featLoad(); } catch (e) {}
 })();
 </script>
 
+<script src="header-theme.js?v=1" defer></script>
 </body>
 </html>

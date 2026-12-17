@@ -71,7 +71,7 @@
   function needCasino(cb) { if (window.ptCasinoAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-casino-admin.js?v=1'; s.onload = cb; s.onerror = function () { toast('카지노 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
   function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=19'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], vc: ['🎙️', '음성방 보상'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'] };
   function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(Number(n || 0)).toLocaleString('ko-KR'); }
@@ -257,6 +257,19 @@
       logHtml() + '</div>';
     ov.innerHTML = h;
   }
+  // 🎙️ 음성방 보상 설정 (룽봇 음성 기록 프로그램이 6시간마다 상주 기록을 보내요)
+  function vcRw(cfg) {
+    var v = cfg.vc || { on: false, min: 10, amt: 0, cap: 0 }, L = A.vcLast;
+    var last = L ? '마지막 기록 수신: ' + (+L.w.slice(4, 6)) + '/' + (+L.w.slice(6, 8)) + ' ' + (+L.w.slice(8, 10)) + '~' + (+L.w.slice(8, 10) + 6) + '시 구간 · ' + (L.n || 0) + '명' + (L.off ? ' (꺼져 있어서 지급 안 함)' : ' · ' + (L.paid || 0) + '명 지급') : '아직 받은 기록이 없어요 · 룽봇 음성 기록 프로그램이 켜져 있어야 해요';
+    var on = !!v.on;
+    return '<div class="pta-rw' + (on ? ' on' : '') + '"><div class="pta-rw-h"><b>🎙️ 음성방 보상</b><span class="pta-rw-st">' + (on ? '켜짐' : '꺼짐') + '</span></div>' +
+      '<div class="pta-f"><label>사용<select id="pta-von" onchange="this.closest(\'.pta-rw\').classList.toggle(\'on\', this.value===\'1\');this.closest(\'.pta-rw\').querySelector(\'.pta-rw-st\').textContent=this.value===\'1\'?\'켜짐\':\'꺼짐\'"><option value="0">끄기</option><option value="1"' + (on ? ' selected' : '') + '>켜기</option></select></label>' +
+      '<label>몇 분마다<input id="pta-vmin" type="number" min="1" max="360" value="' + (v.min || 10) + '"></label>' +
+      '<label>그때마다 금액<input id="pta-vamt" type="number" min="0" value="' + (v.amt || 0) + '"></label>' +
+      '<label>하루 최대 <small>(0 = 없음)</small><input id="pta-vcap" type="number" min="0" value="' + (v.cap || 0) + '"></label></div>' +
+      '<div class="pta-rw-d">디스코드 음성방에 있던 시간만큼 6시간마다(0 · 6 · 12 · 18시 구간) 한꺼번에 줘요 · 헤드셋 음소거 중이거나 혼자 있던 시간은 빼요 · 남는 분은 다음 구간으로 이어서 세요 · 하루 최대는 그 구간이 시작한 날 기준 · 디스코드 지갑이 없으면 안 줘요' +
+      '<br>📡 ' + esc(last) + '</div></div>';
+  }
   function masterHtml() {
     var cfg = A.cfg;
     var who = A.master ? '마스터' : '포인트 경제 권한', lock = A.master ? '' : ' disabled title="화폐 이름 · 단위는 마스터만 바꿀 수 있어요"';
@@ -284,6 +297,7 @@
           '<label>🎙️ 진행자 · 판마다<input id="pta-mhost" type="number" min="0" value="' + (mt.host || 0) + '"></label>',
           '5단계에서 결과(승자)가 정해진 판마다 줘요 · 3판이면 3판만큼 · 부계정으로 뛴 판은 엮인 본계정 지갑으로 · 지갑이 없으면 안 줘요 · 결과를 고치면 차이만큼 바로잡아요 · 금액은 그 내전에서 처음 줄 때의 설정으로 고정돼요' +
           '<br>🎙️ 진행자 보상: 내전 목록 → 진행자 관리에 등록되고 디스코드가 연결된 진행자만 받아요 · 진행자가 여러 명이면 각자 전부 받아요 · 진행자의 디스코드 지갑으로 들어가요') +
+        vcRw(cfg) +
       '</div></div>' +
       '<div class="pta-sec"><div class="pta-sec-h">💸 사용처 <small>유저가 화폐를 쓰는 곳이에요 · 쓴 화폐는 소각돼요</small></div><div class="pta-f">' +
         '<label>🎮 자율 내전 개설 비용<input id="pta-amfee" type="number" min="0" step="10" placeholder="0" value="' + (+cfg.amFee > 0 ? +cfg.amFee : '') + '"></label></div>' +
@@ -675,7 +689,7 @@
       '<label>디스코드 알림 채널<select id="pta-alch">' + chOpts(al.ch || '') + '</select></label></div>' +
       '<div class="pta-rw-d">수수료는 빼고 옮긴 금액 기준이에요 · 알림은 봇이 그 채널에 글을 쓸 수 있어야 해요 · 관리자만 볼 수 있는 채널을 추천해요</div></div></div>';
   }
-  function isBig(x) { var al = A.cfg && A.cfg.alert; return !!(x.big || (al && al.on && al.amt > 0 && x.a >= al.amt && KIND[x.k] && ['send', 'grant', 'revoke', 'buy', 'refund', 'attend', 'match', 'csv', 'wm', 'ach', 'achr'].indexOf(x.k) >= 0)); }
+  function isBig(x) { var al = A.cfg && A.cfg.alert; return !!(x.big || (al && al.on && al.amt > 0 && x.a >= al.amt && KIND[x.k] && ['send', 'grant', 'revoke', 'buy', 'refund', 'attend', 'match', 'csv', 'wm', 'ach', 'achr', 'vc'].indexOf(x.k) >= 0)); }
   // 🔑 권한 관리 (마스터만): 이 커뮤니티 일반 관리자에게 포인트 경제 권한 주기 / 빼기
   function permHtml() {
     var L = A.admins;
@@ -707,7 +721,7 @@
     try { await post({ op: 'mgr-set', id: id, on: on }); toast(on ? '권한을 줬어요' : '권한을 뺐어요'); A.admins = (await post({ op: 'mgr-list' })).admins; render(); loadLogs(true); } catch (e) { toast(e.message); }
   };
   function logHtml() {
-    var types = [['all', '전체'], ['grant', '지급'], ['revoke', '회수'], ['attend', '출석'], ['match', '내전 보상'], ['csv', 'CSV'], ['link', '연동'], ['send', '송금'], ['buy', '상점 구매'], ['lane', '라인 변경'], ['am', '자율 내전 개설'], ['refund', '환불'], ['create', '지갑 생성'], ['cfg', '설정'], ['shopitem', '상품'], ['perm', '권한'], ['freeze', '거래 정지']];
+    var types = [['all', '전체'], ['grant', '지급'], ['revoke', '회수'], ['attend', '출석'], ['match', '내전 보상'], ['vc', '음성방'], ['csv', 'CSV'], ['link', '연동'], ['send', '송금'], ['buy', '상점 구매'], ['lane', '라인 변경'], ['am', '자율 내전 개설'], ['refund', '환불'], ['create', '지갑 생성'], ['cfg', '설정'], ['shopitem', '상품'], ['perm', '권한'], ['freeze', '거래 정지']];
     var L = A.logs.filter(function (x) { return A.filt === 'all' || (A.filt === 'big' ? isBig(x) : x.k === A.filt || (A.filt === 'freeze' && x.k === 'unfreeze')); }), u = esc(A.cfg.unit), nBig = A.logs.filter(isBig).length;
     return '<div class="pta-c"><h3>📜 화폐 흐름 로그</h3><p>모든 발행 · 소각 · 송금 · 설정 변경이 시간순으로 남아요</p>' +
       '<div class="pta-chips">' + types.map(function (t) { return '<button class="' + (A.filt === t[0] ? 'on' : '') + '" onclick="ptAdminFilt(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
@@ -716,7 +730,7 @@
       '<div class="pta-tw"><table class="pta-t"><tr><th>시각</th><th>종류</th><th>보낸 쪽</th><th>받는 쪽</th><th class="n">금액</th><th class="n">수수료</th><th>처리</th><th>메모 · 사유</th></tr>' +
       (L.length ? L.map(function (x) {
         var k = KIND[x.k] || ['•', x.k];
-        var src = x.k === 'grant' || x.k === 'attend' || x.k === 'wm' || x.k === 'ach' || ((x.k === 'match' || x.k === 'csv') && x.to) ? '<span class="pta-p">발행</span>' : x.fn ? esc(x.fn) : '-';
+        var src = x.k === 'grant' || x.k === 'attend' || x.k === 'vc' || x.k === 'wm' || x.k === 'ach' || ((x.k === 'match' || x.k === 'csv') && x.to) ? '<span class="pta-p">발행</span>' : x.fn ? esc(x.fn) : '-';
         var dst = x.k === 'revoke' || x.k === 'achr' || x.k === 'lane' || x.k === 'am' || ((x.k === 'match' || x.k === 'csv') && x.fr) ? '<span class="pta-m">소각</span>' : x.k === 'buy' ? '<span class="pta-m">상점</span>' : x.tn ? esc(x.tn) : '-';
         if (x.k === 'refund') src = '<span class="pta-p">상점 환불</span>';
         var big = isBig(x);
@@ -726,7 +740,7 @@
   }
   async function loadAll() {
     A.d = null; A.err = ''; render();
-    try { var j = await post({ op: 'econ' }); A.d = j.econ; A.cfg = j.cfg; A.master = !!j.isMaster; A.mgr = !!j.isMgr; } catch (e) { A.err = e.message; render(); return; }
+    try { var j = await post({ op: 'econ' }); A.d = j.econ; A.cfg = j.cfg; A.vcLast = j.vcLast || null; A.master = !!j.isMaster; A.mgr = !!j.isMgr; } catch (e) { A.err = e.message; render(); return; }
     render();
     if (A.master) { try { A.admins = (await post({ op: 'mgr-list' })).admins; } catch (e) { A.admins = []; } render(); }
     await loadLogs(true);
@@ -788,6 +802,8 @@
   };
   window.ptAdminCfg = async function () {
     var c = { name: document.getElementById('pta-name').value, unit: document.getElementById('pta-unit').value, feePct: +document.getElementById('pta-fee').value || 0, sendOn: document.getElementById('pta-son').value === '1', attend: { on: document.getElementById('pta-aon').value === '1', amt: +document.getElementById('pta-aamt').value || 0 }, match: { on: document.getElementById('pta-mon').value === '1', win: +document.getElementById('pta-mwin').value || 0, lose: +document.getElementById('pta-mlose').value || 0, host: +document.getElementById('pta-mhost').value || 0 }, alert: { on: document.getElementById('pta-alon').value === '1', amt: +document.getElementById('pta-alamt').value || 0, ch: document.getElementById('pta-alch').value } };
+    var von = document.getElementById('pta-von'); if (von) c.vc = { on: von.value === '1', min: Math.max(1, Math.floor(+document.getElementById('pta-vmin').value || 10)), amt: Math.max(0, Math.floor(+document.getElementById('pta-vamt').value || 0)), cap: Math.max(0, Math.floor(+document.getElementById('pta-vcap').value || 0)) };
+    if (c.vc && c.vc.on && !(c.vc.amt > 0)) return toast('음성방 보상 금액을 넣어 주세요');
     var amf = document.getElementById('pta-amfee'); if (amf) c.amFee = Math.max(0, Math.floor(+amf.value || 0));
     try { var j = await post({ op: 'cfg-save', cfg: c }); A.cfg = Object.assign(A.cfg, j.cfg); toast('화폐 설정을 저장했어요'); render(); loadLogs(true); } catch (e) { toast(e.message); }
   };
