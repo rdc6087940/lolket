@@ -458,6 +458,8 @@ const _WORKER = {
     if (path === '/news-weather' && request.method === 'GET') return handleNewsWeather(env, url);
     if (path === '/news-warm' && request.method === 'GET') return handleNewsWarm(env);
     if (path === '/news-refresh' && request.method === 'POST') return handleNewsRefresh(request, env);
+    if (path === '/header-theme') return handleHeaderTheme(request, env, url);
+    if (path === '/voice-report' && request.method === 'POST') return handleVoiceReport(request, env);
     if (path === '/content' && request.method === 'POST') return handleContent(request, env);   // 🎯 컨텐츠 기획부
     if (path === '/host-rank' && request.method === 'POST') return handleHostRank(request, env);   // 🏆 진행자 랭킹   // 📋 템플릿 내전 생성 채널
     if (path === '/tcodes' && request.method === 'POST') return handleTcodes(request, env);
@@ -9549,6 +9551,89 @@ const LANE_MAP = {
   '서폿':'sup','sup':'sup','SUP':'sup','서포터':'sup','support':'sup','Support':'sup',
 };
 
+// ══════════════════════════════════════════════════════════════
+// 🎙️ 음성방 보상 — 룽봇 음성 기록 프로그램(roongbot-voice)이 6시간마다 보내는 상주 기록으로 포인트 지급
+//   · 프로그램은 디스코드 게이트웨이에 붙어서 음성방 상주 시간만 세요 (헤드셋 음소거 · 혼자 있는 시간은 빼고)
+//     6시간 구간(KST 0 · 6 · 12 · 18시)이 끝나면 디스코드 서버마다 { 유저: 초 } 를 보내요 · 포인트는 여기(서버)에서만 움직여요
+//   · 보안: VOICE_SECRET 으로 만든 HMAC 서명(X-RB-Ts · X-RB-Sig)이 맞아야 받아요 · 10분 넘게 지난 서명은 거절
+//   · 계산: 포인트 경제 설정 vc = { on, min(N분), amt(X), cap(하루 상한 · 0 = 없음) }
+//     (남은 초 + 이번 초) ÷ N분 → 몇 번 → × X · 남는 초는 다음 구간으로 이어서 · 하루(KST, 구간 시작 날짜) 상한까지만
+//   · 두 번 와도 한 번만: 지갑 안 vc = { w: 마지막으로 반영한 구간, rem, d, g(그날 받은 양) } — 같은 구간이나 지난 구간은 건너뛰어요
+//   · 지갑(디스코드)이 없거나 거래 정지면 안 줘요 · 지갑 전체를 한 번에 읽고 쓰는 트랜잭션 (서브요청 몇 개로 끝나요)
+async function _vcSign(secret, ts, body) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(ts + '.' + body));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function _vcWinLabel(w) { const h = +w.slice(8, 10); return `${+w.slice(4, 6)}/${+w.slice(6, 8)} ${h}~${h + 6}시`; }
+function _vcDur(sec) { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : `${m}분`; }
+async function handleVoiceReport(request, env) {
+  if (!env.VOICE_SECRET || String(env.VOICE_SECRET).length < 16) return json({ ok: false, error: 'VOICE_SECRET 이 설정되지 않았어요' }, 503);
+  const raw = await request.text();
+  if (raw.length > 400000) return json({ ok: false, error: 'too large' }, 413);
+  const ts = String(request.headers.get('X-RB-Ts') || ''), sig = String(request.headers.get('X-RB-Sig') || '');
+  if (!/^\d{10,13}$/.test(ts) || Math.abs(Date.now() - Number(ts)) > 10 * 60e3) return json({ ok: false, error: 'stale', retry: false }, 401);
+  const want = await _vcSign(env.VOICE_SECRET, ts, raw);
+  let diff = want.length ^ sig.length; for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ (sig.charCodeAt(i) || 0);
+  if (diff) return json({ ok: false, error: 'bad sig', retry: false }, 401);
+  let b; try { b = JSON.parse(raw); } catch (e) { return json({ ok: false, error: 'bad json', retry: false }, 400); }
+  const gid = String(b.gid || ''), win = String(b.win || '');
+  if (!/^\d{5,25}$/.test(gid) || !/^\d{8}(00|06|12|18)$/.test(win)) return json({ ok: false, error: 'bad report', retry: false }, 400);
+  // 구간이 끝난 뒤에만 · 너무 오래된(14일) 구간은 버려요
+  const wStart = Date.UTC(+win.slice(0, 4), +win.slice(4, 6) - 1, +win.slice(6, 8), +win.slice(8, 10)) - 9 * 3600e3;
+  if (Date.now() < wStart + 6 * 3600e3 - 60e3) return json({ ok: false, error: 'window not closed', retry: true }, 409);   // 프로그램 시계가 빠르면 조금 뒤 다시 보내요
+  if (Date.now() - wStart > 14 * 864e5) return json({ ok: true, skip: 'old' });
+  const users = {};
+  Object.entries(b.users || {}).slice(0, 5000).forEach(([u, sec]) => { const n = Math.floor(Number(sec)); if (/^\d{5,25}$/.test(u) && n > 0) users[u] = Math.min(6 * 3600, n); });
+  const cid = await _guildCid(env, gid);
+  if (!cid) return json({ ok: true, skip: 'no community' });
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '', P = `${dbUrl}/points/${cid}`;
+  const c0 = await fetch(`${P}/cfg.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!c0) return json({ ok: false, error: 'cfg read' }, 503);   // 못 읽으면 프로그램이 나중에 다시 보내요
+  const cfg = Object.assign({}, _PT_DEF, c0, { alert: Object.assign({}, _PT_DEF.alert, c0.alert || {}), vc: Object.assign({}, _PT_DEF.vc, c0.vc || {}) });
+  const V = cfg.vc;
+  // 받은 기록 (경제 페이지에서 볼 수 있게 · 지급이 꺼져 있어도 남겨요)
+  const nU = Object.keys(users).length, tot = Object.values(users).reduce((a, x) => a + x, 0);
+  if (!V.on || !(_ptInt(V.amt) > 0)) {
+    await fetch(`${P}/vcrep/${win}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: Date.now(), n: nU, sec: tot, paid: 0, off: 1 }) }).catch(() => {});
+    return json({ ok: true, skip: 'off' });
+  }
+  if (!nU) return json({ ok: true, paid: 0 });
+  const unitSec = Math.max(1, _ptInt(V.min)) * 60, amt = _ptInt(V.amt), cap = Math.max(0, _ptInt(V.cap)), day = win.slice(0, 8), now = Date.now();
+  let changes = [];
+  const tx = await _fbTx(`${P}/wallets.json${authQ}`, cur => {
+    changes = [];
+    if (!cur || typeof cur !== 'object') return { abort: 'nowallet' };
+    const nx = Object.assign({}, cur);
+    for (const [u, sec] of Object.entries(users)) {
+      const w = cur[u]; if (!w || w.frz) continue;            // 지갑이 없거나 거래 정지
+      const v = w.vc || {};
+      if (v.w && String(v.w) >= win) continue;              // 이미 반영한 구간 (두 번 와도 한 번만)
+      const all = _ptInt(v.rem) + sec, k = Math.floor(all / unitSec), rem = all - k * unitSec;
+      const g0 = v.d === day ? _ptInt(v.g) : 0;
+      let pay = k * amt; if (cap) pay = Math.max(0, Math.min(pay, cap - g0));
+      const n = Object.assign({}, w, { vc: { w: win, rem, d: day, g: g0 + pay } });
+      if (pay > 0) { n.bal = _ptInt(w.bal) + pay; n.inS = _ptInt(w.inS) + pay; n.n = _ptInt(w.n) + 1; n.lastTx = now; changes.push({ d: u, pay, sec, bal: n.bal, ln: w.ln || '', capped: cap && g0 + pay >= cap }); }
+      nx[u] = n;
+    }
+    if (!Object.keys(nx).some(k => nx[k] !== cur[k])) return { abort: 'same' };
+    return { value: nx, result: true };
+  }).catch(e => ({ aborted: true, result: e.message }));
+  if (tx.aborted && tx.result !== 'same' && tx.result !== 'nowallet') return json({ ok: false, error: 'tx ' + tx.result }, 503);
+  const upd = {}, d0 = _ptDay(now), bigLines = [];
+  let mint = 0;
+  changes.forEach((c, i) => {
+    const id = now.toString(36).padStart(9, '0') + String(i).padStart(3, '0') + Math.random().toString(36).slice(2, 5);
+    const ent = { t: now, k: 'vc', a: c.pay, to: c.d, tn: c.ln, b2: c.bal, m: `🎙️ ${_vcWinLabel(win)} 음성방 ${_vcDur(c.sec)}${c.capped ? ' · 오늘 상한 도달' : ''}` };
+    if (_ptIsBig(cfg, ent)) { ent.big = 1; bigLines.push(_ptBigLine(cfg, ent)); }
+    upd[`log/${id}`] = ent; upd[`wlog/${c.d}/${id}`] = ent; mint += c.pay;
+  });
+  upd[`vcrep/${win}`] = { t: now, n: nU, sec: tot, paid: changes.length, mint };
+  if (mint) { upd[`stats/d/${d0}/mint`] = { '.sv': { increment: mint } }; upd[`stats/d/${d0}/tx`] = { '.sv': { increment: changes.length } }; }
+  await fetch(`${P}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) }).catch(() => {});
+  if (mint) { try { await invalidateCache('pt-econ-' + cid); await invalidateCache('pt-dir-' + cid); } catch (x) {} await _ptBigNotify(env, cfg, bigLines); }
+  return json({ ok: true, cid, paid: changes.length, mint });
+}
 // 디스코드 서버 ID → 커뮤니티 ID
 async function _guildCid(env, gid) {
   const ci = await cachedFetch('ci-all', async () => { const r = await fetch(`${env.FB_DATABASE_URL}/communities_info.json?auth=${env.FB_DB_SECRET}`); return r.ok ? (await r.json() || {}) : {}; }, 300);
@@ -15577,6 +15662,55 @@ async function handleTft(request, env) {
     const b = await _tftBoard(env, cid, false);
     return new Response(JSON.stringify({ ok: true, board: b, at: Date.now() }), { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
   }
+  // 👑 마스터: 디스코드 연동 없이 라이엇 ID로 계정을 여러 개 넣고 · 갱신하고 · 빼요 (board 키 m_… · 한 번에 한 계정씩)
+  if (op === 'm-add' || op === 'm-refresh' || op === 'm-remove') {
+    const ses = body.token ? getSession(body.token) : null;
+    if (!ses || ses.role !== 'master') return json({ ok: false, error: '마스터만 할 수 있어요 (마스터로 다시 로그인해 주세요)', relogin: !ses }, 403);
+    const board = await _tftBoard(env, cid, true);
+    let key = String(body.key || ''), name = '', tag = '';
+    if (op === 'm-add') {
+      name = String(body.name || '').trim().slice(0, 40); tag = String(body.tag || '').trim().replace(/^#/, '').slice(0, 10);
+      if (!name || !tag) return json({ ok: false, error: '이름#태그 형식으로 넣어 주세요' }, 400);
+      const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((name + '#' + tag).toLowerCase().replace(/\s+/g, '')));
+      key = 'm_' + Array.from(new Uint8Array(h)).slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    if (!/^m_[0-9a-f]{16}$/.test(key)) return json({ ok: false, error: '마스터가 추가한 계정만 고칠 수 있어요' }, 400);
+    const mUrl = `${dbUrl}/tft/${cid}/board/${key}.json${authQ}`, prevM = board[key] || null;
+    if (op === 'm-remove') {
+      await fetch(mUrl, { method: 'DELETE' });
+      await _tftBoard(env, cid, true);
+      return json({ ok: true, key });
+    }
+    if (op === 'm-refresh' && !prevM) return json({ ok: false, error: '없는 계정이에요' }, 404);
+    if (prevM && prevM.up && Date.now() - prevM.up < _TFT_COOL) {
+      const left = Math.ceil((_TFT_COOL - (Date.now() - prevM.up)) / 60000);
+      return json({ ok: false, error: left + '분 뒤에 다시 갱신할 수 있어요', cool: prevM.up + _TFT_COOL, row: prevM, key, same: op === 'm-add' }, 429);
+    }
+    if (op === 'm-refresh') { const ln0 = String(prevM.ln || ''); const k0 = ln0.lastIndexOf('#'); name = ln0.slice(0, k0); tag = ln0.slice(k0 + 1); }
+    let puuid = prevM && prevM.pk === _tftKeyTag(env) ? prevM.pu : '';
+    if (!puuid) {
+      const a = await _tftRiot(env, `https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
+      if (a.nf) return json({ ok: false, error: '"' + name + '#' + tag + '" 계정을 찾을 수 없어요' }, 404);
+      if (a.rl) return json({ ok: false, error: '라이엇 서버가 바빠요 · 잠시 뒤 다시 시도해 주세요', rl: true }, 429);
+      if (a.denied) return json({ ok: false, error: '라이엇 API 키가 올바르지 않아요 (RIOT_TFT_API_KEY 확인)' }, 502);
+      if (!a.ok || !a.data || !a.data.puuid) return json({ ok: false, error: '라이엇 계정 조회에 실패했어요 · 잠시 뒤 다시 시도해 주세요' }, 502);
+      puuid = a.data.puuid;
+      if (a.data.gameName) { name = a.data.gameName; tag = a.data.tagLine || tag; }   // 라이엇에 저장된 정확한 표기로
+    }
+    // 이미 랭킹에 있는 계정(회원이 직접 등록했거나 같은 계정)은 또 넣지 않아요
+    if (op === 'm-add') {
+      const dup = Object.entries(board).find(([k, r]) => k !== key && r && (r.pu === puuid || String(r.tn || r.ln || '').toLowerCase() === (name + '#' + tag).toLowerCase()));
+      if (dup) return json({ ok: false, error: '"' + name + '#' + tag + '" 은(는) 이미 랭킹에 있어요', dup: true }, 409);
+    }
+    const bm = await _tftBuild(env, puuid, prevM && prevM.pu === puuid ? prevM : null);
+    if (bm.error) return json({ ok: false, error: bm.error, rl: !!bm.rl }, bm.rl ? 429 : 502);
+    const now = Date.now();
+    const rowM = Object.assign(bm.row, { ln: name + '#' + tag, pu: puuid, pk: _tftKeyTag(env), up: now, rg: (prevM && prevM.rg) || now, mg: 1 });
+    const wm = await fetch(mUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rowM) });
+    if (!wm.ok) return json({ ok: false, error: '저장하지 못했어요' }, 500);
+    await _tftBoard(env, cid, true);
+    return json({ ok: true, key, row: rowM });
+  }
   // 여기부터 본인만
   const d = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
   if (!d) return json({ ok: false, error: '디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin: true }, 401);
@@ -15806,7 +15940,7 @@ function casinoBjSim(g, hands, seed) {
   return { rtp, edge: -ev, sd, se: sd / Math.sqrt(hands) };
 }
 
-const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' }, amFee: 0 };
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' }, amFee: 0, vc: { on: false, min: 10, amt: 0, cap: 0 } };
 function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
 function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
 // ══════════════════════════════════════════════════════════════
@@ -15951,11 +16085,11 @@ async function _ptMatchReward(env, cid, mid) {
   return { ok: true, changed: changes.length, mint, burn };
 }
 // 🚨 큰 금액 이동 감시 — 설정한 금액 이상이 움직이면 로그에 big 표시 + 디스코드 알림
-const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상', ach: '🏆 업적 보상', achr: '🏆 업적 회수' };
+const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상', ach: '🏆 업적 보상', achr: '🏆 업적 회수' , vc: '🎙️ 음성방 보상' };
 function _ptIsBig(cfg, e) { const al = cfg && cfg.alert; return !!(al && al.on && _ptInt(al.amt) > 0 && _PT_BIG_NAME[e.k] && _ptInt(e.a) >= _ptInt(al.amt)); }
 function _ptBigLine(cfg, e) {
   const u = cfg.unit || '', f = (n) => _ptInt(n).toLocaleString('en-US');
-  const from = e.fn || (e.k === 'grant' || e.k === 'attend' || ((e.k === 'match' || e.k === 'csv') && e.to) ? '발행' : e.k === 'refund' ? '상점' : '-');
+  const from = e.fn || (e.k === 'grant' || e.k === 'attend' || e.k === 'vc' || ((e.k === 'match' || e.k === 'csv') && e.to) ? '발행' : e.k === 'refund' ? '상점' : '-');
   const to = e.tn || (e.k === 'revoke' || ((e.k === 'match' || e.k === 'csv') && e.fr) ? '소각' : e.k === 'buy' ? '상점' : '-');
   return `${_PT_BIG_NAME[e.k] || e.k} **${f(e.a)} ${u}**${e.f ? ` (수수료 ${f(e.f)})` : ''} · ${from} → ${to}${e.by ? ` · 처리 ${e.by}` : ''}${e.m ? ` · ${String(e.m).slice(0, 80)}` : ''}`;
 }
@@ -16073,7 +16207,7 @@ async function handlePoints(request, env) {
   const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const P = `${dbUrl}/points/${cid}`, QS = authQ ? authQ + '&' : '?';
   const rd = async (path) => { const r = await fetch(`${P}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
-  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}), match: Object.assign({}, _PT_DEF.match, c.match || {}), alert: Object.assign({}, _PT_DEF.alert, c.alert || {}) }); };
+  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}), match: Object.assign({}, _PT_DEF.match, c.match || {}), alert: Object.assign({}, _PT_DEF.alert, c.alert || {}), vc: Object.assign({}, _PT_DEF.vc, c.vc || {}) }); };
   // 권한
   const session = body.token ? getSession(body.token) : null;
   const isMaster = !!(session && session.role === 'master');
@@ -16113,7 +16247,11 @@ async function handlePoints(request, env) {
     });
   };
 
-  if (op === 'cfg') return json({ ok: true, cfg: await cfgOf() });
+  if (op === 'cfg') {
+    // 💰 포인트 받는 법 팝업(stats)에서 카지노가 열려 있는지도 같이 봐요 (열림 여부만)
+    const cz = body.withCasino ? casinoNorm(await rd('casino/cfg') || CASINO_DEF) : null;
+    return json(Object.assign({ ok: true, cfg: await cfgOf() }, cz ? { casino: { on: !!cz.on } } : {}));
+  }
   // 🛍️ 상점
   if (['shop', 'buy', 'inv', 'use', 'orders', 'shop-meta', 'shop-for', 'buy-for', 'scfg-save', 'cat-save', 'cat-del', 'tag-save', 'tag-del', 'item-save', 'item-del', 'item-on', 'order-done', 'order-refund', 'feat', 'orig-add'].indexOf(op) >= 0) {
     return handleShop(request, env, body, { cid, op, P, rd, cfgOf, isMaster, isAdmin, du, record, session, adminName });
@@ -16580,7 +16718,10 @@ async function handlePoints(request, env) {
       const [w, d, cz] = await Promise.all([rd('wallets'), fetch(`${P}/stats/d.json${QS}orderBy="$key"&limitToLast=90`).then(r => r.ok ? r.json() : null), fetch(`${P}/casino/stats.json${QS}orderBy="$key"&limitToLast=30`).then(r => r.ok ? r.json() : null)]);
       return { wallets: Object.entries(w || {}).map(([k, v]) => ({ did: k, bal: _ptInt(v.bal), ln: v.ln || '', dn: v.dn || '', at: v.at || 0, lastTx: v.lastTx || 0, inS: _ptInt(v.inS), outS: _ptInt(v.outS), n: _ptInt(v.n), sw: v.sw ? 1 : 0, frz: v.frz ? { t: v.frz.t || 0, by: v.frz.by || '', m: v.frz.m || '' } : 0 })), days: d || {}, cz: cz || {}, at: Date.now() };
     }, 300);
-    return json({ ok: true, cfg: await cfgOf(), econ: data, isMaster, isMgr });
+    // 🎙️ 음성 기록 프로그램이 마지막으로 보낸 기록 (잘 돌고 있는지 확인용)
+    const vcLast = await fetch(`${P}/vcrep.json${QS}orderBy="$key"&limitToLast=1`).then(r => r.ok ? r.json() : null).catch(() => null);
+    const vk = vcLast ? Object.keys(vcLast)[0] : null;
+    return json({ ok: true, cfg: await cfgOf(), econ: data, isMaster, isMgr, vcLast: vk ? Object.assign({ w: vk }, vcLast[vk]) : null });
   }
   // 권한 관리 (마스터): 이 커뮤니티 일반 관리자 목록 · 권한 주기 / 빼기
   if (op === 'mgr-list' || op === 'mgr-set') {
@@ -16926,7 +17067,10 @@ async function handlePoints(request, env) {
     const sendOn = c.sendOn === undefined ? prev0.sendOn !== false : !!c.sendOn;   // 유저 간 송금 켜기 / 끄기
     // 🎮 자율 내전 개설 비용 (일반 유저가 디스코드에서 자율 내전을 열 때 지갑에서 빠져요 · 0 = 무료 · 소각)
     const amFee = c.amFee === undefined ? _ptInt(prev0.amFee) : Math.max(0, Math.min(1e6, _ptInt(c.amFee)));
-    const nx = { unit, name, feePct, sendOn, attend, match, alert, amFee };
+    // 🎙️ 음성방 보상 (N분마다 X · 하루 상한 · 0 = 상한 없음) — 상주 기록은 룽봇 음성 기록 프로그램이 6시간마다 보내요
+    const vc = c.vc ? { on: !!c.vc.on, min: Math.max(1, Math.min(360, _ptInt(c.vc.min) || 10)), amt: Math.max(0, Math.min(1e6, _ptInt(c.vc.amt))), cap: Math.max(0, Math.min(1e7, _ptInt(c.vc.cap))) } : prev0.vc;
+    if (vc.on && !(vc.amt > 0)) return json({ ok: false, error: '음성방 보상 금액을 1 이상으로 넣어 주세요' }, 400);
+    const nx = { unit, name, feePct, sendOn, attend, match, alert, amFee, vc };
     await fetch(`${P}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
     const ch = [];
     if (prev.unit !== unit || prev.name !== name) ch.push(`화폐 ${prev.name}(${prev.unit}) → ${name}(${unit})`);
@@ -16938,6 +17082,8 @@ async function handlePoints(request, env) {
     const atx = (a) => a.on ? `${a.amt} 이상${a.ch ? ' · 디스코드 알림' : ''}` : '꺼짐';
     if (atx(prev.alert) !== atx(alert) || prev.alert.ch !== alert.ch) ch.push(`큰 금액 감시 ${atx(prev.alert)} → ${atx(alert)}`);
     if (_ptInt(prev.amFee) !== amFee) ch.push(`자율 내전 개설 비용 ${_ptInt(prev.amFee) || '무료'} → ${amFee || '무료'}`);
+    const vtx = (v) => v && v.on ? `${v.min}분마다 ${v.amt}${_ptInt(v.cap) ? ` · 하루 ${v.cap}까지` : ' · 상한 없음'}` : '꺼짐';
+    if (vtx(prev.vc) !== vtx(vc)) ch.push(`음성방 보상 ${vtx(prev.vc)} → ${vtx(vc)}`);
     if (ch.length) await record({ k: 'cfg', a: 0, by: await adminName(), m: ch.join(' · ') }, {});
     return json({ ok: true, cfg: nx });
   }
@@ -17671,6 +17817,42 @@ function _nwNewbies(created, profs, ref) {
     .sort((a, b) => a[1] - b[1]).slice(0, 30).map(([k]) => profs[k].riotName + (profs[k].riotTag ? '#' + profs[k].riotTag : ''));
 }
 // POST /news-refresh { c, token, check? } — 마스터만: 지금 시점 기준으로 "새로 오신 분" 목록 다시 모으기 (6시가 아니어도)
+// ══ 🎨 stats 헤더 테마 ══
+//   테마 목록 · 이미지는 GitHub(lolket/image asset/header-themes/themes.json) · 여기서는 "어떤 테마를 쓸지"만 저장해요
+//   system/header_theme = 전체 기본 테마 id · communities_info/{cid}/headerTheme = 커뮤니티별 (비우면 전체 기본)
+//   GET ?c=cid → { theme, global, own } · POST { token(마스터), cid, theme, scope:'global'|'cid' }
+async function handleHeaderTheme(request, env, url) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const okId = v => /^[a-z0-9][a-z0-9_-]{0,40}$/.test(String(v || ''));
+  if (request.method === 'GET') {
+    const cid = String(url.searchParams.get('c') || '');
+    if (cid && !/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: 'cid' }, 400);
+    const d = await cachedFetch('hdr-theme-' + (cid || '_'), async () => {
+      const [g, o] = await Promise.all([
+        fetch(`${dbUrl}/system/header_theme.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+        cid ? fetch(`${dbUrl}/communities_info/${cid}/headerTheme.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null) : null]);
+      return { global: okId(g) ? g : '', own: okId(o) ? o : '' };
+    }, 1800);
+    return new Response(JSON.stringify({ ok: true, theme: d.own || d.global || '', global: d.global, own: d.own }), { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120' } });
+  }
+  let b; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const ses = getSession(b.token || '');
+  if (!ses || ses.role !== 'master') return json({ ok: false, error: '마스터만 테마를 바꿀 수 있어요 (마스터로 다시 로그인해 주세요)', relogin: !ses }, 403);
+  const theme = b.theme ? String(b.theme) : '';
+  if (theme && !okId(theme)) return json({ ok: false, error: '테마 이름이 올바르지 않아요' }, 400);
+  if (b.scope === 'global') {
+    await fetch(`${dbUrl}/system/header_theme.json${authQ}`, theme ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(theme) } : { method: 'DELETE' });
+    // 전체 기본이 바뀌면 커뮤니티별 캐시도 다 새로 (5분 안에 자연히 바뀌지만, 지금 연 커뮤니티는 바로)
+    await invalidateCache('hdr-theme-_').catch(() => {});
+    if (b.cid && /^[A-Za-z0-9_-]{1,80}$/.test(String(b.cid))) await invalidateCache('hdr-theme-' + b.cid).catch(() => {});
+    return json({ ok: true });
+  }
+  const cid = String(b.cid || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '커뮤니티 정보가 없어요' }, 400);
+  await fetch(`${dbUrl}/communities_info/${cid}/headerTheme.json${authQ}`, theme ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(theme) } : { method: 'DELETE' });
+  await invalidateCache('hdr-theme-' + cid).catch(() => {});
+  return json({ ok: true });
+}
 async function handleNewsRefresh(request, env) {
   let b = {}; try { b = await request.json(); } catch (e) {}
   const s = b.token ? getSession(String(b.token)) : null, master = !!(s && s.role === 'master');
