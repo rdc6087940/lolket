@@ -154,11 +154,11 @@ body.am-host .hdr-item,body.am-host #rg-dc-bar{display:none!important}
 /* 모바일 확대 막기: 두 손가락 확대 · 두 번 톡 확대 · 입력칸 누를 때 자동 확대 */
 (function(){
   document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });   // 아이폰 사파리 두 손가락 확대
-  document.addEventListener('touchmove', function(e){ if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // 두 손가락 확대는 CSS(touch-action: pan-x pan-y)로 막아요 — 예전처럼 touchmove 를 잡으면 스크롤할 때마다 브라우저가 스크립트를 기다려서 버벅여요
   // 두 번 톡 확대는 touch-action:manipulation 으로 막아요 (빠르게 여러 번 누르는 버튼은 그대로 동작)
 })();
 </script>
-<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+<style>html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* OBS 도크 (4·5단계 · OBS 연결 중일 때) */
 #obs-dock{position:fixed;left:16px;bottom:16px;z-index:900;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:14px;background:rgba(10,13,19,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px rgba(0,0,0,.8);font-family:'IBM Plex Sans KR',sans-serif;animation:obsIn .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes obsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -1998,19 +1998,64 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
    const list = Object.values(merged).filter(Boolean).sort((a, b) => (b._updatedAt || 0) - (a._updatedAt || 0));
    _mlCb(list);
  }
+ // 📉 실시간 구독은 최신 6개만 · 나머지 18개(첫 페이지)와 이전 페이지는 서버 캐시(/matches-page, 1분)에서 받아요
+ //   → 커뮤니티를 열 때마다 내전 24개 전체(수백 KB)를 각자 Firebase 에서 받지 않고,
+ //     내전이 저장될 때도 최신 6개에 든 내전만 목록 화면에 다시 전달돼요
+ //   (열어 둔 내전이 실시간 범위 밖이면 따로 실시간 구독해요 — 아래 '열려 있는 내전 실시간 동기화')
+ const MATCH_LIVE_SIZE = 6;
+ const ML_API = 'https://api.roonging.com';
+ let _mlFillAt = 0, _mlFilling = null;
+ // beforeKey 보다 앞의 내전 n개 → { 키: 내전 } · 서버 캐시 먼저, 안 되면 Firebase REST, 그것도 안 되면 SDK
+ async function _mlFetchBefore(path, beforeKey, n) {
+   const m = /^communities\/([^/]+)\/matches$/.exec(path);
+   if (m) {
+     try {
+       const res = await fetch(ML_API + '/matches-page?c=' + encodeURIComponent(m[1]) + '&before=' + encodeURIComponent(beforeKey) + '&n=' + n);
+       if (res.ok) { const j = await res.json(); if (j && j.ok) return j.data || {}; }
+     } catch (e) {}
+   }
+   let raw = null;
+   const dbBase = (firebaseConfig && firebaseConfig.databaseURL) ? String(firebaseConfig.databaseURL).replace(/\/$/, '') : '';
+   if (dbBase) {
+     try {
+       const url = dbBase + '/' + path + '.json?orderBy=' + encodeURIComponent('"$key"') +
+         '&endAt=' + encodeURIComponent(JSON.stringify(beforeKey)) + '&limitToLast=' + (n + 1);
+       const res = await fetch(url);
+       if (res.ok) { raw = (await res.json()) || {}; delete raw[beforeKey]; }   // endAt은 기준 키를 포함하므로 제외
+     } catch (e) { raw = null; }
+   }
+   if (raw === null) {
+     const snap = await get(query(ref(db, path), orderByKey(), endBefore(beforeKey), limitToLast(n)));
+     raw = snap.val() || {};
+   }
+   return raw;
+ }
+ // 첫 페이지 채우기: 실시간 6개 바로 앞의 18개
+ async function _mlFillFirstPage(path, liveOldest) {
+   const n = MATCH_PAGE_SIZE - MATCH_LIVE_SIZE;
+   const raw = await _mlFetchBefore(path, liveOldest, n);
+   if (path !== _mlPath) return;
+   const keys = Object.keys(raw).sort();
+   keys.forEach(k => { if (!_mlLive[k] && raw[k]) _mlOlder[k] = raw[k]; });
+   const allKeys = Object.keys(_mlLive).concat(Object.keys(_mlOlder)).sort();
+   _mlOldestKey = allKeys[0] || null;
+   if (keys.length < n) _mlHasMore = false;
+   _mlFillAt = Date.now();
+ }
  function fbSubscribeAll(callback) {
  if (_currentMatchUnsub) { _currentMatchUnsub(); _currentMatchUnsub = null; }
  const path = getMatchPath(null);
- if (path !== _mlPath) { _mlOlder = {}; _mlOldestKey = null; _mlHasMore = true; } // 커뮤니티가 바뀌면 초기화
+ if (path !== _mlPath) { _mlOlder = {}; _mlOldestKey = null; _mlHasMore = true; _mlFillAt = 0; } // 커뮤니티가 바뀌면 초기화
  _mlPath = path; _mlCb = callback; _mlLive = {};
- _currentMatchUnsub = onValue(query(ref(db, path), orderByKey(), limitToLast(MATCH_PAGE_SIZE)), snap => {
+ let _first = true;
+ _currentMatchUnsub = onValue(query(ref(db, path), orderByKey(), limitToLast(MATCH_LIVE_SIZE)), snap => {
    const raw = snap.val() || {};
    const keys = Object.keys(raw).sort();
    // 실시간 페이지에서 빠진 항목: 새 내전에 밀려난 것이면 이전 페이지로 보존, 삭제된 것이면 버림
    const newOldest = keys[0] || null;
    Object.keys(_mlLive).forEach(k => {
      if (raw[k]) return;
-     if (newOldest && k < newOldest && keys.length >= MATCH_PAGE_SIZE) _mlOlder[k] = _mlLive[k];
+     if (newOldest && k < newOldest && keys.length >= MATCH_LIVE_SIZE) _mlOlder[k] = _mlLive[k];
    });
    _mlLive = raw;
    keys.forEach(k => { delete _mlOlder[k]; });
@@ -2018,36 +2063,33 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
    const allKeys = keys.concat(Object.keys(_mlOlder)).sort();
    _mlOldestKey = allKeys[0] || null;
    // '끝' 판단은 이전 페이지를 실제로 읽어본 결과로만 함
-   // (삭제 직후처럼 실시간 페이지가 잠깐 24개 미만으로 오는 경우 끝으로 오인하지 않도록)
+   // 첫 스냅샷: 첫 페이지(24개)를 채운 뒤에 한 번에 보여줘요 (목록이 6개 → 24개로 깜빡이지 않게 · 최대 4초 기다림)
+   //   같은 커뮤니티로 돌아온 경우엔 1분 넘게 지났을 때만 다시 받아요 (서버 캐시라 Firebase 사용량은 거의 없어요)
+   if (_first) {
+     _first = false;
+     if (newOldest && keys.length >= MATCH_LIVE_SIZE && Date.now() - _mlFillAt > 60000) {
+       const myPath = path;
+       const p = _mlFillFirstPage(myPath, newOldest).catch(() => {});
+       _mlFilling = p;
+       Promise.race([p, new Promise(r => setTimeout(r, 4000))]).then(() => { if (_mlPath === myPath) _mlEmit(); });
+       p.then(() => { if (_mlFilling === p) _mlFilling = null; if (_mlPath === myPath) _mlEmit(); });
+       return;
+     }
+     if (keys.length < MATCH_LIVE_SIZE && !Object.keys(_mlOlder).length) _mlHasMore = false;
+   }
    _mlEmit();
  });
  }
  // 이전 내전 24개 더 불러오기 → { added, hasMore }
  async function fbLoadMoreMatches() {
+   if (_mlFilling) { try { await _mlFilling; } catch (e) {} }   // 첫 페이지를 채우는 중이면 기다렸다가
    if (!_mlPath || !_mlHasMore || _mlLoadingMore || !_mlOldestKey) return { added: 0, hasMore: _mlHasMore };
    _mlLoadingMore = true;
    try {
      const path = _mlPath;
      const beforeKey = _mlOldestKey;
-     // Firebase SDK의 get()은 같은 위치에 실시간 구독(최신 24개)이 있으면 그 캐시를 돌려주는 경우가 있어
-     // 이전 페이지가 비어 보이고 '끝'으로 잘못 판단됨 → REST로 서버에서 직접 읽음
-     let raw = null;
-     const dbBase = (firebaseConfig && firebaseConfig.databaseURL) ? String(firebaseConfig.databaseURL).replace(/\/$/, '') : '';
-     if (dbBase) {
-       try {
-         const url = dbBase + '/' + path + '.json?orderBy=' + encodeURIComponent('"$key"') +
-           '&endAt=' + encodeURIComponent(JSON.stringify(beforeKey)) + '&limitToLast=' + (MATCH_PAGE_SIZE + 1);
-         const res = await fetch(url);
-         if (res.ok) {
-           raw = (await res.json()) || {};
-           delete raw[beforeKey]; // endAt은 기준 키를 포함하므로 제외
-         }
-       } catch (e) { raw = null; }
-     }
-     if (raw === null) {
-       const snap = await get(query(ref(db, path), orderByKey(), endBefore(beforeKey), limitToLast(MATCH_PAGE_SIZE)));
-       raw = snap.val() || {};
-     }
+     // 서버 캐시(/matches-page) 먼저 · 안 되면 Firebase REST (SDK get()은 실시간 구독 캐시를 돌려줄 수 있어 마지막 수단)
+     const raw = await _mlFetchBefore(path, beforeKey, MATCH_PAGE_SIZE);
      if (path !== _mlPath) return { added: 0, hasMore: _mlHasMore }; // 그 사이 커뮤니티 이동
      const keys = Object.keys(raw).sort();
      keys.forEach(k => { if (!_mlLive[k]) _mlOlder[k] = raw[k]; });
@@ -2060,6 +2102,10 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
    }
  }
  function fbMatchesHasMore() { return _mlHasMore; }
+ // 캐시로 받은 이전 내전을 최신 값으로 바꿔 두기 (관리자가 열 때 받은 값)
+ function fbPutOlder(id, data) { Object.keys(_mlOlder).forEach(k => { if (k === id || (_mlOlder[k] && _mlOlder[k].id === id)) _mlOlder[k] = data; }); }
+ // 이 내전이 목록 실시간 구독(최신 6개) 안에 있는지
+ function fbIsLiveMatch(id) { return !!id && Object.keys(_mlLive).some(k => k === id || (_mlLive[k] && _mlLive[k].id === id)); }
  function fbMatchesLoadingMore() { return _mlLoadingMore; }
  // 전체 내전 한 번 읽기 (카테고리 일괄 변경, 내전 전적 보정처럼 전체가 꼭 필요할 때만)
  async function fbGetAllMatches() {
@@ -2292,7 +2338,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  }
 
  window._fb = {
- fbSet, fbDelete, fbSubscribeAll, fbSubscribeOne, fbGet,
+ fbSet, fbDelete, fbSubscribeAll, fbSubscribeOne, fbGet, fbIsLiveMatch, fbPutOlder,
  fbLoadMoreMatches, fbMatchesHasMore, fbMatchesLoadingMore, fbGetAllMatches,
     fbGetNotices, fbSaveNotice, fbDeleteNotice, fbUpdateNoticeViews,
     fbSaveApply, fbGetApplies, fbUpdateApplyStatus,
@@ -4144,8 +4190,42 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
 }
 @media (prefers-reduced-motion:reduce){.uvm-bidbar,#cap-bid-modal-inner,.ub-lead b.pop{animation:none!important}}
 </style>
+<style id="rg-perf">
+/* ⚡ 모바일 부드럽게: 화면에 붙어 있는 막대(위 헤더 · 아래 다음 버튼 · 호가 바)는 뒤를 흐리게(blur) 하지 않고 조금 더 진한 배경으로
+   — 스크롤할 때마다 뒤 화면을 다시 흐리게 계산하느라 버벅이던 부분이에요 (보이는 색은 거의 같아요) */
+@media (max-width:768px){
+  .header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,13,19,.96)!important}
+  :is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-lane,#screen-4,#screen-5) .next-wrap{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,13,19,.95)!important}
+  body.uvm-bid-on .uvm-bidbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(16,20,28,.98)!important}
+}
+</style>
 </head>
-<body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
+<body> <div id="rg-site-notice" hidden><span class="rsn-ic" aria-hidden="true">📢</span><span class="rsn-t" id="rg-site-notice-t"></span><button type="button" class="rsn-x" aria-label="공지 닫기" onclick="_rgNoticeClose()">✕</button></div>
+<style id="rg-site-notice-css">
+#rg-site-notice{position:relative;z-index:60;display:flex;align-items:center;gap:10px;padding:9px 44px 9px 16px;background:linear-gradient(90deg,rgba(200,170,110,.16),rgba(10,200,185,.10));border-bottom:1px solid rgba(200,170,110,.28);color:#F1E6CC;font:600 13px/1.5 'IBM Plex Sans KR','Pretendard',sans-serif;animation:rsnIn .35s ease-out both}
+#rg-site-notice[hidden]{display:none}
+#rg-site-notice .rsn-t{flex:1;min-width:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+#rg-site-notice .rsn-x{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;border:0;background:transparent;color:#C9BFA8;font-size:14px;cursor:pointer}
+#rg-site-notice .rsn-x:hover{background:rgba(255,255,255,.08);color:#fff}
+@keyframes rsnIn{from{opacity:0;transform:translateY(-6px)}}
+@media (max-width:768px){#rg-site-notice{font-size:12px;padding:8px 40px 8px 12px}}
+@media (prefers-reduced-motion:reduce){#rg-site-notice{animation:none}}
+</style>
+<script>
+/* 📢 전체 공지 띠 (admin → 시스템 설정 → 전체 공지) · 닫으면 같은 내용은 다시 안 보여요 · 내용이 바뀌면 다시 보여요 */
+(function () {
+  function h(s) { var x = 0; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return String(x); }
+  window._rgNoticeClose = function () { var b = document.getElementById('rg-site-notice'); if (!b) return; try { localStorage.setItem('rg_notice_closed', b.dataset.h || ''); } catch (e) {} b.hidden = true; };
+  fetch('https://api.roonging.com/site-flags').then(function (r) { return r.json(); }).then(function (j) {
+    window._rgSiteFlags = j || {};
+    var t = String((j && j.notice) || '').trim(), b = document.getElementById('rg-site-notice'); if (!t || !b) return;
+    var k = h(t), c = null; try { c = localStorage.getItem('rg_notice_closed'); } catch (e) {}
+    if (c === k) return;
+    b.dataset.h = k; document.getElementById('rg-site-notice-t').textContent = t; b.hidden = false;
+  }).catch(function () {});
+})();
+</script>
+<header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
   <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileDrawer()" aria-label="메뉴">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
       <rect x="2" y="4" width="16" height="2" rx="1" fill="currentColor"/>
@@ -16301,6 +16381,8 @@ let APPLY_EMAIL_TO = '';
 
 // ── 신청 폼 열기/닫기 ──
 function openApplyModal(draft) {
+  // admin 에서 '커뮤니티 신청 받기'를 꺼 두면 신청 창을 열지 않아요
+  if (window._rgSiteFlags && window._rgSiteFlags.allowSignup === false) { toast('지금은 커뮤니티 신청을 받지 않아요. 조금 뒤에 다시 시도해 주세요', 'error'); return; }
   draft = draft || {};
   document.getElementById('apply-name').value = draft.name || '';
   document.getElementById('apply-community').value = draft.community || '';
@@ -17649,6 +17731,29 @@ async function sendReviewDM() {
   if (btn) { btn.disabled = false; btn.textContent = '후기 DM 발송'; }
 }
 
+// ── 📉 내전 저장: 바뀐 칸만 보내기 ──
+//   글자 · 숫자 같은 작은 값(상태 · 화면 · 버전 · 시각 등)은 늘 보내고,
+//   목록 · 객체(멤버 · 팀 · 경매 풀 · 대진 · 결과 …)는 지난번에 이 창에서 보낸 값과 다를 때만 보내요.
+//   다른 내전을 열거나, 서버가 팀 덮어쓰기를 막았거나, 처음 저장할 때는 전체를 보내요.
+var _mSaved = null;   // { id, f: { 칸: JSON 문자열 } }
+function _mDiffPayload(snap) {
+  var id = snap && snap.id, base = (_mSaved && _mSaved.id === id) ? _mSaved.f : null;
+  var out = {}, f = {}, full = !base;
+  Object.keys(snap).forEach(function (k) {
+    var v = snap[k]; if (v === undefined) v = null;
+    var big = v !== null && typeof v === 'object', js = big ? JSON.stringify(v) : null;
+    if (big) f[k] = js;
+    if (full || !big || base[k] !== js) out[k] = v;
+  });
+  if (base) Object.keys(base).forEach(function (k) { if (!(k in f) && !(k in out)) out[k] = null; });   // 없어진 칸은 지워요
+  return { id: id, payload: out, f: f };
+}
+function _mDiffCommit(d) {
+  if (!d || !d.id) return;
+  if (!_mSaved || _mSaved.id !== d.id) _mSaved = { id: d.id, f: {} };
+  Object.keys(d.f).forEach(function (k) { if (k in d.payload) _mSaved.f[k] = d.f[k]; });
+  Object.keys(_mSaved.f).forEach(function (k) { if (!(k in d.f)) delete _mSaved.f[k]; });
+}
 async function saveCurrentMatch(skipMemberSync) {
 if (!match || !match.id) return;
 // 디스코드로 참가한 멤버 Firebase에서 직접 읽어 병합 (편집 중 덮어쓰기 방지)
@@ -17724,11 +17829,14 @@ window._mLastSentAt = _now;
 window._mSeen = window._mSeen || {}; window._mSeen[_now] = 1; window._mLatestAt = _now;
 _diagEv('save', { u: _now, mt: matchType, tm: _diagCnt(snapshot._teams), ln: _diagLaneCnt(snapshot._laneTeams), br: (snapshot._bracketRounds || []).length });
 var _wr = null;
+// 📉 바뀐 칸만 저장: 지난번에 보낸 값과 같은 큰 값(팀 · 풀 · 대진 등)은 다시 보내지 않아요
+//   → 이 내전을 보고 있는 모든 화면(관리자 · 팀장 · 관전)이 매번 내전 전체(수십 KB)를 다시 받지 않게
+var _dsent = _mDiffPayload(snapshot);
 try {
-  _wr = await dbUpsert(snapshot);
+  _wr = await dbUpsert(_dsent.payload);
   if (_wr && _wr.guarded) _diagEv('save-guarded', { u: _now });
-  if (_wr && _wr.guarded) _reloadAfterTeamGuard();
-  else if (_wr && _wr.updatedAt) window._mBaseAt = Math.max(window._mBaseAt || 0, _wr.updatedAt);
+  if (_wr && _wr.guarded) { _mSaved = null; _reloadAfterTeamGuard(); }
+  else { _mDiffCommit(_dsent); if (_wr && _wr.updatedAt) window._mBaseAt = Math.max(window._mBaseAt || 0, _wr.updatedAt); }
 } catch(e) {
   if (e.message === 'CONFLICT') {
     // 충돌 시 버전 롤백
@@ -18118,7 +18226,7 @@ function _aiPopShow(btn) {
   pop.style.left = left + 'px'; pop.style.top = top + 'px';
   pop.dataset.mid = mid;
 }
-function _aiPopHide() { var pop = document.getElementById('ai-acc-pop'); if (pop) pop.style.display = 'none'; }
+function _aiPopHide() { var pop = document.getElementById('ai-acc-pop'); if (pop && pop.style.display !== 'none') pop.style.display = 'none'; }
 function _aiPopToggle(btn) {
   var pop = document.getElementById('ai-acc-pop');
   if (pop && pop.style.display === 'block' && pop.dataset.mid === btn.getAttribute('data-aimid')) _aiPopHide(); else _aiPopShow(btn);
@@ -18408,7 +18516,8 @@ async function loadMoreMatches() {
 var _curMatchSubId = null, _curMatchUnsub = null;
 setInterval(function() {
   var id = (match && match.id) ? match.id : null;
-  var inLive = id && (_listCache || []).some(function(m){ return m.id === id; });
+  // 목록 실시간 구독(최신 6개)에 든 내전만 '실시간'으로 봐요 — 그 밖(캐시로 받은 이전 내전)은 따로 실시간 구독해요
+  var inLive = id && (window._fb && window._fb.fbIsLiveMatch ? window._fb.fbIsLiveMatch(id) : (_listCache || []).some(function(m){ return m.id === id; }));
   var want = (id && !inLive) ? id : null;
   if (want === _curMatchSubId) return;
   if (_curMatchUnsub) { try { _curMatchUnsub(); } catch (e) {} _curMatchUnsub = null; }
@@ -18483,11 +18592,23 @@ renderMatchList();
   }
 })();
 }
-function openMatch(id) {
+function openMatch(id, _fresh) {
 if (window._amHost && (id !== window._amHost.mid || window._amHost.ended)) { toast('자율 내전 진행자는 자기 내전만 열 수 있어요', 'err'); return; }
 const list = dbLoad();
-const snapshot = list.find(m => m.id === id);
+let snapshot = list.find(m => m.id === id);
 if (!snapshot) return;
+// 📉 목록의 이전 내전(최신 6개 밖)은 1분 캐시에서 받은 거라, 관리자가 열 때는 최신 상태를 한 번 받아서 열어요 (예전 상태로 덮어쓰지 않게)
+if (isAdmin && !_fresh && _fbReady && window._fb && window._fb.fbIsLiveMatch && !window._fb.fbIsLiveMatch(id) && window._fb.fbGet) {
+  const _cid = snapshot.communityId || window._currentCommunityId;
+  window._fb.fbGet('communities/' + _cid + '/matches/' + id).then(function (fr) {
+    if (fr && fr.id === id) {
+      const i = list.findIndex(m => m.id === id); if (i >= 0) list[i] = fr;
+      if (window._fb.fbPutOlder) window._fb.fbPutOlder(id, fr);
+    }
+    openMatch(id, true);
+  }).catch(function () { openMatch(id, true); });
+  return;
+}
 if (!isAdmin) {
 openUserView(snapshot);
 return;
@@ -18550,29 +18671,15 @@ if (window._fb && window._fb.fbSubscribePath && window._currentCommunityId) {
     }
   });
 }
-if (window._fb && window._fb.fbSubscribeLive && window._currentCommunityId) {
-  _matchBidUnsub = window._fb.fbSubscribeLive(window._currentCommunityId, id, function(data) {
-    if (!data || !match || data.id !== match.id) return;
-    // _bidLeader 실시간 반영
-    var bl = data._bidLeader;
-    if (bl && bl.price > 0) {
-      if (bl.price !== _bidLeaderPrice || bl.team !== _bidLeaderTeam) {
-        _bidLeaderPrice = bl.price;
-        _bidLeaderTeam  = bl.team || '';
-        _bidLeaderTeamId = bl.teamId || null;
-        if (typeof updateBidLeader === 'function') updateBidLeader(_bidLeaderTeam, _bidLeaderPrice);
-      }
-    } else if (!bl || !bl.price) {
-      // _bidLeader null → UI 초기화 (낙찰/유찰 후)
-      if (_bidLeaderPrice > 0) {
-        _bidLeaderPrice = 0;
-        _bidLeaderTeam = '';
-        if (typeof updateBidLeader === 'function') updateBidLeader('', 0);
-      }
-    }
+// 📉 호가 종료(_bidLocked)만 따로 구독해요 — 예전엔 내전 전체를 한 번 더 구독해서, 저장할 때마다 같은 내전을 두 번씩 받았어요
+//   (호가 1위는 바로 위 _bidLeader 구독이 처리 · 내전 전체는 목록 구독이 이미 받고 있어요)
+if (window._fb && window._fb.fbSubscribePath && window._currentCommunityId) {
+  var _bidMatchId = id;
+  _matchBidUnsub = window._fb.fbSubscribePath('communities/' + window._currentCommunityId + '/matches/' + id + '/_bidLocked', function(v) {
+    if (!match || match.id !== _bidMatchId) return;
     // _bidLocked 실시간 반영
-    if (!!data._bidLocked !== _bidLocked) {
-      _bidLocked = !!data._bidLocked;
+    if (!!v !== _bidLocked) {
+      _bidLocked = !!v;
       var badge = document.getElementById('bid-lock-badge');
       var btn   = document.getElementById('btn-lock-bid');
       if (badge) badge.style.display = _bidLocked ? '' : 'none';

@@ -68,10 +68,11 @@
   ].join('\n');
   if (!document.getElementById('pta-css')) { var st = document.createElement('style'); st.id = 'pta-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  function needCasino(cb) { if (window.ptCasinoAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-casino-admin.js?v=1'; s.onload = cb; s.onerror = function () { toast('카지노 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
+  function needCasino(cb) { if (window.ptCasinoAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-casino-admin.js?v=2'; s.onload = cb; s.onerror = function () { toast('카지노 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
+  function needWup(cb) { if (window.ptWupAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-wup-admin.js?v=1'; s.onload = cb; s.onerror = function () { toast('지갑 업그레이드 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
   function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=19'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], vc: ['🎙️', '음성방 보상'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'] };
+  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], vc: ['🎙️', '음성방 보상'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'], wup: ['👛', '지갑 업그레이드'], wuplv: ['👛', '지갑 레벨 변경'], start: ['🎁', '시작 자금'] };
   function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(Number(n || 0)).toLocaleString('ko-KR'); }
@@ -159,9 +160,9 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + h + '</svg>';
   }
   function czGames() {
-    var NM = { bj: ['🃏', '블랙잭'], oe: ['⚪', '홀짝'], shell: ['🥤', '야바위'], hilo: ['🔼', '하이로우'], dice: ['🎲', '주사위 예측'] }, T = {}, cz = (A.d && A.d.cz) || {};
+    var NM = { bj: ['🃏', '블랙잭'], rl: ['🎡', '룰렛'], oe: ['⚪', '홀짝'], shell: ['🥤', '야바위'], hilo: ['🔼', '하이로우'], dice: ['🎲', '주사위 예측'] }, T = {}, cz = (A.d && A.d.cz) || {};
     Object.keys(cz).forEach(function (day) { var g = cz[day] || {}; Object.keys(g).forEach(function (k) { var t = T[k] = T[k] || { n: 0, bet: 0, pay: 0 }; t.n += g[k].n || 0; t.bet += g[k].bet || 0; t.pay += g[k].pay || 0; }); });
-    var ks = ['bj', 'oe', 'shell', 'hilo', 'dice'].filter(function (k) { return T[k]; });
+    var ks = ['bj', 'rl', 'oe', 'shell', 'hilo', 'dice'].filter(function (k) { return T[k]; });
     if (!ks.length) return '<div class="pta-note" style="margin-top:8px">아직 카지노 기록이 없어요</div>';
     var tot = { n: 0, bet: 0, pay: 0 }; ks.forEach(function (k) { tot.n += T[k].n; tot.bet += T[k].bet; tot.pay += T[k].pay; });
     var row = function (ic, nm, t, b) { var net = t.bet - t.pay; return '<tr' + (b ? ' style="font-weight:800"' : '') + '><td>' + ic + ' ' + nm + '</td><td class="n">' + fmt(t.n) + '</td><td class="n">' + fmt(t.bet) + '</td><td class="n">' + fmt(t.pay) + '</td><td class="n ' + (net >= 0 ? 'pta-p' : 'pta-m') + '">' + (net > 0 ? '+' : '') + fmt(net) + '</td><td class="n">' + (t.bet ? pct(net / t.bet, 1) : '-') + '</td></tr>'; };
@@ -201,7 +202,7 @@
   function render() {
     var ov = document.getElementById('pta-ov'); if (!ov) return;
     if (!A.d) { ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제</h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div><div class="pta-note">' + (A.err ? esc(A.err) : '불러오는 중…') + '</div></div>'; return; }
-    var tabsH = '<div class="pta-chips" style="gap:6px"><button class="' + (A.view === 'econ' ? 'on' : '') + '" onclick="ptAdminView(\'econ\')">📊 경제 · 로그</button><button class="' + (A.view === 'shop' ? 'on' : '') + '" onclick="ptAdminView(\'shop\')">🛍️ 상점 관리</button><button class="' + (A.view === 'match' ? 'on' : '') + '" onclick="ptAdminView(\'match\')">⚔️ 매치 보상 관리</button><button class="' + (A.view === 'casino' ? 'on' : '') + '" onclick="ptAdminView(\'casino\')">🎰 카지노</button></div>';
+    var tabsH = '<div class="pta-chips" style="gap:6px"><button class="' + (A.view === 'econ' ? 'on' : '') + '" onclick="ptAdminView(\'econ\')">📊 경제 · 로그</button><button class="' + (A.view === 'shop' ? 'on' : '') + '" onclick="ptAdminView(\'shop\')">🛍️ 상점 관리</button><button class="' + (A.view === 'match' ? 'on' : '') + '" onclick="ptAdminView(\'match\')">⚔️ 매치 보상 관리</button><button class="' + (A.view === 'casino' ? 'on' : '') + '" onclick="ptAdminView(\'casino\')">🎰 카지노</button><button class="' + (A.view === 'wup' ? 'on' : '') + '" onclick="ptAdminView(\'wup\')">👛 지갑 업그레이드</button></div>';
     if (A.view === 'match') {
       ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-match"></div></div>';
       mmOpen();
@@ -211,6 +212,12 @@
       ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-casino"></div></div>';
       var cel = document.getElementById('pta-casino');
       needCasino(function () { window.ptCasinoAdmin(cel, { post: post, toast: toast, unit: A.cfg.unit }); });
+      return;
+    }
+    if (A.view === 'wup') {
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-wup"></div></div>';
+      var wel = document.getElementById('pta-wup');
+      needWup(function () { window.ptWupAdmin(wel, { post: post, toast: toast, unit: A.cfg.unit, canEdit: !!(A.master || A.mgr), wallets: A.d.wallets }); });
       return;
     }
     if (A.view === 'shop') {
@@ -298,6 +305,10 @@
           '5단계에서 결과(승자)가 정해진 판마다 줘요 · 3판이면 3판만큼 · 부계정으로 뛴 판은 엮인 본계정 지갑으로 · 지갑이 없으면 안 줘요 · 결과를 고치면 차이만큼 바로잡아요 · 금액은 그 내전에서 처음 줄 때의 설정으로 고정돼요' +
           '<br>🎙️ 진행자 보상: 내전 목록 → 진행자 관리에 등록되고 디스코드가 연결된 진행자만 받아요 · 진행자가 여러 명이면 각자 전부 받아요 · 진행자의 디스코드 지갑으로 들어가요') +
         vcRw(cfg) +
+        (function () { var sb = cfg.stb || {}; return rw('🎁', '시작 자금', 'pta-sbon', !!sb.on,
+          '<label>내전 몇 판마다<input id="pta-sbper" type="number" min="1" max="1000" value="' + (sb.per || 10) + '"></label>' +
+          '<label>얼마씩<input id="pta-sbamt" type="number" min="0" value="' + (sb.amt || 0) + '"></label>',
+          '지갑을 <b>처음 만들 때</b> 한 번 받아요 · 판수는 전적 페이지의 이 커뮤니티 내전 판수예요 (본계정 + 등록된 부계정 합) · 예) 10판마다 100 → 47판이면 400<br>디스코드 계정마다 한 번만 · 켜기 전에 만든 지갑은 받지 않아요'+' · 지갑 업그레이드를 쓰면 Lv.1 최대 보유 금액까지만 들어가요'); })() +
       '</div></div>' +
       '<div class="pta-sec"><div class="pta-sec-h">💸 사용처 <small>유저가 화폐를 쓰는 곳이에요 · 쓴 화폐는 소각돼요</small></div><div class="pta-f">' +
         '<label>🎮 자율 내전 개설 비용<input id="pta-amfee" type="number" min="0" step="10" placeholder="0" value="' + (+cfg.amFee > 0 ? +cfg.amFee : '') + '"></label></div>' +
@@ -805,6 +816,8 @@
     var von = document.getElementById('pta-von'); if (von) c.vc = { on: von.value === '1', min: Math.max(1, Math.floor(+document.getElementById('pta-vmin').value || 10)), amt: Math.max(0, Math.floor(+document.getElementById('pta-vamt').value || 0)), cap: Math.max(0, Math.floor(+document.getElementById('pta-vcap').value || 0)) };
     if (c.vc && c.vc.on && !(c.vc.amt > 0)) return toast('음성방 보상 금액을 넣어 주세요');
     var amf = document.getElementById('pta-amfee'); if (amf) c.amFee = Math.max(0, Math.floor(+amf.value || 0));
+    var sbon = document.getElementById('pta-sbon'); if (sbon) c.stb = { on: sbon.value === '1', per: Math.max(1, Math.floor(+document.getElementById('pta-sbper').value || 10)), amt: Math.max(0, Math.floor(+document.getElementById('pta-sbamt').value || 0)) };
+    if (c.stb && c.stb.on && !(c.stb.amt > 0)) return toast('시작 자금 금액을 넣어 주세요');
     try { var j = await post({ op: 'cfg-save', cfg: c }); A.cfg = Object.assign(A.cfg, j.cfg); toast('화폐 설정을 저장했어요'); render(); loadLogs(true); } catch (e) { toast(e.message); }
   };
   window.ptAdminGrant = async function (op) {

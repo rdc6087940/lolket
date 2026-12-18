@@ -83,7 +83,7 @@
     czwin: { i: '🃏', n: '카지노 승리', u: '판', d: '이번 주 카지노에서 순이익이 난 판 수' }
   };
   var WM_ORDER = ['games', 'wins', 'host', 'lane', 'type', 'dcjoin', 'attend', 'send', 'buy', 'bet', 'bethit', 'clean', 'czplay', 'czwin'];
-  var CZ_GAMES = { '': '모든 게임', bj: '블랙잭', oe: '홀짝', shell: '야바위', hilo: '하이로우', dice: '주사위 예측' };
+  var CZ_GAMES = { '': '모든 게임', bj: '블랙잭', rl: '룰렛', shell: '야바위', hilo: '하이로우', dice: '주사위 예측', oe: '홀짝(예전)' };
   var SLOTS = { '': '모든 부위', card: '멤버카드', stats: '전적 페이지', wallet: '지갑' };
   // 업적 자동 확인 조건 (서버 _ACH_COND 와 같아요)
   var COND = {
@@ -254,7 +254,7 @@
       var vp = vis.indexOf(i); if (vp < 0) return;
       var k = WM_KIND[m.kind];
       var param = m.kind === 'lane' ? '<select class="ct-in" onchange="ctWm(' + i + ',\'param\',this.value)"' + dis + '>' + Object.keys(LANE).map(function (l) { return '<option value="' + l + '"' + (m.param === l ? ' selected' : '') + '>' + LANE[l] + '</option>'; }).join('') + '</select>'
-        : (m.kind === 'czplay' || m.kind === 'czwin') ? '<select class="ct-in" onchange="ctWm(' + i + ',\'param\',this.value)"' + dis + '>' + Object.keys(CZ_GAMES).map(function (g) { return '<option value="' + g + '"' + ((m.param || '') === g ? ' selected' : '') + '>' + CZ_GAMES[g] + '</option>'; }).join('') + '</select>'
+        : (m.kind === 'czplay' || m.kind === 'czwin') ? '<select class="ct-in" onchange="ctWm(' + i + ',\'param\',this.value)"' + dis + '>' + Object.keys(CZ_GAMES).filter(function (g) { return g !== 'oe' || m.param === 'oe'; }).map(function (g) { return '<option value="' + g + '"' + ((m.param || '') === g ? ' selected' : '') + '>' + CZ_GAMES[g] + '</option>'; }).join('') + '</select>'
         : m.kind === 'type' ? '<select class="ct-in" onchange="ctWm(' + i + ',\'param\',this.value)"' + dis + '>' + (T.types.length ? T.types : [{ id: 'normal', name: '일반' }]).map(function (t) { return '<option value="' + esc(t.id) + '"' + (m.param === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select>'
         : '<span class="kd">' + esc(k.d) + '</span>';
       h += '<div class="ct-wm" style="animation-delay:' + Math.min(i, 12) * 30 + 'ms"><span class="no">' + (i + 1) + '</span>' +
@@ -340,7 +340,7 @@
       (g === 'auto_condition' ? '<div class="ct-lb" style="margin-top:10px">자동 확인 조건 <small>모두 맞아야 받아요 · 서버가 직접 확인해요</small>' + E.conditions.map(function (c, i) {
         var d = COND[c.type] || COND.min_games, grp = {}; Object.keys(COND).forEach(function (k) { (grp[COND[k].g] = grp[COND[k].g] || []).push(k); });
         return '<div class="ct-cond"><select class="ct-in" style="max-width:230px" onchange="ctCond(' + i + ',\'type\',this.value,1)">' + Object.keys(grp).map(function (gn) { return '<optgroup label="' + gn + '">' + grp[gn].map(function (k) { return '<option value="' + k + '"' + (c.type === k ? ' selected' : '') + '>' + COND[k].l + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>' +
-          (d.p ? '<select class="ct-in" style="max-width:140px" onchange="ctCond(' + i + ',\'param\',this.value)">' + Object.keys(d.p === 'game' ? CZ_GAMES : SLOTS).map(function (k) { var L = d.p === 'game' ? CZ_GAMES : SLOTS; return '<option value="' + k + '"' + ((c.param || '') === k ? ' selected' : '') + '>' + L[k] + '</option>'; }).join('') + '</select>' : '') +
+          (d.p ? '<select class="ct-in" style="max-width:140px" onchange="ctCond(' + i + ',\'param\',this.value)">' + Object.keys(d.p === 'game' ? CZ_GAMES : SLOTS).filter(function (k) { return !(d.p === 'game' && k === 'oe' && c.param !== 'oe'); }).map(function (k) { var L = d.p === 'game' ? CZ_GAMES : SLOTS; return '<option value="' + k + '"' + ((c.param || '') === k ? ' selected' : '') + '>' + L[k] + '</option>'; }).join('') + '</select>' : '') +
           (d.period ? '<input class="ct-in" type="date" style="max-width:150px" value="' + esc(c.dateFrom || '') + '" onchange="ctCond(' + i + ',\'dateFrom\',this.value)">~<input class="ct-in" type="date" style="max-width:150px" value="' + esc(c.dateTo || '') + '" onchange="ctCond(' + i + ',\'dateTo\',this.value)">' : '') +
           '<input class="ct-in" type="number" min="1" style="max-width:110px" value="' + (c.value || '') + '" oninput="ctCond(' + i + ',\'value\',this.value)">' + esc(d.u) + ' 이상<button type="button" class="ct-b sm dn" onclick="ctCondDel(' + i + ')">✕</button></div>';
       }).join('') + '<button type="button" class="ct-b sm" style="align-self:flex-start" onclick="ctCondAdd()">＋ 조건 추가</button></div>' : '') +

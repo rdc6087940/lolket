@@ -7,11 +7,11 @@
 /* 모바일 확대 막기: 두 손가락 확대 · 두 번 톡 확대 · 입력칸 누를 때 자동 확대 */
 (function(){
   document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });   // 아이폰 사파리 두 손가락 확대
-  document.addEventListener('touchmove', function(e){ if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // 두 손가락 확대는 CSS(touch-action: pan-x pan-y)로 막아요 — 예전처럼 touchmove 를 잡으면 스크롤할 때마다 브라우저가 스크립트를 기다려서 버벅여요
   // 두 번 톡 확대는 touch-action:manipulation 으로 막아요 (빠르게 여러 번 누르는 버튼은 그대로 동작)
 })();
 </script>
-<style>html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
+<style>html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>
 
 <title>이용 가이드 - 룽잉닷컴</title>
 <meta name="description" content="룽잉닷컴 내전 관리 플랫폼 이용 가이드. 관리자·비회원 기능을 단계별로 안내합니다.">

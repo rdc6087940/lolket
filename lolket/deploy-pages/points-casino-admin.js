@@ -14,9 +14,68 @@ var CASINO_DEF = {
     shell: { on: true, maxBet: 1000, feePct: 5, winPct: 33.3 },
     hilo:  { on: true, maxBet: 1000, feePct: 5, luck: 100 },
     dice:  { on: true, maxBet: 1000, feePct: 5, luck: 100 },
+    rl:    { on: true, maxBet: 1000, feePct: 0, wheel: 'eu' },   // 🎡 룰렛 (홀짝 대신) · 0 · 00 칸이 카지노 몫이라 수수료 0 이어도 커뮤니티가 이득
   },
 };
-var CASINO_GAMES = ['bj', 'oe', 'shell', 'hilo', 'dice'];
+var CASINO_GAMES = ['bj', 'rl', 'shell', 'hilo', 'dice'];   // ⚪ 홀짝(oe)은 룰렛으로 바뀌었어요 (지난 기록 이름은 그대로 보여줘요)
+// ══ 🎡 룰렛 규칙 (서버 · 카지노 화면 · 관리자 화면이 같은 코드를 써요) ══
+//   유럽식(eu): 0 하나 · 37칸 / 미국식(us): 0 · 00 · 38칸 (00 은 37 로 적어요)
+//   배당은 실제 카지노와 같아요: 1개 35배 · 2개(스플릿) 17배 · 3개(스트리트) 11배 · 4개(코너) 8배 · 5개(미국식 0·00·1·2·3) 6배 · 6개(라인) 5배 · 12개(더즌 · 컬럼) 2배 · 18개(빨강 · 검정 · 홀 · 짝 · 1~18 · 19~36) 1배
+//   0 / 00 이 나오면 바깥 베팅(빨강 · 홀 · 더즌 …)은 져요 · 수수료는 딴 돈(배당 부분)에서만 떼요
+var RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+var RL_WHEEL = {
+  eu: [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26],
+  us: [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, 37, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2]
+};
+function rlName(n) { return n === 37 ? '00' : String(n); }
+function rlColor(n) { return n === 0 || n === 37 ? 'g' : RL_RED.indexOf(n) >= 0 ? 'r' : 'b'; }
+var _rlCache = {};
+// 걸 수 있는 모든 자리 → { 키: { ns: [숫자], o: 배당, t: 종류, nm: 이름 } }
+function rlBets(wheel) {
+  wheel = wheel === 'us' ? 'us' : 'eu';
+  if (_rlCache[wheel]) return _rlCache[wheel];
+  var M = {}, us = wheel === 'us';
+  function add(t, ns, nm) {
+    ns = ns.slice().sort(function (a, b) { return a - b; });
+    var k = ns.length === 1 ? 'n' + ns[0] : t + ns.join('-');
+    if (!M[k]) M[k] = { ns: ns, o: Math.floor(36 / ns.length) - 1, t: t, nm: nm || ns.map(rlName).join('·') };
+  }
+  var n, r;
+  for (n = 0; n <= 36; n++) add('n', [n]);
+  if (us) add('n', [37]);
+  for (n = 1; n <= 33; n++) add('s', [n, n + 3]);
+  for (n = 1; n <= 36; n++) if (n % 3 !== 0) add('s', [n, n + 1]);
+  (us ? [[0, 1], [0, 2], [37, 2], [37, 3], [0, 37]] : [[0, 1], [0, 2], [0, 3]]).forEach(function (x) { add('s', x); });
+  for (r = 1; r <= 12; r++) add('t', [3 * r - 2, 3 * r - 1, 3 * r]);
+  (us ? [[0, 1, 2], [0, 37, 2], [37, 2, 3]] : [[0, 1, 2], [0, 2, 3]]).forEach(function (x) { add('t', x); });
+  for (n = 1; n <= 32; n++) if (n % 3 !== 0) add('c', [n, n + 1, n + 3, n + 4]);
+  if (!us) add('c', [0, 1, 2, 3], '0·1·2·3 (첫 4개)');
+  if (us) add('f', [0, 37, 1, 2, 3], '0·00·1·2·3 (탑 라인)');
+  for (r = 1; r <= 11; r++) add('l', [3 * r - 2, 3 * r - 1, 3 * r, 3 * r + 1, 3 * r + 2, 3 * r + 3]);
+  function outside(k, nm, f) { var ns = []; for (var i = 1; i <= 36; i++) if (f(i)) ns.push(i); M[k] = { ns: ns, o: Math.floor(36 / ns.length) - 1, t: 'o', nm: nm }; }
+  outside('red', '빨강', function (i) { return RL_RED.indexOf(i) >= 0; });
+  outside('black', '검정', function (i) { return RL_RED.indexOf(i) < 0; });
+  outside('odd', '홀', function (i) { return i % 2 === 1; });
+  outside('even', '짝', function (i) { return i % 2 === 0; });
+  outside('low', '1~18', function (i) { return i <= 18; });
+  outside('high', '19~36', function (i) { return i >= 19; });
+  outside('d1', '1~12', function (i) { return i <= 12; });
+  outside('d2', '13~24', function (i) { return i >= 13 && i <= 24; });
+  outside('d3', '25~36', function (i) { return i >= 25; });
+  outside('k1', '1열 (1·4·7…)', function (i) { return i % 3 === 1; });
+  outside('k2', '2열 (2·5·8…)', function (i) { return i % 3 === 2; });
+  outside('k3', '3열 (3·6·9…)', function (i) { return i % 3 === 0; });
+  _rlCache[wheel] = M;
+  return M;
+}
+// 고른 숫자들 → 그 숫자들을 딱 덮는 자리 키 (없으면 '')
+function rlKeyOf(wheel, ns) {
+  var M = rlBets(wheel), s = ns.slice().sort(function (a, b) { return a - b; }).join('-');
+  for (var k in M) if (M[k].t !== 'o' && M[k].ns.join('-') === s) return k;
+  return '';
+}
+var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)', c: '코너 (4개)', f: '탑 라인 (5개)', l: '라인 (6개)', o: '바깥' };
+
 function casinoNorm(c) {
   c = c || {};
   const num = (v, d, lo, hi) => { const n = Number(v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -25,7 +84,7 @@ function casinoNorm(c) {
     const d = CASINO_DEF.games[k], g = g0[k] || {};
     const o = { on: g.on === undefined ? d.on : !!g.on, maxBet: Math.round(num(g.maxBet, d.maxBet, 1, 1e12)), feePct: Math.round(num(g.feePct, d.feePct, 0, 50) * 10) / 10 };
     if (k === 'bj') { o.bjPay = g.bjPay === '6:5' ? '6:5' : '3:2'; o.h17 = !!g.h17; o.dealerLuck = Math.round(num(g.dealerLuck, 0, 0, 50)); }
-    if (k === 'oe') o.winPct = Math.round(num(g.winPct, 50, 1, 99) * 10) / 10;
+    if (k === 'rl') o.wheel = g.wheel === 'us' ? 'us' : 'eu';
     if (k === 'shell') o.winPct = Math.round(num(g.winPct, 33.3, 1, 99) * 10) / 10;
     if (k === 'hilo' || k === 'dice') o.luck = Math.round(num(g.luck, 100, 10, 200));
     out.games[k] = o;
@@ -36,6 +95,17 @@ function casinoNorm(c) {
 //   반환: { p: 유저 승률(평균), mult: 이겼을 때 돌려받는 배율(원금 포함), rtp, edge, sd: 1회 결과 표준편차(베팅액 1 기준), note }
 function casinoEv(k, g) {
   const f = (g.feePct || 0) / 100;
+  if (k === 'rl') {
+    // 자리마다 RTP = (덮는 칸 수 / 전체 칸 수) × (1 + 배당 × (1 - 수수료)) · 커뮤니티에 가장 불리한 자리 기준으로 봐요
+    const N = g.wheel === 'us' ? 38 : 37, seen = {}, rows = [];
+    Object.values(rlBets(g.wheel)).forEach(b => {
+      const key = b.t + b.ns.length; if (seen[key]) return; seen[key] = 1;
+      const p = b.ns.length / N, mult = 1 + b.o * (1 - f), r = p * mult;
+      rows.push({ label: RL_TYPE[b.t] + (b.t === 'o' ? ' ' + b.ns.length + '칸' : ''), fair: p, p, mult, rtp: r, sd: Math.sqrt(Math.max(0, p * mult * mult - r * r)) });
+    });
+    const best = rows.reduce((a, b) => (b.rtp > a.rtp ? b : a), rows[0]), sdMax = Math.max(...rows.map(r => r.sd));
+    return { p: best.p, mult: best.mult, rtp: best.rtp, edge: 1 - best.rtp, sd: sdMax, rows };
+  }
   if (k === 'oe' || k === 'shell') {
     const fair = k === 'oe' ? 0.5 : 1 / 3, p = Math.min(0.99, g.winPct / 100), mult = (1 / fair) * (1 - f);
     const rtp = p * mult, sd = Math.sqrt(p * mult * mult - rtp * rtp);
@@ -123,13 +193,12 @@ function casinoBjSim(g, hands, seed) {
 }
   var GAMES = [
     { k: 'bj', ic: '🃏', nm: '블랙잭', d: '21에 가까운 숫자를 만드는 카드 게임 · 히트 / 스탠드 · 룽잉이 딜러' },
-    { k: 'oe', ic: '⚪', nm: '홀짝', d: '홀 / 짝 중 하나를 골라요 · 맞히면 원금의 약 2배' },
+    { k: 'rl', ic: '🎡', nm: '룰렛', d: '실제 카지노 룰렛 규칙 그대로 · 숫자 1개 35배 ~ 빨강/검정 · 홀/짝 1배 · 0(00)이 나오면 바깥 베팅은 져요 · 여러 자리에 한 번에 걸어요' },
     { k: 'shell', ic: '🥤', nm: '야바위', d: '컵 3개 중 공이 든 컵을 골라요 · 맞히면 원금의 약 3배' },
     { k: 'hilo', ic: '🂠', nm: '하이로우', d: '다음 카드가 높을지 낮을지 · 확률이 낮은 쪽일수록 배당이 커요 · 같은 숫자는 무승부 · A · K 카드에서는 고를 수 없어요' },
     { k: 'dice', ic: '🎲', nm: '주사위 예측', d: '주사위 1개 숫자(1~6) 또는 2개 합(2~12)을 맞혀요 · 숫자별 확률에 따라 배당 차등' }
   ];
   var KNOB = {
-    oe: { f: 'winPct', lb: '유저가 이길 확률', unit: '%', min: 1, max: 99, step: 0.1, fair: 50, tip: '공정한 확률은 50%예요. 낮추면 커뮤니티가 더 많이 가져가요.' },
     shell: { f: 'winPct', lb: '유저가 맞힐 확률', unit: '%', min: 1, max: 99, step: 0.1, fair: 33.3, tip: '공정한 확률은 33.3%예요 (컵 3개 중 1개).' },
     hilo: { f: 'luck', lb: '유저 적중 확률 배율', unit: '%', min: 10, max: 200, step: 1, fair: 100, tip: '100% = 실제 카드 확률 그대로예요. 90%면 맞힐 확률이 원래의 0.9배가 돼요.' },
     dice: { f: 'luck', lb: '유저 적중 확률 배율', unit: '%', min: 10, max: 200, step: 1, fair: 100, tip: '100% = 실제 주사위 확률 그대로예요. 모든 숫자 · 합에 똑같이 적용돼요.' },
@@ -226,7 +295,6 @@ function casinoBjSim(g, hands, seed) {
   // 손익분기 (커뮤니티 이익이 0이 되는 확률 값)
   function breakEven(k) {
     var g = Object.assign({}, S.cfg.games[k]), kn = KNOB[k];
-    if (k === 'oe') return 50 / (1 - g.feePct / 100);
     if (k === 'shell') return 100 / 3 / (1 - g.feePct / 100);
     var lo = kn.min, hi = kn.max;
     g[kn.f] = hi; if (casinoEv(k, g).edge > 0) return null;
@@ -246,7 +314,7 @@ function casinoBjSim(g, hands, seed) {
   }
   function payH(k) {
     var g = S.cfg.games[k], f = g.feePct / 100;
-    if (k === 'oe') return '<div class="cz-pay"><span>맞히면<b>×' + (2 * (1 - f)).toFixed(3) + '</b></span></div>';
+    if (k === 'rl') return '<div class="cz-pay">' + [[35, '숫자 1개'], [17, '2개'], [11, '3개'], [8, '4개'], [5, '6개'], [2, '더즌 · 컬럼'], [1, '빨강 · 홀 · 1~18 …']].map(function (x) { return '<span>' + x[1] + '<b>' + x[0] + '배 → ×' + (1 + x[0] * (1 - f)).toFixed(2) + '</b></span>'; }).join('') + '</div>';
     if (k === 'shell') return '<div class="cz-pay"><span>맞히면<b>×' + (3 * (1 - f)).toFixed(3) + '</b></span></div>';
     if (k === 'dice') {
       var sums = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 }, h = '<span>숫자 1개<b>×' + (6 * (1 - f)).toFixed(2) + '</b></span>';
@@ -262,6 +330,7 @@ function casinoBjSim(g, hands, seed) {
     return '';
   }
   function knobH(k) {
+    if (!KNOB[k]) return '';   // 🎡 룰렛은 확률 조작 없이 실제 룰렛 그대로 (휠 종류 · 수수료로 조정)
     var g = S.cfg.games[k], kn = KNOB[k], v = g[kn.f], dis = S.canEdit ? '' : ' disabled';
     var vp = (v - kn.min) / (kn.max - kn.min) * 100, be = k === 'bj' ? null : breakEven(k);
     var e = ev(k), col = !e ? '#B98CFF' : e.edge <= 0 ? '#FF5A5A' : e.edge < .02 ? '#FFB547' : '#B98CFF';
@@ -291,6 +360,8 @@ function casinoBjSim(g, hands, seed) {
       '<label>1판 최대 베팅<div class="cz-u"><input class="cz-in" type="number" min="1" step="1" value="' + g.maxBet + '" onchange="czSet(\'' + k + '\',\'maxBet\',this.value)"' + dis + '><em>' + esc(S.unit) + '</em></div></label></div>';
     if (k === 'bj') h += '<div class="cz-f"><label>블랙잭 배당<div class="cz-opts"><button class="' + (g.bjPay === '3:2' ? 'on' : '') + '" onclick="czSet(\'bj\',\'bjPay\',\'3:2\')"' + dis + '>3:2 (기본)</button><button class="' + (g.bjPay === '6:5' ? 'on' : '') + '" onclick="czSet(\'bj\',\'bjPay\',\'6:5\')"' + dis + '>6:5 (짠 배당)</button></div></label>' +
       '<label>딜러 소프트 17<div class="cz-opts"><button class="' + (!g.h17 ? 'on' : '') + '" onclick="czSet(\'bj\',\'h17\',false)"' + dis + '>스탠드</button><button class="' + (g.h17 ? 'on' : '') + '" onclick="czSet(\'bj\',\'h17\',true)"' + dis + '>히트 (딜러 유리)</button></div></label></div>';
+    if (k === 'rl') h += '<div class="cz-f"><label>휠 종류<div class="cz-opts"><button class="' + (g.wheel !== 'us' ? 'on' : '') + '" onclick="czSet(\'rl\',\'wheel\',\'eu\')"' + dis + '>유럽식 · 0 하나 (37칸)</button><button class="' + (g.wheel === 'us' ? 'on' : '') + '" onclick="czSet(\'rl\',\'wheel\',\'us\')"' + dis + '>미국식 · 0 · 00 (38칸)</button></div></label></div>' +
+      '<div class="cz-kt" style="margin-top:-2px">0' + (g.wheel === 'us' ? ' · 00' : '') + ' 칸이 커뮤니티 몫이라 수수료 0% 여도 커뮤니티가 이득이에요 (유럽식 2.70% · 미국식 5.26%) · 수수료는 딴 돈(배당)에서만 떼요</div>';
     h += knobH(k) + payH(k) + evH(k) + '</div></div>';
     return h;
   }
@@ -342,14 +413,14 @@ function casinoBjSim(g, hands, seed) {
       el.classList.toggle('bad', !!bad); el.classList.toggle('off', !g.on);
       var evEl = el.querySelector('.cz-ev'); if (evEl) evEl.outerHTML = evH(G.k);
       var pay = el.querySelector('.cz-pay'); if (pay) pay.outerHTML = payH(G.k);
-      var kt = el.querySelector('.cz-kt'); if (kt) { var tmp = document.createElement('div'); tmp.innerHTML = knobH(G.k); kt.innerHTML = tmp.querySelector('.cz-kt').innerHTML; var r = el.querySelector('.cz-rng'), e2 = ev(G.k); if (r) r.style.setProperty('--a', !e2 ? '#B98CFF' : e2.edge <= 0 ? '#FF5A5A' : e2.edge < .02 ? '#FFB547' : '#B98CFF'); }
+      var kt = KNOB[G.k] ? el.querySelector('.cz-knob .cz-kt') : null; if (kt) { var tmp = document.createElement('div'); tmp.innerHTML = knobH(G.k); kt.innerHTML = tmp.querySelector('.cz-kt').innerHTML; var r = el.querySelector('.cz-rng'), e2 = ev(G.k); if (r) r.style.setProperty('--a', !e2 ? '#B98CFF' : e2.edge <= 0 ? '#FF5A5A' : e2.edge < .02 ? '#FFB547' : '#B98CFF'); }
     });
   }
   window.czSet = function (k, f, v, live) {
     if (!S.canEdit) return;
     var g = S.cfg.games[k];
     if (f === 'on' || f === 'h17') v = v === true || v === 'true';
-    else if (f !== 'bjPay') v = Number(v);
+    else if (f !== 'bjPay' && f !== 'wheel') v = Number(v);
     g[f] = v;
     var n = casinoNorm(S.cfg); S.cfg.games[k] = n.games[k];
     if (k === 'bj') bjQueue();
@@ -383,7 +454,7 @@ function casinoBjSim(g, hands, seed) {
     try {
       var j = await o.post({ op: 'casino-cfg' });
       S.cfg = casinoNorm(j.casino); S.base = JSON.parse(JSON.stringify(S.cfg)); S.canEdit = !!j.canEdit;
-      S.bet = Math.max(1, Math.min(100, S.cfg.games.oe.maxBet));
+      S.bet = Math.max(1, Math.min(100, S.cfg.games.rl.maxBet));
       bjQueue(); render();
     } catch (e) { el.innerHTML = '<div class="cz-ro">' + esc(e.message || '카지노 설정을 불러오지 못했어요') + '</div>'; }
   };

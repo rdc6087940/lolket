@@ -240,7 +240,7 @@
     W.push({ ic: '🏆', t: '업적 보상', col: '#F59E0B', on: acP.length > 0, big: '최대 +' + fmt(acMax) + '<small>' + u + ' / 업적</small>', ds: '포인트가 걸린 업적 ' + acP.length + '개 · 업적을 받으면 지갑으로 들어와요', lk: ['ach', '업적 보기'] });
     W.push({ ic: '🎙️', t: '음성방 보상', col: '#8B9BFF', on: !!(vc.on && vc.amt > 0), big: '+' + fmt(vc.amt) + '<small>' + u + ' / ' + fmt(vc.min || 10) + '분</small>', ds: '디스코드 음성방에 함께 있던 시간만큼 6시간마다 들어와요' + (vc.cap > 0 ? ' · 하루 최대 ' + fmt(vc.cap) + ' ' + u : '') + ' · 혼자 있거나 헤드셋 음소거 중인 시간은 빼요' });
     W.push({ ic: '💸', t: '송금 받기', col: '#5BD38B', on: c.sendOn !== false, big: '멤버끼리<small>주고받기</small>', ds: '다른 멤버가 내 지갑으로 보내 줄 수 있어요' + (c.feePct > 0 ? ' · 보낼 때 수수료 ' + c.feePct + '%' : '') });
-    if (D.casino) W.push({ ic: '🎰', t: '카지노', col: '#FF6FB1', on: !!D.casino.on, big: '운에 맡기기<small>늘거나 줄어요</small>', ds: '블랙잭 · 홀짝 · 하이로우 같은 게임으로 늘릴 수 있어요 · 잃을 수도 있어요', lk: ['casino', '카지노 가기'] });
+    if (D.casino) W.push({ ic: '🎰', t: '카지노', col: '#FF6FB1', on: !!D.casino.on, big: '운에 맡기기<small>늘거나 줄어요</small>', ds: '블랙잭 · 룰렛 · 하이로우 같은 게임으로 늘릴 수 있어요 · 잃을 수도 있어요', lk: ['casino', '카지노 가기'] });
     var nOn = W.filter(function (w) { return w.on; }).length;
     W.sort(function (a, b) { return (b.on ? 1 : 0) - (a.on ? 1 : 0); });
     return '<div class="pg-sec pg-in" style="animation-delay:240ms"><div class="pg-sh">🪙 ' + cn + '에서 포인트 모으는 방법<em>' + nOn + '개 열림</em></div><div class="pg-ways">' +
