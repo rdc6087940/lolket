@@ -253,15 +253,24 @@ section{scroll-margin-top:60px;margin-top:18px}
     });
     return out;
   }
+  // 오늘은 무슨 날: ① 오늘 생일(커뮤니티 캘린더) · 주요 기념일 먼저 → ② 둘 다 없을 때만 anniv-world.json 의 세계 기념일 · 이색 데이
+  //   ②는 6시 수집 때 워커가 json 을 읽어 저장한 목록(is.world)을 쓰고, 없으면(예전 브리핑) 브라우저에서 json 을 읽어 계산해요
+  var BDAYS = null;
   function renderAnniv(is) {
     ISSUE = is;
     var A = (is && is.anniv) || [], box = document.getElementById('an-card');
-    var major = {}; A.forEach(function (a) { major[a.n] = 1; });
-    var W = worldOn((is && is.date) || K.ymd).filter(function (x) { return !major[x[0]]; });
-    var h = '';
-    if (A.length) h += '<div class="an-h">⭐ 주요 기념일</div><div class="an">' + A.map(function (a) { return '<div class="an-i"><span class="d">' + (a.h ? '🎌' : '📌') + '</span><span>' + esc(a.n) + (a.h ? '<span class="hol">공휴일</span>' : '') + '</span></div>'; }).join('') + '</div>';
-    if (W.length) h += '<div class="an-h"' + (A.length ? ' style="margin-top:14px"' : '') + '>🌍 세계의 기념일 · 이색 데이</div><div class="anw">' + W.map(function (x) { var c = (WORLD.cats || {})[x[1]] || ['📅', '']; return '<div class="anw-i"><span class="e">' + c[0] + '</span><span class="n">' + esc(x[0]) + '</span><small>' + esc(c[1]) + '</small></div>'; }).join('') + '</div>';
-    if (!h) h = WORLD ? '<div class="empty" style="text-align:left;padding:0">오늘은 특별한 기념일이 없어요. 평범해서 더 소중한 하루 되세요 🙂</div>' : '<div class="sk" style="height:40px"></div>';
+    if (CID && BDAYS === null) { box.innerHTML = '<div class="sk" style="height:40px"></div>'; return; }   // 생일 확인 전
+    var bd = BDAYS || [], h = '';
+    if (bd.length) h += '<div class="an-h">🎂 오늘 생일이에요</div><div class="an">' + bd.map(function (n) { return '<div class="an-i"><span class="d">🎂</span><span>' + esc(n) + '</span></div>'; }).join('') + '</div>';
+    if (A.length) h += '<div class="an-h"' + (h ? ' style="margin-top:14px"' : '') + '>⭐ 주요 기념일</div><div class="an">' + A.map(function (a) { return '<div class="an-i"><span class="d">' + (a.h ? '🎌' : '📌') + '</span><span>' + esc(a.n) + (a.h ? '<span class="hol">공휴일</span>' : '') + '</span></div>'; }).join('') + '</div>';
+    if (!h) {
+      var W = null;
+      if (is && Array.isArray(is.world)) W = is.world.map(function (x) { return [x.n, x.e, x.c]; });
+      else if (WORLD) W = worldOn((is && is.date) || K.ymd).map(function (x) { var c = (WORLD.cats || {})[x[1]] || ['📅', '']; return [x[0], c[0], c[1]]; });
+      if (W === null) { box.innerHTML = '<div class="sk" style="height:40px"></div>'; return; }
+      if (W.length) h = '<div class="an-h">🌍 세계의 기념일 · 이색 데이</div><div class="anw">' + W.map(function (x) { return '<div class="anw-i"><span class="e">' + esc(x[1] || '📅') + '</span><span class="n">' + esc(x[0]) + '</span><small>' + esc(x[2] || '') + '</small></div>'; }).join('') + '</div>';
+      else h = '<div class="empty" style="text-align:left;padding:0">오늘은 특별한 기념일이 없어요. 평범해서 더 소중한 하루 되세요 🙂</div>';
+    }
     if (is && is.next) h += '<div class="dday">🏖️ 다음 공휴일 <b>' + esc(is.next.n) + '</b>까지 <b>D-' + is.next.dd + '</b></div>';
     box.innerHTML = h;
   }
@@ -330,6 +339,7 @@ section{scroll-margin-top:60px;margin-top:18px}
     window._noNaver = is.naver === false;
     NEWS = is.news || {};
     ['lol', 'eco', 'sci', 'ent'].forEach(function (k) { renderNews(k, false); });
+    BDAYS = (j.comm && Array.isArray(j.comm.birthdays)) ? j.comm.birthdays : [];
     renderAnniv(is);
     renderComm(j.comm);
   }).catch(function (e) {

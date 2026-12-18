@@ -17634,6 +17634,23 @@ function _nwAnniv(ymd) {
   (_NW_FIXED[md] || []).forEach(a => out.push({ n: a[0], h: a[1] ? 1 : 0 }));
   return out;
 }
+// 🌍 세계의 기념일 · 이색 데이 — 사이트에 올린 anniv-world.json 을 6시 수집 때 읽어서 그날 것만 브리핑에 같이 저장해요
+//   fixed: {"MM-DD":[[이름,분류]]} · rules: [[월, n번째(-1=마지막), 요일, 더할 날, 이름, 분류]] · cats: {분류:[이모지,이름]}
+async function _nwWorld(env, ymd) {
+  const j = await fetch(String(env.SITE_URL || 'https://roonging.com').replace(/\/$/, '') + '/anniv-world.json', { cf: { cacheTtl: 3600 } }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!j || typeof j !== 'object') return null;
+  const [y, m, d] = ymd.split('-').map(Number), out = ((j.fixed || {})[ymd.slice(5)] || []).slice();
+  (Array.isArray(j.rules) ? j.rules : []).forEach(r => {
+    if (!Array.isArray(r) || r.length < 6) return;
+    let day;
+    if (r[1] > 0) { const first = new Date(Date.UTC(y, r[0] - 1, 1)).getUTCDay(); day = 1 + ((r[2] - first + 7) % 7) + (r[1] - 1) * 7; }
+    else { const last = new Date(Date.UTC(y, r[0], 0)); day = last.getUTCDate() - ((last.getUTCDay() - r[2] + 7) % 7); }
+    const dt = new Date(Date.UTC(y, r[0] - 1, day + (r[3] || 0)));
+    if (dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d) out.push([r[4], r[5]]);
+  });
+  const cats = j.cats || {};
+  return out.filter(x => Array.isArray(x) && x[0]).slice(0, 20).map(x => { const c = cats[x[1]] || ['📅', '']; return { n: String(x[0]).slice(0, 60), e: String(c[0] || '📅'), c: String(c[1] || '') }; });
+}
 // 다음 공휴일까지 (오늘 다음 날부터 1년 안)
 function _nwNextHoliday(ymd) {
   for (let i = 1; i <= 370; i++) { const d = _nwShift(ymd, i), h = _nwAnniv(d).find(a => a.h); if (h) return { date: d, n: h.n, dd: i }; }
@@ -17699,8 +17716,9 @@ async function _nwIssue(env, date, build) {
   if (!build) return blank;
   // 네이버 호출은 그날 한 번만: 실패했으면 30분 동안은 다시 부르지 않아요 (보는 사람이 많아도 호출이 늘지 않게)
   if (is && is.failAt && Date.now() - is.failAt < 30 * 60e3) return blank;
-  const n = await _nwCollectNews(env);
+  const [n, world] = await Promise.all([_nwCollectNews(env), _nwWorld(env, date)]);
   is = { date, gen: Date.now(), anniv: _nwAnniv(date), next: _nwNextHoliday(date), naver: n.naver, news: n.out };
+  if (world) is.world = world;
   const cnt = Object.values(n.out).reduce((s, l) => s + (l || []).length, 0);
   if (!n.naver || cnt > 0) await fetch(U, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(is) }).catch(() => {});
   else { await fetch(U, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ failAt: Date.now() }) }).catch(() => {}); return blank; }

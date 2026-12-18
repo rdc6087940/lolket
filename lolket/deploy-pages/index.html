@@ -4041,6 +4041,109 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   @keyframes rgTourShine{60%,100%{transform:translateX(100%)}}
   @media (prefers-reduced-motion:reduce){.rg-tour-btn::after{animation:none}}
 </style>
+<style id="rg-topbar-fix">
+  /* 커뮤니티 상단: 검색 · 체험 · 신청 · 관리자 버튼 정렬 */
+  #master-actions button:not([style*="display: none"]):not([style*="display:none"]){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  #master-actions button svg{flex-shrink:0}
+  @media (max-width:768px){
+    .community-topbar .rg-topbar-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;width:100%}
+    .rg-topbar-actions .rg-search{grid-column:1/-1;order:0;width:auto!important;height:48px!important;min-width:0}
+    .rg-topbar-actions a.btn-secondary.rg-tour-btn{order:1;width:100%;height:46px!important;padding:0 10px!important;justify-content:center;border-radius:12px!important;font-size:14px!important}
+    .rg-topbar-actions a.btn-secondary.rg-tour-btn span:last-child{display:inline!important}
+    .rg-topbar-actions a.btn-secondary.rg-tour-btn span:first-child{font-size:16px!important}
+    .rg-topbar-actions .rg-apply-btn{order:2;width:100%;height:46px!important;padding:0 10px!important;justify-content:center;border-radius:12px!important;font-size:14px!important;white-space:nowrap}
+    .rg-topbar-actions #master-actions{order:3;grid-column:1/-1;display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;margin:0;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08)}
+    .rg-topbar-actions #master-actions button{width:100%;height:44px!important;padding:0 10px!important;border-radius:12px!important;font-size:13.5px!important;font-weight:600!important;white-space:nowrap}
+    .rg-topbar-actions #master-actions:not(:has(> button:not([style*="display: none"]):not([style*="display:none"]))){display:none!important}
+  }
+  @media (max-width:360px){
+    .rg-topbar-actions a.btn-secondary.rg-tour-btn,.rg-topbar-actions .rg-apply-btn{font-size:13px!important;gap:5px}
+    .rg-topbar-actions #master-actions button{font-size:12.5px!important}
+  }
+</style>
+<style id="bid-open-fix">
+  /* 경매 내전 '낙찰 처리' 버튼: 회색 배경 + 진한 글씨가 겹쳐 글씨가 안 보이던 것 */
+  #screen-3-auction .auction-body #btn-bid-open{height:42px;border:none!important;border-radius:10px!important;background:var(--rg-accent,#2BD9C5)!important;color:#0A0D13!important;font-weight:800!important;letter-spacing:2px!important;box-shadow:0 6px 20px -8px rgba(43,217,197,.7);opacity:1;cursor:pointer;transition:background-color .15s,transform .1s,box-shadow .2s!important}
+  #screen-3-auction .auction-body #btn-bid-open:hover:not(:disabled){background:#5BE6D5!important;box-shadow:0 8px 24px -8px rgba(43,217,197,.85)}
+  #screen-3-auction .auction-body #btn-bid-open:active:not(:disabled){transform:scale(.97)}
+  #screen-3-auction .auction-body #btn-bid-open:disabled{background:var(--rg-s2,#151A23)!important;color:#6B7587!important;box-shadow:inset 0 0 0 1px var(--rg-ring,#222A36);cursor:not-allowed}
+</style>
+<style id="uv-mobile">
+/* ═══ 비회원 링크(관전 화면) · 팀장 경매 호가 — 모바일 전용 (PC 화면은 그대로) ═══ */
+.cbm-dbtn,.uvm-bidbar{display:none}
+@keyframes cbmUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes ubIn{from{transform:translateY(110%)}to{transform:none}}
+@keyframes ubPop{0%{transform:scale(1)}35%{transform:scale(1.18);color:#fff}100%{transform:scale(1)}}
+@media (max-width:768px){
+  /* 관전 화면 배치 */
+  #screen-v .uvm-wrap{display:block!important;padding:.5rem 0 0!important}
+  #screen-v .uvm-side{display:none!important}
+  #screen-v .uvm-main{margin:0!important;padding:0 12px 6.5rem!important}
+  #screen-v .readonly-banner{font-size:11px;padding:8px 12px;border-radius:10px;margin-bottom:.75rem}
+  #screen-v .uv-hero{border-radius:16px}
+  #uv-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -12px 1rem!important;padding:2px 12px 4px;gap:6px!important}
+  #uv-tabs::-webkit-scrollbar{display:none}
+  #uv-tabs .uv-tab-btn{flex-shrink:0;height:40px;padding:0 15px!important;border-radius:10px;font-size:13px;letter-spacing:0}
+  #uv-panel-teams > div:nth-child(2){flex-wrap:wrap;gap:6px 14px!important;border-radius:12px!important}
+  #uv-live-pool-list{grid-template-columns:1fr!important;height:auto!important;max-height:52vh;padding:.6rem!important}
+  #uv-live-pool-area > div{border-radius:14px!important}
+  #uv-live-teams-grid{grid-template-columns:1fr!important;gap:.75rem!important}
+  #uv-live-teams-grid > div{border-radius:14px!important}
+  #uv-panel-members .uv-member-grid{grid-template-columns:1fr!important}
+  /* 아래 고정 호가 바가 있을 때 떠 있는 버튼 자리 */
+  body.uvm-bid-on #uv-float-btn{bottom:calc(86px + env(safe-area-inset-bottom,0px));font-size:13px;padding:8px 14px}
+  body.uvm-bid-on #uv-auction-panel{bottom:calc(132px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);max-width:360px}
+  body.uvm-bid-on:has(#screen-v.active) #chat-float-btn{bottom:calc(140px + env(safe-area-inset-bottom,0px))!important;right:12px!important}
+  body.uvm-bid-on #screen-v .uvm-main{padding-bottom:9.5rem!important}
+  /* 아래 고정 호가 바 */
+  body.uvm-bid-on .uvm-bidbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:850;display:flex;align-items:center;gap:10px;padding:9px 9px 9px 14px;border-radius:18px;background:rgba(16,20,28,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 40px -10px rgba(0,0,0,.9),0 0 0 1px rgba(200,170,110,.35),inset 0 1px 0 rgba(255,255,255,.06);animation:ubIn .45s cubic-bezier(.16,1,.3,1) both;font-family:'IBM Plex Sans KR',sans-serif}
+  body:not(:has(#screen-v.active)) .uvm-bidbar,body:has(#captain-bid-modal[style*="flex"]) .uvm-bidbar{display:none!important}
+  .ub-col{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .ub-col small{font-size:10px;font-weight:600;color:#7D8797;letter-spacing:.3px}
+  .ub-col b{font-size:14px;font-weight:800;color:#E9ECF1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ub-col em{font-style:normal;font-size:10.5px;color:#8B95A7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ub-sale{flex:1 1 auto}
+  .ub-lead{flex:0 0 auto;text-align:right;padding-right:2px}
+  .ub-lead b{font-size:18px;color:#2BD9C5;display:inline-block;transform-origin:right center}
+  .ub-lead b.pop{animation:ubPop .6s cubic-bezier(.2,1.4,.4,1)}
+  .ub-go{flex:0 0 auto;height:50px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(135deg,#F3D58B,#C8AA6E);color:#1A1204;font:800 15px 'IBM Plex Sans KR',sans-serif;box-shadow:0 8px 20px -8px rgba(200,170,110,.8),inset 0 1px 0 rgba(255,255,255,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .ub-go:active{transform:scale(.95)}
+  /* 팀장 경매 호가 팝업 → 아래에서 올라오는 시트 */
+  #captain-bid-modal{padding:0!important;align-items:flex-end!important}
+  #cap-bid-modal-inner{max-width:none!important;width:100%!important;max-height:94vh!important;overflow:hidden!important;border:none!important;border-radius:22px 22px 0 0!important;background:#10141C!important;box-shadow:0 -20px 60px rgba(0,0,0,.75),0 0 0 1px rgba(200,170,110,.25);animation:cbmUp .4s cubic-bezier(.32,.72,0,1) both}
+  #cap-bid-modal-inner > div:first-child{padding:14px 16px!important;position:relative}
+  #cap-bid-modal-inner > div:first-child::before{content:'';position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.18)}
+  #cap-bid-modal-inner > div:first-child > span{font-size:17px!important;font-weight:800;letter-spacing:.5px!important}
+  #cap-bid-modal-inner > div:first-child > button{width:38px;height:38px;border-radius:12px!important;background:rgba(255,255,255,.05)!important;font-size:16px!important}
+  .cbm-auth{padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px))!important}
+  .cbm-auth > div:first-child{font-size:13px!important;margin-bottom:10px!important;color:#A3ACBA!important}
+  .cbm-auth > div:nth-child(2){flex-direction:column;gap:10px!important}
+  #cap-bid-code{height:64px;border-radius:14px!important;text-align:center;font-size:30px!important;letter-spacing:12px!important}
+  .cbm-auth > div:nth-child(2) > button{height:52px;border-radius:14px!important;font-size:15px!important;background:linear-gradient(135deg,#2BD9C5,#1FB5A5)!important;color:#06221F!important;border:none!important}
+  #cap-bid-main{flex-direction:column!important;flex:1 1 auto;min-height:0;overflow-y:auto!important;overscroll-behavior:contain}
+  #cap-bid-main:not(.cbm-dopen) #cap-bid-detail-panel{display:none!important}
+  #cap-bid-detail-panel{width:auto!important;min-width:0!important;max-width:none!important;border-right:none!important;border-bottom:1px solid var(--border-subtle);overflow:visible!important;padding:14px 16px!important}
+  .cbm-right{overflow:visible!important}
+  .cbm-team{position:sticky;top:0;z-index:3;padding:10px 16px!important;background:linear-gradient(180deg,#121A21,#10161E)!important}
+  #cap-bid-points{font-size:26px!important;font-weight:700}
+  .cbm-sale,.cbm-lead{padding:12px 16px!important}
+  .cbm-dbtn{display:inline-flex;float:right;margin-top:-3px;height:24px;align-items:center;padding:0 10px;border-radius:999px;border:1px solid rgba(200,170,110,.35);background:rgba(200,170,110,.08);color:#E8CB86;font:700 11px 'IBM Plex Sans KR',sans-serif;letter-spacing:0;cursor:pointer}
+  #cap-bid-main.cbm-dopen .cbm-dbtn{background:rgba(200,170,110,.2)}
+  #cap-bid-leader-price{font-size:36px!important;font-weight:700}
+  .cbm-input{position:sticky;bottom:0;z-index:4;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,rgba(16,20,28,.96),#10141C)!important;border-top:1px solid rgba(200,170,110,.25);box-shadow:0 -14px 30px -12px rgba(0,0,0,.8)}
+  .cbm-amt{gap:8px!important;margin-bottom:8px!important}
+  #cap-bid-amount{flex:1 1 0;min-width:0;width:auto;height:58px;border-radius:14px!important;font-size:28px!important;font-weight:700;padding:0 10px!important;background:#0B0F15!important;border:1px solid rgba(200,170,110,.35)!important}
+  #cap-bid-amount:focus{border-color:#E8CB86!important;box-shadow:0 0 0 3px rgba(200,170,110,.18)}
+  #cap-bid-submit-btn{flex:0 0 auto;min-width:104px;height:58px;border-radius:14px!important;border:none!important;background:linear-gradient(135deg,#F3D58B,#C8AA6E)!important;color:#1A1204!important;font-size:17px!important;font-weight:800!important;letter-spacing:1px!important;box-shadow:0 8px 22px -8px rgba(200,170,110,.8)}
+  #cap-bid-submit-btn:active{transform:scale(.96)}
+  .cbm-quick{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px!important}
+  .cbm-quick button{min-width:0!important;height:46px;border-radius:12px!important;border:1px solid rgba(255,255,255,.1)!important;background:rgba(255,255,255,.04)!important;color:#E9ECF1!important;font-size:14px!important}
+  .cbm-quick button:active{background:rgba(200,170,110,.2)!important;border-color:rgba(200,170,110,.5)!important;transform:scale(.95)}
+  #cap-bid-result{padding:10px 16px!important;font-size:13px!important;font-weight:700}
+  #cap-bid-order-section{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))!important}
+}
+@media (prefers-reduced-motion:reduce){.uvm-bidbar,#cap-bid-modal-inner,.ub-lead b.pop{animation:none!important}}
+</style>
 </head>
 <body> <header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
   <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileDrawer()" aria-label="메뉴">
@@ -4061,7 +4164,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   <div id="recruit-list"><div class="rg-sk-row" aria-hidden="true"><span class="rg-sk" style="width:66%"></span><span class="rg-sk" style="width:30px"></span></div><div class="rg-sk-row" aria-hidden="true"><span class="rg-sk" style="width:74%"></span><span class="rg-sk" style="width:30px"></span></div></div>
 </div></div> <div> <div class="community-wrap"> <section id="rg-dp" class="rg-dp" hidden aria-label="지금 열린 멸망전"></section> <div class="community-topbar"> <div class="rg-head"><h1 class="community-heading">커뮤니티</h1><p class="rg-sub">소속 커뮤니티를 찾아 내전에 입장하세요.</p></div> <div class="rg-topbar-actions"> <label class="rg-search"> <svg class="rg-search-ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="rg-sr">커뮤니티 검색</span><input id="community-search" type="search" placeholder="커뮤니티 이름으로 검색" oninput="filterCommunityList()" autocomplete="off"> <span onclick="clearCommunitySearch()" id="community-search-clear"
  style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
- color:var(--text-muted);cursor:pointer;font-size:12px;display:none;" role="button" aria-label="검색어 지우기">✕</span> </label> <div style="display:flex;gap:8px;" id="master-actions"> <button class="btn-secondary" onclick="openInviteManageModal()" id="btn-invite-manage" style="display:none;">초대 링크 관리</button> <button class="btn-primary" onclick="openCommunityCreateModal()" id="btn-community-create" style="display:none;">+ 커뮤니티 생성</button> </div> <a class="btn-secondary rg-tour-btn" href="/experience" title="관리자를 위한 룽잉닷컴 기능 소개 애니메이션"><span aria-hidden="true">🎬</span><span>룽잉닷컴 체험</span></a> <button class="btn-secondary rg-apply-btn" onclick="openApplyModal()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>커뮤니티 신청</span></button> </div> </div> <div id="rg-dc-bar" class="rg-dc-bar" style="display:none;"></div><div class="community-grid" id="community-grid"><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div></div>
+ color:var(--text-muted);cursor:pointer;font-size:12px;display:none;" role="button" aria-label="검색어 지우기">✕</span> </label> <div style="display:flex;gap:8px;" id="master-actions"> <button class="btn-secondary" onclick="openInviteManageModal()" id="btn-invite-manage" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>초대 링크 관리</span></button> <button class="btn-primary" onclick="openCommunityCreateModal()" id="btn-community-create" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>커뮤니티 생성</span></button> </div> <a class="btn-secondary rg-tour-btn" href="/experience" title="관리자를 위한 룽잉닷컴 기능 소개 애니메이션"><span aria-hidden="true">🎬</span><span>룽잉닷컴 체험</span></a> <button class="btn-secondary rg-apply-btn" onclick="openApplyModal()"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>커뮤니티 신청</span></button> </div> </div> <div id="rg-dc-bar" class="rg-dc-bar" style="display:none;"></div><div class="community-grid" id="community-grid"><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div><div class="rg-sk-card" aria-hidden="true"><div class="rg-sk rg-sk-banner"></div><div class="rg-sk-body"><span class="rg-sk" style="width:58%;height:14px"></span><span class="rg-sk" style="width:84%"></span></div></div></div>
 <div id="community-show-more" class="community-show-more" style="display:none;">
   <button class="community-show-more-btn" id="community-show-more-btn" onclick="toggleCommunityExpand()">▼ 더보기</button>
 </div>
@@ -5007,9 +5110,9 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
 </div>
 
 <div id="screen-v" class="screen">
-<div style="display:flex;align-items:flex-start;box-sizing:border-box;padding:.75rem 0;">
+<div class="uvm-wrap" style="display:flex;align-items:flex-start;box-sizing:border-box;padding:.75rem 0;">
   <!-- 패치 사이드바 -->
-  <div style="position:sticky;top:72px;width:240px;flex-shrink:0;margin-left:1.5rem;margin-right:.5rem;">
+  <div class="uvm-side" style="position:sticky;top:72px;width:240px;flex-shrink:0;margin-left:1.5rem;margin-right:.5rem;">
     <div style="background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:4px;overflow:hidden;">
       <div style="padding:.5rem .75rem;border-bottom:1px solid var(--border-subtle);background:rgba(200,170,110,.04);display:flex;align-items:center;justify-content:space-between;">
         <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;letter-spacing:2px;color:var(--gold);">패치 정보</div>
@@ -5026,7 +5129,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
     </div>
   </div>
   <!-- 메인 콘텐츠 -->
-  <div style="flex:1;min-width:0;padding:0 0 6rem 0;margin-right:calc(240px + 2rem);">
+  <div class="uvm-main" style="flex:1;min-width:0;padding:0 0 6rem 0;margin-right:calc(240px + 2rem);">
   <div class="readonly-banner">👁 읽기 전용 — 관리자로 로그인하면 편집할 수 있습니다</div>
   <!-- 내전 기본 정보 -->
   <div class="uv-hero"> <div class="uv-hero-body"> <div class="uv-field"><div class="uv-field-label">내전명</div><div class="uv-field-val" id="uv-name">—</div></div> <div class="uv-divider"></div> <div class="uv-field"><div class="uv-field-label">시작 시간</div><div class="uv-field-val" id="uv-time">—</div></div> <div class="uv-divider"></div> <div class="uv-field"><div class="uv-field-label">상태</div><div class="status-badge" id="uv-status">—</div></div> <div class="uv-divider"></div> <div class="uv-field"><div class="uv-field-label">관리자</div><div class="uv-field-val" id="uv-admin">—</div></div> <div class="uv-divider"></div> <div class="uv-field"><div class="uv-field-label">참여 인원</div><div class="uv-field-val" id="uv-count">—</div></div> </div> </div>
@@ -23472,7 +23575,7 @@ function closeCaptainCodes() {
     </div>
 
     <!-- 코드 인증 섹션 -->
-    <div id="cap-bid-auth" style="padding:1rem;">
+    <div id="cap-bid-auth" class="cbm-auth" style="padding:1rem;">
       <div style="font-size:12px;color:var(--text-muted);margin-bottom:.5rem;font-family:'IBM Plex Sans KR',sans-serif;">팀장 코드를 입력하세요</div>
       <div style="display:flex;gap:8px;">
         <input id="cap-bid-code" maxlength="4" placeholder="XXXX"
@@ -23496,10 +23599,10 @@ function closeCaptainCodes() {
       </div>
 
       <!-- 오른쪽: 호가 컨트롤 -->
-<div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow-y:auto;">
+<div class="cbm-right" style="flex:1;min-width:0;display:flex;flex-direction:column;overflow-y:auto;">
 
       <!-- 내 팀 정보 -->
-      <div style="padding:.6rem 1rem;background:rgba(10,200,185,.04);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;">
+      <div class="cbm-team" style="padding:.6rem 1rem;background:rgba(10,200,185,.04);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;">
         <div>
           <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);letter-spacing:1px;">내 팀</div>
           <div id="cap-bid-teamname" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:14px;font-weight:700;color:var(--blue-bright);"></div>
@@ -23511,15 +23614,15 @@ function closeCaptainCodes() {
       </div>
 
       <!-- 현재 매물 -->
-      <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);">
-        <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);letter-spacing:1px;margin-bottom:.4rem;">현재 매물</div>
+      <div class="cbm-sale" style="padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);">
+        <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);letter-spacing:1px;margin-bottom:.4rem;">현재 매물<button type="button" class="cbm-dbtn" onclick="_cbmDetail()">상세 정보 ▾</button></div>
         <div id="cap-bid-onsale">
           <div style="font-size:12px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">매물 없음</div>
         </div>
       </div>
 
       <!-- 현재 최고 경매가 -->
-      <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);">
+      <div class="cbm-lead" style="padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);">
         <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);letter-spacing:1px;margin-bottom:.4rem;">현재 최고 호가</div>
         <div id="cap-bid-leader-empty" style="font-size:12px;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;">아직 없음</div>
         <div id="cap-bid-leader-info" style="display:none;">
@@ -23532,18 +23635,18 @@ function closeCaptainCodes() {
       </div>
 
       <!-- 호가 입력 -->
-      <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);">
+      <div class="cbm-input" style="padding:.75rem 1rem;border-bottom:1px solid var(--border-subtle);">
         <div id="cap-bid-locked-msg" style="display:none;padding:.4rem .6rem;background:rgba(192,48,48,.1);border:1px solid rgba(192,48,48,.3);border-radius:2px;font-size:11px;color:#E05050;font-family:'IBM Plex Sans KR',sans-serif;margin-bottom:.5rem;">🔒 호가가 종료됐습니다</div>
         <div style="font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;color:var(--text-muted);letter-spacing:1px;margin-bottom:.4rem;">호가 입력</div>
-        <div style="display:flex;gap:8px;margin-bottom:.5rem;">
-          <input id="cap-bid-amount" type="number" min="1" placeholder="금액"
+        <div class="cbm-amt" style="display:flex;gap:8px;margin-bottom:.5rem;">
+          <input id="cap-bid-amount" type="number" min="1" inputmode="numeric" placeholder="금액"
             style="flex:1;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:2px;padding:8px 10px;font-family:'IBM Plex Sans KR',sans-serif;font-size:20px;color:var(--text-white);outline:none;text-align:center;"
             onkeydown="if(event.key==='Enter')capSubmitBid()">
           <button onclick="capSubmitBid()" id="cap-bid-submit-btn"
             style="padding:8px 18px;border-radius:2px;border:1px solid var(--gold);background:rgba(200,170,110,.08);color:var(--gold);font-family:'IBM Plex Sans KR',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;">호가</button>
         </div>
         <!-- 빠른 입력 -->
-        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        <div class="cbm-quick" style="display:flex;gap:4px;flex-wrap:wrap;">
           <button onclick="capBidQuick(10)" style="flex:1;min-width:50px;padding:4px;border-radius:2px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">+10</button>
           <button onclick="capBidQuick(25)" style="flex:1;min-width:50px;padding:4px;border-radius:2px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">+25</button>
           <button onclick="capBidQuick(50)" style="flex:1;min-width:50px;padding:4px;border-radius:2px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">+50</button>
@@ -35123,5 +35226,49 @@ async function _hrLoad() {
 @media (max-width:640px){#screen-3-lane#screen-3-lane .team-panel>.ln-slot{height:96px!important}#n-pool,#lane-pool-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important}#screen-3-lane#screen-3-lane .team-panel>.ln-slot{grid-template-columns:48px minmax(0,1fr);min-height:66px!important}#screen-3-lane#screen-3-lane .ln-lbl img{width:19px;height:19px}#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card{padding:8px 40px 8px 10px!important}}
 @media (prefers-reduced-motion:reduce){[id^="screen-3"] .pool-body>.mini-card,#screen-3-lane#screen-3-lane .ln-slot.on>.ln-card{animation:none!important}}
 </style>
+<div class="uvm-bidbar" id="uvm-bidbar" role="region" aria-label="경매 호가">
+  <div class="ub-col ub-sale"><small>현재 매물</small><b id="ub-sale">매물 대기 중</b><em id="ub-sale-sub"></em></div>
+  <div class="ub-col ub-lead"><small>최고 호가</small><b id="ub-price">—</b><em id="ub-team"></em></div>
+  <button type="button" class="ub-go" onclick="openBidCaptainModal()">호가하기</button>
+</div>
+<script>
+/* 비회원 관전 화면(모바일): 아래 고정 호가 바 · 팀장 호가 시트의 매물 상세 열고 닫기 (PC는 CSS 로 숨겨져 있어 그대로) */
+(function () {
+  var lastPrice = null;
+  function upd(s) {
+    try {
+      var on = !!(s && s._matchType === 'auction' && typeof _uvGetStage === 'function' && _uvGetStage(s) === 3);
+      document.body.classList.toggle('uvm-bid-on', on);
+      if (!on) return;
+      var m = s._onSaleMember, sale = document.getElementById('ub-sale'), sub = document.getElementById('ub-sale-sub');
+      if (m && m.name) {
+        sale.textContent = m.name;
+        var tk = (typeof TIER_KO !== 'undefined' && TIER_KO[m.tier]) || m.tier || '';
+        var lp = (m.tierFull || '').match(/(\d+)LP/), det = m.tierFull && m.tierFull !== m.tier ? m.tierFull.replace(m.tier, '').trim() : '';
+        var hi = ['MASTER', 'GRANDMASTER', 'CHALLENGER'].indexOf(m.tier) >= 0;
+        sub.textContent = tk + (hi ? (lp ? ' ' + lp[1] + 'LP' : '') : (det ? ' ' + det : '')) + (m.mainLane ? ' · ' + String(m.mainLane).toUpperCase() : '');
+        sub.style.color = (typeof TIER_COLORS !== 'undefined' && TIER_COLORS[m.tier]) || '';
+      } else { sale.textContent = '매물 대기 중'; sub.textContent = ''; }
+      var bl = s._bidLeader, pr = document.getElementById('ub-price'), tm = document.getElementById('ub-team');
+      var p = bl && bl.price > 0 ? bl.price : null;
+      pr.textContent = p ? p + 'pt' : '—'; tm.textContent = p ? (bl.team || '') : (s._bidLocked ? '호가 종료' : '아직 없음');
+      if (p !== lastPrice && p) { pr.classList.remove('pop'); void pr.offsetWidth; pr.classList.add('pop'); }
+      lastPrice = p;
+    } catch (e) {}
+  }
+  if (typeof _uvApUpdate === 'function') {
+    var orig = _uvApUpdate;
+    _uvApUpdate = function (s) { var r = orig.apply(this, arguments); upd(s); return r; };
+  }
+  if (window._uvSnapshot) upd(window._uvSnapshot);
+  window._cbmDetail = function () {
+    var mn = document.getElementById('cap-bid-main'); if (!mn) return;
+    var on = mn.classList.toggle('cbm-dopen');
+    var b = mn.querySelector('.cbm-dbtn'); if (b) b.textContent = on ? '상세 닫기 ▴' : '상세 정보 ▾';
+    if (on) mn.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+})();
+</script>
+
 </body>
 </html>
