@@ -485,6 +485,74 @@ a{color:inherit}
 .elim-list{list-style:none;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(255,61,87,.06);border:1px solid rgba(255,61,87,.22);display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.5}
 .elim-list.ok{background:rgba(240,198,97,.06);border-color:rgba(240,198,97,.25)}
 @media (prefers-reduced-motion:reduce){.roster.elim,.elim-stamp{animation:none}}
+
+/* ══ 🏆 우승팀 ══ */
+@keyframes chShine{0%{background-position:-160% 0}60%,100%{background-position:260% 0}}
+@keyframes chSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes chFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes chFall{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:0}8%{opacity:1}100%{transform:translate3d(var(--dx,0),var(--fall,560px),0) rotate(var(--rot,540deg));opacity:0}}
+@keyframes chPop{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes chRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes chGlow{0%,100%{box-shadow:0 0 0 1px rgba(240,198,97,.45),0 0 24px rgba(240,198,97,.18)}50%{box-shadow:0 0 0 1px rgba(240,198,97,.8),0 0 38px rgba(240,198,97,.34)}}
+.ch-gold{background:linear-gradient(100deg,#B8862E 0%,#F7D774 22%,#FFF6D2 34%,#F0C661 46%,#C89B3C 70%,#F7D774 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:chShine 4.5s ease-in-out infinite}
+/* 목록 카드 */
+.dcard.champ{border-color:rgba(240,198,97,.5);background:radial-gradient(120% 90% at 100% 0%,rgba(240,198,97,.16),transparent 55%),linear-gradient(160deg,#1A1610,var(--panel));animation:chGlow 3.2s ease-in-out infinite}
+.view .dcard.champ{animation:cin .4s var(--ease) forwards,chGlow 3.2s ease-in-out .4s infinite}
+.dcard.champ::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,240,190,.13) 48%,transparent 60%);background-size:260% 100%;animation:chShine 5s ease-in-out infinite}
+.dc-champ{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid rgba(240,198,97,.35);background:linear-gradient(90deg,rgba(240,198,97,.14),rgba(240,198,97,.03));clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.dc-champ .tro{font-size:26px;line-height:1;filter:drop-shadow(0 2px 8px rgba(240,198,97,.55));animation:chFloat 2.6s ease-in-out infinite}
+.dc-champ .ch-logo{width:40px;height:40px;flex:0 0 auto}
+.dc-champ .tx{min-width:0;display:flex;flex-direction:column;gap:2px}
+.dc-champ .tx span{font:800 10px var(--num);letter-spacing:2.4px;color:var(--gold)}
+.dc-champ .tx b{font:800 18px/1.2 var(--disp);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 로고 */
+.ch-logo{position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3A2E14,#15110A);box-shadow:0 0 0 2px #F0C661,0 0 0 4px rgba(240,198,97,.18);overflow:hidden}
+.ch-logo b{font:800 16px var(--disp);color:var(--gold)}
+.ch-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* 상세 우승 배너 */
+.champ-hero{position:relative;overflow:hidden;margin-top:14px;padding:30px 26px 24px;border:1px solid rgba(240,198,97,.45);background:radial-gradient(90% 120% at 50% 0%,rgba(240,198,97,.2),transparent 60%),linear-gradient(180deg,#17130B,#0C0E14);text-align:center;isolation:isolate;animation:chGlow 3.4s ease-in-out infinite}
+.champ-hero .rays{position:absolute;left:50%;top:34%;width:900px;height:900px;z-index:-1;background:repeating-conic-gradient(from 0deg,rgba(240,198,97,.11) 0 7deg,transparent 7deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 55%);mask-image:radial-gradient(circle,#000 8%,transparent 55%);animation:chSpin 40s linear infinite}
+.champ-hero .cf{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.champ-hero .cf i{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;opacity:0;animation:chFall var(--d,4s) cubic-bezier(.25,.6,.45,1) var(--dl,0s) infinite}
+.champ-hero .eb{display:inline-flex;align-items:center;gap:8px;font:800 11px var(--num);letter-spacing:4px;color:var(--gold);opacity:0;animation:chRise .6s var(--ease) .05s forwards}
+.champ-hero .eb::before,.champ-hero .eb::after{content:'';width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.champ-hero .eb::after{transform:scaleX(-1)}
+.champ-hero .crest{position:relative;width:118px;height:118px;margin:30px auto 6px;opacity:0;animation:chPop .7s cubic-bezier(.3,1.4,.5,1) .15s forwards}
+.champ-hero .crest .ch-logo{width:118px;height:118px;box-shadow:0 0 0 3px #F0C661,0 0 0 8px rgba(240,198,97,.16),0 10px 40px rgba(240,198,97,.35)}
+.champ-hero .crest .ch-logo b{font-size:46px}
+.champ-hero .crest .tro{position:absolute;right:-14px;top:-12px;font-size:40px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6));animation:chFloat 2.6s ease-in-out infinite}
+.champ-hero .crest .crown{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-size:30px;filter:drop-shadow(0 2px 10px rgba(240,198,97,.7))}
+.champ-hero h2{margin:12px 0 2px;font:900 clamp(30px,7vw,54px)/1.1 var(--disp);letter-spacing:-1px;word-break:keep-all;opacity:0;animation:chRise .6s var(--ease) .3s forwards}
+.champ-hero .cw{font:800 12px var(--num);letter-spacing:6px;color:rgba(240,198,97,.85);opacity:0;animation:chRise .6s var(--ease) .38s forwards}
+.champ-hero .caps{margin-top:10px;color:var(--muted);font-size:13px;opacity:0;animation:chRise .6s var(--ease) .45s forwards}
+.champ-hero .caps b{color:var(--text)}
+.champ-hero .mem{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.champ-hero .mem>div{display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(240,198,97,.28);background:rgba(10,8,4,.55);font-size:13px;opacity:0;animation:chRise .5s var(--ease) forwards}
+.champ-hero .mem .ln{font:700 10.5px var(--kr);color:var(--gold);padding:2px 6px;border:1px solid rgba(240,198,97,.35)}
+.champ-hero .mem .nm{font-weight:700;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.champ-hero .adm{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.champ-pick{display:flex;align-items:center;gap:14px;margin-top:14px;padding:16px 18px;border:1px dashed rgba(240,198,97,.45);background:var(--gold-s)}
+.champ-pick .tro{font-size:28px}
+.champ-pick div{flex:1;min-width:0}
+.champ-pick b{display:block;font:800 15px var(--disp)}
+.champ-pick small{color:var(--muted);font-size:12.5px}
+.ch-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:60vh;overflow:auto;margin-top:12px}
+.ch-opt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px 12px;border:2px solid var(--line2);background:var(--panel2);color:var(--text);cursor:pointer;transition:border-color .2s,background .2s,transform .2s var(--ease)}
+.ch-opt:hover{border-color:var(--gold-l);transform:translateY(-2px)}
+.ch-opt.on{border-color:var(--gold);background:var(--gold-s)}
+.ch-opt .ch-logo{width:54px;height:54px}
+.ch-opt b{font:800 14px var(--disp);text-align:center;word-break:keep-all}
+.ch-opt small{font-size:11px;color:var(--muted)}
+.ch-opt.el{opacity:.6}
+@media (max-width:640px){
+  .champ-hero{padding:24px 14px 20px}
+  .champ-hero .crest,.champ-hero .crest .ch-logo{width:96px;height:96px}
+  .champ-hero .crest .tro{font-size:32px}
+  .champ-hero .mem>div{padding:6px 9px;font-size:12px}
+  .champ-hero .mem .nm{max-width:96px}
+  .champ-pick{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){.champ-hero .cf,.champ-hero .rays{display:none}.champ-hero .eb,.champ-hero .crest,.champ-hero h2,.champ-hero .cw,.champ-hero .caps,.champ-hero .mem>div{opacity:1}}
 .rj{margin:0 16px 10px 18px;padding:8px 10px;font-size:12px;color:#FFB0BB;background:var(--red-s);border-left:2px solid var(--red)}
 .rbody{border-top:1px solid var(--line)}
 .rr{display:grid;grid-template-columns:40px minmax(0,1fr) 64px 38px;gap:10px;align-items:center;padding:8px 16px 8px 18px}
@@ -1034,7 +1102,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="룽잉닷컴">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script src="/pwa.js" defer></script>
+<script src="/pwa.js?v=2" defer></script>
 <style id="rg-page-transition">
 /* 페이지 이동을 부드럽게: 같은 사이트 안에서 다른 페이지로 갈 때 이전 화면은 살짝 사라지고 새 화면이 떠오르듯 나타나요
    (크롬 · 엣지 126+, 사파리 18.2+ 지원 / 지원하지 않는 브라우저는 지금처럼 바로 바뀜) */
@@ -1896,6 +1964,7 @@ a.ad-img:hover{box-shadow:0 0 0 1px var(--gold-l);transform:translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.au-card.enter,.au-price b.bump,.au-burst,.au-burst div,.cp-p,.au-r.f,.cc-cap i{animation:none!important}}
 </style>
 
+<script src="/rg-mobile.js?v=1" defer></script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -2138,9 +2207,10 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="sec-h"><h2>대회</h2><span class="ln"></span><em>' + ds.length + ' EVENTS</em></div>';
     if (!ds.length) h += '<div class="empty"><b>아직 멸망전이 없어요</b>' + (S.isAdmin ? '"멸망전 만들기"로 첫 대회를 열어 보세요.' : '관리자가 멸망전을 열면 여기에 나와요.') + '</div>';
     else h += '<div class="grid">' + ds.map(function (d, i) {
-      return '<div class="dcard" style="--sc:' + STC[d.status] + ';animation-delay:' + (anim ? i * 50 : 0) + 'ms" onclick="go(\'#/d/' + d.id + '\')">' +
+      var cw = champOf(d);
+      return '<div class="dcard' + (cw ? ' champ' : '') + '" style="--sc:' + (cw ? 'linear-gradient(180deg,#F7D774,#C89B3C)' : STC[d.status]) + ';animation-delay:' + (anim ? i * 50 : 0) + 'ms" onclick="go(\'#/d/' + d.id + '\')">' +
         '<div class="dtop"><span class="st ' + d.status + '">' + ST[d.status] + '</span>' + (d.kind === 'club' ? '<span class="kindb">🏟️ 구단전</span>' : '') + '<span class="sp"></span>' + period(d) + '</div>' +
-        '<div class="nm">' + esc(d.name) + '</div>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') +
+        '<div class="nm">' + esc(d.name) + '</div>' + (d.desc ? '<div class="desc">' + esc(d.desc) + '</div>' : '') + (cw ? '<div class="dc-champ"><span class="tro" aria-hidden="true">🏆</span>' + champLogo(cw) + '<div class="tx"><span>CHAMPION</span><b class="ch-gold">' + esc(cw.name) + '</b></div></div>' : '') +
         '<div class="foot"><div class="kv"><b>' + (d.teamCount || 0) + '</b><span>Teams</span></div>' + (d.pendingCount ? '<div class="kv gold"><b>' + d.pendingCount + '</b><span>Pending</span></div>' : '') +
         '<span class="go">' + ICON_ARROW + '</span></div></div>';
     }).join('') + '</div>';
@@ -2161,7 +2231,49 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="stat"><b class="sm">' + period(d) + '</b><span>기간</span></div>' +
       '<div class="stat"><b class="sm">' + (d.scrimChannelName ? '#' + esc(d.scrimChannelName) : '—') + '</b><span>스크림 채널</span></div></div>';
   }
-  function renderHero() { renderAds(); var el = $('dhero'); if (el) el.innerHTML = heroHtml(); var tb = $('tabs'); if (tb) { tb.innerHTML = tabsHtml(); moveInd(); } }
+  // ══ 🏆 우승팀: 종료된 멸망전에서 관리자가 고르면 목록 카드 · 상세 화면에 크게 보여줘요 ══
+  function champOf(d) { return d && d.status === 'ended' && d.champion && d.champion.name ? d.champion : null; }
+  function champLogo(c) { return '<span class="ch-logo">' + '<b>' + esc(String(c.name || '?').charAt(0)) + '</b>' + (c.logo ? '<img src="' + esc(c.logo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>'; }
+  var CF_COL = ['#F7D774', '#F0C661', '#FFF6D2', '#C89B3C', '#FF3D57', '#4FA8FF', '#35E08A'];
+  function champConfetti() {
+    var h = '';
+    for (var i = 0; i < 26; i++) {
+      var x = (i * 37 + 11) % 100, d = 3.4 + (i * 7 % 10) / 4, dl = -((i * 13) % 40) / 10, dx = ((i * 29) % 60) - 30, rot = 360 + (i * 47 % 360);
+      h += '<i style="left:' + x + '%;background:' + CF_COL[i % CF_COL.length] + ';--d:' + d + 's;--dl:' + dl + 's;--dx:' + dx + 'px;--rot:' + rot + 'deg;' + (i % 3 === 0 ? 'width:5px;height:5px;border-radius:50%;' : '') + '"></i>';
+    }
+    return '<div class="cf" aria-hidden="true">' + h + '</div>';
+  }
+  function champHtml() {
+    var d = S.doom; if (!d || d.status !== 'ended') return '';
+    var c = champOf(d);
+    if (!c) return S.isAdmin ? '<div class="champ-pick"><span class="tro" aria-hidden="true">🏆</span><div><b>우승팀을 골라 주세요</b><small>멸망전이 끝났어요. 우승팀을 고르면 목록과 이 화면에 크게 보여줘요.</small></div><button class="btn gold sm" onclick="champPick()">🏆 우승팀 선택</button></div>' : '';
+    var caps = (c.caps || []).length ? '<div class="caps">팀장 ' + c.caps.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(' · ') + '</div>' : '';
+    var mem = (c.members || []).length ? '<div class="mem">' + c.members.map(function (m, i) {
+      var tr = luTier(m.tier);
+      return '<div style="animation-delay:' + (0.55 + i * 0.07).toFixed(2) + 's"><span class="ln">' + (KO[m.l] || esc(m.l)) + '</span><span class="nm">' + esc(m.name) + '</span>' + (m.cap ? '👑' : '') + (tr ? '<span class="lu-tier" style="--c:' + tr.c + '">' + esc(tr.t) + '</span>' : '') + '</div>';
+    }).join('') + '</div>' : '';
+    return '<section class="champ-hero" aria-label="우승팀 ' + esc(c.name) + '"><span class="rays" aria-hidden="true"></span>' + champConfetti() +
+      '<div class="eb">' + esc(d.name) + ' · CHAMPION</div>' +
+      '<div class="crest"><span class="crown" aria-hidden="true">👑</span>' + champLogo(c) + '<span class="tro" aria-hidden="true">🏆</span></div>' +
+      '<h2 class="ch-gold">' + esc(c.name) + '</h2><div class="cw">WINNER</div>' + caps + mem +
+      (S.isAdmin ? '<div class="adm"><button class="btn sm ghost" onclick="champPick()">우승팀 바꾸기</button><button class="btn sm ghost" onclick="champSave(\'\')">우승팀 빼기</button></div>' : '') + '</section>';
+  }
+  window.champPick = function () {
+    var cur = S.doom && S.doom.champion ? S.doom.champion.teamId : '';
+    var ts = (S.teams || []).filter(function (t) { return stOf(t) === 'approved'; })
+      .sort(function (a, b) { return (isElim(a) ? 1 : 0) - (isElim(b) ? 1 : 0); });
+    openModal('<h2>🏆 우승팀 선택</h2><div class="sub">' + esc(S.doom.name) + ' · 우승한 팀을 눌러 주세요</div>' +
+      (ts.length ? '<div class="ch-list">' + ts.map(function (t) {
+        return '<button type="button" class="ch-opt' + (t.id === cur ? ' on' : '') + (isElim(t) ? ' el' : '') + '" onclick="champSave(\'' + t.id + '\')">' + champLogo(t) + '<b>' + esc(t.name) + '</b><small>' + (isElim(t) ? '💀 탈락' : capsOf(t).map(function (c) { return esc(c.name || '-'); }).join(' · ') || '&nbsp;') + '</small></button>';
+      }).join('') + '</div>' : '<div class="note">참가 중인 팀이 없어요.</div>') +
+      '<div class="mact"><button class="btn" onclick="closeModal()">닫기</button></div>');
+  };
+  window.champSave = async function (tid) {
+    if (!tid && !confirm('우승팀 표시를 뺄까요?')) return;
+    try { await api('champion-set', { doomId: S.doom.id, teamId: tid }); closeModal(); toast(tid ? '🏆 우승팀을 정했어요' : '우승팀 표시를 뺐어요'); await reloadDetail(); renderHero(); }
+    catch (e) { toast(e.message, true); }
+  };
+  function renderHero() { renderAds(); var el = $('dhero'); if (el) el.innerHTML = heroHtml(); var ce = $('dchamp'), chh = champHtml(); if (ce && ce._h !== chh) { ce.innerHTML = chh; ce._h = chh; } var tb = $('tabs'); if (tb) { tb.innerHTML = tabsHtml(); moveInd(); } }
   function tabsHtml() {
     var d = S.doom;
     return tabsList().map(function (t) { return '<button class="tab' + (S.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '" onclick="go(\'#/d/' + d.id + '/' + t[0] + '\')">' + t[1] + (t[2] !== '' ? '<em>' + t[2] + '</em>' : '') + '</button>'; }).join('') + '<span class="tab-ind" id="tab-ind"></span>';
@@ -2182,7 +2294,8 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if (S.tab === 'auction' && !isClub()) S.tab = fallbackTab();
     if ((S.tab === 'bracket' || S.tab === 'lounge') && !inPhase() && !S.isAdmin) S.tab = fallbackTab();
     $('app').innerHTML = '<div class="' + (anim ? 'view' : '') + '"><button class="back" onclick="go(\'#/\')">← 멸망전 목록</button>' +
-      '<section class="dhero" id="dhero">' + heroHtml() + '</section><nav class="tabs" id="tabs">' + tabsHtml() + '</nav><div id="panel"></div></div>';
+      '<section class="dhero" id="dhero">' + heroHtml() + '</section><div id="dchamp">' + champHtml() + '</div><nav class="tabs" id="tabs">' + tabsHtml() + '</nav><div id="panel"></div></div>';
+    var ce0 = $('dchamp'); if (ce0) ce0._h = champHtml();
     var ind = $('tab-ind'); if (ind) { ind.style.transition = 'none'; moveInd(); void ind.offsetWidth; ind.style.transition = ''; }
     renderPanel(anim);
   }
@@ -5957,8 +6070,12 @@ function _scOvHtml(s) {
     link('sov-l-hl', '하이라이트 화면 링크', '/overlay-highlight?', '마지막으로 클립을 넣은 묶음의 하이라이트를 이어서 재생해요') +
     // 하이라이트 클립
     '<div style="' + box('var(--line2)', 'rgba(255,255,255,.02)') + '"><div style="font-size:12.5px;font-weight:800;">🎬 하이라이트 클립 (치지직)</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;"><select class="in" id="sov-hl-game" style="flex:0 0 170px;font-size:12px;height:36px;"></select><input class="in" id="sov-hl-url" placeholder="https://chzzk.naver.com/clips/..." style="flex:1;min-width:160px;font-size:12px;height:36px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();scOvHlAdd();}"><button type="button" class="btn sm gold" id="sov-hl-add" onclick="scOvHlAdd()">추가</button></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;"><select class="in" id="sov-hl-game" style="flex:0 0 170px;font-size:12px;height:36px;"></select><input class="in" id="sov-hl-url" placeholder="https://chzzk.naver.com/clips/..." style="flex:1;min-width:160px;font-size:12px;height:36px;" onkeydown="if(event.key===\'Enter\'){event.preventDefault();scOvHlAdd();}"><button type="button" class="btn sm gold" id="sov-hl-add" onclick="scOvHlAdd()">추가</button><button type="button" class="btn sm" id="sov-hl-bulk-tg" onclick="scOvHlBulkToggle()">📋 여러 개 넣기</button></div>' +
+      '<div id="sov-hl-bulk" style="display:none;flex-direction:column;gap:6px;padding:8px;border-radius:8px;background:rgba(255,255,255,.03);border:1px dashed var(--line2);">' +
+        '<textarea class="in" id="sov-hl-bulk-txt" rows="4" placeholder="클립 주소를 한 줄에 하나씩 붙여 넣으세요 (띄어쓰기 · 쉼표로 나눠도 돼요)" style="font-size:12px;resize:vertical;min-height:80px;height:auto;padding:8px;" oninput="scOvHlBulkCount()"></textarea>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span id="sov-hl-bulk-n" style="font-size:11px;color:var(--dim);flex:1;min-width:0;">클립 주소를 넣으면 몇 개인지 알려 줘요</span><button type="button" class="btn sm gold" id="sov-hl-bulk-go" onclick="scOvHlBulkAdd()" disabled>한 번에 넣기</button></div></div>' +
       '<div id="sov-hl-list" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;"></div>' +
+      '<div id="sov-hl-all" style="display:none;justify-content:flex-end;"><button type="button" id="sov-hl-clear" onclick="scOvHlClearAll()" style="border:1px solid rgba(255,143,143,.35);background:rgba(255,143,143,.06);color:#FF8F8F;border-radius:7px;padding:5px 10px;font-size:11.5px;cursor:pointer;">🗑 클립 전부 빼기</button></div>' +
       '<div style="font-size:11px;color:var(--dim);line-height:1.6;">넣으면 바로 저장돼요 · 묶는 이름은 아래 <b>우측 상단 텍스트</b>가 기본이에요 (비어 있으면 스크림 이름)</div></div>' +
     // 다음 내전 예고 (커뮤니티 공통)
     (function () {
@@ -6054,10 +6171,13 @@ function _scOvHlDraw() {
   var el = document.getElementById('sov-hl-list'); if (!el) return;
   var hl = _scOvHl();
   var arr = Object.keys(hl).map(function (k) { return Object.assign({ hid: k }, hl[k]); }).filter(function (c) { return c && c.uid; }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  var all = document.getElementById('sov-hl-all'); if (all) all.style.display = arr.length ? 'flex' : 'none';
   if (!arr.length) { el.innerHTML = '<div style="font-size:12px;color:var(--dim);padding:4px 2px;">아직 넣은 클립이 없어요</div>'; return; }
   var by = {}; arr.forEach(function (c) { (by[c.label || ''] = by[c.label || ''] || []).push(c); });
-  el.innerHTML = Object.keys(by).map(function (lb) {
-    return '<div style="font-size:11px;font-weight:800;color:var(--gold);margin-top:4px;">' + _oesc(lb || '묶음 없음') + ' · ' + by[lb].length + '개</div>' + by[lb].map(function (c, i) {
+  var groups = Object.keys(by);
+  el.innerHTML = groups.map(function (lb, gi) {
+    return '<div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--gold);margin-top:4px;"><span style="flex:1;min-width:0;">' + _oesc(lb || '묶음 없음') + ' · ' + by[lb].length + '개</span>' +
+      (groups.length > 1 ? '<button type="button" onclick="scOvHlClearGroup(' + gi + ')" style="border:none;background:none;color:#FF8F8F;cursor:pointer;font-size:11px;font-weight:500;padding:0;">이 묶음 빼기</button>' : '') + '</div>' + by[lb].map(function (c, i) {
       return '<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;background:rgba(255,255,255,.03);font-size:12px;"><span style="color:var(--dim);flex:0 0 16px;">' + (i + 1) + '</span>' +
         '<a href="https://chzzk.naver.com/clips/' + _oesc(c.uid) + '" target="_blank" rel="noopener" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _oesc(c.uid) + '</a>' +
         '<button type="button" onclick="scOvHlDel(\'' + _oesc(c.hid) + '\')" style="border:none;background:none;color:#FF8F8F;cursor:pointer;font-size:13px;" title="빼기">✕</button></div>';
@@ -6075,6 +6195,69 @@ async function scOvHlAdd() {
   try { await _scOvReq('hl-add', { uid: uid, url: 'https://chzzk.naver.com/clips/' + uid, label: label }); inp.value = ''; _scOvHlOpts(); _scOvHlDraw(); _otoast('🎬 하이라이트 클립을 넣었어요 · ' + label, 'ok'); }
   catch (e) { _otoast('클립 저장 실패: ' + e.message, 'err'); }
   finally { btn.disabled = false; }
+}
+// ── 여러 개 한 번에 넣기 · 빼기 ──
+function _scOvHlParseMany(txt) {
+  var hl = _scOvHl(), has = {}, seen = {}, ok = [], bad = 0, dup = 0, have = 0;
+  Object.keys(hl).forEach(function (k) { if (hl[k] && hl[k].uid) has[hl[k].uid] = 1; });
+  String(txt || '').split(/[\s,]+/).forEach(function (t) {
+    t = t.trim(); if (!t) return;
+    var uid = _scOvHlUid(t);
+    if (!uid) { bad++; return; } if (has[uid]) { have++; return; } if (seen[uid]) { dup++; return; }
+    seen[uid] = 1; ok.push(uid);
+  });
+  return { ok: ok, bad: bad, dup: dup, have: have };
+}
+function scOvHlBulkToggle() {
+  var box = document.getElementById('sov-hl-bulk'); if (!box) return;
+  var on = box.style.display === 'none';
+  box.style.display = on ? 'flex' : 'none';
+  document.getElementById('sov-hl-bulk-tg').textContent = on ? '닫기' : '📋 여러 개 넣기';
+  if (on) { scOvHlBulkCount(); document.getElementById('sov-hl-bulk-txt').focus(); }
+}
+function scOvHlBulkCount() {
+  var r = _scOvHlParseMany(document.getElementById('sov-hl-bulk-txt').value);
+  var n = document.getElementById('sov-hl-bulk-n'), go = document.getElementById('sov-hl-bulk-go'), ex = [];
+  if (r.ok.length > 50) ex.push('한 번에 50개까지라 앞의 50개만 넣어요');
+  if (r.have) ex.push('이미 넣은 클립 ' + r.have + '개');
+  if (r.dup) ex.push('겹친 주소 ' + r.dup + '개');
+  if (r.bad) ex.push('클립 주소가 아닌 것 ' + r.bad + '개');
+  var k = Math.min(50, r.ok.length);
+  n.innerHTML = k ? '<b style="color:#fff;">' + k + '개</b> 넣을 수 있어요' + (ex.length ? ' · ' + ex.join(' · ') : '') : (ex.length ? ex.join(' · ') + ' · 새로 넣을 클립이 없어요' : '클립 주소를 넣으면 몇 개인지 알려 줘요');
+  go.disabled = !k; go.textContent = k ? k + '개 한 번에 넣기' : '한 번에 넣기';
+}
+async function scOvHlBulkAdd() {
+  var ta = document.getElementById('sov-hl-bulk-txt'), go = document.getElementById('sov-hl-bulk-go');
+  var r = _scOvHlParseMany(ta.value), list = r.ok.slice(0, 50);
+  if (!list.length) { _otoast('새로 넣을 클립 주소가 없어요', 'err'); return; }
+  var label = document.getElementById('sov-hl-game').value || '';
+  go.disabled = true; go.textContent = '⏳ 넣는 중…';
+  try {
+    await _scOvReq('hl-add-many', { items: list.map(function (uid) { return { uid: uid, label: label }; }) });
+    ta.value = r.ok.slice(50).map(function (u) { return 'https://chzzk.naver.com/clips/' + u; }).join('\n');
+    _scOvHlOpts(); _scOvHlDraw(); scOvHlBulkCount();
+    _otoast('🎬 하이라이트 클립 ' + list.length + '개를 넣었어요 · ' + label, 'ok');
+    if (!ta.value) scOvHlBulkToggle();
+  } catch (e) { _otoast('클립 저장 실패: ' + e.message, 'err'); scOvHlBulkCount(); }
+}
+async function scOvHlClearAll() {
+  var hl = _scOvHl(), n = Object.keys(hl).filter(function (k) { return hl[k] && hl[k].uid; }).length;
+  if (!n) return;
+  if (!confirm('하이라이트 클립 ' + n + '개를 전부 뺄까요?\n방송 하이라이트 화면에서도 바로 사라져요.')) return;
+  var btn = document.getElementById('sov-hl-clear'); if (btn) { btn.disabled = true; btn.textContent = '⏳ 빼는 중…'; }
+  try { await _scOvReq('hl-clear', {}); _scOvHlOpts(); _scOvHlDraw(); _otoast('🗑 하이라이트 클립 ' + n + '개를 전부 뺐어요', 'ok'); }
+  catch (e) { _otoast('전부 빼기 실패: ' + e.message, 'err'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '🗑 클립 전부 빼기'; } }
+}
+async function scOvHlClearGroup(gi) {
+  var hl = _scOvHl();
+  var arr = Object.keys(hl).map(function (k) { return Object.assign({ hid: k }, hl[k]); }).filter(function (c) { return c && c.uid; }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  var labels = []; arr.forEach(function (c) { var lb = c.label || ''; if (labels.indexOf(lb) < 0) labels.push(lb); });
+  var lb = labels[gi]; if (lb === undefined) return;
+  var hids = arr.filter(function (c) { return (c.label || '') === lb; }).map(function (c) { return c.hid; });
+  if (!confirm('「' + (lb || '묶음 없음') + '」 클립 ' + hids.length + '개를 뺄까요?')) return;
+  try { await _scOvReq('hl-clear', { hids: hids }); _scOvHlOpts(); _scOvHlDraw(); _otoast('🗑 「' + (lb || '묶음 없음') + '」 클립 ' + hids.length + '개를 뺐어요', 'ok'); }
+  catch (e) { _otoast('빼기 실패: ' + e.message, 'err'); }
 }
 async function scOvHlDel(hid) {
   try { await _scOvReq('hl-del', { hid: hid }); _scOvHlDraw(); }

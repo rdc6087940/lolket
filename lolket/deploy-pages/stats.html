@@ -1058,7 +1058,7 @@ body:has(#doom-sim-view[style*="display: block"]) #cal-float-btn,body:has(#doom-
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="룽잉닷컴">
-<script src="/pwa.js" defer></script>
+<script src="/pwa.js?v=2" defer></script>
 <meta name="theme-color" content="#0c1117">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2387,6 +2387,8 @@ body:has(#ach-list-popup.on) #cal-float-btn{opacity:0;pointer-events:none}
    (멈춰도 모양은 그대로 · 스크롤이 끝나면 이어서 움직여요) */
 #sticky-top.rg-pause *,#sticky-top.rg-pause *::before,#sticky-top.rg-pause *::after{animation-play-state:paused!important}
 </style>
+<script src="/rg-mobile.js?v=1" defer></script>
+<script src="/push.js?v=1" defer></script>
 </head>
 <body>
 <div id="rg-site-notice" hidden><span class="rsn-ic" aria-hidden="true">📢</span><span class="rsn-t" id="rg-site-notice-t"></span><button type="button" class="rsn-x" aria-label="공지 닫기" onclick="_rgNoticeClose()">✕</button></div>
@@ -8398,6 +8400,7 @@ async function _claimAchievement(achId) {
     var _dn = _achDlg.done(ach, { body: '🏆 업적을 수령했습니다!', extra: j.pts > 0 ? '<div class="adg-rw"><span>🪙</span>포인트 <b>+' + Number(j.pts).toLocaleString('ko-KR') + '</b> 이 지갑에 들어왔어요</div>' : j.pending ? '<div class="adg-note">🪙 포인트는 지갑을 만든 뒤 내 업적 탭에서 받을 수 있어요</div>' : '' });
     _renderAchievementsPopup();
     await _dn;
+    try { window.RGPWA && RGPWA.nudge('업적 · 포인트 소식을 앱 알림으로 받아 보세요'); } catch(e) {}   // 📱 앱 설치 권유
   } catch(e) { await _achDlg.msg('err', '수령하지 못했어요', '오류: ' + e.message, ach); }
 }
 window._claimAchievement = _claimAchievement;
@@ -9153,6 +9156,7 @@ async function handleDiscordCallback() {
     try { if (j.dtoken) { sessionStorage.setItem('discord_dtoken', j.dtoken); localStorage.setItem('doom_discord', JSON.stringify({ dtoken: j.dtoken, user: j.user })); } } catch(e) {}
     try { if (sessionStorage.getItem('tft_after_login')) setTimeout(function () { tftSwitch(true); }, 400); } catch(e) {}
     updateDiscordHeader();
+    try { window.RGPWA && RGPWA.nudge('내 내전 · 포인트 알림을 앱으로 받아 보세요'); } catch(e) {}   // 📱 앱 설치 권유 (로그인 직후 · 한 번만)
     // 댓글 저장됐으면 현재 멤버 코멘트 새로고침
     if (j.comment && pending?.puuId) {
       setTimeout(function() {
@@ -10184,6 +10188,7 @@ async function loadWeeklyMission(member, fresh, targetId) {
             _wmBurst(b, j.pts > 0);
             var card = b.closest('.wmx-card'); if (card) { card.classList.remove('ok'); card.classList.add('done'); b.outerHTML = '<span class="wmx-done new">✓ 수령 완료</span>'; var bu = card.querySelector('.wmx-bar u'); if (bu) bu.style.width = '100%'; }
             _wmToast(j.pts > 0 ? '🎯 리워드 수령 · 🪙 +' + Number(j.pts).toLocaleString('ko-KR') + ' ' + (j.unit || '') + ' 지갑에 들어왔어요' : '🎯 리워드를 수령했어요');
+            try { window.RGPWA && setTimeout(function () { RGPWA.nudge('다음 내전 · 포인트 알림을 앱으로 받아 보세요'); }, 1800); } catch(e) {}   // 📱 앱 설치 권유
             setTimeout(function () { loadWeeklyMission(member, true, targetId); loadAllWeeklyEmojis(true); }, 1400);
           } else {
             b.disabled = false; b.innerHTML = label;
@@ -15858,6 +15863,7 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
       </div>
       <!-- 🧭 도구 -->
       <div class="mm-sec"><div class="mm-sh">🧭 도구</div>
+        <button type="button" class="mm-it" data-rg-push style="display:none" onclick="closeMobileMenu();RGPush.open();"><span class="mm-ic">🔔</span><span class="mm-tx"><b>알림 설정</b><small>새 내전 · 내 내전 · 포인트 알림 켜고 끄기</small></span><i class="mm-ch" aria-hidden="true">›</i></button>
         <button type="button" class="mm-it" onclick="closeMobileMenu();window.open('/guide','_blank');"><span class="mm-ic">📖</span><span class="mm-tx"><b>가이드</b></span><i class="mm-ch" aria-hidden="true">›</i></button>
         <button type="button" class="mm-it" onclick="closeMobileMenu();copyStatsShareLink();"><span class="mm-ic">🔗</span><span class="mm-tx"><b>공유 링크 복사</b></span><i class="mm-ch" aria-hidden="true">›</i></button>
         <button type="button" class="mm-it" onclick="closeMobileMenu();document.getElementById('btn-refresh').click();"><span class="mm-ic">↻</span><span class="mm-tx"><b>새로고침</b></span><i class="mm-ch" aria-hidden="true">›</i></button>
@@ -18987,6 +18993,36 @@ try { _featLoad(); } catch (e) {}
   function upd() { el.classList.toggle('rg-pause', off || moving); }
   try { new IntersectionObserver(function (es) { off = !es[es.length - 1].isIntersecting; upd(); }).observe(el); } catch (e) {}
   addEventListener('scroll', function () { if (!moving) { moving = true; upd(); } clearTimeout(t); t = setTimeout(function () { moving = false; upd(); }, 160); }, { passive: true });
+})();
+</script>
+<footer id="rg-legal">
+  <nav><a href="/terms?d=tos">이용약관</a><i>·</i><a href="/terms?d=privacy"><b>개인정보 처리방침</b></a><i>·</i><a href="/terms?d=points">포인트·카지노 운영정책</a><i>·</i><a href="/terms?d=ip">지식재산권 보호</a></nav>
+  <p>© 룽잉닷컴 · 문의 <a href="mailto:rdc6087@naver.com">rdc6087@naver.com</a></p>
+  <p class="rl-riot">Roonging isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+</footer>
+<style id="rg-legal-css">
+#rg-legal{max-width:1100px;margin:28px auto 0;padding:18px 16px 28px;border-top:1px solid rgba(200,170,110,.14);text-align:center;font:12px/1.6 'IBM Plex Sans KR','Noto Sans KR',sans-serif;color:#6B7486}
+#rg-legal nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin-bottom:6px}
+#rg-legal a{color:#9AA3B2;text-decoration:none}#rg-legal a:hover{color:#E2C384;text-decoration:underline}
+#rg-legal b{font-weight:700;color:#C9BFA8}#rg-legal i{font-style:normal;opacity:.5}
+#rg-legal .rl-riot{font-size:10.5px;opacity:.75;max-width:760px;margin:6px auto 0}
+@media (max-width:768px){#rg-legal{padding-bottom:calc(84px + env(safe-area-inset-bottom))}#rg-legal .rl-riot{padding:0 8px}}
+.layout>#rg-legal{flex-shrink:0;width:100%;box-sizing:border-box}
+</style>
+<script>
+/* 모바일: 전적 화면(.layout)은 높이가 화면 크기로 고정이고 목록이 그 밖으로 넘쳐서 이어져요.
+   푸터가 .layout 뒤에 있으면 목록 중간(화면 한 칸 아래)에 겹쳐 보여서, 모바일에서만 .layout 맨 끝으로 옮겨 목록 다음에 오게 해요.
+   (상단 고정 영역 · 스크롤 동작은 그대로) */
+(function () {
+  var f = document.getElementById('rg-legal'), L = document.querySelector('.layout');
+  if (!f || !L || !window.matchMedia) return;
+  var mq = matchMedia('(max-width:768px)');
+  function place() {
+    if (mq.matches) { if (f.parentNode !== L) L.appendChild(f); }
+    else if (f.parentNode === L) L.parentNode.insertBefore(f, L.nextSibling);
+  }
+  place();
+  if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place);
 })();
 </script>
 </body>

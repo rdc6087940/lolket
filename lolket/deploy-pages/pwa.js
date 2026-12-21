@@ -3,6 +3,8 @@
    - 안드로이드 · PC 크롬: 브라우저가 설치 가능하다고 알려 주면 "앱 설치" 버튼을 띄워요
    - 아이폰 · 아이패드: "공유 → 홈 화면에 추가" 안내를 띄워요
    - 이미 앱으로 열었거나, 닫기(×)를 누른 뒤 7일 동안은 안 띄워요
+   - 들어오자마자 띄우지 않고, 기분 좋은 순간(로그인 · 업적 · 미션 수령 · 내전 링크로 들어옴)에 RGPWA.nudge(이유) 로 한 번만 띄워요
+   - 주소에 ?app=1 이 있으면(디스코드 '앱 설치' 링크) 바로 설치 안내를 띄워요
    - 페이지에 자체 설치 버튼(#btn-pwa-install)이 있으면 그 버튼을 쓰고 떠 있는 버튼은 안 띄워요 */
 (function () {
   'use strict';
@@ -48,7 +50,7 @@
     '.rgp-pill.on{transform:none;opacity:1}' +
     '.rgp-pill img{width:30px;height:30px;border-radius:8px;flex-shrink:0}' +
     '.rgp-go{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 4px 0 0}' +
-    '.rgp-go span{display:flex;flex-direction:column;text-align:left}.rgp-go small{font-weight:500;font-size:11px;color:#A99BD6;margin-top:2px}' +
+    '.rgp-go span{display:flex;flex-direction:column;text-align:left;max-width:230px}.rgp-go small{font-weight:500;font-size:11px;color:#A99BD6;margin-top:2px}' +
     '.rgp-x{width:28px;height:28px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:#A99BD6;font-size:16px;line-height:1;cursor:pointer;flex-shrink:0;transition:background .2s}' +
     '.rgp-x:hover{background:rgba(255,255,255,.16);color:#fff}' +
     '.rgp-ov{position:fixed;inset:0;z-index:2147483001;background:rgba(4,4,10,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .3s}' +
@@ -115,8 +117,8 @@
   }
 
   function hidePill() { if (!pill) return; var p = pill; pill = null; p.classList.remove('on'); setTimeout(function () { p.remove(); }, 400); }
-  function showPill() {
-    if (pill || standalone || inFrame || hidden()) return;
+  function showPill(reason, force) {
+    if (pill || standalone || inFrame || (!force && hidden())) return;
     var own = ownBtn();
     if (own) {   // 자체 버튼이 있는 페이지 (내 페이지 · 전적): 그 버튼을 보여 줘요
       own.style.display = 'flex';
@@ -125,7 +127,7 @@
     }
     addCss();
     pill = document.createElement('div'); pill.className = 'rgp-pill';
-    pill.innerHTML = '<button class="rgp-go" type="button"><img src="/icon-192.png" alt=""><span>룽잉닷컴 앱 설치<small>' + (isIOS ? '홈 화면에 추가하는 방법' : '홈 화면에서 바로 열기') + '</small></span></button>' +
+    pill.innerHTML = '<button class="rgp-go" type="button"><img src="/icon-192.png" alt=""><span>룽잉닷컴 앱 설치<small>' + (reason ? String(reason).replace(/[&<>"]/g, '') : (isIOS ? '홈 화면에 추가하는 방법' : '홈 화면에서 바로 열기')) + '</small></span></button>' +
       '<button class="rgp-x" type="button" aria-label="닫기">×</button>';
     document.body.appendChild(pill);
     pill.querySelector('.rgp-go').addEventListener('click', install);
@@ -135,18 +137,35 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (pill) pill.classList.add('on'); }); });
   }
 
+  var wantNow = /[?&]app=1(&|$)/.test(location.search);   // 디스코드 '📱 앱 설치' 링크로 들어옴
+  var pending = null;                                       // 설치 신호가 오기 전에 nudge 가 불렸으면 기억해 둬요
   window.addEventListener('beforeinstallprompt', function (e) {
     if (ownBtn()) return;   // 자체 버튼이 있는 페이지는 그 페이지 코드가 처리해요
     e.preventDefault(); prompt = e;
-    if (document.body) showPill(); else document.addEventListener('DOMContentLoaded', showPill);
+    // 들어오자마자는 안 띄워요 (기분 좋은 순간에 nudge 로) · 앱 설치 링크로 왔거나 기다리던 nudge 가 있으면 지금 띄워요
+    var go = function () { if (wantNow) showPill('홈 화면에서 바로 열기', true); else if (pending != null) { try { sessionStorage.setItem('rg_pwa_nudged', '1'); } catch (er) {} showPill(pending); pending = null; } };
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
   });
   window.addEventListener('appinstalled', function () { prompt = null; hidePill(); });
 
-  // 아이폰 · 아이패드, 카카오톡 인앱(안드로이드)은 설치 신호가 안 와서 직접 띄워요
-  if (!standalone && !inFrame && (isIOS || isKakao)) {
-    var go = function () { setTimeout(showPill, 1500); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  // 앱 설치 링크(?app=1)로 들어왔으면: 아이폰은 방법 안내를 바로 · 카카오톡은 바깥 브라우저 안내를 바로 띄워요
+  if (wantNow && !standalone && !inFrame && (isIOS || isKakao)) {
+    var go0 = function () { setTimeout(function () { if (isIOS) iosGuide(); else showPill('Chrome에서 열어야 설치할 수 있어요', true); }, 700); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go0); else go0();
   }
 
-  window.RGPWA = { isIOS: isIOS, standalone: standalone, iosGuide: iosGuide, install: install };
+  // 기분 좋은 순간에 한 번만 (이번 방문에 한 번 · 닫으면 7일 쉬어요)
+  function nudge(reason) {
+    if (standalone || inFrame || hidden()) return false;
+    try { if (sessionStorage.getItem('rg_pwa_nudged')) return false; } catch (e) {}
+    reason = reason || '홈 화면에서 바로 열기';
+    var can = !!prompt || isIOS || isKakao;
+    if (!can) { pending = reason; return false; }   // 안드로이드 크롬은 설치 신호가 오면 그때 띄워요
+    try { sessionStorage.setItem('rg_pwa_nudged', '1'); } catch (e) {}
+    var go = function () { showPill(reason); };
+    if (document.body) setTimeout(go, 400); else document.addEventListener('DOMContentLoaded', go);
+    return true;
+  }
+
+  window.RGPWA = { isIOS: isIOS, standalone: standalone, iosGuide: iosGuide, install: install, nudge: nudge };
 })();

@@ -399,6 +399,15 @@ const _WORKER = {
       const r = await _updateForumPostTitle(cid, matchId, env);
       return json(r, r.ok ? 200 : (r.status || 500));
     }
+    // 빼기 · 라인 변경 설정이 바뀌면 포럼 포스트 원문 갱신 (DB 에 저장된 값 기준이라 누가 불러도 DB 와 똑같이만 맞춰져요)
+    if (path === '/match-forum-content' && request.method === 'POST') {
+      let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
+      const { cid, matchId } = body || {};
+      if (!cid || !matchId || !/^[\w-]+$/.test(String(cid)) || !/^[\w-]+$/.test(String(matchId))) return json({ok:false,error:'필수 파라미터 없음'},400);
+      const r = await _refreshForumPostContent(String(cid), String(matchId), env);
+      if (r.ok) { const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''; await fetch(`${env.FB_DATABASE_URL}/forum_content_pending/${cid}__${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {}); }
+      return json(r, r.ok ? 200 : (r.status || 500));
+    }
     // 게임 결과 가져오기 (수동) — 자동 저장과 같은 판정, 이미 저장된 경기는 건너뜀
     if (path === '/match-auto-result' && request.method === 'POST') {
       let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
@@ -459,6 +468,27 @@ const _WORKER = {
     if (path === '/news-warm' && request.method === 'GET') return handleNewsWarm(env);
     if (path === '/news-rebuild' && request.method === 'POST') return handleNewsRebuild(request, env);   // 🛠️ admin: 오늘 브리핑 다시 수집 (마스터)
     if (path === '/site-flags' && request.method === 'GET') return handleSiteFlags(env);
+    if (path === '/terms' && request.method === 'GET') return handleTerms(env, url);
+    // 비회원 관전 화면 '디스코드 참여하기': 이 내전의 디스코드 포스트 주소 (1단계 모집일 때만 · 1분 캐시)
+    if (path === '/match-dc-link' && request.method === 'GET') {
+      const c = String(url.searchParams.get('c') || ''), m = String(url.searchParams.get('m') || '');
+      if (!/^[\w-]{1,80}$/.test(c) || !/^[\w-]{1,80}$/.test(m)) return json({ ok: false, error: '잘못된 요청' }, 400);
+      const out = await cachedFetch(`dclink-${c}-${m}`, async () => {
+        const q = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '', B = `${env.FB_DATABASE_URL}/communities/${c}/matches/${m}`;
+        const rj = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+        const [ft, st, jj, gA, gB] = await Promise.all([rj(`${B}/discordForumThread.json${q}`), rj(`${B}/status.json${q}`), rj(`${B}/jjong.json${q}`), rj(`${env.FB_DATABASE_URL}/communities_info/${c}/discordGuildId.json${q}`), rj(`${env.FB_DATABASE_URL}/communities_info/${c}/discordServerId.json${q}`)]);
+        const gid = String(gA || gB || ''), tid = ft && ft.threadId ? String(ft.threadId) : '';
+        const stage1 = (!st || st === '내전 모집' || st === '내전 대기') && !jj;
+        if (!gid || !tid) return { ok: false, stage1, error: '디스코드 포스트가 없어요' };
+        return { ok: true, stage1, guild: gid, thread: tid, url: `https://discord.com/channels/${gid}/${tid}` };
+      }, 60);
+      return json(out || { ok: false });
+    }
+    if (path === '/push-key') return handlePushApi(request, env, path);                                          // 📱 앱 알림
+    if ((path === '/push-sub' || path === '/push-unsub' || path === '/push-prefs' || path === '/push-test') && request.method === 'POST') return handlePushApi(request, env, path);
+    if (path === '/push-event' && request.method === 'POST') return handlePushEvent(request, env, ctx);
+    if (path === '/push-log' && request.method === 'POST') { const [b0, e0] = await requireMaster(request, env); if (e0) return e0; const r = await fetch(`${env.FB_DATABASE_URL}/push_log.json${_pushQ(env)}${_pushQ(env) ? '&' : '?'}orderBy="$key"&limitToLast=40`); const o = r.ok ? await r.json() : null; const pr = await _pushRd(env, 'push_prefs'); const sb = await fetch(`${env.FB_DATABASE_URL}/push_subs.json${_pushQ(env)}${_pushQ(env) ? '&' : '?'}shallow=true`).then(x => x.ok ? x.json() : null).catch(() => null); return json({ ok: true, ready: _pushReady(env), users: Object.keys(sb || {}).length, prefUsers: Object.keys(pr || {}).length, list: Object.entries(o || {}).map(([k, v]) => Object.assign({ id: k }, v)).reverse() }); }                   // 📜 약관 (공개 · 캐시)
+    if (path === '/terms-write' && request.method === 'POST') return handleTermsWrite(request, env);     // 📜 약관 게시 (마스터)
     if (path === '/matches-page' && request.method === 'GET') return handleMatchesPage(env, url);       // 📉 내전 목록 이전 페이지 (서버 캐시)                 // 📢 전체 공지 · 커뮤니티 신청 받기 · 점검 (1분 캐시)
     if (path === '/news-refresh' && request.method === 'POST') return handleNewsRefresh(request, env);
     if (path === '/header-theme') return handleHeaderTheme(request, env, url);
@@ -647,6 +677,7 @@ const _WORKER = {
     }
 
     if (path === '/discord-register-attend') return json(await _ensureAttendCmd(env));
+    if (path === '/discord-register-app') return json(await _ensureAppCmd(env));
     if (path === '/discord-register-commands' && request.method === 'POST') {
       const appId = env.DISCORD_APP_ID || '1500717088984010883';
       const botToken = env.DISCORD_BOT_TOKEN;
@@ -3026,6 +3057,9 @@ async function handleDbWrite(request, env, ctx) {
       for (const p of Object.keys(multiPath)) {
         const fm = /^communities\/([^/]+)\/matches\/([^/]+)(\/status|\/jjong)?$/.exec(p);
         if (fm && ctx && !_ftsSeen.has(fm[1] + '/' + fm[2])) { _ftsSeen.add(fm[1] + '/' + fm[2]); ctx.waitUntil(_ftSync(env, fm[1], fm[2]).catch(() => {})); }
+        // 📱 앱 알림: 새 모집 · 시작 (상태가 바뀔 때만 가볍게 확인)
+        if (fm && fm[3] === '/status') _pushMatchHint(env, ctx, fm[1], fm[2], multiPath[p]);
+        else if (fm && !fm[3] && multiPath[p] && typeof multiPath[p] === 'object') _pushMatchHint(env, ctx, fm[1], fm[2], multiPath[p].status);
       }
       for (const [p, d] of Object.entries(multiPath)) {
         const t = _forumMembersTarget(p, d);
@@ -3105,7 +3139,7 @@ async function handleDbWrite(request, env, ctx) {
       // 클라이언트가 "내가 본 최신 상태"를 알 수 있게 저장된 _updatedAt을 돌려줘요
       const _upAt = writeData && writeData._updatedAt || null;
       // 포럼 포스트 제목 앞 상태 표시 (모집중 · 모집완료 · 쫑 · 종료) — 바뀌었을 때만 디스코드에 반영
-      { const _fm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/); if (_fm && ctx && writeData) ctx.waitUntil(_ftSync(env, _fm[1], _fm[2]).catch(() => {})); }
+      { const _fm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/); if (_fm && ctx && writeData) { ctx.waitUntil(_ftSync(env, _fm[1], _fm[2]).catch(() => {})); _pushMatchHint(env, ctx, _fm[1], _fm[2], writeData.status); } }
       if (_guarded) return json({ ok: true, guarded: true, updatedAt: _upAt });
       const _ft0 = _forumMembersTarget(dbPath, data);
       if (_ft0 && ctx) ctx.waitUntil(updateForumPostMembers(_ft0.cid, _ft0.matchId, env));
@@ -3115,7 +3149,7 @@ async function handleDbWrite(request, env, ctx) {
     // 내전 멤버 변경 시 포럼 포스트 참가자 현황 댓글 갱신
     const _ft = _forumMembersTarget(dbPath, data);
     if (_ft && ctx) ctx.waitUntil(updateForumPostMembers(_ft.cid, _ft.matchId, env));
-    { const _fm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)\/(status|jjong)$/); if (_fm && ctx) ctx.waitUntil(_ftSync(env, _fm[1], _fm[2]).catch(() => {})); }
+    { const _fm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)\/(status|jjong)$/); if (_fm && ctx) { ctx.waitUntil(_ftSync(env, _fm[1], _fm[2]).catch(() => {})); if (_fm[3] === 'status') _pushMatchHint(env, ctx, _fm[1], _fm[2], data); } }
 
     // 커뮤니티 신청 저장 시 이메일 발송
     if (/^applies\/[^/]+$/.test(dbPath) && data) {
@@ -3612,7 +3646,8 @@ async function handleSummoner(url, key) {
 
 // ══ 계정검사 (관리자 콘솔): 한 계정의 최근 전적 + 타임라인을 모아 대리 · 위장티어 · 생배 정황을 찾는 데이터 ══
 //   POST /acct-check { token, masterToken, action }
-//     lookup  { riotId:'닉#태그', count }  → 계정 · 소환사 · 랭크 · 숙련도 · 매치 ID 목록
+//     roster  { ids[≤10] } → 판마다 10명 명단 · alive { puuids[≤15] } → 지금 있는 계정인지
+//     lookup  { riotId:'닉#태그' | puuid, count, all }  → (all: 모든 게임 모드 · puuid: 삭제된 계정도 시도) 계정 · 소환사 · 랭크 · 숙련도 · 매치 ID 목록
 //     matches { puuid, ids[≤8], timeline } → 판마다 분석용 요약(+타임라인 습관). 라이엇 429면 retryAfter 와 남은 ids 를 돌려줘요
 async function _acAuth(env, token, masterToken) {
   const s = getSession(token);
@@ -3697,18 +3732,84 @@ async function handleAcctCheck(request, env) {
   let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: '잘못된 요청' }, 400); }
   const sess = await _acAuth(env, body.token, body.masterToken);
   if (!sess) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 401);
+  // 💾 부계 조사 저장 (관리자 전용 · 공개 읽기 없음)
+  //   acct_check_alt/{id}      = 조사 결과 전체 (다시 열 때 라이엇 호출 없이 그대로 그려요)
+  //   acct_check_alt_idx/{id}  = 목록용 요약 (날짜 · 본계 · 의심 계정별 판정 · 메모 · 저장한 사람)
+  if (String(body.action || '').startsWith('alt-')) {
+    const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+    const U = (p, q) => `${env.FB_DATABASE_URL}/${p}.json${authQ}${q ? (authQ ? '&' : '?') + q : ''}`;
+    const okId = (x) => /^alt_\d{10,16}_[a-z0-9]{4,8}$/.test(String(x || ''));
+    if (body.action === 'alt-save') {
+      const rep = body.report;
+      if (!rep || typeof rep !== 'object' || !Array.isArray(rep.res) || !rep.res.length) return json({ ok: false, error: '저장할 조사 결과가 없어요' }, 400);
+      const raw = JSON.stringify(rep);
+      if (raw.length > 4 * 1024 * 1024) return json({ ok: false, error: '조사 결과가 너무 커요 (4MB 넘음)' }, 400);
+      const id = okId(body.id) ? body.id : 'alt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const at = Date.now();
+      const idx = {
+        at, by: String(sess.id || ''), memo: String(body.memo || '').slice(0, 200),
+        main: String(rep.mainLabel || '').slice(0, 120),
+        sus: rep.res.slice(0, 5).map(r => ({ n: String(r.label || '').slice(0, 120), v: String((r.verdict && r.verdict.t) || '').slice(0, 40), k: String((r.verdict && r.verdict.k) || '').slice(0, 8) })),
+      };
+      const r1 = await fetch(U('acct_check_alt/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: raw });
+      if (!r1.ok) return json({ ok: false, error: '저장하지 못했어요 (' + r1.status + ')' }, 500);
+      await fetch(U('acct_check_alt_idx/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(idx) });
+      return json({ ok: true, id, at });
+    }
+    if (body.action === 'alt-list') {
+      // 목록 요약만 읽어요 (한 건에 수백 바이트) · 인덱스 설정 없이 쓰려고 정렬은 여기서 해요
+      const r = await fetch(U('acct_check_alt_idx'));
+      const o = r.ok ? await r.json() : null;
+      const items = Object.keys(o || {}).map(id => Object.assign({ id }, o[id])).sort((a, b) => b.at - a.at).slice(0, 300);
+      return json({ ok: true, items });
+    }
+    if (body.action === 'alt-load') {
+      if (!okId(body.id)) return json({ ok: false, error: '잘못된 요청' }, 400);
+      const [r, ri] = await Promise.all([fetch(U('acct_check_alt/' + body.id)), fetch(U('acct_check_alt_idx/' + body.id))]);
+      const rep = r.ok ? await r.json() : null;
+      if (!rep) return json({ ok: false, error: '저장된 조사를 찾지 못했어요' }, 404);
+      return json({ ok: true, id: body.id, report: rep, meta: ri.ok ? await ri.json() : null });
+    }
+    if (body.action === 'alt-memo') {
+      if (!okId(body.id)) return json({ ok: false, error: '잘못된 요청' }, 400);
+      const r = await fetch(U('acct_check_alt_idx/' + body.id + '/memo'), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(String(body.memo || '').slice(0, 200)) });
+      return json({ ok: r.ok });
+    }
+    if (body.action === 'alt-del') {
+      if (!okId(body.id)) return json({ ok: false, error: '잘못된 요청' }, 400);
+      await Promise.all([fetch(U('acct_check_alt/' + body.id), { method: 'DELETE' }), fetch(U('acct_check_alt_idx/' + body.id), { method: 'DELETE' })]);
+      return json({ ok: true });
+    }
+    return json({ ok: false, error: '알 수 없는 요청' }, 400);
+  }
   const key = env.RIOT_API_KEY; if (!key) return json({ ok: false, error: 'RIOT_API_KEY 가 없어요' }, 500);
   const R = (u) => fetch(u, { headers: { 'X-Riot-Token': key } });
   const retryOf = (r) => Math.max(1, parseInt(r.headers.get('Retry-After') || '10', 10) || 10);
   if (body.action === 'lookup') {
-    const raw = String(body.riotId || '').trim(); const ix = raw.lastIndexOf('#');
-    if (ix < 1) return json({ ok: false, error: '닉네임#태그 형식으로 입력해 주세요' }, 400);
-    const name = raw.slice(0, ix).trim(), tag = raw.slice(ix + 1).trim();
-    const count = Math.max(10, Math.min(200, parseInt(body.count, 10) || 100));
-    const ar = await R(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
-    if (ar.status === 429) return json({ ok: false, retryAfter: retryOf(ar), error: '라이엇 API 호출 한도에 걸렸어요' }, 429);
-    if (!ar.ok) return json({ ok: false, error: ar.status === 404 ? '계정을 찾지 못했어요' : '계정 조회 실패 (' + ar.status + ')' }, ar.status === 404 ? 404 : 502);
-    const acc = await ar.json(), pu = encodeURIComponent(acc.puuid);
+    // 부계 조사(all)는 1000판까지 · 기간(start/end · 초 단위)을 주면 그 기간 경기만 받아요
+    const count = Math.max(10, Math.min(body.all ? 1000 : 200, parseInt(body.count, 10) || 100));
+    const tStart = Math.max(0, parseInt(body.start, 10) || 0), tEnd = Math.max(0, parseInt(body.end, 10) || 0);
+    const timeQ = (tStart ? 'startTime=' + tStart + '&' : '') + (tEnd ? 'endTime=' + tEnd + '&' : '');
+    let acc, gone = false;
+    const rawPu = String(body.puuid || '').trim();
+    if (rawPu) {
+      // PUUID 로 직접 (삭제 · 이름 모르는 계정) — 계정 정보가 없어도(404) 전적 목록은 받아 봐요
+      if (!/^[A-Za-z0-9_-]{40,100}$/.test(rawPu)) return json({ ok: false, error: 'PUUID 형식이 아니에요' }, 400);
+      const ar = await R(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-puuid/${encodeURIComponent(rawPu)}`);
+      if (ar.status === 429) return json({ ok: false, retryAfter: retryOf(ar), error: '라이엇 API 호출 한도에 걸렸어요' }, 429);
+      if (ar.status === 400 || ar.status === 403) return json({ ok: false, error: '이 PUUID 를 라이엇이 읽지 못했어요. 다른 사이트에서 가져온 PUUID 는 룽잉닷컴 API 키로는 쓸 수 없어요 (키마다 PUUID 가 달라요)' }, 400);
+      if (ar.ok) acc = await ar.json();
+      else { acc = { puuid: rawPu, gameName: '', tagLine: '' }; gone = true; }
+    } else {
+      const raw = String(body.riotId || '').trim(); const ix = raw.lastIndexOf('#');
+      if (ix < 1) return json({ ok: false, error: '닉네임#태그 형식으로 입력해 주세요' }, 400);
+      const name = raw.slice(0, ix).trim(), tag = raw.slice(ix + 1).trim();
+      const ar = await R(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
+      if (ar.status === 429) return json({ ok: false, retryAfter: retryOf(ar), error: '라이엇 API 호출 한도에 걸렸어요' }, 429);
+      if (!ar.ok) return json({ ok: false, error: ar.status === 404 ? '계정을 찾지 못했어요' : '계정 조회 실패 (' + ar.status + ')' }, ar.status === 404 ? 404 : 502);
+      acc = await ar.json();
+    }
+    const pu = encodeURIComponent(acc.puuid);
     const [sr, lr, mr] = await Promise.all([
       R(`https://kr.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/${pu}`),
       R(`https://kr.api.riotgames.com/lol/league/v4/entries/by-puuid/${pu}`),
@@ -3716,14 +3817,22 @@ async function handleAcctCheck(request, env) {
     ]);
     const summ = sr.ok ? await sr.json() : null, leagues = lr.ok ? await lr.json() : [], mast = mr.ok ? await mr.json() : [];
     // 매치 ID: 솔로랭크 먼저, 모자라면 일반(소환사의 협곡)으로 채워요 (자유랭크는 안 써요)
-    const idsOf = async (q, start, n) => { const r = await R(`https://asia.api.riotgames.com/lol/match/v5/matches/by-puuid/${pu}/ids?${q}start=${start}&count=${n}`); return r.ok ? await r.json() : []; };
+    let idsRetry = 0;
+    const idsOf = async (q, start, n) => { const r = await R(`https://asia.api.riotgames.com/lol/match/v5/matches/by-puuid/${pu}/ids?${q}start=${start}&count=${n}`); if (r.status === 429) { idsRetry = retryOf(r); throw new Error('429'); } return r.ok ? await r.json() : []; };
     let ids = [];
-    for (let st = 0; st < count; st += 100) { const got = await idsOf('queue=420&', st, Math.min(100, count - st)); ids = ids.concat(got); if (got.length < Math.min(100, count - st)) break; }
     let extra = [];
-    if (ids.length < count) extra = await idsOf('type=normal&', 0, Math.min(100, count - ids.length));
+    if (body.all) {
+      // 부계 조사: 게임 모드 상관없이 최근 경기 전부 (게임한 시간을 빠짐없이 모아야 겹침을 볼 수 있어요)
+      try { for (let st = 0; st < count; st += 100) { const got = await idsOf(timeQ, st, Math.min(100, count - st)); ids = ids.concat(got); if (got.length < Math.min(100, count - st)) break; } }
+      catch (e) { if (idsRetry) return json({ ok: false, retryAfter: idsRetry, error: '라이엇 API 호출 한도에 걸렸어요' }, 429); throw e; }
+    } else {
+      for (let st = 0; st < count; st += 100) { const got = await idsOf('queue=420&', st, Math.min(100, count - st)); ids = ids.concat(got); if (got.length < Math.min(100, count - st)) break; }
+      if (ids.length < count) extra = await idsOf('type=normal&', 0, Math.min(100, count - ids.length));
+    }
     const seen = {}; const all = ids.concat(extra).filter(x => !seen[x] && (seen[x] = 1));
     all.sort((a, b) => Number(String(b).split('_')[1]) - Number(String(a).split('_')[1]));
-    return json({ ok: true, account: { puuid: acc.puuid, name: acc.gameName, tag: acc.tagLine },
+    if (gone && !all.length) return json({ ok: false, error: '라이엇이 이 계정의 전적을 주지 않아요 (삭제된 계정이거나 잘못된 PUUID 일 수 있어요)' }, 404);
+    return json({ ok: true, gone, account: { puuid: acc.puuid, name: acc.gameName, tag: acc.tagLine },
       summoner: summ ? { level: summ.summonerLevel, icon: summ.profileIconId, revision: summ.revisionDate } : null,
       leagues: (leagues || []).map(e => ({ q: e.queueType, tier: e.tier, rank: e.rank, lp: e.leaguePoints, w: e.wins, l: e.losses, hot: !!e.hotStreak, fresh: !!e.freshBlood, vet: !!e.veteran })),
       mastery: (mast || []).map(x => ({ c: x.championId, p: x.championPoints, lv: x.championLevel, last: x.lastPlayTime })),
@@ -3749,6 +3858,38 @@ async function handleAcctCheck(request, env) {
       try { await fetch(ck(id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(g) }); } catch (e) {}
     }));
     return json({ ok: true, items, pending, failed, retryAfter });
+  }
+  if (body.action === 'roster') {
+    // 판마다 10명 명단 (PUUID · 그 판 당시 이름 · 팀 · 챔피언) — 삭제된 계정 PUUID 찾기용
+    const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter(x => /^[A-Z0-9]+_\d+$/.test(x)).slice(0, 10);
+    const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+    const ck = (id) => `${env.FB_DATABASE_URL}/acct_check_roster/${id}.json${authQ}`;
+    let retryAfter = 0; const items = [], pending = [], failed = [];
+    await Promise.all(ids.map(async (id) => {
+      try { const c = await fetch(ck(id)); const cv = c.ok ? await c.json() : null; if (cv && cv.ps) { items.push(cv); return; } } catch (e) {}
+      const mr = await R(`https://asia.api.riotgames.com/lol/match/v5/matches/${id}`);
+      if (mr.status === 429) { retryAfter = Math.max(retryAfter, retryOf(mr)); pending.push(id); return; }
+      if (!mr.ok) { failed.push(id); return; }
+      const m = await mr.json(), info = m && m.info; if (!info) { failed.push(id); return; }
+      const ps = (info.participants || []).map(p => ({ p: p.puuid || '', n: p.riotIdGameName || p.summonerName || '', g: p.riotIdTagline || '', t: p.teamId, c: p.championName || '' }));
+      const g = { id, t: info.gameCreation || 0, q: info.queueId, ps };
+      items.push(g);
+      try { await fetch(ck(id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(g) }); } catch (e) {}
+    }));
+    return json({ ok: true, items, pending, failed, retryAfter });
+  }
+  if (body.action === 'alive') {
+    // PUUID 들이 지금도 있는 계정인지 (있으면 지금 이름) — 404 면 삭제된 계정으로 봐요
+    const pus = (Array.isArray(body.puuids) ? body.puuids : []).map(String).filter(x => /^[A-Za-z0-9_-]{40,100}$/.test(x)).slice(0, 15);
+    let retryAfter = 0; const items = [], pending = [];
+    await Promise.all(pus.map(async (pu) => {
+      const r = await R(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-puuid/${encodeURIComponent(pu)}`);
+      if (r.status === 429) { retryAfter = Math.max(retryAfter, retryOf(r)); pending.push(pu); return; }
+      if (r.ok) { const a = await r.json(); items.push({ p: pu, st: 'alive', n: a.gameName || '', g: a.tagLine || '' }); }
+      else if (r.status === 404) items.push({ p: pu, st: 'gone' });
+      else items.push({ p: pu, st: 'err', code: r.status });
+    }));
+    return json({ ok: true, items, pending, retryAfter });
   }
   return json({ ok: false, error: '알 수 없는 요청' }, 400);
 }
@@ -6056,6 +6197,8 @@ async function handleDoom(request, env) {
     } else if (op === 'hl-del') {
       const hid = clean(body.hid, 40); if (!/^[A-Za-z0-9_-]{1,40}$/.test(hid)) return json({ ok: false, error: '없는 클립이에요' }, 400);
       await put(`${P}/_highlights/${hid}.json${authQ}`, null);
+    } else if (op === 'hl-add-many' || op === 'hl-clear') {
+      const e = await _ovHlBulk(P, authQ, op, body); if (e) return json({ ok: false, error: e }, 400);
     } else if (op === 'next') {
       const n = body.next || {}, nx = { title: clean(n.title, 60), at: Number(n.at) > 0 ? Math.round(Number(n.at)) : 0, desc: String(n.desc == null ? '' : n.desc).trim().slice(0, 400) };
       await put(`${dbUrl}/communities_info/${cid}/ovNext.json${authQ}`, nx.title || nx.at || nx.desc ? nx : null);
@@ -6769,6 +6912,29 @@ async function handleDoom(request, env) {
     return json({ ok: true, ad: list });
   }
   // 팀 로고 (관리자): GitHub doom_logos 폴더 이미지 · 최종 라인업에 보여요
+  // 🏆 우승팀 (관리자): 종료된 멸망전에서 우승팀을 고르면 그때 팀 정보를 그대로 남겨요 (팀이 나중에 지워져도 기록은 남아요)
+  //   dooms/{doomId}/champion = { teamId, name, logo, color, caps:[이름], members:[{l, name, tag, tier}], at }
+  if (action === 'champion-set') {
+    if (!isAdmin) return json({ ok: false, error: '관리자만 우승팀을 정할 수 있어요' }, 403);
+    const d = body.doomId && idOk(String(body.doomId)) ? await doomOf(body.doomId) : null;
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    const tid = String(body.teamId || '');
+    if (!tid) { await put(`${C}/dooms/${d.id}/champion.json${authQ}`, null); return json({ ok: true, champion: null }); }
+    if (d.status !== 'ended') return json({ ok: false, error: '멸망전을 종료한 뒤에 우승팀을 고를 수 있어요' }, 400);
+    if (!idOk(tid)) return json({ ok: false, error: '팀을 골라 주세요' }, 400);
+    const t = await rd(`${C}/doom_teams/${d.id}/${tid}.json${authQ}`);
+    if (!t || (t.status || 'approved') !== 'approved') return json({ ok: false, error: '참가 중인 팀만 우승팀으로 고를 수 있어요' }, 404);
+    const caps = [];
+    if (t.captain && t.captain.did) caps.push({ did: String(t.captain.did), name: String(t.captain.name || '') });
+    Object.values(t.coCaptains || {}).forEach(c => { if (c && c.did && !caps.some(x => x.did === String(c.did))) caps.push({ did: String(c.did), name: String(c.name || '') }); });
+    await capSumm(caps, [t]).catch(() => {});
+    const LN = ['top', 'jg', 'mid', 'bot', 'sup'], mem = t.members || {};
+    const members = LN.map(l => { const m = mem[l]; return m && m.name ? { l, name: String(m.name).slice(0, 40), tag: String(m.tag || '').slice(0, 10), tier: String(m.tier || '').slice(0, 30), cap: !!(m.did && caps.some(c => c.did === String(m.did))) } : null; }).filter(Boolean);
+    const ch = { teamId: tid, name: String(t.name || '').slice(0, 40), logo: t.logo || '', color: /^#[0-9a-fA-F]{3,8}$/.test(String(t.color || '')) ? t.color : '',
+      caps: caps.map(c => c.name).filter(Boolean).slice(0, 6), members, at: Date.now() };
+    await put(`${C}/dooms/${d.id}/champion.json${authQ}`, ch);
+    return json({ ok: true, champion: ch });
+  }
   if (action === 'team-logo') {
     if (!isAdmin) return json({ ok: false, error: '관리자만 팀 로고를 설정할 수 있어요' }, 403);
     const d = body.doomId && idOk(String(body.doomId)) ? await doomOf(body.doomId) : null;
@@ -7329,6 +7495,8 @@ async function handleDoom(request, env) {
       } else if (op === 'hl-del') {
         const hid = clean(body.hid, 40); if (!idOk(hid)) return bad('없는 클립이에요');
         await put(`${P}/_highlights/${hid}.json${authQ}`, null);
+      } else if (op === 'hl-add-many' || op === 'hl-clear') {
+        const e = await _ovHlBulk(P, authQ, op, body); if (e) return bad(e);
       } else if (op === 'next') {
         // 다음 내전 예고 (커뮤니티 공통 · communities_info/{cid}/ovNext)
         const n = body.next || {}, nx = { title: clean(n.title, 60), at: Number(n.at) > 0 ? Math.round(Number(n.at)) : 0, desc: String(n.desc == null ? '' : n.desc).trim().slice(0, 400) };
@@ -9663,6 +9831,26 @@ async function _ensureAttendCmd(env) {
     body: JSON.stringify({ name: '출석', type: 1, description: '오늘 출석하고 포인트 받기 (지갑을 열지 않아도 돼요)', dm_permission: false }) });
   return { ok: r.ok, status: r.status };
 }
+// 📱 /앱 — 룽잉닷컴 앱 설치 방법 (부른 사람에게만 보여요)
+async function _ensureAppCmd(env) {
+  const appId = env.DISCORD_APP_ID || '1500717088984010883';
+  if (!env.DISCORD_BOT_TOKEN) return { ok: false, error: 'BOT_TOKEN 없음' };
+  const r = await fetch(`https://discord.com/api/v10/applications/${appId}/commands`, { method: 'POST', headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: '앱', type: 1, description: '룽잉닷컴 앱 설치하고 내전 · 포인트 알림 받기', dm_permission: true }) });
+  return { ok: r.ok, status: r.status };
+}
+function _appCmdReply() {
+  const content = [
+    '📱 **룽잉닷컴 앱 설치**',
+    '앱으로 설치하면 전적 페이지 메뉴의 **🔔 알림 설정**에서 원하는 알림만 켤 수 있어요.',
+    '> 🆕 새 내전 모집 · ✅ 내 내전 인원 다 참 · ⚔️ 내 내전 시작 · 🪙 포인트 받음 · 📢 공지',
+    '',
+    '**안드로이드** — 아래 버튼으로 크롬에서 열고 **앱 설치**를 누르세요',
+    '**아이폰** — 아래 버튼으로 사파리에서 열고 **공유 → 홈 화면에 추가** (iOS 16.4 이상)',
+    '*카카오톡 · 디스코드 안에서 열리면 크롬/사파리로 다시 열어 주세요*',
+  ].join('\n');
+  return new Response(JSON.stringify({ type: 4, data: { content, flags: 64, components: [{ type: 1, components: [{ type: 2, style: 5, label: '📱 룽잉닷컴 앱 설치하기', url: 'https://roonging.com/?app=1' }] }] } }), { headers: { 'Content-Type': 'application/json' } });
+}
 async function handleDiscordInteraction(request, env, ctx) {
   // 서명 검증
   const bodyText = await verifyDiscordSignature(request.clone(), env);
@@ -9671,6 +9859,8 @@ async function handleDiscordInteraction(request, env, ctx) {
   const interaction = JSON.parse(bodyText);
   // /출석 명령어가 아직 없으면 한 번 등록해 둬요 (한 달에 한 번 확인)
   if (ctx && ctx.waitUntil) ctx.waitUntil(cachedFetch('cmd-attend-v1', async () => { const r = await _ensureAttendCmd(env); if (!r.ok) throw new Error('reg ' + r.status); return 1; }, 30 * 86400).catch(() => {}));
+  // /앱 명령어도 같은 방법으로 한 번 등록해 둬요
+  if (ctx && ctx.waitUntil) ctx.waitUntil(cachedFetch('cmd-app-v1', async () => { const r = await _ensureAppCmd(env); if (!r.ok) throw new Error('reg ' + r.status); return 1; }, 30 * 86400).catch(() => {}));
 
   // PING
   if (interaction.type === 1) {
@@ -10633,6 +10823,9 @@ async function handleDiscordInteraction(request, env, ctx) {
       ctx.waitUntil(handleListMatches(interaction, env).catch(e => discordFollowup(appId0, token0, '❌ 오류: ' + e.message, env)));
       return discordDefer();
     }
+
+    // ── 📱 /앱 ──
+    if (activeCmd === '앱') return _appCmdReply();
 
     // ── /내전승률 ──
     if (activeCmd === '내전승률') {
@@ -11742,16 +11935,30 @@ async function _fbTx(url, mutate, maxTry = 8) {
 }
 // 멤버 추가 (정원 차면 대기열로) — 중복·정원 확인을 저장 직전 최신 값으로 다시 함
 // 반환: { status:'joined', members } | { status:'waitlist', waitNum } | { status:'dup' } | { status:'dupwait', waitNum }
-// 정원 확인: 라인고정이면 라인 정원(인원 ÷ 5)을 따로 봐요
-//   그 라인 인원이 라인 정원보다 적으면 전체 인원이 차 있어도 들어갈 수 있어요
-//   라인 정원이 찬 라인은 지금처럼 전체 정원 안이면 '예비'로 들어가고, 전체도 차 있으면 대기자로 가요
+// 정원 확인: 라인고정이면 라인 정원(인원 ÷ 5 · 20명이면 라인당 4명, 30명이면 6명)을 따로 봐요
+//   라인 정원 안 = 정식 참가 · 라인 정원이 찬 라인에 들어오면 그 라인의 '예비 n번'으로 들어가요
+//   예비는 정원 숫자에 안 세요 → 한 라인에 사람이 몰려도 다른 라인 자리는 그대로 남아 있어요
+//   (라인고정 + 라인이 있는 사람은 대기자로 가지 않고 항상 그 라인 정식 또는 예비로 들어가요)
+function _laneCap(maxMembers, laneFixed) { return (laneFixed && maxMembers) ? Math.floor(parseInt(maxMembers) / 5) : 0; }
+// 정원에 세는 인원: 라인고정이면 라인마다 라인 정원까지만 (예비 제외) · 라인 없는 사람은 그대로 세요
+function _regularCount(list, maxMembers, laneFixed) {
+  const cap = _laneCap(maxMembers, laneFixed);
+  if (!cap) return list.length;
+  const per = {}; let n = 0;
+  list.forEach(m => {
+    if (!m) return;
+    const l = m.mainLane && _FIXED_LANES.some(([c]) => c === m.mainLane) ? m.mainLane : null;
+    if (!l) { n++; return; }
+    per[l] = (per[l] || 0) + 1;
+    if (per[l] <= cap) n++;
+  });
+  return n;
+}
 function _isFullFor(list, maxMembers, laneFixed, lane) {
   if (!maxMembers) return false;
-  if (laneFixed && lane) {
-    const cap = Math.floor(maxMembers / 5);
-    if (cap > 0 && list.filter(m => m && m.mainLane === lane).length < cap) return false;
-  }
-  return list.length >= maxMembers;
+  const cap = _laneCap(maxMembers, laneFixed);
+  if (cap > 0 && lane && _FIXED_LANES.some(([c]) => c === lane)) return false;   // 정식 자리가 없으면 그 라인 예비로
+  return _regularCount(list, maxMembers, laneFixed) >= maxMembers;
 }
 async function _txAddMember(base, authQ, newMember, maxMembers, waitExtra, laneFixed) {
   const isDup = (m) => (newMember.discordId && m.discordId === newMember.discordId) || (m.name === newMember.name && m.tag === newMember.tag);
@@ -11783,6 +11990,13 @@ async function _txPromoteWaitlist(base, authQ, maxMembers, limit, laneFixed) {
     const cntRes = await fetch(`${base}/_members.json${authQ}`);
     const curMembers = _toList(cntRes.ok ? await cntRes.json() : null);
     if (!laneFixed && maxMembers && curMembers.length >= maxMembers) break;
+    // 라인고정: 대기자도 자기 라인 정식 자리가 비었을 때만 올려요 (예비로 올리진 않아요 · 예비는 디스코드에서 바로 들어와요)
+    if (laneFixed && maxMembers) {
+      const cap = _laneCap(maxMembers, laneFixed);
+      const canW = w => !w || !w.mainLane || !_FIXED_LANES.some(([c]) => c === w.mainLane) ? _regularCount(curMembers, maxMembers, laneFixed) < maxMembers : curMembers.filter(m => m && m.mainLane === w.mainLane).length < cap;
+      const wlNow = _toList(await fetch(`${base}/_waitlist.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null));
+      if (!wlNow.some(canW)) break;
+    }
     // 2) 대기열 앞에서부터 들어갈 수 있는 1명 꺼내기 (라인고정이면 자리가 남은 라인의 대기자)
     let _wi = -1;
     const wtx = await _fbTx(`${base}/_waitlist.json${authQ}`, cur => {
@@ -11862,9 +12076,9 @@ function _orderInfoText(list, member, laneFixed, maxMembers) {
   if (laneFixed && member.mainLane) {
     const ko = { top:'탑', jg:'정글', mid:'미드', bot:'원딜', sup:'서폿' }[member.mainLane] || member.mainLane;
     const laneRank = list.slice(0, idx + 1).filter(m => m.mainLane === member.mainLane).length;
-    t += ` · ${ko} **${laneRank}번째**`;
     const cap = maxMembers ? Math.floor(maxMembers / 5) : 0;
-    if (cap && laneRank > cap) t += ` (라인 정원 ${cap}명 → **예비**)`;
+    if (cap && laneRank > cap) t += ` · ${ko} 라인 정원 ${cap}명이 차서 **${ko} 예비 ${laneRank - cap}번**이에요 (정원에는 안 세요 · ${ko} 자리가 나면 예비 순서대로 올라가요)`;
+    else t += ` · ${ko} **${laneRank}번째**${cap ? ` / ${cap}명` : ''}`;
   }
   return t;
 }
@@ -12135,6 +12349,7 @@ async function _amCreate(env, ctx, cid, mode, interaction) {
   let post = null;
   if (fch) { try { post = await _createForumPost(cid, mid, fch, name, m.time, byName, m.laneFixedRecruit, env, ctx); } catch (e) { post = { ok: false, error: e.message }; } }
   try { await mdLobby(env, cid, mid); } catch (e) {}
+  { const _pf = _pushFire(env, { ev: 'match', cid, mid }); if (ctx && ctx.waitUntil) ctx.waitUntil(_pf); else await _pf; }   // 📱 새 모집 알림
   return { ok: true, mid, name, mode, post, links: _amLinks(cid, mid), guild: interaction.guild_id || '' };
 }
 function _amModeButtons(cid) {
@@ -12422,6 +12637,7 @@ async function _tpCreate(env, ctx, cid, tid, when, did, hostName) {
   let post = null;
   if (fch) { try { post = await _createForumPost(cid, mid, fch, name, m.time, m.admin, m.laneFixedRecruit, env, ctx); } catch (e) { post = { ok: false, error: e.message }; } }
   try { await mdLobby(env, cid, mid); } catch (e) {}
+  { const _pf = _pushFire(env, { ev: 'match', cid, mid }); if (ctx && ctx.waitUntil) ctx.waitUntil(_pf); else await _pf; }   // 📱 새 모집 알림
   return { ok: true, mid, name, m, t, typeName, catName, post };
 }
 // ── 디스코드 버튼 · 선택 · 입력창 처리 (handleDiscordInteraction 에서 불러요) ──
@@ -13034,7 +13250,10 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
   const authQ = secret ? '?auth='+secret : '';
   const botToken = env.DISCORD_BOT_TOKEN;
   if (!botToken) return { ok:false, error:'BOT_TOKEN 없음' };
-  const _stM = await Promise.all(['status', 'jjong'].map(k => fetch(`${dbUrl}/communities/${cid}/matches/${matchId}/${k}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const [_stM, _flags] = await Promise.all([
+    Promise.all(['status', 'jjong'].map(k => fetch(`${dbUrl}/communities/${cid}/matches/${matchId}/${k}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null))),
+    _forumFlags(env, cid, matchId),
+  ]);
   const _st = _ftState({ status: _stM[0], jjong: _stM[1] });
   const discordRes = await fetch(`https://discord.com/api/v10/channels/${forumChannelId}/threads`, {
     method: 'POST',
@@ -13042,7 +13261,7 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
     body: JSON.stringify({
       name: _forumPostTitle(matchName, _st),
       auto_archive_duration: 10080,
-      message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin), components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) },
+      message: { content: _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin, _flags), components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) },
     }),
   });
   if (!discordRes.ok) return { ok:false, error:'Discord API '+discordRes.status+': '+(await discordRes.text()).slice(0, 300) };
@@ -13059,7 +13278,7 @@ async function _createForumPost(cid, matchId, forumChannelId, matchName, matchTi
     }).catch(() => {});
     // 제목 앞 상태 표시 기록 (상태가 바뀔 때만 제목을 고치려고)
     await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: _st, tid: String(threadId) }),
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: _st, tid: String(threadId), fl: _forumFlagSig(_flags) }),
     }).catch(() => {});
     // 참가자 현황 댓글 생성 (discordForumThread 를 새로 써서 댓글 ID·해시도 초기화됨)
     if (ctx && ctx.waitUntil) ctx.waitUntil(updateForumPostMembers(cid, matchId, env));
@@ -13169,6 +13388,16 @@ async function _ftSync(env, cid, mid, pre) {
 // 15분 스케줄러: 디스코드 제한으로 못 바꾼 제목 다시 시도 (호출 한도를 나눠 쓰므로 한 번에 2개까지)
 async function runForumTitleRetry(env) {
   const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  // 포스트 원문(빼기 · 라인 변경) 갱신 예약 처리 — 바로 못 고친 것만 남아 있어요 (한 번에 5개)
+  try {
+    const pc = await fetch(`${dbUrl}/forum_content_pending.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    for (const k of Object.keys(pc || {}).slice(0, 5)) {
+      const i = k.indexOf('__');
+      const r = i > 0 ? await _refreshForumPostContent(k.slice(0, i), k.slice(i + 2), env).catch(() => ({ ok: false })) : { ok: true };
+      // 성공했거나 · 원문을 고칠 수 없는 경우(포스트 없음 등)는 예약 삭제 · 디스코드 오류면 다음 번에 다시 (하루 지나면 포기)
+      if ((r && (r.ok || r.status === 400)) || Date.now() - Number(pc[k]) > 86400000) await fetch(`${dbUrl}/forum_content_pending/${k}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+    }
+  } catch (e) {}
   const all = await fetch(`${dbUrl}/forum_title_pending.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!all) return;
   const now = Date.now();
@@ -13179,7 +13408,52 @@ async function runForumTitleRetry(env) {
     if (!(r && r.retryAfter)) await fetch(`${dbUrl}/forum_title_pending/${k}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
   }
 }
-function _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin) {
+// 🎬 하이라이트 클립 여러 개 넣기 · 빼기 (멸망전 경기 방송 · 스크림 방송 공통)
+//   hl-add-many { items:[{uid,url,label}] (50개까지) } → 한 번에 저장 · 붙여 넣은 순서 = 재생 순서
+//   hl-clear { hids?:[...] } → hids 가 있으면 그 클립들만, 없으면 전부 빼요
+async function _ovHlBulk(P, authQ, op, body) {
+  const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const patch = (obj) => fetch(`${P}/_highlights.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+  if (op === 'hl-add-many') {
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 50);
+    const now = Date.now(), obj = {}, seen = {};
+    items.forEach((it, i) => {
+      const uid = clean(it && it.uid, 40);
+      if (!/^[A-Za-z0-9]{4,40}$/.test(uid) || seen[uid]) return; seen[uid] = 1;
+      obj['h' + (now + i).toString(36) + Math.random().toString(36).slice(2, 6)] = { uid, url: 'https://chzzk.naver.com/clips/' + uid, label: clean(it.label, 40), at: now + i };
+    });
+    if (!Object.keys(obj).length) return '넣을 치지직 클립 주소가 없어요';
+    const r = await patch(obj); if (!r.ok) return '저장하지 못했어요 (' + r.status + ')';
+    return null;
+  }
+  if (op === 'hl-clear') {
+    if (Array.isArray(body.hids)) {
+      const obj = {}; body.hids.slice(0, 200).forEach(h => { h = clean(h, 40); if (/^[A-Za-z0-9_-]{1,40}$/.test(h)) obj[h] = null; });
+      if (!Object.keys(obj).length) return null;
+      const r = await patch(obj); if (!r.ok) return '빼지 못했어요 (' + r.status + ')';
+      return null;
+    }
+    const r = await fetch(`${P}/_highlights.json${authQ}`, { method: 'DELETE' }); if (!r.ok) return '빼지 못했어요 (' + r.status + ')';
+    return null;
+  }
+  return '알 수 없는 요청';
+}
+// 포스트 원문에 보여 줄 참여 규칙 (빼기 · 라인 변경) — 내전 정보에서 읽어요
+const _FORUM_FLAG_KEYS = ['discordLeaveDisabled', 'laneFixedRecruit', 'laneLock', 'isAram'];
+async function _forumFlags(env, cid, matchId) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const v = await Promise.all(_FORUM_FLAG_KEYS.map(k => fetch(`${dbUrl}/communities/${cid}/matches/${matchId}/${k}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const o = {}; _FORUM_FLAG_KEYS.forEach((k, i) => { o[k] = v[i] === true; });
+  return o;
+}
+function _forumFlagLines(f) {
+  if (!f) return [];
+  const out = [f.discordLeaveDisabled ? '🚫 **빼기:** 불가 (참가 후 디스코드에서 뺄 수 없어요)' : '🚪 **빼기:** 가능'];
+  // 라인 변경은 라인 고정 모집(칼바람 제외)일 때만 디스코드에서 할 수 있어서 그때만 보여요
+  if (f.laneFixedRecruit && !f.isAram) out.push(f.laneLock ? '🔒 **라인 변경:** 불가 (처음 넣은 라인 그대로)' : '🔁 **라인 변경:** 가능');
+  return out;
+}
+function _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin, flags) {
   let timeStr = '—';
   if (matchTime === 'mobasi') timeStr = '모바시 (모두 모이면 바로 시작)';
   else if (matchTime) {
@@ -13195,8 +13469,10 @@ function _forumPostContent(cid, matchId, matchName, matchTime, matchAdmin) {
     '',
     `📅 **시작 시간:** ${timeStr}`,
     `👤 **진행자:** ${matchAdmin || '—'}`,
+    ..._forumFlagLines(flags),
     '',
     `🔗 **관전/참가 링크:** ${spectateUrl}`,
+    `📱 **앱으로 알림 받기:** <https://roonging.com/?app=1>`,
   ].join('\n').slice(0, 2000);
 }
 
@@ -13597,10 +13873,12 @@ async function _updateForumPostTitle(cid, matchId, env) {
   } else if (!t1.ok) return { ok:false, error:'제목 변경 실패 Discord API ' + t1.status + ': ' + (await t1.text()).slice(0, 200), status:500 };
   else await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: _st, tid: String(ft.threadId) }) }).catch(() => {});
   // 2) 포스트 원문(첫 메시지 ID = 스레드 ID)의 제목 줄
+  const flags = await _forumFlags(env, cid, matchId);
   const t2 = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}/messages/${ft.threadId}`, {
-    method: 'PATCH', headers: H, body: JSON.stringify({ content: _forumPostContent(cid, matchId, name, time, admin) }),
+    method: 'PATCH', headers: H, body: JSON.stringify({ content: _forumPostContent(cid, matchId, name, time, admin, flags) }),
   });
   if (!t2.ok) return { ok:false, error:'원문 수정 실패 Discord API ' + t2.status + ': ' + (await t2.text()).slice(0, 200), status:500 };
+  await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fl: _forumFlagSig(flags), tid: String(ft.threadId) }) }).catch(() => {});
   return { ok:true };
 }
 
@@ -13617,14 +13895,56 @@ async function _refreshForumPostButtons(cid, matchId, env) {
   const ft = ftRes.ok ? await ftRes.json() : null;
   if (!ft || !ft.threadId) return { ok:true, skipped:true }; // 포럼 포스트 없는 내전
   const laneFixed = lfRes.ok ? (await lfRes.json()) === true : false;
+  // 라인 고정 ON/OFF 가 바뀌면 원문의 '라인 변경' 줄도 달라지니 버튼과 원문을 같이 고쳐요
+  const head = await _forumHead(env, cid, matchId);
+  const patch = { components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) };
+  if (head) patch.content = _forumPostContent(cid, matchId, head.name, head.time, head.admin, head.flags);
   // 포럼 포스트의 첫 메시지(원문) ID = 스레드 ID
   const res = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}/messages/${ft.threadId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken },
-    body: JSON.stringify({ components: _forumPostComponents(cid, matchId, laneFixed, !!(await _amRd(env, `communities/${cid}/matches/${matchId}/autoMatch/by`))) }),
+    body: JSON.stringify(patch),
   });
   if (!res.ok) return { ok:false, error:'Discord API ' + res.status + ': ' + (await res.text()).slice(0, 200), status:500 };
+  if (head) await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fl: _forumFlagSig(head.flags), tid: String(ft.threadId) }) }).catch(() => {});
   return { ok:true, laneFixed };
+}
+
+// ── 빼기 · 라인 변경 설정이 바뀌면 포스트 원문만 고쳐요 (제목은 디스코드 제한이 빡빡해서 안 건드려요) ──
+//   지금 원문에 적힌 설정(forum_title_state/{id}/fl)과 같으면 디스코드를 부르지 않아요
+function _forumFlagSig(f) { return f ? _FORUM_FLAG_KEYS.map(k => f[k] ? 1 : 0).join('') : ''; }
+async function _forumHead(env, cid, matchId) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
+  const [n, t, a, flags] = await Promise.all([
+    fetch(`${base}/name.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${base}/time.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${base}/admin.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    _forumFlags(env, cid, matchId),
+  ]);
+  if (!n) return null;
+  return { name: n, time: t, admin: a, flags };
+}
+async function _refreshForumPostContent(cid, matchId, env, force) {
+  const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const botToken = env.DISCORD_BOT_TOKEN;
+  if (!botToken) return { ok:false, error:'BOT_TOKEN 없음', status:500 };
+  const [ft, fts] = await Promise.all([
+    fetch(`${dbUrl}/communities/${cid}/matches/${matchId}/discordForumThread.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  if (!ft || !ft.threadId) return { ok:true, skipped:true };
+  const head = await _forumHead(env, cid, matchId);
+  if (!head) return { ok:false, error:'내전 제목 없음', status:400 };
+  const sig = _forumFlagSig(head.flags);
+  if (!force && fts && fts.fl === sig && String(fts.tid || '') === String(ft.threadId)) return { ok:true, unchanged:true };
+  const r = await fetch(`https://discord.com/api/v10/channels/${ft.threadId}/messages/${ft.threadId}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bot ' + botToken },
+    body: JSON.stringify({ content: _forumPostContent(cid, matchId, head.name, head.time, head.admin, head.flags) }),
+  });
+  if (!r.ok) return { ok:false, error:'원문 수정 실패 Discord API ' + r.status + ': ' + (await r.text()).slice(0, 200), status:500 };
+  await fetch(`${dbUrl}/communities/${cid}/forum_title_state/${matchId}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fl: sig, tid: String(ft.threadId) }) }).catch(() => {});
+  return { ok:true };
 }
 
 // ── 라인 고정 모집: 해당 라인으로 들어갈 수 있는지 확인 ──
@@ -13925,7 +14245,10 @@ function _buildForumMembersContent(members, maxMembers, laneFixed) {
 // compact=true: 부라인 빼고 짧게 (인원이 아주 많을 때)
 _buildForumMembersContent.__lines = function (members, maxMembers, laneFixed, compact) {
   const _cap = (laneFixed && maxMembers) ? Math.floor(parseInt(maxMembers) / 5) : 0;
-  const lines = [`👥 **참가 인원: ${members.length}${maxMembers ? '/' + maxMembers : ''}명**`];
+  // 라인고정 + 정원: 정원 숫자는 라인 정원 안 인원만 세고, 예비는 따로 적어요
+  const _reg = _cap ? _regularCount(members, maxMembers, laneFixed) : members.length;
+  const _res = members.length - _reg;
+  const lines = [`👥 **참가 인원: ${_reg}${maxMembers ? '/' + maxMembers : ''}명**${_cap ? ` · 라인당 ${_cap}명` : ''}${_res > 0 ? ` · 예비 ${_res}명` : ''}`];
   if (laneFixed) {
     // 라인 고정 모집: 라인별 참여자
     const known = _FIXED_LANES.map(([c]) => c);
@@ -13933,10 +14256,14 @@ _buildForumMembersContent.__lines = function (members, maxMembers, laneFixed, co
     const etc = members.filter(m => !known.includes(m.mainLane));
     if (etc.length) groups.push(['기타', etc]);
     groups.forEach(([ko, list]) => {
-      lines.push('', `**${ko}** (${list.length})`);
+      const inCap = _cap && ko !== '기타' ? Math.min(list.length, _cap) : list.length;
+      lines.push('', `**${ko}** (${_cap && ko !== '기타' ? inCap + '/' + _cap + (list.length > _cap ? ' · 예비 ' + (list.length - _cap) : '') : list.length})`);
       if (!list.length) lines.push('—');
-      // 라인 안에서 들어온 순서대로 번호, 라인 정원 밖이면 예비
-      list.forEach((m, i) => lines.push(`${i + 1}. **${m.name || '?'}${m.tag ? '#' + m.tag : ''}** · ${m.tierFull || m.tier || 'UNRANKED'}${_cap && i >= _cap ? ' · _예비_' : ''}`));
+      // 라인 안에서 들어온 순서대로 번호, 라인 정원 밖이면 예비 n번
+      list.forEach((m, i) => {
+        const isRes = _cap && ko !== '기타' && i >= _cap;
+        lines.push(`${isRes ? '예비 ' + (i - _cap + 1) + '.' : (i + 1) + '.'} **${m.name || '?'}${m.tag ? '#' + m.tag : ''}** · ${m.tierFull || m.tier || 'UNRANKED'}${isRes ? ' · _정원 밖_' : ''}`);
+      });
     });
   } else if (members.length === 0) {
     lines.push('아직 참가자가 없습니다.');
@@ -14003,22 +14330,27 @@ function _simpleHash(str) {
 // 최대 인원이 설정된 내전의 참가자가 꽉 차면: 빼기 불가 자동 ON + 디스코드 연동된 진행자에게 DM (참가자 목록)
 // 인원이 다시 줄면 알림 표시(fullNotified)를 풀어서, 다시 찰 때마다 DM을 보냄
 async function _checkMatchFullAndNotify(cid, matchId, env) {
+  let _fullJustNow = false;   // eslint: 아래에서 표시만 해요
   try {
     const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
     const authQ = secret ? '?auth='+secret : '';
     const base = `${dbUrl}/communities/${cid}/matches/${matchId}`;
-    const [maxRes, memRes, fnRes] = await Promise.all([
+    const [maxRes, memRes, fnRes, lfRes] = await Promise.all([
       fetch(`${base}/maxMembers.json${authQ}`),
       fetch(`${base}/_members.json${authQ}`),
       fetch(`${base}/fullNotified.json${authQ}`),
+      fetch(`${base}/laneFixedRecruit.json${authQ}`),
     ]);
     const maxMembers = parseInt(maxRes.ok ? await maxRes.json() : 0) || 0;
     if (!maxMembers) return;
     const raw = memRes.ok ? await memRes.json() : null;
     const members = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
     const fullNotified = fnRes.ok ? (await fnRes.json()) === true : false;
+    const laneFixedF = lfRes.ok ? (await lfRes.json()) === true : false;
+    // 라인고정은 라인마다 라인 정원까지만 세요 (예비는 정원 밖) → 모든 라인이 라인 정원만큼 차야 '마감'
+    const regCount = _regularCount(members, maxMembers, laneFixedF);
 
-    if (members.length < maxMembers) {
+    if (regCount < maxMembers) {
       if (fullNotified) {
         await fetch(`${base}/fullNotified.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: 'false' });
       }
@@ -14031,6 +14363,14 @@ async function _checkMatchFullAndNotify(cid, matchId, env) {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fullNotified: true, discordLeaveDisabled: true }),
     });
+    // 빼기 불가가 자동으로 켜졌으니 포스트 원문의 '빼기' 줄도 바꿔야 해요 → 먼저 예약만 걸고, 진행자 DM 을 보낸 뒤 바로 고쳐요
+    //   (디스코드 참가 처리와 같은 요청 안이라 호출 수 한도에 걸릴 수 있어서, 실패하면 15분 스케줄러가 예약을 보고 다시 고쳐요)
+    await fetch(`${dbUrl}/forum_content_pending/${cid}__${matchId}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Date.now()) }).catch(() => {});
+    _fullJustNow = true;
+    // 📱 참가자 앱 알림 '인원 다 참' + 포스트 원문(빼기 불가) 갱신은 진행자 DM 보다 먼저 해요
+    //   (예전엔 함수 맨 끝에 있어서, 진행자 DM 대상이 없거나 봇 토큰이 없으면 중간에 끝나 알림이 안 갔어요)
+    await _pushFire(env, { ev: 'full', cid, mid: matchId });
+    try { await fetch('https://api.roonging.com/match-forum-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid, matchId }) }); } catch (e) {}
 
     // 2) 진행자 DM
     const botToken = env.DISCORD_BOT_TOKEN;
@@ -14058,7 +14398,7 @@ async function _checkMatchFullAndNotify(cid, matchId, env) {
     const lines = [
       `✅ **내전 인원이 모두 찼습니다!**`,
       `📌 ${matchName}${timeStr ? '  ·  🕒 ' + timeStr : ''}`,
-      `👥 ${members.length}/${maxMembers}명  ·  🚫 빼기 불가가 자동으로 ON 되었습니다.`,
+      `👥 ${regCount}/${maxMembers}명${members.length > regCount ? ' (예비 ' + (members.length - regCount) + '명)' : ''}  ·  🚫 빼기 불가가 자동으로 ON 되었습니다.`,
       '',
     ];
     members.forEach((m, i) => {
@@ -14087,6 +14427,7 @@ async function _checkMatchFullAndNotify(cid, matchId, env) {
   } catch (e) {
     console.error('[matchFull] 오류', e.message);
   }
+  // (포스트 원문 갱신 · 앱 알림은 위에서 '마감' 표시 직후에 해요 · 원문 갱신이 실패하면 15분 스케줄러가 예약을 보고 다시 고쳐요)
 }
 
 async function updateForumPostMembers(cid, matchId, env, _retry) {
@@ -14349,7 +14690,10 @@ async function handleSystemSettingWrite(request, env) {
     method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(v)
   });
   await invalidateCache('site-flags').catch(() => {});
-  return json({ ok: true, value: v });
+  // 📱 '앱 알림도 보내기'를 켜고 저장한 공지만 알림을 받기로 한 사람에게 보내요
+  let pushed = false;
+  if (field === 'notice' && v && body.push === true && _pushReady(env)) { await _pushFire(env, { ev: 'notice', text: v }); pushed = true; }
+  return json({ ok: true, value: v, pushed });
 }
 
 // ── /내전승률 ──
@@ -17115,6 +17459,7 @@ async function handlePoints(request, env) {
       const b = await move(to, amt, null, false, await wupOf());   // 👛 받는 사람 지갑 한도를 넘으면 안 들어가요
       if (b.aborted) { await move(did, amt + fee, null, true); return json({ ok: false, error: b.result === 'cap' ? '받는 사람 지갑이 가득 차서(최대 보유 금액) 보낼 수 없어요 · 돌려드렸어요' : b.result === 'frozen' ? '받는 사람 지갑이 거래 정지 상태예요 · 돌려드렸어요' : '받는 사람 지갑에 넣지 못했어요 · 돌려드렸어요' }, b.result === 'frozen' ? 400 : 500); }
       await record({ k: 'send', a: amt, f: fee, fr: did, fn: ln, to, tn: rw.ln || '', m: memo, b1: a.result.bal, b2: b.result.bal }, { vol: amt, burn: fee, tx: 1 });
+      await _pushFire(env, { ev: 'pts', kind: 'send', cid, to: [to], amt, unit: cfg.unit || _PT_DEF.unit || 'P', from: String((du && du.name) || ln || '').slice(0, 40), memo });   // 📱 받는 사람에게 알림
       return json({ ok: true, bal: a.result.bal, fee });
     }
   }
@@ -17581,6 +17926,7 @@ async function handlePoints(request, env) {
       await record(op === 'grant' ? { k: 'grant', a: real, to: d, tn: tx.result.ln || '', by, m: memo, b2: tx.result.bal } : { k: 'revoke', a: real, fr: d, fn: tx.result.ln || '', by, m: memo, b1: tx.result.bal }, op === 'grant' ? { mint: real, tx: 1 } : { burn: real, tx: 1 });
       done.push([d, real]);
     }
+    if (op === 'grant' && done.length) { const cfgU = await cfgOf().catch(() => ({})); await _pushFire(env, { ev: 'pts', kind: 'grant', cid, to: done.map(x => x[0]), amt, unit: cfgU.unit || _PT_DEF.unit || 'P', memo }); }   // 📱 지급받은 사람에게 알림
     return json({ ok: true, done, fail });
   }
   return json({ ok: false, error: 'bad op' }, 400);
@@ -18367,6 +18713,318 @@ async function handleNewsRebuild(request, env) {
   if (!is || is.error) return json({ ok: false, error: (is && is.error) || '다시 만들지 못했어요' }, 500);
   const cnt = Object.values(is.news || {}).reduce((n, l) => n + (l || []).length, 0);
   return json({ ok: true, date, gen: is.gen || 0, naver: is.naver !== false, news: cnt, anniv: (is.anniv || []).length, world: (is.world || []).length });
+}
+// ══════════════════════════════════════════════════════════════
+// 📱 앱 푸시 알림 (Web Push · VAPID · 암호화 aes128gcm — 외부 서비스 없이 무료)
+//   비밀값(Worker Secrets): VAPID_PUBLIC_KEY · VAPID_PRIVATE_KEY (admin 사이트 운영 탭에서 만들어요) · VAPID_SUBJECT(선택, mailto:…)
+//   push_subs/{did}/{sid}  = { ep, p256dh, auth, at, ua }     ← 기기마다 하나 (sid = 주소 해시)
+//   push_prefs/{did}       = { new:{cid:true}, full, start, pts, notice }   ← 기본은 전부 꺼짐
+//   종류: new  🆕 커뮤니티 새 내전 모집      full  ✅ 내가 참가한 내전 인원 다 참
+//         start ⚔️ 내가 참가한 내전 시작   pts   🪙 포인트 받음 (송금 · 지급)
+//         notice 📢 룽잉닷컴 공지 (마스터가 '앱 알림도 보내기'를 켜고 저장했을 때만)
+//   보내기는 /push-event 로 '자기 자신을 한 번 더 불러서' 별도 요청 한도에서 해요 (원래 요청은 기다리지 않아요)
+// ══════════════════════════════════════════════════════════════
+const _PUSH_KINDS = ['new', 'full', 'start', 'pts', 'notice'];
+function _pB64u(buf) { let s = ''; const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf); for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function _pUb64u(str) { str = String(str || '').trim().replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const s = atob(str); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+function _pCat() { let n = 0; for (const x of arguments) n += x.length; const o = new Uint8Array(n); let p = 0; for (const x of arguments) { o.set(x, p); p += x.length; } return o; }
+function _pushReady(env) { return !!(env && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY); }
+let _vapidCache = null;
+async function _vapidPriv(env) {
+  if (_vapidCache && _vapidCache.pub === env.VAPID_PUBLIC_KEY) return _vapidCache.key;
+  const pub = _pUb64u(env.VAPID_PUBLIC_KEY);
+  const jwk = { kty: 'EC', crv: 'P-256', d: String(env.VAPID_PRIVATE_KEY).trim(), x: _pB64u(pub.slice(1, 33)), y: _pB64u(pub.slice(33, 65)), ext: true };
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  _vapidCache = { pub: env.VAPID_PUBLIC_KEY, key };
+  return key;
+}
+async function _vapidAuth(env, endpoint) {
+  const te = new TextEncoder(), enc = o => _pB64u(te.encode(JSON.stringify(o)));
+  const unsigned = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.VAPID_SUBJECT || 'mailto:rdc6087@naver.com' });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await _vapidPriv(env), te.encode(unsigned));
+  return 'vapid t=' + unsigned + '.' + _pB64u(sig) + ', k=' + String(env.VAPID_PUBLIC_KEY).trim();
+}
+async function _pHkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, len * 8));
+}
+// RFC 8291 (aes128gcm) 암호화
+async function _pushEncrypt(sub, text) {
+  const te = new TextEncoder();
+  const ua = _pUb64u(sub.p256dh), auth = _pUb64u(sub.auth);
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, kp.privateKey, 256));
+  const ikm = await _pHkdf(auth, ecdh, _pCat(te.encode('WebPush: info\0'), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await _pHkdf(salt, ikm, te.encode('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await _pHkdf(salt, ikm, te.encode('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, _pCat(te.encode(text), new Uint8Array([2]))));
+  return _pCat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
+}
+async function _pushOne(env, sub, payload) {
+  const body = await _pushEncrypt(sub, JSON.stringify(payload));
+  const r = await fetch(sub.ep, { method: 'POST', headers: { 'Authorization': await _vapidAuth(env, sub.ep), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', 'TTL': '86400', 'Urgency': 'high' }, body });
+  return r.status;
+}
+function _pushQ(env) { return env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''; }
+async function _pushRd(env, p) { const r = await fetch(`${env.FB_DATABASE_URL}/${p}.json${_pushQ(env)}`).catch(() => null); return r && r.ok ? await r.json() : null; }
+async function _pushPut(env, p, v) { return fetch(`${env.FB_DATABASE_URL}/${p}.json${_pushQ(env)}`, { method: v == null ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: v == null ? undefined : JSON.stringify(v) }).catch(() => null); }
+async function _pushSid(ep) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ep)); return _pB64u(new Uint8Array(h).slice(0, 12)); }
+function _pushPrefOn(p, kind, cid) { if (!p) return false; if (kind === 'new') return !!(p.new && cid && p.new[cid]); return p[kind] === true; }
+
+// 📋 알림 기록 (admin 사이트 운영 → 앱 알림에서 확인 · 최근 것만 남겨요)
+async function _pushLog(env, o) {
+  try {
+    const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    await _pushPut(env, `push_log/${k}`, Object.assign({ at: Date.now() }, o));
+    if (Math.random() < 0.08) {   // 가끔 오래된 기록 정리 (200개 넘으면)
+      const r = await fetch(`${env.FB_DATABASE_URL}/push_log.json${_pushQ(env)}${_pushQ(env) ? '&' : '?'}shallow=true`).catch(() => null);
+      const ks = r && r.ok ? Object.keys((await r.json()) || {}).sort() : [];
+      if (ks.length > 200) await fetch(`${env.FB_DATABASE_URL}/push_log.json${_pushQ(env)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(ks.slice(0, ks.length - 150).map(x => [x, null]))) }).catch(() => {});
+    }
+  } catch (e) {}
+}
+// 받을 사람 고르기 → 보내기 (한 번에 40개 · 넘으면 이어서 다시 불러요)
+async function _pushDeliver(env, kind, cid, dids, payload, meta) {
+  const [prefs, subs] = await Promise.all([_pushRd(env, 'push_prefs'), _pushRd(env, 'push_subs')]);
+  const P = prefs || {}, S = subs || {};
+  const who = (dids ? dids.map(String) : Object.keys(P)).filter((d, i, a) => a.indexOf(d) === i && _pushPrefOn(P[d], kind, cid));
+  const list = []; who.forEach(d => Object.keys(S[d] || {}).forEach(sid => list.push([d, sid])));
+  const r = await _pushSendList(env, list, payload, S);
+  await _pushLog(env, Object.assign({ k: kind, cid: cid || '', t: payload.t, b: String(payload.b || '').slice(0, 80), who: who.length, dev: list.length, sent: r.sent, gone: r.gone, bad: r.bad || '' }, meta || {}));
+  return r;
+}
+async function _pushSendList(env, list, payload, S) {
+  if (!S) S = (await _pushRd(env, 'push_subs')) || {};
+  const now = list.slice(0, 40), rest = list.slice(40);
+  let sent = 0, gone = 0; const bad = [];
+  await Promise.all(now.map(async ([d, sid]) => {
+    const sub = S[d] && S[d][sid]; if (!sub || !sub.ep) return;
+    const host = (String(sub.ep).match(/^https:\/\/([^/]+)/) || [])[1] || '?';
+    try {
+      const st = await _pushOne(env, sub, payload);
+      if (st === 404 || st === 410) { gone++; await _pushPut(env, `push_subs/${d}/${sid}`, null); }
+      else if (st >= 200 && st < 300) sent++;
+      else bad.push(host + ' ' + st);
+    } catch (e) { bad.push(host + ' ' + String(e && e.message || e).slice(0, 60)); }
+  }));
+  if (rest.length) await _pushFire(env, { ev: 'cont', list: rest, payload });
+  return { sent, gone, more: rest.length, bad: bad.slice(0, 5).join(' · ') };
+}
+// 자기 자신 부르기 (서명 붙여서) — 받는 쪽은 바로 답하고 나머지는 따로 처리해요
+//   자기 자신 부르기가 안 되는 환경이면(응답이 이상하면) 이 요청 안에서 바로 처리해요
+async function _pushFire(env, ev) {
+  if (!_pushReady(env) || !_SIGN_KEY) return;
+  const d = JSON.stringify(ev), s = _hmacSha256Hex(_SIGN_KEY, 'push|' + d);
+  let ok = false, why = '';
+  try {
+    const r = await fetch('https://api.roonging.com/push-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ d, s }) });
+    const j = await r.json().catch(() => null);
+    ok = !!(r.ok && j && j.ok && j.via === 'push-event');
+    if (!ok) why = 'self ' + r.status;
+  } catch (e) { why = 'self ' + String(e && e.message || e).slice(0, 60); }
+  if (!ok) {
+    await _pushLog(env, { k: 'fallback', ev: ev.ev, note: why });
+    await _pushEventRun(env, ev).catch(e => _pushLog(env, { k: 'error', ev: ev.ev, note: String(e && e.message || e).slice(0, 120) }));
+  }
+}
+// 내전 상태 저장 때 부르는 가벼운 확인: 새 모집 · 시작일 수 있을 때만 /push-event 를 불러요 (같은 일꾼 안에서 같은 건 한 번만)
+const _pushSeen = new Map();
+function _pushMatchHint(env, ctx, cid, mid, status) {
+  if (!_pushReady(env) || !ctx || !cid || !mid || typeof status !== 'string') return;
+  const kind = (status === '내전 모집' || status === '내전 대기') ? 'new' : status === '내전 진행' ? 'start' : null;
+  if (!kind) return;
+  if (kind === 'new') { const ts = Number((String(mid).match(/(\d{12,14})/) || [])[1]); if (!ts || Date.now() - ts > 24 * 3600 * 1000) return; }
+  const k = cid + '/' + mid + '/' + kind, now = Date.now();
+  if (_pushSeen.has(k) && now - _pushSeen.get(k) < 120000) return;   // 2분 안에 같은 건 다시 안 봐요 (서버에 '보냄' 표시가 있어서 두 번 보내지는 않아요)
+  _pushSeen.set(k, now); if (_pushSeen.size > 2000) _pushSeen.clear();
+  ctx.waitUntil(_pushFire(env, { ev: 'match', cid, mid }));
+}
+async function _pushCommName(env, cid) {
+  const ci = await _pushRd(env, `communities_info/${cid}/name`);
+  return typeof ci === 'string' ? ci : '';
+}
+// /push-event 처리 (서명 확인 뒤)
+async function _pushEventRun(env, ev) {
+  const url = (cid, mid) => `/?match=${cid}__${mid}`;
+  if (ev.ev === 'cont') return _pushSendList(env, Array.isArray(ev.list) ? ev.list.slice(0, 5000) : [], ev.payload);
+  if (ev.ev === 'match' || ev.ev === 'full') {
+    const cid = String(ev.cid || ''), mid = String(ev.mid || ''); if (!/^[\w-]+$/.test(cid) || !/^[\w-]+$/.test(mid)) return;
+    const base = `communities/${cid}/matches/${mid}`;
+    const [status, name, time, flags, mem] = await Promise.all(['status', 'name', 'time', '_push', '_members'].map(k => _pushRd(env, `${base}/${k}`)));
+    if (!name) { await _pushLog(env, { k: 'skip', ev: ev.ev, cid, mid, note: '내전을 찾지 못함' }); return; }
+    const f = flags || {}, cname = await _pushCommName(env, cid);
+    const tm = time === 'mobasi' ? '모이면 바로 시작' : (time || '');
+    const memDids = (Array.isArray(mem) ? mem : Object.values(mem || {})).filter(Boolean).map(m => String(m.discordId || '')).filter(x => /^\d{5,25}$/.test(x));
+    if (ev.ev === 'full') {
+      if (f.full) return;
+      await _pushPut(env, `${base}/_push/full`, Date.now());
+      return _pushDeliver(env, 'full', cid, memDids, { t: '✅ 내전 인원이 다 찼어요', b: name + (tm ? ' · ' + tm : ''), u: url(cid, mid), tag: 'full-' + mid }, { mid });
+    }
+    if ((!status || status === '내전 모집' || status === '내전 대기') && !f.new) {   // 상태가 비어 있으면 모집 단계예요 (자율 내전 등)
+      await _pushPut(env, `${base}/_push/new`, Date.now());
+      return _pushDeliver(env, 'new', cid, null, { t: '🆕 새 내전 모집' + (cname ? ' · ' + cname : ''), b: name + (tm ? ' · ' + tm : ''), u: url(cid, mid), tag: 'new-' + mid }, { mid });
+    }
+    if (status === '내전 진행' && !f.start) {
+      await _pushPut(env, `${base}/_push/start`, Date.now());
+      return _pushDeliver(env, 'start', cid, memDids, { t: '⚔️ 내전이 시작됐어요', b: name + ' · 팀을 확인해 주세요', u: url(cid, mid), tag: 'start-' + mid }, { mid });
+    }
+    await _pushLog(env, { k: 'skip', ev: ev.ev, cid, mid, note: '상태 ' + (status || '없음') + (f.new ? ' · 새 모집 알림 이미 보냄' : '') + (f.start ? ' · 시작 알림 이미 보냄' : '') });
+    return;
+  }
+  if (ev.ev === 'pts') {
+    const cid = String(ev.cid || ''); const to = (Array.isArray(ev.to) ? ev.to : []).map(String).filter(x => /^\d{5,25}$/.test(x)).slice(0, 200);
+    if (!to.length) return;
+    const amt = Number(ev.amt) || 0, unit = String(ev.unit || '');
+    const b = ev.kind === 'send' ? (String(ev.from || '누군가') + '님이 ' + amt.toLocaleString('ko-KR') + ' ' + unit + ' 보냈어요' + (ev.memo ? ' · ' + String(ev.memo).slice(0, 40) : '')) : ('운영진이 ' + amt.toLocaleString('ko-KR') + ' ' + unit + ' 지급했어요' + (ev.memo ? ' · ' + String(ev.memo).slice(0, 40) : ''));
+    return _pushDeliver(env, 'pts', cid, to, { t: '🪙 포인트를 받았어요', b, u: '/stats.html?cid=' + encodeURIComponent(cid), tag: 'pts-' + cid });
+  }
+  if (ev.ev === 'notice') {
+    const text = String(ev.text || '').trim(); if (!text) return;
+    return _pushDeliver(env, 'notice', '', null, { t: '📢 룽잉닷컴 공지', b: text.slice(0, 140), u: '/', tag: 'notice' });
+  }
+}
+async function handlePushEvent(request, env, ctx) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false }, 400); }
+  if (!_SIGN_KEY || !body || typeof body.d !== 'string' || !_safeEq(_hmacSha256Hex(_SIGN_KEY, 'push|' + body.d), String(body.s || ''))) return json({ ok: false, error: 'bad sig' }, 403);
+  let ev; try { ev = JSON.parse(body.d); } catch (e) { return json({ ok: false }, 400); }
+  const job = _pushEventRun(env, ev).catch(e => _pushLog(env, { k: 'error', ev: ev && ev.ev, note: String(e && e.message || e).slice(0, 120) }));
+  if (ctx) { ctx.waitUntil(job); return json({ ok: true, via: 'push-event' }); }
+  await job; return json({ ok: true, via: 'push-event' });
+}
+// 사용자 쪽: 키 · 구독 · 설정 · 테스트 (본인 확인 = 디스코드 로그인 dtoken)
+async function handlePushApi(request, env, path) {
+  if (path === '/push-key') return json({ ok: true, key: _pushReady(env) ? String(env.VAPID_PUBLIC_KEY).trim() : null });
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const du = body && body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!du || !du.did) return json({ ok: false, relogin: true, error: '디스코드 로그인이 필요해요' }, 401);
+  const did = String(du.did);
+  if (!_pushReady(env)) return json({ ok: false, error: '아직 알림 기능이 준비되지 않았어요 (운영자 설정 필요)' }, 503);
+  if (path === '/push-sub') {
+    const s = body.sub || {}, ep = String(s.endpoint || ''), k = s.keys || {};
+    if (!/^https:\/\//.test(ep) || ep.length > 1000 || !k.p256dh || !k.auth) return json({ ok: false, error: '알림 구독 정보가 이상해요' }, 400);
+    const sid = await _pushSid(ep);
+    const all = (await _pushRd(env, `push_subs/${did}`)) || {};
+    // 한 사람당 기기 10대까지 (오래된 것부터 정리)
+    const keys = Object.keys(all).filter(x => x !== sid).sort((a, b) => (all[a].at || 0) - (all[b].at || 0));
+    while (keys.length >= 10) await _pushPut(env, `push_subs/${did}/${keys.shift()}`, null);
+    await _pushPut(env, `push_subs/${did}/${sid}`, { ep, p256dh: String(k.p256dh).slice(0, 200), auth: String(k.auth).slice(0, 100), at: Date.now(), ua: String(body.ua || '').slice(0, 80) });
+    return json({ ok: true, sid });
+  }
+  if (path === '/push-unsub') {
+    const ep = String(body.endpoint || ''); if (!ep) return json({ ok: false }, 400);
+    await _pushPut(env, `push_subs/${did}/${await _pushSid(ep)}`, null);
+    return json({ ok: true });
+  }
+  if (path === '/push-prefs') {
+    const cur = (await _pushRd(env, `push_prefs/${did}`)) || {};
+    if (body.op === 'set') {
+      const p = body.prefs || {}, cid = String(body.cid || '');
+      const nx = { new: Object.assign({}, cur.new || {}) };
+      ['full', 'start', 'pts', 'notice'].forEach(k => { nx[k] = (k in p) ? p[k] === true : cur[k] === true; });
+      if ('new' in p && /^[\w-]{1,60}$/.test(cid)) { if (p.new === true) nx.new[cid] = true; else delete nx.new[cid]; }
+      const any = nx.full || nx.start || nx.pts || nx.notice || Object.keys(nx.new).length;
+      await _pushPut(env, `push_prefs/${did}`, any ? nx : null);
+      return json({ ok: true, prefs: nx });
+    }
+    const subs = (await _pushRd(env, `push_subs/${did}`)) || {};
+    return json({ ok: true, prefs: cur, devices: Object.keys(subs).length });
+  }
+  if (path === '/push-test') {
+    const subs = (await _pushRd(env, `push_subs/${did}`)) || {};
+    const list = Object.keys(subs).map(sid => [did, sid]);
+    if (!list.length) return json({ ok: false, error: '이 계정에 알림을 받을 기기가 없어요' }, 400);
+    const r = await _pushSendList(env, list, { t: '🔔 룽잉닷컴 알림 테스트', b: '알림이 잘 와요! 설정한 알림만 보내 드릴게요', u: '/stats.html', tag: 'test' }, { [did]: subs });
+    await _pushLog(env, { k: 'test', who: 1, dev: list.length, sent: r.sent, gone: r.gone, bad: r.bad || '' });
+    return json({ ok: r.sent > 0, sent: r.sent, gone: r.gone, error: r.sent ? undefined : ('보내지 못했어요' + (r.bad ? ' (' + r.bad + ')' : r.gone ? ' (기기 구독이 만료돼서 지웠어요 · 알림을 껐다 켜 주세요)' : '')) });
+  }
+  return json({ ok: false, error: '알 수 없는 요청' }, 400);
+}
+// 📜 약관 · 정책 문서
+//   terms/cur/{key}        = { title, ic, body, eff(시행일 YYYY-MM-DD), ver, at, note }   ← 지금 보이는 판
+//   terms/hist/{key}/{ts}  = 위와 같은 모양 (게시할 때마다 1판씩 쌓여요 · 지우지 않아요)
+//   terms/order            = ['tos','privacy',...]  (문서 순서)
+//   읽기: GET /terms              → 현재 판 전부 + 판 목록(본문 없이) · 10분 캐시 (게시하면 바로 지워요)
+//         GET /terms?d=key&v=ts   → 예전 판 한 개 · 1일 캐시 (예전 판은 바뀌지 않아요)
+//   쓰기: POST /terms-write (마스터 전용) { token, op:'publish', key, title, ic, body, eff, note }
+//                                       { token, op:'order', order:[...] }
+//                                       { token, op:'remove', key }   ← 목록에서만 내려요 (이력은 남아요)
+const _TERMS_KEY = /^[a-z][a-z0-9_-]{1,30}$/;
+async function handleTerms(env, url) {
+  const { dbUrl, authQ } = _amBase(env);
+  const d = String(url.searchParams.get('d') || ''), v = String(url.searchParams.get('v') || '');
+  if (d || v) {
+    if (!_TERMS_KEY.test(d) || !/^\d{10,16}$/.test(v)) return json({ ok: false, error: '잘못된 요청' }, 400);
+    const doc = await cachedFetch(`terms-h-${d}-${v}`, async () => {
+      const r = await fetch(`${dbUrl}/terms/hist/${d}/${v}.json${authQ}`);
+      return r.ok ? await r.json() : null;
+    }, 86400);
+    if (!doc) return json({ ok: false, error: '없는 판이에요' }, 404);
+    return json({ ok: true, key: d, v, doc });
+  }
+  const data = await cachedFetch('terms-all', async () => {
+    const [cur, order] = await Promise.all([
+      fetch(`${dbUrl}/terms/cur.json${authQ}`).then(r => r.ok ? r.json() : null),
+      fetch(`${dbUrl}/terms/order.json${authQ}`).then(r => r.ok ? r.json() : null),
+    ]);
+    const docs = cur || {};
+    for (const k of Object.keys(docs)) if (!docs[k] || docs[k].hidden) delete docs[k];
+    const vers = {};
+    // 판 목록(ts · 판 번호 · 시행일)은 게시할 때 cur 에 같이 적어 둬서, 예전 판 본문을 다시 읽지 않아요
+    for (const k of Object.keys(docs)) vers[k] = Array.isArray(docs[k].vers) ? docs[k].vers : [];
+    const ord = Array.isArray(order) ? order.filter(k => docs[k]) : [];
+    for (const k of Object.keys(docs)) if (!ord.includes(k)) ord.push(k);
+    for (const k of Object.keys(docs)) delete docs[k].vers;
+    return { docs, order: ord, vers };
+  }, 600);
+  return json(Object.assign({ ok: true }, data || { docs: {}, order: [], vers: {} }));
+}
+async function handleTermsWrite(request, env) {
+  const [body, err] = await requireMaster(request, env);
+  if (err) return err;
+  const { dbUrl, authQ } = _amBase(env);
+  const put = (p, v) => fetch(`${dbUrl}/${p}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+  const op = String(body.op || '');
+  if (op === 'publish') {
+    const key = String(body.key || '');
+    if (!_TERMS_KEY.test(key)) return json({ ok: false, error: '문서 키는 영문 소문자로 시작하는 2~31자예요' }, 400);
+    const title = String(body.title || '').trim().slice(0, 80);
+    const text = String(body.body || '');
+    const eff = String(body.eff || '');
+    if (!title) return json({ ok: false, error: '제목을 넣어 주세요' }, 400);
+    if (!text.trim()) return json({ ok: false, error: '본문이 비어 있어요' }, 400);
+    if (text.length > 120000) return json({ ok: false, error: '본문이 너무 길어요 (12만 자까지)' }, 400);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eff)) return json({ ok: false, error: '시행일을 YYYY-MM-DD 로 넣어 주세요' }, 400);
+    const prev = await fetch(`${dbUrl}/terms/cur/${key}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    const ts = Date.now();
+    const ver = ((prev && prev.ver) || 0) + 1;
+    const doc = { title, ic: String(body.ic || '').slice(0, 8), body: text, eff, ver, at: ts, note: String(body.note || '').slice(0, 200) };
+    const r1 = await put(`terms/hist/${key}/${ts}`, doc);
+    if (!r1.ok) return json({ ok: false, error: '저장하지 못했어요' }, 500);
+    const vers = ((prev && Array.isArray(prev.vers)) ? prev.vers : []).concat([{ ts, ver, eff, note: doc.note }]).slice(-100);
+    const r2 = await put(`terms/cur/${key}`, Object.assign({}, doc, { vers }));
+    if (!r2.ok) return json({ ok: false, error: '저장하지 못했어요' }, 500);
+    await invalidateCache('terms-all').catch(() => {});
+    return json({ ok: true, key, ver, ts });
+  }
+  if (op === 'order') {
+    const order = (Array.isArray(body.order) ? body.order : []).map(String).filter(k => _TERMS_KEY.test(k)).slice(0, 30);
+    const r = await put('terms/order', order);
+    await invalidateCache('terms-all').catch(() => {});
+    return json({ ok: r.ok });
+  }
+  if (op === 'remove') {
+    const key = String(body.key || '');
+    if (!_TERMS_KEY.test(key)) return json({ ok: false, error: '잘못된 문서' }, 400);
+    // 지우지 않고 숨김 표시만 해요 → 같은 키로 다시 게시하면 판 번호 · 이력이 이어져요
+    const r = await put(`terms/cur/${key}/hidden`, true);
+    await invalidateCache('terms-all').catch(() => {});
+    return json({ ok: r.ok });
+  }
+  return json({ ok: false, error: '알 수 없는 요청' }, 400);
 }
 // 📢 사이트 공통 상태: 전체 공지 · 커뮤니티 신청 받기 · 점검 (1분 캐시 · admin 에서 바꾸면 바로 지워요)
 async function handleSiteFlags(env) {
