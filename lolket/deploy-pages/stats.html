@@ -103,6 +103,22 @@ html,body{height:100%;background:var(--bg);color:var(--white);font-family:'IBM P
 .header-top-row{display:flex;align-items:center;justify-content:space-between;width:100%;}
 /* 우측 계정 영역 (디스코드 + 관리자) */
 .header-account{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;}
+#rg-champ{position:relative;flex:0 1 auto;min-width:0;max-width:440px;margin:0 18px;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;border-radius:999px;text-decoration:none;color:#F6E7BF;overflow:hidden;isolation:isolate;
+  background:linear-gradient(90deg,rgba(240,198,97,.2),rgba(240,198,97,.06));border:1px solid rgba(240,198,97,.45);animation:rgChGlow 3.2s ease-in-out infinite;cursor:pointer}
+#rg-champ[hidden],#rg-champ.no-room{display:none}
+#rg-champ::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,240,190,.22) 48%,transparent 60%);background-size:260% 100%;animation:rgChShine 4.5s ease-in-out infinite}
+#rg-champ .lg{position:relative;flex:0 0 34px;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#3A2E14,#15110A);box-shadow:0 0 0 2px #F0C661,0 0 12px rgba(240,198,97,.45)}
+#rg-champ .lg b{font:800 15px 'IBM Plex Sans KR',sans-serif;color:#F0C661}
+#rg-champ .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#rg-champ .tro{font-size:18px;flex:0 0 auto;animation:rgChFloat 2.6s ease-in-out infinite}
+#rg-champ .tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#rg-champ .tx small{font:700 10px 'IBM Plex Sans KR',sans-serif;color:rgba(240,198,97,.85);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rg-champ .tx b{font:800 14px 'IBM Plex Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(100deg,#C89B3C,#F7D774 25%,#FFF6D2 38%,#F0C661 50%,#C89B3C 75%,#F7D774);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rgChShine 4.5s ease-in-out infinite}
+@keyframes rgChGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,198,97,0)}50%{box-shadow:0 0 18px -2px rgba(240,198,97,.45)}}
+@keyframes rgChShine{0%{background-position:-160% 0}60%,100%{background-position:260% 0}}
+@keyframes rgChFloat{50%{transform:translateY(-3px) rotate(-6deg)}}
+@media (max-width:768px){#rg-champ{display:none!important}}
+@media (prefers-reduced-motion:reduce){#rg-champ,#rg-champ::after,#rg-champ .tro,#rg-champ .tx b{animation:none}}
 /* 구분선 */
 .header-sep{width:1px;height:18px;background:rgba(255,255,255,.1);flex-shrink:0;}
 /* 2행: 기능 버튼 영역 */
@@ -2431,6 +2447,8 @@ body:has(#ach-list-popup.on) #cal-float-btn{opacity:0;pointer-events:none}
           <div class="server-name" id="server-name">— 전적</div>
           <div class="member-count">전체 <span id="member-count">—</span>명 / 표시 <span id="filtered-count">—</span>명</div>
         </div>
+        <!-- 🏆 멸망전 우승팀 축하 (멸망전 설정의 '우승팀 홍보 기간' 동안 · 자리가 없으면 숨겨요) -->
+        <a id="rg-champ" hidden></a>
         <!-- 모바일 햄버거 버튼 -->
         <div class="m-hd-acts">
           <!-- 모바일 헤더: 상점 · 지갑 바로 가기 (디스코드 로그인 + 소환사 연동 시) -->
@@ -2586,10 +2604,7 @@ body:has(#ach-list-popup.on) #cal-float-btn{opacity:0;pointer-events:none}
       style="padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
       커뮤니티 통계
     </button>
-    <button class="main-tab-btn" id="tab-scout" onclick="switchMainTab('scout')"
-      style="padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
-      관찰 분석
-    </button>
+    <!-- 관찰 분석 탭은 없앴어요 (화면 코드는 남겨 둠) -->
     <button class="main-tab-btn" id="tab-nickname-log" onclick="switchMainTab('nickname-log')"
       style="padding:5px 14px;border-radius:2px 2px 0 0;border:1px solid var(--border);border-bottom:none;background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px;white-space:nowrap;flex-shrink:0;">
       닉네임 변경 이력
@@ -8090,7 +8105,7 @@ function openPtCosm() {
 (function () { function go() { if (window.ptCosmOpen) return; var s = document.createElement('script'); s.src = 'points-cosm.js?v=4'; s.async = true; document.head.appendChild(s); } if (document.readyState === 'complete') setTimeout(go, 800); else window.addEventListener('load', function () { setTimeout(go, 800); }); })();
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=32';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=34';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -16711,12 +16726,39 @@ function _syncMobileMenu() {
       .then(function(j){
         var live = !!(j && j.ok && (j.dooms || []).some(function(d){ return d && (d.status || 'open') !== 'ended'; }));
         document.documentElement.classList.toggle('doom-live', live);   // 버튼이 다시 그려져도 효과가 유지되게 페이지 전체에 표시
+        try { rgChampShow((j && j.ok && j.dooms) || []); } catch (e) {}
         ['btn-doom-m','btn-doom'].forEach(function(id){ var b = document.getElementById(id); if (b) b.setAttribute('aria-label', live ? '멸망전 (진행 중)' : '멸망전'); });
         try { console.info('[멸망전 진행 중 확인]', live ? '진행 중 있음' : '진행 중 없음', (j && j.dooms || []).map(function(d){ return d && (d.name + ':' + d.status); })); } catch(e) {}
       }).catch(function(){});
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chk); else chk();
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) chk(); });
+  // 🏆 우승팀 축하: 종료 + 우승팀 + 오늘(한국 날짜)이 홍보 기간 안인 멸망전 (가장 최근에 끝난 것 하나)
+  var esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  function fit(){
+    var el = document.getElementById('rg-champ'); if (!el || el.hidden) return;
+    el.classList.remove('no-room');
+    // 같은 줄의 다른 칸에 밀려 너무 좁아지면(팀 이름이 거의 안 보이면) 숨겨요
+    var row = el.parentNode;
+    if (el.getBoundingClientRect().width < 190 || (row && row.scrollWidth > row.clientWidth + 1)) el.classList.add('no-room');
+  }
+  window.addEventListener('resize', function(){ clearTimeout(fit._t); fit._t = setTimeout(fit, 120); });
+  window.rgChampShow = function(ds){
+    var el = document.getElementById('rg-champ'); if (!el) return;
+    var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    var c = ds.filter(function(d){ return d && d.status === 'ended' && d.champion && d.champion.name && d.champPromoEnd && d.champPromoEnd >= today && (!d.champPromoStart || d.champPromoStart <= today); })
+      .sort(function(a, b){ return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
+    if (!c) { el.hidden = true; el.innerHTML = ''; return; }
+    var t = c.champion;
+    el.href = '/doom?cid=' + encodeURIComponent(COMMUNITY_ID) + '#/d/' + encodeURIComponent(c.id);
+    el.target = '_blank'; el.rel = 'noopener';
+    el.title = c.name + ' 우승 · ' + t.name;
+    el.setAttribute('aria-label', c.name + ' 우승팀 ' + t.name + ' 축하해요');
+    el.innerHTML = '<span class="lg"><b>' + esc(String(t.name).charAt(0)) + '</b>' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" onerror="this.remove()">' : '') + '</span>' +
+      '<span class="tx"><small>' + esc(c.name) + ' 우승을 축하합니다!</small><b>' + esc(t.name) + '</b></span><span class="tro" aria-hidden="true">🏆</span>';
+    el.onclick = function(e){ e.preventDefault(); var u = '/doom?cid=' + encodeURIComponent(COMMUNITY_ID) + '&from=' + encodeURIComponent(location.pathname + location.search) + '#/d/' + encodeURIComponent(c.id); var mobile = window.innerWidth <= 700 || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); if (mobile) location.href = u; else window.open(u, '_blank'); };
+    el.hidden = false; requestAnimationFrame(fit);
+  };
 })();
 </script>
 <script>
@@ -19006,6 +19048,8 @@ try { _featLoad(); } catch (e) {}
 #rg-legal a{color:#9AA3B2;text-decoration:none}#rg-legal a:hover{color:#E2C384;text-decoration:underline}
 #rg-legal b{font-weight:700;color:#C9BFA8}#rg-legal i{font-style:normal;opacity:.5}
 #rg-legal .rl-riot{font-size:10.5px;opacity:.75;max-width:760px;margin:6px auto 0}
+/* PC: 전적 표 말고 다른 탭(커뮤니티 통계 · 닉네임 변경 이력 · 임시 티어 등)은 내용이 화면보다 길어요 → 화면 높이 고정을 풀어서 푸터가 맨 밑에 오게 */
+html.rg-tab-other .layout{height:auto;min-height:100vh}
 @media (max-width:768px){#rg-legal{padding-bottom:calc(84px + env(safe-area-inset-bottom))}#rg-legal .rl-riot{padding:0 8px}}
 .layout>#rg-legal{flex-shrink:0;width:100%;box-sizing:border-box}
 </style>
@@ -19023,6 +19067,18 @@ try { _featLoad(); } catch (e) {}
   }
   place();
   if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place);
+})();
+</script>
+<script>
+/* 탭을 바꿀 때 전적 표(stats)인지 표시 → 다른 탭이면 .layout 높이 고정을 풀어요 (푸터가 내용 아래로) */
+(function () {
+  if (typeof switchMainTab !== 'function') return;
+  var orig = switchMainTab;
+  window.switchMainTab = switchMainTab = function (tab) {
+    var r = orig.apply(this, arguments);
+    document.documentElement.classList.toggle('rg-tab-other', tab !== 'stats');
+    return r;
+  };
 })();
 </script>
 </body>

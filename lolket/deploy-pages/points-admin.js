@@ -32,6 +32,16 @@
     ".pta-md{position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px}.pta-mb{width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;gap:10px;background:#0E151D;border:1px solid rgba(255,213,74,.3);border-radius:14px;padding:18px;color:#E8EDF3;font-family:'IBM Plex Sans KR',sans-serif}",
     ".pta-csv-sum{display:flex;gap:6px;flex-wrap:wrap}.pta-csv-sum span{padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.05);font-size:11.5px;font-weight:800;color:#A6B0BD}.pta-csv-sum .ok{color:#7EE0AE;background:rgba(91,227,139,.1)}.pta-csv-sum .err{color:#FF9C94;background:rgba(255,107,107,.1)}",
     ".pta-t tr.pta-csv-err td{background:rgba(255,80,80,.07)}.pta-t tr.pta-csv-skip td,.pta-t tr.pta-csv-same td{opacity:.6}",
+    ".pta-rbtn{border-color:rgba(255,90,90,.45)!important;color:#FF8A8A!important;background:rgba(255,90,90,.08)!important}.pta-rbtn:hover{background:rgba(255,90,90,.18)!important}",
+    ".pta-rs{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px}",
+    ".pta-rs-b{width:min(440px,100%);max-height:90vh;overflow:auto;box-sizing:border-box;padding:22px 20px 16px;border-radius:14px;background:#0E151D;border:1px solid rgba(255,90,90,.4);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}",
+    ".pta-rs-ic{font-size:34px;line-height:1}.pta-rs-b h3{margin:8px 0 6px;font-size:17px;color:#FF8A8A}.pta-rs-b p{margin:0 0 8px;font-size:12.5px;color:#C9D1DC;line-height:1.6}.pta-rs-b p.keep{font-size:11.5px;color:#7A8594}",
+    ".pta-rs-b ul{margin:0 0 10px;padding:10px 12px 10px 28px;text-align:left;font-size:12px;color:#E8EDF3;background:rgba(255,90,90,.06);border-radius:8px;line-height:1.7}",
+    ".pta-rs-b label{display:block;margin:10px 0 6px;font-size:12.5px;color:#C9D1DC}.pta-rs-b label b{color:#FF8A8A}.pta-rs-b .pta-in{width:100%;box-sizing:border-box;text-align:center}",
+    ".pta-bk{width:min(560px,100%);text-align:left}.pta-bk h3{color:#E8EDF3!important}.pta-bk p{font-size:12px!important;color:#8B95A3!important}.pta-bk p b{color:#C9D1DC}",
+    ".pta-bk-l{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}.pta-bk-i{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}",
+    ".pta-bk-i span{flex:1;min-width:0;display:flex;flex-direction:column}.pta-bk-i b{font-size:12.5px}.pta-bk-i small{font-size:10.5px;color:#6B7584;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".pta-rs-f{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.pta-rs-go{background:#E05050!important;border-color:#E05050!important;color:#fff!important}.pta-rs-go:disabled{opacity:.35;cursor:not-allowed}",
     ".pta-fix{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pta-fix .pta-in{height:30px;min-width:120px;flex:1;max-width:220px}.pta-fix .pta-b{height:30px;font-size:11.5px}",
     ".pta-mm-off{position:relative;overflow:hidden;min-height:320px}.pta-mm-blur{filter:blur(5px) grayscale(.6);opacity:.35;pointer-events:none;user-select:none}.pta-mm-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:rgba(7,11,16,.55);padding:20px}.pta-mm-cover div{font-size:40px}.pta-mm-cover b{font-size:17px;color:#FFE08A}.pta-mm-cover span{font-size:12px;color:#A6B0BD}",
     ".pta-mm-err{margin-top:8px;padding:8px 12px;border-radius:8px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#FF9C94;font-size:12.5px;font-weight:700}",
@@ -68,12 +78,12 @@
   ].join('\n');
   if (!document.getElementById('pta-css')) { var st = document.createElement('style'); st.id = 'pta-css'; st.textContent = CSS; document.head.appendChild(st); }
 
-  function needCasino(cb) { if (window.ptCasinoAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-casino-admin.js?v=2'; s.onload = cb; s.onerror = function () { toast('카지노 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
-  function needWup(cb) { if (window.ptWupAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-wup-admin.js?v=1'; s.onload = cb; s.onerror = function () { toast('지갑 업그레이드 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=19'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needCasino(cb) { if (window.ptCasinoAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-casino-admin.js?v=3'; s.onload = cb; s.onerror = function () { toast('카지노 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
+  function needWup(cb) { if (window.ptWupAdmin) return cb(); var s = document.createElement('script'); s.src = 'points-wup-admin.js?v=2'; s.onload = cb; s.onerror = function () { toast('지갑 업그레이드 설정을 불러오지 못했어요. 새로고침해 주세요'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=20'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
   var A = { view: 'econ', cid: '', d: null, cfg: null, master: false, mgr: false, admins: null, logs: [], next: null, more: false, filt: 'all', did: '', sel: [] };
-  var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], vc: ['🎙️', '음성방 보상'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'], wup: ['👛', '지갑 업그레이드'], wuplv: ['👛', '지갑 레벨 변경'], start: ['🎁', '시작 자금'] };
-  function frzB(w) { return w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : ''; }
+  var KIND = { ebrel: ['💸', '보류 보상 지급'], reset: ['🧹', '전부 초기화'], restore: ['↩️', '백업 원복'], freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '정지 해제'], link: ['🔗', '디스코드 연동'], csv: ['📄', 'CSV 반영'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], vc: ['🎙️', '음성방 보상'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], shopitem: ['📦', '상품 변경'], shopcfg: ['🛍️', '상점 설정'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석'], send: ['💸', '송금'], cfg: ['⚙️', '설정 변경'], perm: ['🔑', '권한 변경'], casinocfg: ['🎰', '카지노 설정'], wup: ['👛', '지갑 업그레이드'], wuplv: ['👛', '지갑 레벨 변경'], start: ['🎁', '시작 자금'] };
+  function frzB(w) { return (w && w.frz ? '<span class="pta-frz" title="거래 정지 · ' + esc(w.frz.by || '') + (w.frz.t ? ' · ' + new Date(w.frz.t).toLocaleDateString('ko-KR') : '') + '">🔒 거래 정지</span>' : '') + (w && w.eb > Date.now() ? '<span class="pta-frz" style="background:rgba(26,188,156,.12);color:#7FE0C8;border-color:rgba(26,188,156,.4)" title="사법부 경제활동 금지 · ' + new Date(w.eb).toLocaleString('ko-KR') + '까지' + (w.ebHold ? ' · 보류 보상 ' + fmt(w.ebHold) : '') + '">💸 경제활동 금지</span>' : ''); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Math.round(Number(n || 0)).toLocaleString('ko-KR'); }
   function pct(v, d) { return (Math.round(v * 1000) / 10).toFixed(d == null ? 1 : d) + '%'; }
@@ -191,6 +201,71 @@
 
   // ── 화면 ──
   // 🧭 가이드 튜토리얼 켜기 / 끄기 (points-guide.js 를 처음 누를 때 불러와요)
+  // 🧹 전부 초기화 (마스터만 · 서버도 마스터인지 · 확인 문구를 다시 확인해요)
+  function rBtn() { return A.master ? '<button class="pta-b" onclick="ptBackups()" title="초기화 전에 저장된 백업 보기 · 원복 (마스터)">💾 백업 · 원복</button><button class="pta-b pta-rbtn" onclick="ptResetAll()" title="이 커뮤니티의 유저 자산을 모두 초기화해요 (마스터)">🧹 전부 초기화</button>' : ''; }
+  // 💾 백업 목록 · ↩️ 원복 (마스터) — 백업은 비공개 GitHub 저장소에 있어요
+  window.ptBackups = async function () {
+    if (!A.master) return;
+    var old = document.getElementById('pta-rs'); if (old) old.remove();
+    var box = document.createElement('div'); box.id = 'pta-rs'; box.className = 'pta-rs';
+    var draw = function (inner) { box.innerHTML = '<div class="pta-rs-b pta-bk" role="dialog" aria-modal="true" aria-labelledby="pta-bk-t"><h3 id="pta-bk-t">💾 자산 백업 · 원복</h3>' + inner + '<div class="pta-rs-f"><button class="pta-b" data-a="no">닫기</button></div></div>'; };
+    var nm = function (n) { var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})_([\w-]+)\.json$/.exec(n); return m ? (+m[2]) + '월 ' + (+m[3]) + '일 ' + m[4] + ':' + m[5] + ':' + m[6] + ' · ' + (m[7] === 'reset' ? '🧹 전부 초기화 전' : m[7] === 'before-restore' ? '↩️ 원복 전' : m[7]) : n; };
+    var kb = function (b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB'; };
+    draw('<p>불러오는 중…</p>'); document.body.appendChild(box);
+    var list = [];
+    try {
+      var j = await post({ op: 'backup-list' }); list = j.list || [];
+      draw('<p>전부 초기화를 하면 먼저 비공개 GitHub 저장소(' + esc(j.repo || '') + ')에 자동으로 백업해요.<br>원복하면 지갑 · 보관함 · 구매 횟수 · 카지노 기록 · 내역 · 치장 · 이용 기간 · 시작 보너스 기록이 그 백업 시점으로 돌아가요.<br><b>원복 직전 상태도 자동으로 백업</b>해 둬서 원복도 되돌릴 수 있어요.</p>' +
+        (list.length ? '<div class="pta-bk-l">' + list.map(function (f, i) { return '<div class="pta-bk-i"><span><b>' + esc(nm(f.name)) + '</b><small>' + esc(f.name) + ' · ' + kb(f.size || 0) + '</small></span><button class="pta-b" data-a="re" data-i="' + i + '">↩️ 원복</button></div>'; }).join('') + '</div>'
+          : '<div class="pta-note">아직 저장된 백업이 없어요</div>'));
+    } catch (e) { draw('<div class="pta-note">' + esc(e.message) + '</div>'); }
+    box.onclick = async function (e) {
+      if (e.target === box) { box.remove(); return; }
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.a === 'no') { box.remove(); return; }
+      if (t.dataset.a === 're') {
+        var f = list[+t.dataset.i]; if (!f) return;
+        if (!confirm('"' + nm(f.name) + '" 백업으로 원복할까요?\n\n지금 유저 자산(지갑 · 보관함 · 구매 횟수 · 카지노 기록 등)이 이 백업 내용으로 바뀌어요.\n지금 상태는 원복 직전에 자동으로 백업돼요.')) return;
+        box.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); t.textContent = '원복 중…';
+        try { var r = await post({ op: 'backup-restore', name: f.name }); box.remove(); toast('↩️ 원복했어요 · 지갑 ' + (r.wallets || 0) + '개'); try { ptAdminOpen(); } catch (x) { location.reload(); } }
+        catch (er) { toast(er.message); box.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); t.textContent = '↩️ 원복'; }
+      }
+    };
+  };
+  window.ptResetAll = function () {
+    if (!A.master) return;
+    var old = document.getElementById('pta-rs'); if (old) old.remove();
+    var W = '자산 초기화', box = document.createElement('div');
+    box.id = 'pta-rs'; box.className = 'pta-rs';
+    box.innerHTML = '<div class="pta-rs-b" role="dialog" aria-modal="true" aria-labelledby="pta-rs-t">' +
+      '<div class="pta-rs-ic" aria-hidden="true">⚠️</div><h3 id="pta-rs-t">정말 자산 초기화 하시겠습니까?</h3>' +
+      '<p>이 커뮤니티 유저들의 아래 자산이 모두 지워지고 <b>되돌릴 수 없어요.</b></p>' +
+      '<ul><li>만들어진 지갑 · 잔액 · 지갑 업그레이드 레벨</li><li>보관함 아이템 · 구매 횟수</li><li>카지노 기록 · 포인트 내역 · 경제 통계</li><li>치장 아이템 · 이용 기간 상품 · 시작 보너스 받은 기록</li></ul>' +
+      '<p class="keep">상품 · 분류 · 태그, 포인트 · 카지노 · 상점 · 지갑 업그레이드 설정, 권한, 설정 변경 기록은 그대로 남아요.</p>' +
+      '<p class="keep">💾 초기화 직전에 비공개 GitHub 저장소에 자동으로 백업해요 · "백업 · 원복"에서 되돌릴 수 있어요 (백업에 실패하면 초기화하지 않아요)</p>' +
+      '<label for="pta-rs-in">초기화를 하려면 "<b>' + W + '</b>"를 입력하세요.</label>' +
+      '<input id="pta-rs-in" class="pta-in" autocomplete="off" placeholder="' + W + '">' +
+      '<div class="pta-rs-f"><button class="pta-b" data-a="no">취소</button><button class="pta-b pta-rs-go" data-a="go" disabled>확인</button></div></div>';
+    document.body.appendChild(box);
+    var inp = box.querySelector('#pta-rs-in'), go = box.querySelector('.pta-rs-go');
+    inp.oninput = function () { go.disabled = inp.value.trim() !== W; };
+    inp.onkeydown = function (e) { if (e.key === 'Enter' && !go.disabled) go.click(); if (e.key === 'Escape') box.remove(); };
+    box.onclick = async function (e) {
+      if (e.target === box) { box.remove(); return; }
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.a === 'no') { box.remove(); return; }
+      if (t.dataset.a === 'go') {
+        if (inp.value.trim() !== W) return;
+        go.disabled = true; go.textContent = '초기화 중…'; inp.disabled = true;
+        try {
+          var j = await post({ op: 'reset-all', confirm: inp.value.trim() });
+          box.remove(); toast('🧹 초기화했어요 · 지갑 ' + (j.wallets || 0) + '개 · 💾 백업 저장됨');
+          try { await ptAdminOpen(); } catch (x) { location.reload(); }
+        } catch (er) { toast(er.message); go.disabled = false; go.textContent = '확인'; inp.disabled = false; }
+      }
+    };
+    setTimeout(function () { inp.focus(); }, 30);
+  };
   function gBtn() { return '<button class="pta-b pta-gbtn' + (window.PT_GUIDE_ON ? ' on' : '') + '" onclick="ptGuideToggle()" aria-pressed="' + (window.PT_GUIDE_ON ? 'true' : 'false') + '" title="기능 설명 가이드">🧭 가이드' + (window.PT_GUIDE_ON ? ' 끄기' : '') + '</button>'; }
   window.ptGuideToggle = function () {
     if (window.ptGuide) return window.ptGuide.toggle();
@@ -201,27 +276,27 @@
   };
   function render() {
     var ov = document.getElementById('pta-ov'); if (!ov) return;
-    if (!A.d) { ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제</h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div><div class="pta-note">' + (A.err ? esc(A.err) : '불러오는 중…') + '</div></div>'; return; }
+    if (!A.d) { ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제</h2><span class="sp"></span>' + gBtn() + rBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div><div class="pta-note">' + (A.err ? esc(A.err) : '불러오는 중…') + '</div></div>'; return; }
     var tabsH = '<div class="pta-chips" style="gap:6px"><button class="' + (A.view === 'econ' ? 'on' : '') + '" onclick="ptAdminView(\'econ\')">📊 경제 · 로그</button><button class="' + (A.view === 'shop' ? 'on' : '') + '" onclick="ptAdminView(\'shop\')">🛍️ 상점 관리</button><button class="' + (A.view === 'match' ? 'on' : '') + '" onclick="ptAdminView(\'match\')">⚔️ 매치 보상 관리</button><button class="' + (A.view === 'casino' ? 'on' : '') + '" onclick="ptAdminView(\'casino\')">🎰 카지노</button><button class="' + (A.view === 'wup' ? 'on' : '') + '" onclick="ptAdminView(\'wup\')">👛 지갑 업그레이드</button></div>';
     if (A.view === 'match') {
-      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-match"></div></div>';
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + rBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-match"></div></div>';
       mmOpen();
       return;
     }
     if (A.view === 'casino') {
-      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-casino"></div></div>';
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + rBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-casino"></div></div>';
       var cel = document.getElementById('pta-casino');
       needCasino(function () { window.ptCasinoAdmin(cel, { post: post, toast: toast, unit: A.cfg.unit }); });
       return;
     }
     if (A.view === 'wup') {
-      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-wup"></div></div>';
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + rBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-wup"></div></div>';
       var wel = document.getElementById('pta-wup');
       needWup(function () { window.ptWupAdmin(wel, { post: post, toast: toast, unit: A.cfg.unit, canEdit: !!(A.master || A.mgr), wallets: A.d.wallets }); });
       return;
     }
     if (A.view === 'shop') {
-      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-shop"></div></div>';
+      ov.innerHTML = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(A.cfg.name) + ' (' + esc(A.cfg.unit) + ')</em></h2><span class="sp"></span>' + gBtn() + rBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' + tabsH + '<div id="pta-shop"></div></div>';
       var el = document.getElementById('pta-shop');
       needShop(function () { window.ptShopAdmin(el, A.cid); });
       return;
@@ -238,7 +313,7 @@
       ['중간값 잔액', fmt(c.med) + ' ' + u, '평균 ' + fmt(c.n ? c.S / c.n : 0)]
     ];
     var top = A.d.wallets.slice().sort(function (a, b) { return b.bal - a.bal; }).slice(0, 10);
-    var h = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(cfg.name) + ' (' + u + ')</em></h2><span class="pta-note">' + new Date(A.d.at).toLocaleString('ko-KR') + ' 기준 · 5분 캐시</span><span class="sp"></span><button class="pta-b" onclick="ptAdminReload()">↻ 새로고침</button>' + gBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' +
+    var h = '<div class="pta"><div class="pta-top"><h2>💰 ' + (window.PT_CNAME ? esc(window.PT_CNAME) + ' · ' : '') + '포인트 경제 <em>' + esc(cfg.name) + ' (' + u + ')</em></h2><span class="pta-note">' + new Date(A.d.at).toLocaleString('ko-KR') + ' 기준 · 5분 캐시</span><span class="sp"></span><button class="pta-b" onclick="ptAdminReload()">↻ 새로고침</button>' + gBtn() + rBtn() + '<button class="pta-b" onclick="ptAdminClose()">' + (window.PT_ADMIN_PAGE && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches) ? '← 돌아가기' : '닫기') + '</button></div>' +
       tabsH + '<div class="pta-kpi">' + kpi.map(function (k) { return '<div class="pta-k"><small>' + k[0] + '</small><b>' + k[1] + '</b><span>' + k[2] + '</span></div>'; }).join('') + '</div>' +
       '<div class="pta-c"><h3>🧭 경제 진단 · 조언</h3><p>최근 30일 발행 · 소각 · 송금 · 분배를 보고 자동으로 판단해요</p><div class="pta-adv">' + advice(c).map(function (a) { return '<div class="pta-a ' + a[0] + '"><i>' + a[1] + '</i><div><b>' + esc(a[2]) + '</b>' + esc(a[3]) + '</div></div>'; }).join('') + '</div></div>' +
       '<div class="pta-g">' +

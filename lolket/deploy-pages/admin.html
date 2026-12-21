@@ -3607,6 +3607,8 @@ async function admPushLog() {
       '<b style="white-space:nowrap">' + (_PUSH_KN[x.k] || esc(x.k)) + '</b>' +
       '<span style="flex:1;min-width:0">' + (x.t ? esc(x.t) + ' · ' + esc(x.b) : esc(x.note || x.ev || '')) +
         (x.who != null ? ' <span style="color:var(--muted)">→ 대상 ' + x.who + '명 · 기기 ' + (x.dev || 0) + ' · <b style="color:' + (x.sent ? 'var(--blue)' : '#E8873A') + '">보냄 ' + (x.sent || 0) + '</b>' + (x.gone ? ' · 만료 ' + x.gone : '') + '</span>' : '') +
+        (x.diag ? '<br><span style="color:#9AA4B4;font-size:11px">👥 ' + esc(x.diag) + '</span>' : '') +
+        (x.src ? ' <span style="color:var(--muted);font-size:11px">[' + esc(x.src === 'create' ? '내전 생성' : String(x.src).replace(/^save:/, '저장 · ')) + ']</span>' : '') +
         (x.bad ? '<br><span style="color:#E05050">' + esc(x.bad) + '</span>' : '') + '</span></div>').join('') + '</div>'
       : '<div style="font-size:12px;color:var(--muted)">아직 기록이 없어요. 새 내전을 만들거나 앱에서 테스트 알림을 보내면 여기에 남아요.</div>';
   } catch (e) { box.innerHTML = '<div style="font-size:12px;color:#E05050">' + e.message + '</div>'; }

@@ -49,7 +49,7 @@
     ".ptw-card.glow{animation:ptwRise .5s cubic-bezier(.2,.8,.2,1) both,ptwGlow 1.4s ease .25s}@keyframes ptwGlow{40%{box-shadow:0 0 0 1px rgba(255,213,74,.5),0 0 26px rgba(255,213,74,.28)}}" +
     "@media (prefers-reduced-motion:reduce){.ptw-coin span,.ptw-lt i,.ptw-sk,.ptw-ovin,.ptw-pop,.ptw-rise,.ptw-send.on,.ptw-card.glow{animation:none}}" +
     ".ptw-b > *{flex-shrink:0}.ptw-b > .ptw-btn{flex:none;min-height:42px;width:100%}" +
-    ".ptw-frz{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.38);color:#FFB4B4;font-size:12px;line-height:1.55}.ptw-frz i{font-style:normal;font-size:18px;line-height:1.2}.ptw-frz b{display:block;color:#FFD0D0;font-size:13px;margin-bottom:1px}" +
+    ".ptw-eb{background:rgba(26,188,156,.08)!important;border-color:rgba(26,188,156,.4)!important;color:#A8E6D8!important}.ptw-eb b{color:#7FE0C8}.ptw-ebh b{color:#E8EDF3}.ptw-ebh{display:inline-block;margin-top:4px;color:#E8EDF3}.ptw-frz{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.38);color:#FFB4B4;font-size:12px;line-height:1.55}.ptw-frz i{font-style:normal;font-size:18px;line-height:1.2}.ptw-frz b{display:block;color:#FFD0D0;font-size:13px;margin-bottom:1px}" +
     ".ptw-card.frz .ptw-bal{color:#C9B27A;opacity:.75}.ptw-card.frz{filter:saturate(.55)}" +
     ".ptw-casino{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(185,140,255,.45);background:linear-gradient(100deg,rgba(18,8,34,.92),rgba(18,8,34,.55)),url(casino-bg-s.webp) center 30%/cover;color:#F2ECFA;font-family:inherit;text-align:left;cursor:pointer;position:relative;overflow:hidden;transition:transform .18s,box-shadow .25s,border-color .25s}" +
     ".ptw-casino:hover{transform:translateY(-2px);border-color:#FFD36A;box-shadow:0 12px 28px -12px rgba(150,90,255,.8)}" +
@@ -68,8 +68,9 @@
   if (!document.getElementById('ptw-css')) { var st = document.createElement('style'); st.id = 'ptw-css'; st.textContent = CSS; document.head.appendChild(st); }
 
   var W = { cid: '', data: null, dir: null, to: null, busy: false, tab: 'w' };
-  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=19'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
+  function needShop(cb) { if (window.ptShopEmbed) return cb(); var s = document.createElement('script'); s.src = 'points-shop.js?v=20'; s.onload = cb; s.onerror = function () { alert('상점을 불러오지 못했어요. 새로고침해 주세요.'); }; document.head.appendChild(s); }
 
+  function ebT(t){var d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
   function myId() { try { var u = (typeof _discordUser !== 'undefined' && _discordUser) || JSON.parse(sessionStorage.getItem('discord_user') || 'null'); return u ? String(u.id) : ''; } catch (e) { return ''; } }
@@ -87,14 +88,17 @@
   function toast(m) { var d = document.createElement('div'); d.className = 'ptw-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2400); }
   var KIND = { freeze: ['🔒', '거래 정지'], unfreeze: ['🔓', '거래 정지 해제'], create: ['🎉', '지갑 생성'], grant: ['🎁', '지급'], revoke: ['↩️', '회수'], attend: ['📅', '출석 보상'], send: ['💸', '송금'], cfg: ['⚙️', '설정'], buy: ['🛍️', '상점 구매'], lane: ['🔄', '라인 변경 비용'], am: ['🎮', '자율 내전 개설'], refund: ['↩️', '상점 환불'], match: ['⚔️', '내전 보상'], wm: ['🎯', '주간 미션 보상'], ach: ['🏆', '업적 보상'], achr: ['🏆', '업적 회수'], vc: ['🎙️', '음성방 보상'], csv: ['📄', 'CSV 반영'], link: ['🔗', '디스코드 연동'], wup: ['👛', '지갑 업그레이드'], wuplv: ['👛', '지갑 레벨 변경'], start: ['🎁', '시작 자금'] };
   var WUP_BN = [['match', '⚔️ 내전'], ['attend', '📅 출석'], ['wm', '🎯 주간 미션'], ['ach', '🏆 업적'], ['vc', '🎙️ 음성방']];
+  var WUP_CZN = [['bj', '🃏 블랙잭'], ['rl', '🎡 룰렛'], ['shell', '🥤 야바위'], ['hilo', '🔼 하이로우'], ['dice', '🎲 주사위']];   // 🎰 카지노 하루 추가 판수
   // 👛 지갑 업그레이드 칸 (레벨 · 보너스 · 다음 레벨 · 업그레이드 버튼)
   function wupHtml(d, w, fz) {
     var u = d.wup, unit = esc(d.cfg.unit || '');
     if (!u || !u.on || !u.lv) return '';
-    var bn = WUP_BN.map(function (x) { var v = u.bonus[x[0]] || 0; return '<span class="' + (v ? '' : 'z') + '">' + x[1] + ' +' + v + '%</span>'; }).join('');
+    var bn = WUP_BN.map(function (x) { var v = u.bonus[x[0]] || 0; return '<span class="' + (v ? '' : 'z') + '">' + x[1] + ' +' + v + '%</span>'; }).join('') +
+      WUP_CZN.filter(function (x) { return u.cz && u.cz[x[0]] > 0; }).map(function (x) { return '<span>' + x[1] + ' 하루 +' + u.cz[x[0]] + '판</span>'; }).join('');
     var nx = '';
     if (u.next) {
-      var ch = WUP_BN.filter(function (x) { return (u.next.bonus[x[0]] || 0) !== (u.bonus[x[0]] || 0); }).map(function (x) { return x[1] + ' <em>+' + u.next.bonus[x[0]] + '%</em>'; });
+      var ch = WUP_BN.filter(function (x) { return (u.next.bonus[x[0]] || 0) !== (u.bonus[x[0]] || 0); }).map(function (x) { return x[1] + ' <em>+' + u.next.bonus[x[0]] + '%</em>'; })
+        .concat(WUP_CZN.filter(function (x) { return u.next.cz && u.cz && (u.next.cz[x[0]] || 0) !== (u.cz[x[0]] || 0); }).map(function (x) { return x[1] + ' <em>하루 +' + u.next.cz[x[0]] + '판</em>'; }));
       nx = '<div class="ptw-up-nx">다음 Lv.' + (u.lv + 1) + ' · 최대 보유 <em>' + fmt(u.next.cap) + '</em> ' + unit + (ch.length ? ' · ' + ch.join(' · ') : '') + '</div>';
     }
     var btn = !u.next ? '<button class="ptw-btn" disabled>🏆 최고 레벨이에요</button>'
@@ -174,12 +178,13 @@
       h += '<div class="ptw-empty"><b>아직 지갑이 없어요</b>이 커뮤니티의 ' + esc(cfg.name) + '(' + esc(cfg.unit) + ')를 받고 보내려면 지갑을 만들어 주세요.</div>' +
         '<div class="ptw-err" id="ptw-err"></div><button class="ptw-btn ptw-pri" onclick="ptWalletCreate()">지갑 만들기</button>';
     } else {
-      var w = d.wallet, att = cfg.attend || {}, attDone = w.lastAtt === d.today, fz = !!w.frz;
-      if (fz) h += '<div class="ptw-frz" role="alert"><i>🔒</i><div><b>거래가 정지된 지갑이에요</b>정지가 풀릴 때까지 ' + esc(cfg.name) + '를 받거나 쓸 수 없어요 (송금 · 출석 · 내전 보상 · 상점)<br>잔액은 그대로 남아 있어요 · 궁금한 점은 관리자에게 문의해 주세요' + (w.frz.t ? '<br><small style="color:#C98A8A">' + ago(w.frz.t) + '부터</small>' : '') + '</div></div>';
+      var w = d.wallet, att = cfg.attend || {}, attDone = w.lastAtt === d.today, ebOn = !!(w.eb && w.eb.until > Date.now()), fz = !!w.frz || ebOn;
+      if (ebOn && !w.frz) h += '<div class="ptw-frz ptw-eb" role="alert"><i>💸</i><div><b>사법부 경제활동 금지 중이에요</b>' + ebT(w.eb.until) + '까지 송금(보내기 · 받기) · 상점 구매 · 지갑 업그레이드 · 카지노를 할 수 없어요.<br>이 기간에 받는 보상(출석 · 내전 · 음성방 · 미션 · 업적)은 보류됐다가 금지가 끝나면 한 번에 들어와요' + (w.ebHold ? '<br><span class="ptw-ebh">⏸️ 보류 중인 보상 <b>' + fmt(w.ebHold) + ' ' + esc(cfg.unit) + '</b></span>' : '') + '</div></div>';
+      if (w.frz) h += '<div class="ptw-frz" role="alert"><i>🔒</i><div><b>거래가 정지된 지갑이에요</b>정지가 풀릴 때까지 ' + esc(cfg.name) + '를 받거나 쓸 수 없어요 (송금 · 출석 · 내전 보상 · 상점)<br>잔액은 그대로 남아 있어요 · 궁금한 점은 관리자에게 문의해 주세요' + (w.frz.t ? '<br><small style="color:#C98A8A">' + ago(w.frz.t) + '부터</small>' : '') + '</div></div>';
       h += '<div class="ptw-card' + (fz ? ' frz' : '') + '">' + (d.wup && d.wup.on && d.wup.lv ? '<span class="ptw-lvb">👛 Lv.' + d.wup.lv + '</span>' : '') + '<small>' + esc(cfg.name) + ' 잔액</small><div class="ptw-bal">' + fmt(w.bal) + '<em>' + esc(cfg.unit) + '</em></div>' +
         '<div class="ptw-sub">' + esc(w.ln || '') + ' · 받은 ' + fmt(w.inS) + ' · 쓴 ' + fmt(w.outS) + '</div>' + capHtml(d, w) + '</div>' +
-        '<div class="ptw-acts">' + (att.on && att.amt > 0 ? (fz ? '<button disabled title="거래 정지 중이에요">📅 출석 (정지)</button>' : '<button class="' + (attDone ? '' : 'ptw-pri') + '" onclick="ptWalletAttend()"' + (attDone ? ' disabled' : '') + '>' + (attDone ? '✓ 오늘 출석 완료' : '📅 출석 +' + fmt(d.wup && d.wup.on && d.wup.bonus ? Math.floor(att.amt * (1 + (d.wup.bonus.attend || 0) / 100)) : att.amt)) + '</button>') : '') +
-        (fz ? '<button disabled title="거래 정지 중이에요">💸 보내기 (정지)</button>' : cfg.sendOn === false ? '<button disabled title="관리자가 유저 간 송금을 꺼 두었어요">💸 보내기 (꺼짐)</button>' : '<button onclick="ptWalletSendToggle()">💸 보내기</button>') + '</div>' +
+        '<div class="ptw-acts">' + (att.on && att.amt > 0 ? (w.frz ? '<button disabled title="거래 정지 중이에요">📅 출석 (정지)</button>' : '<button class="' + (attDone ? '' : 'ptw-pri') + '" onclick="ptWalletAttend()"' + (attDone ? ' disabled' : '') + '>' + (attDone ? '✓ 오늘 출석 완료' : '📅 출석 +' + fmt(d.wup && d.wup.on && d.wup.bonus ? Math.floor(att.amt * (1 + (d.wup.bonus.attend || 0) / 100)) : att.amt)) + '</button>') : '') +
+        (fz ? '<button disabled title="' + (w.frz ? '거래 정지 중이에요' : '사법부 경제활동 금지 중이에요') + '">💸 보내기 (' + (w.frz ? '정지' : '금지') + ')</button>' : cfg.sendOn === false ? '<button disabled title="관리자가 유저 간 송금을 꺼 두었어요">💸 보내기 (꺼짐)</button>' : '<button onclick="ptWalletSendToggle()">💸 보내기</button>') + '</div>' +
         wupHtml(d, w, fz) +
         (d.casino && d.casino.on && !fz ? '<button class="ptw-casino" onclick="ptWalletCasino()"><span>🎰</span><div><b>룽잉 카지노</b><small>' + (w.bal >= d.casino.minBal ? '포인트로 즐기는 소액 게임 · 입장하기' : fmt(d.casino.minBal) + ' ' + esc(cfg.unit) + ' 이상 보유 시 입장') + '</small></div><i>›</i></button>' : '') +
         '<div class="ptw-send" id="ptw-send"><input id="ptw-q" placeholder="받는 사람 소환사 이름 검색" oninput="ptWalletFind(this.value)"><div class="ptw-sug" id="ptw-sug"></div><div class="ptw-to" id="ptw-to"></div>' +
@@ -240,7 +245,7 @@
   };
   window.ptWalletAttend = async function () {
     if (W.busy) return; W.busy = true;
-    try { var j = await post({ op: 'attend' }); toast((j.capped && !j.amt ? '📅 출석 완료 · 지갑이 가득 차서 보상은 못 받았어요' : '출석 보상 +' + fmt(j.amt) + ' ' + (W.data.cfg.unit || '') + (j.bonusPct ? ' (지갑 보너스 +' + j.bonusPct + '%)' : '') + (j.capped ? ' · 지갑이 가득 차서 일부만' : '')) + (j.streak > 1 ? ' · 🔥 연속 ' + j.streak + '일' : '')); await load(); } catch (e) { toast(e.message); }
+    try { var j = await post({ op: 'attend' }); if (j.held) { toast('📅 출석 완료 · 보상 +' + fmt(j.amt) + ' ' + (W.data.cfg.unit || '') + '은 경제활동 금지가 끝나면 들어와요'); await load(); W.busy = false; return; } toast((j.capped && !j.amt ? '📅 출석 완료 · 지갑이 가득 차서 보상은 못 받았어요' : '출석 보상 +' + fmt(j.amt) + ' ' + (W.data.cfg.unit || '') + (j.bonusPct ? ' (지갑 보너스 +' + j.bonusPct + '%)' : '') + (j.capped ? ' · 지갑이 가득 차서 일부만' : '')) + (j.streak > 1 ? ' · 🔥 연속 ' + j.streak + '일' : '')); await load(); } catch (e) { toast(e.message); }
     W.busy = false;
   };
   // 👛 지갑 업그레이드 (비용은 잔액에서 · 서버가 다시 확인해요)

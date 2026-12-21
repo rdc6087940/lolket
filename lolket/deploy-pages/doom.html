@@ -530,6 +530,7 @@ a{color:inherit}
 .champ-hero .mem>div{display:flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(240,198,97,.28);background:rgba(10,8,4,.55);font-size:13px;opacity:0;animation:chRise .5s var(--ease) forwards}
 .champ-hero .mem .ln{font:700 10.5px var(--kr);color:var(--gold);padding:2px 6px;border:1px solid rgba(240,198,97,.35)}
 .champ-hero .mem .nm{font-weight:700;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.champ-hero .ch-promo{margin-top:16px;font-size:12px;color:var(--muted)}
 .champ-hero .adm{display:flex;justify-content:center;gap:8px;margin-top:18px}
 .champ-pick{display:flex;align-items:center;gap:14px;margin-top:14px;padding:16px 18px;border:1px dashed rgba(240,198,97,.45);background:var(--gold-s)}
 .champ-pick .tro{font-size:28px}
@@ -2256,6 +2257,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="eb">' + esc(d.name) + ' · CHAMPION</div>' +
       '<div class="crest"><span class="crown" aria-hidden="true">👑</span>' + champLogo(c) + '<span class="tro" aria-hidden="true">🏆</span></div>' +
       '<h2 class="ch-gold">' + esc(c.name) + '</h2><div class="cw">WINNER</div>' + caps + mem +
+      (S.isAdmin ? '<div class="ch-promo">' + (d.champPromoEnd ? '📣 첫 화면 · 전적 페이지 홍보 ' + esc((d.champPromoStart || '바로').replace(/^\d{4}-/, '').replace('-', '.')) + ' – ' + esc(d.champPromoEnd.replace(/^\d{4}-/, '').replace('-', '.')) : '📣 설정 탭에서 "우승팀 홍보 기간"을 정하면 첫 화면 · 전적 페이지에서도 축하해요') + '</div>' : '') +
       (S.isAdmin ? '<div class="adm"><button class="btn sm ghost" onclick="champPick()">우승팀 바꾸기</button><button class="btn sm ghost" onclick="champSave(\'\')">우승팀 빼기</button></div>' : '') + '</section>';
   }
   window.champPick = function () {
@@ -2977,6 +2979,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<div class="f"><label>멸망전 이름</label><input class="in" id="ed-name" maxlength="40" value="' + esc(_ed.name) + '" placeholder="예: 겨울 멸망전"></div>' + kindHtml() +
       '<div class="row2"><div class="f"><label>시작일</label><input class="in" type="date" id="ed-s" value="' + esc(_ed.startDate) + '"></div><div class="f"><label>종료일</label><input class="in" type="date" id="ed-e" value="' + esc(_ed.endDate) + '"></div></div>' +
       '<div class="f"><label>상태</label><div class="seg" id="ed-st">' + Object.keys(ST).map(function (k) { return '<button type="button" data-v="' + k + '" class="' + (_ed.status === k ? 'on' : '') + '" onclick="edSt(\'' + k + '\')">' + ST[k] + '</button>'; }).join('') + '</div><div class="hint">종료되면 팀 신청 · 수정이 막혀요.</div></div>' +
+      '<div class="f"><label>🏆 우승팀 홍보 기간</label><div class="row2"><div class="f"><label style="font-size:11.5px;opacity:.75">시작일 (비우면 바로)</label><input class="in" type="date" id="ed-cps" value="' + esc(_ed.champPromoStart || '') + '"></div><div class="f"><label style="font-size:11.5px;opacity:.75">종료일</label><input class="in" type="date" id="ed-cpe" value="' + esc(_ed.champPromoEnd || '') + '"></div></div><div class="hint">멸망전이 <b>종료</b>되고 우승팀이 정해져 있으면, 이 기간 동안 룽잉닷컴 첫 화면 멸망전 배너와 전적 페이지 상단에서 우승팀을 축하해요. 시작일을 비우면 바로, 종료일까지 보여요.</div></div>' +
       '<div class="f"><label>설명</label><textarea class="in" id="ed-desc" maxlength="500" placeholder="참가 조건, 일정 안내 등">' + esc(_ed.desc) + '</textarea></div>' +
       '<div class="f"><label>관전 라운지 배팅 시작 자금</label><input class="in" type="number" inputmode="numeric" id="ed-bet" min="0" placeholder="10000" value="' + (_ed.betStart != null ? +_ed.betStart : 10000) + '"><div class="hint">상태를 <b>팀 확정</b>으로 바꾸면 대진표 · 관전 라운지 탭이 열려요. 라운지에서 "배팅 참여하기"를 누른 사람에게 이 금액을 줘요.</div></div>' +
       '<div class="f"><label>최종 라인업 전체 팀 수</label><input class="in" type="number" inputmode="numeric" id="ed-slots" min="0" max="64" placeholder="예: 8" value="' + (+_ed.lineupSlots || '') + '"><div class="hint">"최종 라인업" 탭에 이 수만큼 자리가 생기고, 최종 출전이 확정된 팀이 요청한 순서대로 채워져요. 아직 안 채워진 자리는 ? 로 보여요.</div></div>' +
@@ -3072,6 +3075,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     if ($('ed-bet')) _ed.betStart = Math.max(0, Math.round(+$('ed-bet').value || 10000));
     _ed.lineupSlots = $('ed-slots') ? Math.max(0, Math.min(64, parseInt($('ed-slots').value, 10) || 0)) : (+_ed.lineupSlots || 0);
     _ed.appTerms = (_ed.appTerms || []).map(function (t) { return String(t || '').trim(); }).filter(Boolean);
+    if ($('ed-cps')) { _ed.champPromoStart = $('ed-cps').value; _ed.champPromoEnd = $('ed-cpe').value; if (_ed.champPromoStart && _ed.champPromoEnd && _ed.champPromoStart > _ed.champPromoEnd) { toast('홍보 시작일이 종료일보다 늦어요', true); return; } }
     _ed.name = $('ed-name').value; _ed.startDate = $('ed-s').value; _ed.endDate = $('ed-e').value; _ed.desc = $('ed-desc').value; _ed.entryTerms = $('ed-terms') ? $('ed-terms').value : (_ed.entryTerms || '');
     var sel = $('ed-ch'); if (sel && S.meta) { _ed.scrimChannelId = sel.value; var c = S.meta.channels.find(function (x) { return x.id === sel.value; }); _ed.scrimChannelName = c ? c.name : ''; }
     var msel = $('ed-mch'); if (msel && S.meta) { _ed.matchChannelId = msel.value; var mc = (S.meta.texts || []).find(function (x) { return x.id === msel.value; }); _ed.matchChannelName = mc ? mc.name : ''; }

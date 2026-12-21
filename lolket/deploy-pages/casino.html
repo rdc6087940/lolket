@@ -349,6 +349,7 @@ button{font-family:inherit}
   .beam{width:80vw;opacity:.5}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.bet-info .cz-left{color:#8FE3B5}.bet-info .cz-left.zero{color:#FF8A8A}
 </style><script src="/rg-mobile.js?v=1" defer></script>
 </head>
 <body>
@@ -449,9 +450,18 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
   async function post(b) {
     var r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ cid: CID, dtoken: dtoken() }, b)) });
     var j = {}; try { j = await r.json(); } catch (e) {}
+    if (j && j.cz && S.info) { S.info.czLeft = S.info.czLeft || {}; S.info.czLeft[j.cz.k] = { n: j.cz.n, lim: j.cz.lim }; setTimeout(playsPaint, 0); }
     if (!r.ok || !j.ok) { var er = new Error(j.error || ('오류 ' + r.status)); er.j = j; throw er; }
     return j;
   }
+  // 🎰 오늘 남은 판수 (하루 판수 제한이 있는 게임만)
+  function playsOf(k) { var p = S.info && S.info.czLeft && S.info.czLeft[k || S.game]; return p && p.lim > 0 ? p : null; }
+  function playsTxt(k) { var p = playsOf(k); return p ? '오늘 <b class="num">' + Math.max(0, p.lim - p.n) + '</b> / ' + p.lim + '판 남음' : ''; }
+  function playsPaint() { var el = document.getElementById('cz-left'); if (el) { var t = playsTxt(); el.innerHTML = t; el.style.display = t ? '' : 'none'; el.classList.toggle('zero', !!(playsOf() && playsOf().n >= playsOf().lim)); } }
+  // 베팅 단위 · 최소 금액에 맞추기 (단위의 배수 · 최소 이상 · 최대 이하)
+  function snapBet(v, g) { g = g || G(); var st = Math.max(1, g.step || 1), mn = g === S.info.casino.games.rl ? st : Math.max(1, g.minBet || 1); /* 룰렛은 칩 하나 = 단위 이상 (최소 금액은 칩 합계) */ v = Math.floor(Number(v) || 0); v = Math.floor(v / st) * st; var lo = Math.ceil(mn / st) * st, hi = Math.floor(g.maxBet / st) * st; return Math.max(lo, Math.min(hi, v)); }
+  function chipVals() { var st = Math.max(1, G().step || 1), b = st > 1 ? st : 10; return [b, b * 10, b * 100]; }
+  function kfmt(n) { return n >= 1e6 && n % 1e6 === 0 ? n / 1e6 + 'M' : n >= 1000 && n % 1000 === 0 ? n / 1000 + 'K' : String(n); }
   function toast(m) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
   function unit() { return S.info ? S.info.casino.unit : ''; }
   function G(k) { return S.info.casino.games[k || S.game]; }
@@ -543,6 +553,7 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
     var I = S.info, c = I.casino;
     if (!c.on) return gate('🌙', '지금은 문이 닫혀 있어요', '룽잉 카지노는 관리자가 문을 열었을 때만 이용할 수 있어요.<br>조금 뒤에 다시 들러 주세요!', '<button class="btn gold" onclick="czBack()">돌아가기</button>');
     if (!I.wallet) return gate('🪙', '지갑이 먼저 필요해요', '전적 페이지의 💰 지갑에서 지갑을 만든 뒤 들어와 주세요.', '<button class="btn gold" onclick="czBack()">지갑 만들러 가기</button>');
+    if (I.wallet.eb && I.wallet.eb > Date.now()) { var _e = new Date(I.wallet.eb); return gate('💸', '사법부 경제활동 금지 중이에요', (_e.getMonth() + 1) + '/' + _e.getDate() + ' ' + String(_e.getHours()).padStart(2, '0') + ':' + String(_e.getMinutes()).padStart(2, '0') + '까지 카지노를 이용할 수 없어요.<br>궁금한 점은 관리자에게 문의해 주세요.', ''); }
     if (I.wallet.frz) return gate('🔒', '거래가 정지된 지갑이에요', '정지가 풀린 뒤에 카지노를 이용할 수 있어요.<br>궁금한 점은 관리자에게 문의해 주세요.', '');
     if (I.wallet.bal < c.minBal && !I.bj) return gate('🚪', '입장 조건이 부족해요', '룽잉 카지노는 <b style="color:#FFE08A">' + fmt(c.minBal) + ' ' + esc(c.unit) + '</b> 이상 가진 분만 들어올 수 있어요.<br>지금 잔액: <b>' + fmt(I.wallet.bal) + ' ' + esc(c.unit) + '</b>', '<button class="btn gold" onclick="czBack()">돌아가기</button>');
     var first = GAMES.filter(function (g) { return c.games[g.k].on; })[0];
@@ -550,7 +561,7 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
     S.game = I.bj ? 'bj' : first.k;
     if (I.bj) S.bj = { st: I.bj, done: false };
     if (I.hilo) S.hilo.c = I.hilo.c;
-    S.bet = Math.min(100, G().maxBet);
+    S.bet = snapBet(Math.min(100, G().maxBet));
     await introOpen();
     layout();
   }
@@ -599,7 +610,7 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
   window.czGo = function (k) {
     if (S.busy || !G(k).on) return;
     if (S.bj && !S.bj.done && S.game === 'bj' && k !== 'bj') return toast('진행 중인 블랙잭을 먼저 끝내 주세요');
-    S.game = k; S.bet = Math.min(S.bet, G().maxBet);
+    S.game = k; S.bet = snapBet(S.bet);
     document.querySelectorAll('.gt').forEach(function (el, i) { el.classList.toggle('on', GAMES[i].k === k); });
     var on = document.querySelector('.gt.on'); if (on && innerWidth <= 640 && on.scrollIntoView) on.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
     say({ bj: '블랙잭이에요! 제가 직접 카드를 나눠 드릴게요 🃏', rl: '어디에 거실래요? 숫자 하나면 35배예요 🎡', shell: '잘 보세요~ 공이 어디로 갈지! 🥤', hilo: '다음 카드가 높을까요, 낮을까요?', dice: '숫자 하나를 찍어 보세요. 맞히면 크게 드려요 🎲' }[k]);
@@ -641,21 +652,25 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
   // ── 베팅 영역 ──
   function betH(acts, note) {
     var g = G(), u = esc(unit()), dis = S.busy ? ' disabled' : '';
-    return '<div class="betbar"><div class="bet-row"><div class="bet-in"><input id="bet" class="num" type="number" inputmode="numeric" min="1" max="' + g.maxBet + '" value="' + S.bet + '" oninput="czBet(this.value,1)" onchange="czBet(this.value)"' + dis + '><em>' + u + '</em></div>' +
-      '<div class="chips"><button class="chip c1" onclick="czAdd(10)"' + dis + '>+10</button><button class="chip c2" onclick="czAdd(100)"' + dis + '>+100</button><button class="chip c3" onclick="czAdd(1000)"' + dis + '>+1K</button>' +
+    var cv = chipVals();
+    return '<div class="betbar"><div class="bet-row"><div class="bet-in"><input id="bet" class="num" type="number" inputmode="numeric" min="' + (g.minBet || 1) + '" step="' + (g.step || 1) + '" max="' + g.maxBet + '" value="' + S.bet + '" oninput="czBet(this.value,1)" onchange="czBet(this.value)"' + dis + '><em>' + u + '</em></div>' +
+      '<div class="chips"><button class="chip c1" onclick="czAdd(' + cv[0] + ')"' + dis + '>+' + kfmt(cv[0]) + '</button><button class="chip c2" onclick="czAdd(' + cv[1] + ')"' + dis + '>+' + kfmt(cv[1]) + '</button><button class="chip c3" onclick="czAdd(' + cv[2] + ')"' + dis + '>+' + kfmt(cv[2]) + '</button>' +
       '<button class="chip tx" onclick="czMul(.5)"' + dis + '>½</button><button class="chip tx" onclick="czMul(2)"' + dis + '>×2</button><button class="chip c5" onclick="czMax()"' + dis + '>MAX</button></div></div>' +
-      '<div class="bet-info"><span>한 판 최대 <b class="num">' + fmt(g.maxBet) + '</b> ' + u + '</span><span>수수료 <b>' + g.feePct + '%</b></span>' + (note ? '<span id="note">' + note + '</span>' : '') + '</div>' +
+      '<div class="bet-info">' + ((g.minBet || 1) > 1 ? '<span>최소 <b class="num">' + fmt(g.minBet) + '</b></span>' : '') + '<span>한 판 최대 <b class="num">' + fmt(g.maxBet) + '</b> ' + u + '</span>' + ((g.step || 1) > 1 ? '<span><b class="num">' + fmt(g.step) + '</b> 단위</span>' : '') + '<span>수수료 <b>' + g.feePct + '%</b></span><span id="cz-left" class="cz-left"' + (playsTxt() ? '' : ' style="display:none"') + '>' + playsTxt() + '</span>' + (note ? '<span id="note">' + note + '</span>' : '') + '</div>' +
       '<div class="acts" id="acts">' + acts + '</div></div>';
   }
-  function clampBet(v) { var g = G(); v = Math.floor(Number(v) || 0); return Math.max(1, Math.min(g.maxBet, Math.min(v, S.info.wallet.bal || 1))); }
+  function clampBet(v) { var g = G(), b = snapBet(Math.min(Math.floor(Number(v) || 0), S.info.wallet.bal || 1), g); return b; }
   window.czBet = function (v, live) { if (live) { S.bet = Math.max(0, Math.floor(Number(v) || 0)); } else { S.bet = clampBet(v); var i = $('bet'); if (i) i.value = S.bet; } refreshActs(); };
   window.czAdd = function (n) { S.bet = clampBet((S.bet || 0) + n); var i = $('bet'); if (i) i.value = S.bet; refreshActs(); };
-  window.czMul = function (m) { S.bet = clampBet(Math.max(1, Math.floor((S.bet || 1) * m))); var i = $('bet'); if (i) i.value = S.bet; refreshActs(); };
+  window.czMul = function (m) { var st = Math.max(1, G().step || 1); S.bet = clampBet(Math.max(st, Math.round((S.bet || st) * m / st) * st)); var i = $('bet'); if (i) i.value = S.bet; refreshActs(); };
   window.czMax = function () { S.bet = clampBet(G().maxBet); var i = $('bet'); if (i) i.value = S.bet; refreshActs(); };
   function betOk() {
     var g = G();
     if (!(S.bet >= 1)) { toast('베팅 금액을 넣어 주세요'); return false; }
     if (S.bet > g.maxBet) { toast('한 판 최대 ' + fmt(g.maxBet) + ' ' + unit() + '까지 걸 수 있어요'); return false; }
+    if (S.bet < (g.minBet || 1)) { toast('한 판 최소 ' + fmt(g.minBet) + ' ' + unit() + ' 이상 걸어야 해요'); return false; }
+    if ((g.step || 1) > 1 && S.bet % g.step) { toast(fmt(g.step) + ' ' + unit() + ' 단위로만 걸 수 있어요'); return false; }
+    var pl = playsOf(); if (pl && pl.n >= pl.lim) { toast('오늘 이 게임은 ' + pl.lim + '판을 다 했어요 · 내일 0시에 다시 채워져요'); return false; }
     if (S.bet > S.info.wallet.bal) { toast('잔액이 모자라요'); return false; }
     if (S.info.wallet.bal < S.info.casino.minBal) { toast('잔액이 ' + fmt(S.info.casino.minBal) + ' ' + unit() + ' 이상이어야 이용할 수 있어요'); return false; }
     return true;
@@ -743,8 +758,10 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
     var s = rlS(), g = G('rl'), t = rlTotal();
     a = Math.floor(a || S.bet || 0);
     if (!(a >= 1)) return toast('칩 금액을 넣어 주세요');
-    if (t + a > g.maxBet) { a = g.maxBet - t; if (a < 1) return toast('한 판에 모두 합쳐 최대 ' + fmt(g.maxBet) + ' ' + unit() + '까지 걸 수 있어요'); toast('최대까지만 올렸어요 (' + fmt(a) + ')'); }
-    if (t + a > S.info.wallet.bal) { a = S.info.wallet.bal - t; if (a < 1) return toast('잔액이 모자라요'); }
+    if ((g.step || 1) > 1 && a % g.step) return toast('칩은 ' + fmt(g.step) + ' ' + unit() + ' 단위로만 올릴 수 있어요');
+    var _st = Math.max(1, g.step || 1);
+    if (t + a > g.maxBet) { a = Math.floor((g.maxBet - t) / _st) * _st; if (a < 1) return toast('한 판에 모두 합쳐 최대 ' + fmt(g.maxBet) + ' ' + unit() + '까지 걸 수 있어요'); toast('최대까지만 올렸어요 (' + fmt(a) + ')'); }
+    if (t + a > S.info.wallet.bal) { a = Math.floor((S.info.wallet.bal - t) / _st) * _st; if (a < 1) return toast('잔액이 모자라요'); }
     s.bets[k] = (s.bets[k] || 0) + a; s.order = s.order.filter(function (x) { return x !== k; }).concat([k]);
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
   }
@@ -773,6 +790,8 @@ var RL_TYPE = { n: '숫자 1개', s: '스플릿 (2개)', t: '스트리트 (3개)
     var s = rlS(), t = rlTotal(), g = G('rl');
     if (S.busy || !(t > 0)) return;
     if (t > g.maxBet) return toast('한 판 최대 ' + fmt(g.maxBet) + ' ' + unit() + '까지예요');
+    if (t < (g.minBet || 1)) return toast('한 판에 모두 합쳐 최소 ' + fmt(g.minBet) + ' ' + unit() + ' 이상 걸어야 해요');
+    var pl = playsOf('rl'); if (pl && pl.n >= pl.lim) return toast('오늘 룰렛은 ' + pl.lim + '판을 다 했어요 · 내일 0시에 다시 채워져요');
     if (t > S.info.wallet.bal) return toast('잔액이 모자라요');
     if (S.info.wallet.bal < S.info.casino.minBal) return toast('잔액이 ' + fmt(S.info.casino.minBal) + ' ' + unit() + ' 이상이어야 이용할 수 있어요');
     var bets = s.order.filter(function (k) { return s.bets[k]; }).map(function (k) { return [k, s.bets[k]]; });

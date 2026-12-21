@@ -83,6 +83,11 @@ function casinoNorm(c) {
   CASINO_GAMES.forEach(k => {
     const d = CASINO_DEF.games[k], g = g0[k] || {};
     const o = { on: g.on === undefined ? d.on : !!g.on, maxBet: Math.round(num(g.maxBet, d.maxBet, 1, 1e12)), feePct: Math.round(num(g.feePct, d.feePct, 0, 50) * 10) / 10 };
+    // 베팅 최소 금액 · 베팅 단위(이 금액의 배수로만) · 하루 판수 제한(0 = 없음 · 지갑 업그레이드 추가 판수가 더해져요)
+    o.step = Math.round(num(g.step, 1, 1, 1e12));
+    o.minBet = Math.round(num(g.minBet, 1, 1, 1e12));
+    if (o.minBet > o.maxBet) o.minBet = o.maxBet;
+    o.day = Math.round(num(g.day, 0, 0, 100000));
     if (k === 'bj') { o.bjPay = g.bjPay === '6:5' ? '6:5' : '3:2'; o.h17 = !!g.h17; o.dealerLuck = Math.round(num(g.dealerLuck, 0, 0, 50)); }
     if (k === 'rl') o.wheel = g.wheel === 'us' ? 'us' : 'eu';
     if (k === 'shell') o.winPct = Math.round(num(g.winPct, 33.3, 1, 99) * 10) / 10;
@@ -357,7 +362,11 @@ function casinoBjSim(g, hands, seed) {
     var bad = g.on && e && (k === 'bj' ? e.edge < .01 : e.edge <= 0);
     var h = '<div class="cz-g' + (g.on ? '' : ' off') + (bad ? ' bad' : '') + '" id="cz-g-' + k + '" style="animation-delay:' + (i * 60) + 'ms"><div class="cz-gh"><div class="cz-gi">' + G.ic + '</div><div><b>' + G.nm + '</b><small>' + G.d + '</small></div><span class="sp"></span><button class="cz-sw' + (g.on ? ' on' : '') + '" onclick="czSet(\'' + k + '\',\'on\',' + (!g.on) + ')" aria-pressed="' + g.on + '" title="' + (g.on ? '켜짐' : '꺼짐') + '"' + dis + '></button></div><div class="cz-gb">' +
       '<div class="cz-f"><label>수수료<div class="cz-u"><input class="cz-in" type="number" step="0.1" min="0" max="50" value="' + g.feePct + '" onchange="czSet(\'' + k + '\',\'feePct\',this.value)"' + dis + '><em>%</em></div></label>' +
-      '<label>1판 최대 베팅<div class="cz-u"><input class="cz-in" type="number" min="1" step="1" value="' + g.maxBet + '" onchange="czSet(\'' + k + '\',\'maxBet\',this.value)"' + dis + '><em>' + esc(S.unit) + '</em></div></label></div>';
+      '<label>1판 최대 베팅<div class="cz-u"><input class="cz-in" type="number" min="1" step="1" value="' + g.maxBet + '" onchange="czSet(\'' + k + '\',\'maxBet\',this.value)"' + dis + '><em>' + esc(S.unit) + '</em></div></label></div>' +
+      '<div class="cz-f"><label>' + (k === 'rl' ? '1판 최소 베팅 (칩 합계)' : '1판 최소 베팅') + '<div class="cz-u"><input class="cz-in" type="number" min="1" step="1" value="' + g.minBet + '" onchange="czSet(\'' + k + '\',\'minBet\',this.value)"' + dis + '><em>' + esc(S.unit) + '</em></div></label>' +
+      '<label>' + (k === 'rl' ? '베팅 단위 (칩 하나)' : '베팅 단위') + '<div class="cz-u"><input class="cz-in" type="number" min="1" step="1" value="' + g.step + '" onchange="czSet(\'' + k + '\',\'step\',this.value)"' + dis + '><em>' + esc(S.unit) + '</em></div></label>' +
+      '<label>하루 판수 제한<div class="cz-u"><input class="cz-in" type="number" min="0" step="1" value="' + g.day + '" onchange="czSet(\'' + k + '\',\'day\',this.value)"' + dis + '><em>판</em></div></label></div>' +
+      '<div class="cz-kt" style="margin-top:-2px">베팅은 <b>' + fmt(g.minBet) + '</b> 이상 · <b>' + fmt(g.step) + '</b> ' + esc(S.unit) + ' 단위' + (g.step > 1 ? ' (' + [0, 1, 2].map(function (i) { var v = Math.ceil(g.minBet / g.step) * g.step + i * g.step; return fmt(v); }).join(', ') + ' …)' : '') + ' · ' + (g.day > 0 ? '하루 <b>' + fmt(g.day) + '판</b> (한국 시간 0시에 다시 채워져요 · 👛 지갑 업그레이드 설정의 "' + ({ bj: '블랙잭', rl: '룰렛', shell: '야바위', hilo: '하이로우', dice: '주사위' })[k] + ' 추가 판수"만큼 더 할 수 있어요)' : '하루 판수 제한 없음 (0)') + '</div>';
     if (k === 'bj') h += '<div class="cz-f"><label>블랙잭 배당<div class="cz-opts"><button class="' + (g.bjPay === '3:2' ? 'on' : '') + '" onclick="czSet(\'bj\',\'bjPay\',\'3:2\')"' + dis + '>3:2 (기본)</button><button class="' + (g.bjPay === '6:5' ? 'on' : '') + '" onclick="czSet(\'bj\',\'bjPay\',\'6:5\')"' + dis + '>6:5 (짠 배당)</button></div></label>' +
       '<label>딜러 소프트 17<div class="cz-opts"><button class="' + (!g.h17 ? 'on' : '') + '" onclick="czSet(\'bj\',\'h17\',false)"' + dis + '>스탠드</button><button class="' + (g.h17 ? 'on' : '') + '" onclick="czSet(\'bj\',\'h17\',true)"' + dis + '>히트 (딜러 유리)</button></div></label></div>';
     if (k === 'rl') h += '<div class="cz-f"><label>휠 종류<div class="cz-opts"><button class="' + (g.wheel !== 'us' ? 'on' : '') + '" onclick="czSet(\'rl\',\'wheel\',\'eu\')"' + dis + '>유럽식 · 0 하나 (37칸)</button><button class="' + (g.wheel === 'us' ? 'on' : '') + '" onclick="czSet(\'rl\',\'wheel\',\'us\')"' + dis + '>미국식 · 0 · 00 (38칸)</button></div></label></div>' +

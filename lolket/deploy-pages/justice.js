@@ -18,7 +18,7 @@
     ".jc-row{display:grid;grid-template-columns:minmax(180px,1.4fr) 1fr 1fr 1.2fr 90px;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer}.jc-row:hover{background:rgba(139,92,246,.06)}.jc-row.h{cursor:default;font-size:11px;color:#6B7684;font-weight:800;padding:6px 12px}.jc-row.h:hover{background:none}",
     ".jc-nm b{display:block;font-size:13.5px}.jc-nm small{font-size:11px;color:#7A8594}",
     ".jc-bd{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:12px;font-size:11.5px;font-weight:800;white-space:nowrap;margin:1px 3px 1px 0}",
-    ".jc-bd.c{background:rgba(240,178,50,.12);color:#F5C86A;border:1px solid rgba(240,178,50,.35)}.jc-bd.w{background:rgba(224,80,80,.12);color:#FF9A9A;border:1px solid rgba(224,80,80,.4)}.jc-bd.z{background:rgba(255,255,255,.04);color:#6B7684;border:1px solid rgba(255,255,255,.08)}",
+    ".jc-bd.c{background:rgba(240,178,50,.12);color:#F5C86A;border:1px solid rgba(240,178,50,.35)}.jc-bd.w{background:rgba(224,80,80,.12);color:#FF9A9A;border:1px solid rgba(224,80,80,.4)}.jc-bd.z{background:rgba(255,255,255,.04);color:#6B7684;border:1px solid rgba(255,255,255,.08)}.jc-bd.mb{background:rgba(155,89,182,.14);color:#D3A6F0;border:1px solid rgba(155,89,182,.45)}",
     ".jc-st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11.5px;font-weight:800}.jc-st.clean{background:rgba(91,227,139,.1);color:#7FF0A8}.jc-st.active{background:rgba(240,178,50,.12);color:#F5C86A}.jc-st.ready{background:rgba(255,107,107,.16);color:#FF8A8A;animation:jcPulse 1.6s ease infinite}.jc-st.banned{background:#3B0D0D;color:#FF6B6B;border:1px solid rgba(255,107,107,.5)}",
     "@keyframes jcPulse{50%{box-shadow:0 0 0 4px rgba(255,107,107,.12)}}@media (prefers-reduced-motion:reduce){.jc-st.ready{animation:none}}",
     ".jc-g{font-size:11.5px;color:#A3ACBA;line-height:1.5}.jc-dim{color:#6B7684}.jc-p{color:#7FF0A8}.jc-m{color:#FF9A9A}",
@@ -33,7 +33,9 @@
     ".jc-seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:#0A1017;border:1px solid rgba(255,255,255,.07);margin-bottom:10px;flex-wrap:wrap}.jc-seg button{flex:1;min-width:110px;height:32px;border:0;border-radius:8px;background:none;color:#8B95A3;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.jc-seg button.on{background:rgba(139,92,246,.18);color:#E4DBFF}",
     ".jc-res{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto;margin-top:8px}.jc-res button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.06);background:#0A1017;color:#E8EDF3;font-family:inherit;font-size:12.5px;cursor:pointer}.jc-res button:hover{border-color:rgba(167,139,250,.45)}",
     ".jc-tgt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px solid rgba(167,139,250,.4);background:rgba(139,92,246,.08);margin-top:10px}",
-    ".jc-kind{display:flex;gap:8px}.jc-kind button{flex:1;height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.08);background:#0A1017;color:#C9D1DC;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}.jc-kind button.c.on{border-color:#F0B232;background:rgba(240,178,50,.1);color:#F5C86A}.jc-kind button.w.on{border-color:#E05050;background:rgba(224,80,80,.1);color:#FF9A9A}",
+    ".jc-kind{display:flex;gap:8px}.jc-kind button{flex:1;height:52px;border-radius:12px;border:2px solid rgba(255,255,255,.08);background:#0A1017;color:#C9D1DC;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}.jc-kind button.c.on{border-color:#F0B232;background:rgba(240,178,50,.1);color:#F5C86A}.jc-kind button.w.on{border-color:#E05050;background:rgba(224,80,80,.1);color:#FF9A9A}.jc-kind button.mb.on{border-color:#9B59B6;background:rgba(155,89,182,.12);color:#D3A6F0}.jc-kind button.eb.on{border-color:#1ABC9C;background:rgba(26,188,156,.1);color:#7FE0C8}.jc-bd.eb{background:rgba(26,188,156,.12);color:#7FE0C8;border:1px solid rgba(26,188,156,.42)}.jc-mbd.eb{background:rgba(26,188,156,.06);border-color:rgba(26,188,156,.3)}.jc-mbd.eb #jc-mbend b{color:#7FE0C8}.jc-mbd.eb .jc-mbq .jc-b.on{border-color:#1ABC9C;color:#7FE0C8;background:rgba(26,188,156,.12)}"
+    ,".jc-mbd{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:rgba(155,89,182,.07);border:1px solid rgba(155,89,182,.3);display:flex;flex-direction:column;gap:8px}.jc-mbd label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:800}.jc-mbd label span{display:flex;align-items:center;gap:6px;font-weight:700}.jc-mbd .jc-in{width:90px;text-align:center}"
+    ,".jc-mbq{display:flex;gap:6px;flex-wrap:wrap}.jc-mbq .jc-b.on{border-color:#9B59B6;color:#D3A6F0;background:rgba(155,89,182,.14)}#jc-mbend b{color:#D3A6F0}",
     ".jc-refs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.jc-refs span{display:inline-flex;gap:5px;align-items:center;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:11.5px}.jc-refs span button{background:none;border:0;color:#FF9A9A;cursor:pointer;padding:0}",
     ".jc-t{width:100%;border-collapse:collapse;font-size:12px}.jc-t th{text-align:left;color:#6B7684;font-weight:800;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}.jc-t td{padding:8px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}",
     ".jc-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9900;padding:10px 16px;border-radius:10px;background:#0E151D;border:1px solid rgba(167,139,250,.5);color:#E4DBFF;font-size:13px;font-weight:800;font-family:'IBM Plex Sans KR',sans-serif;max-width:90vw}",
@@ -44,7 +46,9 @@
 
   var J = { cid: '', me: null, cfg: null, list: null, filt: 'all', q: '', tab: 'list', log: [], logMore: false, admins: null, g: null };
   var ST = { clean: '클린', active: '처분 중', ready: '추방 조건 충족', banned: '추방' };
-  var KO = { c: '주의', w: '경고' };
+  var KO = { c: '주의', w: '경고', mb: '내전 금지', eb: '경제활동 금지' };
+  var KI = { c: '⚠️ 주의', w: '🚨 경고', mb: '🚫 내전 금지', eb: '💸 경제활동 금지' };
+  var TIMED = { mb: 1, eb: 1 };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function dt(t, y) { if (!t) return '-'; var d = new Date(t); return (y ? d.getFullYear() + '.' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function toast(m) { var d = document.createElement('div'); d.className = 'jc-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2800); }
@@ -62,7 +66,7 @@
   }
   function root() { return document.getElementById('jc-root'); }
   function nm(u) { return u.riotName ? esc(u.riotName) + '<span class="jc-dim">#' + esc(u.riotTag) + '</span>' : '<span class="jc-dim">소환사 연동 없음</span>'; }
-  function badges(u) { return '<span class="jc-bd ' + (u.c ? 'c' : 'z') + '">⚠️ 주의 ' + u.c + '/' + u.cToW + '</span><span class="jc-bd ' + (u.w ? 'w' : 'z') + '">🚨 경고 ' + u.w + '/' + u.wToB + '</span>'; }
+  function badges(u) { return '<span class="jc-bd ' + (u.c ? 'c' : 'z') + '">⚠️ 주의 ' + u.c + '/' + u.cToW + '</span><span class="jc-bd ' + (u.w ? 'w' : 'z') + '">🚨 경고 ' + u.w + '/' + u.wToB + '</span>' + (u.mbUntil > Date.now() ? '<span class="jc-bd mb" title="이 기간에는 디스코드에서 내전에 참가할 수 없어요">🚫 내전 금지 ~' + dt(u.mbUntil) + '</span>' : '') + (u.ebUntil > Date.now() ? '<span class="jc-bd eb" title="이 기간에는 송금 · 상점 구매 · 지갑 업그레이드 · 카지노를 할 수 없고, 보상은 끝난 뒤 지급돼요">💸 경제활동 금지 ~' + dt(u.ebUntil) + '</span>' : ''); }
   function games(u) {
     if (u.st === 'banned') return '<span class="jc-dim">추방 · 계산 멈춤</span>';
     if (!u.anchor) return '<span class="jc-dim">' + (u.c + u.w ? '판수 차감 대상 없음' : '-') + '</span>';
@@ -157,9 +161,9 @@
     var on = u.pens.filter(function (p) { return p.st === 'on'; }), off = u.pens.filter(function (p) { return p.st !== 'on'; });
     var WHY = { games: '내전 판수', expire: '기간 소멸', admin: '관리자 차감', convert: '경고로 전환', ban: '추방' };
     var pen = function (p) {
-      var d = p.k === 'w' ? cfg.dW : cfg.dC;
+      var d = TIMED[p.k] ? 0 : p.k === 'w' ? cfg.dW : cfg.dC;
       var refs = (p.refs || []).map(function (r) { return esc(r.name || r.text || ''); }).filter(Boolean).join(', ');
-      return '<div class="jc-pen' + (p.st === 'on' ? '' : ' off') + '"><div class="hd"><span class="jc-bd ' + p.k + '">' + (p.k === 'w' ? '🚨 경고' : '⚠️ 주의') + '</span><small>' + dt(p.t, 1) + ' · 처리 ' + esc(p.by || '-') + (p.noG ? ' · 판수 차감 없음' : '') + (p.st === 'on' && d ? ' · ' + dt(p.t + d * 864e5) + ' 소멸 예정' : '') + '</small><span class="sp"></span>' +
+      return '<div class="jc-pen' + (p.st === 'on' ? '' : ' off') + '"><div class="hd"><span class="jc-bd ' + p.k + '">' + KI[p.k] + '</span><small>' + dt(p.t, 1) + ' · 처리 ' + esc(p.by || '-') + (TIMED[p.k] ? ' · <b>' + (p.days ? p.days + '일 · ' : '') + dt(p.until, 1) + '까지</b> ' + (p.k === 'eb' ? '송금 · 구매 · 카지노 · 업그레이드 불가 (보상은 끝난 뒤 지급)' : '내전 참가 불가') : p.noG ? ' · 판수 차감 없음' : '') + (p.st === 'on' && d ? ' · ' + dt(p.t + d * 864e5) + ' 소멸 예정' : '') + '</small><span class="sp"></span>' +
         (p.st === 'on' ? (man && u.st !== 'banned' ? '<button class="jc-b sm ok" onclick="jcRemove(\'' + p.id + '\')">차감</button>' : '') : '<small class="jc-p">✅ 차감 · ' + (WHY[p.offWhy] || p.offWhy || '') + ' · ' + dt(p.offAt) + (p.offBy ? ' · ' + esc(p.offBy) : '') + (p.offMemo ? ' · ' + esc(p.offMemo) : '') + '</small>') + '</div>' +
         '<div class="bd"><b>사유</b> ' + esc(p.why || '-') + (p.inc ? '\n<b>사건</b> ' + esc(p.inc) : '') + (refs ? '\n<b>관련</b> ' + refs : '') + '</div></div>';
     };
@@ -201,7 +205,7 @@
   };
 
   // ══ 처분 등록 ══
-  function gNew() { return { mode: 'sum', q: '', res: null, tgt: null, k: 'c', why: '', inc: '', refs: [], noG: false, rq: '', rres: null, busy: false }; }
+  function gNew() { return { mode: 'sum', q: '', res: null, tgt: null, k: 'c', days: 3, why: '', inc: '', refs: [], noG: false, rq: '', rres: null, busy: false }; }
   function grantHtml() {
     var g = J.g || (J.g = gNew()), t = g.tgt;
     var h = '<div class="jc-c"><h3>1. 누구에게</h3><p>소환사 닉네임으로 찾는 게 기본이에요. 소환사 연동이 안 된 유저는 디스코드 멤버 검색이나 디스코드 유저 ID로 넣어 주세요.</p>' +
@@ -214,15 +218,18 @@
       if (!t.riotName) h += '<div class="jc-c" style="margin:10px 0 0;padding:12px 14px;background:#0A1017"><b style="font-size:12.5px">🔗 소환사 연동이 안 된 디스코드 유저예요</b><p style="margin:4px 0 8px;font-size:11.5px">소환사를 연결하면 stats 계정 연동까지 같이 되고, puuid 로 닉네임이 바뀌어도 찾을 수 있어요 · stats 에 없는 소환사도 라이엇에서 확인해요. 연결 없이 등록해도 돼요.</p>' +
         '<div style="display:flex;gap:6px"><input class="jc-in" id="jc-glink" placeholder="닉네임#태그 (예: Hide on bush#KR1)" onkeydown="if(event.key===\'Enter\')jcGLink()"><button class="jc-b" onclick="jcGLink()">연결</button></div></div>';
     }
-    h += '</div><div class="jc-c"><h3>2. 처분</h3><div class="jc-kind" style="margin:8px 0 12px"><button class="c' + (g.k === 'c' ? ' on' : '') + '" onclick="jcGK(\'c\')">⚠️ 주의</button><button class="w' + (g.k === 'w' ? ' on' : '') + '" onclick="jcGK(\'w\')">🚨 경고</button></div>' +
+    h += '</div><div class="jc-c"><h3>2. 처분</h3><div class="jc-kind" style="margin:8px 0 12px"><button class="c' + (g.k === 'c' ? ' on' : '') + '" onclick="jcGK(\'c\')">⚠️ 주의</button><button class="w' + (g.k === 'w' ? ' on' : '') + '" onclick="jcGK(\'w\')">🚨 경고</button><button class="mb' + (g.k === 'mb' ? ' on' : '') + '" onclick="jcGK(\'mb\')">🚫 내전 금지</button><button class="eb' + (g.k === 'eb' ? ' on' : '') + '" onclick="jcGK(\'eb\')">💸 경제활동 금지</button></div>' +
+      (TIMED[g.k] ? '<div class="jc-mbd' + (g.k === 'eb' ? ' eb' : '') + '"><label>' + KO[g.k] + ' 기간<span><input class="jc-in" id="jc-gdays" type="number" min="1" max="365" value="' + (g.days || 3) + '" oninput="J_g(\'days\',this.value);jcMbEnd()"> 일</span></label>' +
+        '<div class="jc-mbq">' + [1, 3, 7, 14, 30].map(function (n) { return '<button type="button" class="jc-b sm' + (+g.days === n ? ' on' : '') + '" onclick="jcMbDays(' + n + ')">' + n + '일</button>'; }).join('') + '</div>' +
+        '<div class="jc-g" id="jc-mbend"></div><div class="jc-g jc-dim">' + (g.k === 'eb' ? '이 기간 동안 포인트 송금(보내기 · 받기) · 상점 구매 · 지갑 업그레이드 · 카지노 · 라인 변경 비용 · 자율 내전 개설 비용을 쓸 수 없어요. 그동안 들어오는 보상(출석 · 내전 · 음성방 · 미션 · 업적 · 시작 자금)은 보류했다가 금지가 끝나면 한 번에 지급해요. 주의 · 경고 개수에는 들어가지 않고, 기간이 끝나면 저절로 풀려요 (관리자가 먼저 차감할 수도 있어요).' : '이 기간 동안 디스코드에서 내전 참가 버튼 · 라인 참가 · /내전참가 를 눌러도 막혀요. 주의 · 경고 개수에는 들어가지 않고, 기간이 끝나면 저절로 풀려요 (관리자가 먼저 차감할 수도 있어요).') + '</div></div>' : '') +
       '<div class="jc-f" style="grid-template-columns:1fr"><label>사유 (필수)<textarea class="jc-in" id="jc-gwhy" maxlength="500" placeholder="예: 내전 중 상대 팀원에게 욕설" oninput="J_g(\'why\',this.value)">' + esc(g.why) + '</textarea></label>' +
       '<label>사건 정보 <small>(언제 · 어느 내전 · 증거 링크 등)</small><textarea class="jc-in" id="jc-ginc" maxlength="1000" oninput="J_g(\'inc\',this.value)">' + esc(g.inc) + '</textarea></label></div>' +
       '<div style="margin-top:10px"><label class="jc-g" style="font-weight:700">관련된 사람 <span class="jc-dim">(소환사 연동된 디스코드 유저를 찾거나, 글자로 적어요)</span></label>' +
       '<div style="display:flex;gap:6px;margin-top:5px"><input class="jc-in" id="jc-grq" placeholder="소환사 · 디스코드 이름으로 찾기 또는 그냥 글자" value="' + esc(g.rq) + '" onkeydown="if(event.key===\'Enter\')jcRFind()"><button class="jc-b" onclick="jcRFind()">찾기</button><button class="jc-b" onclick="jcRText()">글자로 추가</button></div>' +
       '<div class="jc-res" id="jc-grres">' + resHtml(g.rres, 'jcRPick') + '</div>' +
       '<div class="jc-refs">' + g.refs.map(function (r, i) { return '<span>' + (r.did ? '🎮 ' : '📝 ') + esc(r.name || r.text) + '<button onclick="jcRDel(' + i + ')">✕</button></span>'; }).join('') + '</div></div>' +
-      '<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;cursor:pointer"><input type="checkbox"' + (g.noG ? ' checked' : '') + ' onchange="J_g(\'noG\',this.checked)" style="accent-color:#8B5CF6;width:16px;height:16px"> 내전 판수로 차감되지 않는 ' + KO[g.k] + ' <span class="jc-dim">(기간 소멸 · 관리자 차감으로만 지워져요)</span></label>' +
-      '<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="jc-b pri" style="height:42px;min-width:180px" onclick="jcGrant(this)"' + (t ? '' : ' disabled') + '>' + (g.k === 'w' ? '🚨 경고' : '⚠️ 주의') + ' 주기</button></div></div>';
+      (TIMED[g.k] ? '' : '<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;cursor:pointer"><input type="checkbox"' + (g.noG ? ' checked' : '') + ' onchange="J_g(\'noG\',this.checked)" style="accent-color:#8B5CF6;width:16px;height:16px"> 내전 판수로 차감되지 않는 ' + KO[g.k] + ' <span class="jc-dim">(기간 소멸 · 관리자 차감으로만 지워져요)</span></label>') +
+      '<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="jc-b pri" style="height:42px;min-width:180px" onclick="jcGrant(this)"' + (t ? '' : ' disabled') + '>' + KI[g.k] + ' 주기</button></div></div>';
     return h;
   }
   function resHtml(L, fn) {
@@ -233,8 +240,10 @@
   }
   window.J_g = function (k, v) { J.g[k] = v; if (k === 'noG') return; };
   window.jcGMode = function (m) { J.g.mode = m; J.g.res = null; J.g.q = ''; render(); var q = document.getElementById('jc-gq'); if (q) q.focus(); };
-  window.jcGK = function (k) { syncG(); J.g.k = k; render(); };
-  function syncG() { var a = document.getElementById('jc-gwhy'), b = document.getElementById('jc-ginc'), c = document.getElementById('jc-grq'); if (a) J.g.why = a.value; if (b) J.g.inc = b.value; if (c) J.g.rq = c.value; }
+  window.jcGK = function (k) { syncG(); J.g.k = k; render(); if (TIMED[k]) jcMbEnd(); };
+  window.jcMbDays = function (n) { syncG(); J.g.days = n; render(); jcMbEnd(); };
+  window.jcMbEnd = function () { var el = document.getElementById('jc-mbend'), n = Math.floor(+J.g.days); if (!el) return; el.innerHTML = n >= 1 && n <= 365 ? '지금부터 <b>' + dt(Date.now() + n * 864e5, 1) + '</b>까지 금지돼요' : '<span class="jc-m">1 ~ 365일로 넣어 주세요</span>'; };
+  function syncG() { var a = document.getElementById('jc-gwhy'), b = document.getElementById('jc-ginc'), c = document.getElementById('jc-grq'); if (a) J.g.why = a.value; if (b) J.g.inc = b.value; if (c) J.g.rq = c.value; var dEl = document.getElementById('jc-gdays'); if (dEl) J.g.days = dEl.value; }
   window.jcGFind = async function () {
     syncG(); var g = J.g, q = (document.getElementById('jc-gq').value || '').trim(); g.q = q; if (!q) return;
     var box = document.getElementById('jc-gres'); if (box) box.innerHTML = '<div class="jc-g" style="padding:6px">찾는 중…</div>';
@@ -263,11 +272,13 @@
     syncG(); var g = J.g, t = g.tgt;
     if (!t) return toast('대상을 골라 주세요');
     if (!g.why.trim()) return toast('사유를 적어 주세요');
-    if (!confirm((t.riotName ? t.riotName + '#' + t.riotTag : (t.dn || t.did)) + ' 님에게 ' + KO[g.k] + '를 줄까요?' + (g.noG ? '\n(판수로 차감되지 않는 ' + KO[g.k] + ')' : ''))) return;
+    var dd = Math.floor(+g.days);
+    if (TIMED[g.k] && !(dd >= 1 && dd <= 365)) return toast(KO[g.k] + ' 기간은 1 ~ 365일로 넣어 주세요');
+    if (!confirm((t.riotName ? t.riotName + '#' + t.riotTag : (t.dn || t.did)) + ' 님에게 ' + (TIMED[g.k] ? KO[g.k] + ' ' + dd + '일 (' + dt(Date.now() + dd * 864e5, 1) + '까지)을 줄까요?' : KO[g.k] + '를 줄까요?' + (g.noG ? '\n(판수로 차감되지 않는 ' + KO[g.k] + ')' : '')))) return;
     btn.disabled = true;
     try {
-      var j = await post({ op: 'grant', did: t.did, dn: t.dn || '', k: g.k, why: g.why.trim(), inc: g.inc.trim(), refs: g.refs, noG: !!g.noG });
-      toast(KO[g.k] + '를 줬어요 · ' + '주의 ' + j.user.c + '/' + j.user.cToW + ' · 경고 ' + j.user.w + '/' + j.user.wToB + (j.noCh ? ' · 알림 채널이 설정돼 있지 않아요' : (j.posted ? ' · 디스코드에 알렸어요' : '')));
+      var j = await post({ op: 'grant', did: t.did, dn: t.dn || '', k: g.k, days: TIMED[g.k] ? dd : undefined, why: g.why.trim(), inc: g.inc.trim(), refs: g.refs, noG: !!g.noG });
+      toast((TIMED[g.k] ? KI[g.k] + ' ' + dd + '일을 줬어요' + (j.noWallet ? ' (아직 지갑이 없어요 · 지갑을 만들면 바로 적용돼요)' : '') : KO[g.k] + '를 줬어요') + ' · ' + '주의 ' + j.user.c + '/' + j.user.cToW + ' · 경고 ' + j.user.w + '/' + j.user.wToB + (j.noCh ? ' · 알림 채널이 설정돼 있지 않아요' : (j.posted ? ' · 디스코드에 알렸어요' : '')));
       var did = t.did; J.g = gNew(); J.tab = 'list'; await loadList(); window.jcUser(did);
     } catch (e) { toast(e.message); btn.disabled = false; }
   };

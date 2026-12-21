@@ -7,10 +7,11 @@
 //   수식에서 쓸 수 있는 것: 레벨(lv) · 기본(base: 최대 금액은 기본 최대 금액, 비용은 기본 비용, 보너스는 0) · 최대레벨
 //     + - * / % ^(거듭제곱) · 괄호 · 내림() 올림() 반올림() 최소() 최대() 절대값()  (floor ceil round min max abs 도 돼요)
 //   cap(L) = L레벨 지갑의 최대 보유 금액 · cost(L) = L → L+1 업그레이드 비용 · 보너스(L) = L레벨의 그 수입 추가 %
-var WUP_KEYS = ['cap', 'cost', 'match', 'attend', 'wm', 'ach', 'vc'];
+var WUP_CZ = ['cz_bj', 'cz_rl', 'cz_shell', 'cz_hilo', 'cz_dice'];   // 🎰 카지노 하루 추가 판수 (게임별 · 카지노 설정의 하루 판수 제한에 더해져요)
+var WUP_KEYS = ['cap', 'cost', 'match', 'attend', 'wm', 'ach', 'vc'].concat(WUP_CZ);
 var WUP_BONUS = ['match', 'attend', 'wm', 'ach', 'vc'];
-var WUP_NAME = { cap: '최대 보유 금액', cost: '업그레이드 비용', match: '내전 보상', attend: '출석 보상', wm: '주간 미션', ach: '업적 보상', vc: '음성방 보상' };
-var WUP_DEF = { on: false, maxLv: 20, baseCap: 10000, baseCost: 1000, f: { cap: '기본 * (레벨 + 1) / 2', cost: '기본 * 2 ^ (레벨 - 1)', match: '0', attend: '0', wm: '0', ach: '0', vc: '0' }, t: {} };
+var WUP_NAME = { cap: '최대 보유 금액', cost: '업그레이드 비용', match: '내전 보상', attend: '출석 보상', wm: '주간 미션', ach: '업적 보상', vc: '음성방 보상', cz_bj: '🃏 블랙잭 추가 판수', cz_rl: '🎡 룰렛 추가 판수', cz_shell: '🥤 야바위 추가 판수', cz_hilo: '🔼 하이로우 추가 판수', cz_dice: '🎲 주사위 추가 판수' };
+var WUP_DEF = { on: false, maxLv: 20, baseCap: 10000, baseCost: 1000, f: { cap: '기본 * (레벨 + 1) / 2', cost: '기본 * 2 ^ (레벨 - 1)', match: '0', attend: '0', wm: '0', ach: '0', vc: '0', cz_bj: '0', cz_rl: '0', cz_shell: '0', cz_hilo: '0', cz_dice: '0' }, t: {} };
 var WUP_FN = { floor: Math.floor, '내림': Math.floor, ceil: Math.ceil, '올림': Math.ceil, round: Math.round, '반올림': Math.round, min: Math.min, '최소': Math.min, max: Math.max, '최대': Math.max, abs: Math.abs, '절대값': Math.abs };
 var WUP_VAR = { '레벨': 'lv', lv: 'lv', level: 'lv', L: 'lv', '기본': 'base', base: 'base', B: 'base', '최대레벨': 'maxLv', maxLv: 'maxLv' };
 // 수식 → 계산 트리 (eval 없이 직접 읽어요) · 틀리면 { error }
@@ -98,13 +99,15 @@ function wupAt(cfg, k, L) {
     v = pr.error ? 0 : wupEval(pr.ast, { lv: L, base: k === 'cap' ? cfg.baseCap : k === 'cost' ? cfg.baseCost : 0, maxLv: cfg.maxLv });
   }
   if (k === 'cap' || k === 'cost') return Math.max(0, Math.min(1e15, Math.floor(v)));
+  if (WUP_CZ.indexOf(k) >= 0) return Math.max(0, Math.min(10000, Math.floor(v)));   // 카지노 추가 판수 (정수)
   return Math.max(0, Math.min(1000, Math.round(v * 10) / 10));   // 보너스 % (0 ~ 1000 · 소수 한 자리)
 }
 // 지갑 하나의 지금 상태
 function wupState(cfg, w) {
   var lv = Math.max(1, Math.min(cfg.maxLv, Math.floor(Number(w && w.lv)) || 1)), b = {};
   WUP_BONUS.forEach(function (k) { b[k] = wupAt(cfg, k, lv); });
-  return { lv: lv, max: cfg.maxLv, cap: wupAt(cfg, 'cap', lv), bonus: b, cost: lv < cfg.maxLv ? wupAt(cfg, 'cost', lv) : null, next: lv < cfg.maxLv ? { cap: wupAt(cfg, 'cap', lv + 1), bonus: WUP_BONUS.reduce(function (o, k) { o[k] = wupAt(cfg, k, lv + 1); return o; }, {}) } : null };
+  var cz = {}; WUP_CZ.forEach(function (k) { cz[k.slice(3)] = wupAt(cfg, k, lv); });
+  return { cz: cz, lv: lv, max: cfg.maxLv, cap: wupAt(cfg, 'cap', lv), bonus: b, cost: lv < cfg.maxLv ? wupAt(cfg, 'cost', lv) : null, next: lv < cfg.maxLv ? { cz: WUP_CZ.reduce(function (o, k) { o[k.slice(3)] = wupAt(cfg, k, lv + 1); return o; }, {}), cap: wupAt(cfg, 'cap', lv + 1), bonus: WUP_BONUS.reduce(function (o, k) { o[k] = wupAt(cfg, k, lv + 1); return o; }, {}) } : null };
 }
   var S = null, OPT = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -156,7 +159,7 @@ function wupState(cfg, w) {
   function dirtyMark() { S.dirty = JSON.stringify(S.cfg) !== S.saved; var st = document.getElementById('wupa-st'); if (st) { st.textContent = S.dirty ? '✏️ 저장하지 않은 변경이 있어요' : '✅ 저장된 설정'; st.className = 'st' + (S.dirty ? ' dirty' : ''); } }
   function table() {
     var c = cfgFromForm(), dis = OPT.canEdit ? '' : ' disabled';
-    var h = '<table class="wupa-tbl"><tr><th>Lv</th>' + WUP_KEYS.map(function (k) { return '<th>' + esc(WUP_NAME[k]) + (WUP_BONUS.indexOf(k) >= 0 ? ' %' : '') + '</th>'; }).join('') + '</tr>';
+    var h = '<table class="wupa-tbl"><tr><th>Lv</th>' + WUP_KEYS.map(function (k) { return '<th>' + esc(WUP_NAME[k]) + (WUP_BONUS.indexOf(k) >= 0 ? ' %' : WUP_CZ.indexOf(k) >= 0 ? ' (판)' : '') + '</th>'; }).join('') + '</tr>';
     for (var L = 1; L <= c.maxLv; L++) {
       h += '<tr><td>' + L + '</td>' + WUP_KEYS.map(function (k) {
         var ov = c.t[k] && c.t[k][L] != null, v = wupAt(c, k, L);
@@ -179,7 +182,7 @@ function wupState(cfg, w) {
         '<label>기본 업그레이드 비용 (' + u + ')<input type="number" min="0" value="' + c.baseCost + '" onchange="wupaSet(\'baseCost\', this.value)"' + dis + '></label></div></div>' +
       '<div class="pta-c"><h3>🧮 레벨별 수식</h3><p>레벨마다 값을 계산하는 식이에요 · 아래 표에서 레벨 하나만 직접 바꿀 수도 있어요 (직접 넣은 값이 수식보다 먼저예요)</p>' +
         '<div class="wupa-fx">' + WUP_KEYS.map(function (k) {
-          var sub = k === 'cap' ? 'L레벨 지갑에 둘 수 있는 최대 금액' : k === 'cost' ? 'L → L+1 로 올리는 비용' : 'L레벨의 추가 수입 %';
+          var sub = k === 'cap' ? 'L레벨 지갑에 둘 수 있는 최대 금액' : k === 'cost' ? 'L → L+1 로 올리는 비용' : WUP_CZ.indexOf(k) >= 0 ? 'L레벨의 하루 추가 판수 · 카지노 하루 판수 제한에 더해져요 (제한 없는 게임엔 안 씀)' : 'L레벨의 추가 수입 %';
           return '<b>' + esc(WUP_NAME[k]) + '<small>' + sub + '</small></b><div><input id="wupa-f-' + k + '" class="' + (errs[k] ? 'bad' : '') + '" value="' + esc(c.f[k]) + '" oninput="wupaF(\'' + k + '\', this)" spellcheck="false" autocomplete="off"' + dis + '><div class="msg ' + (errs[k] ? 'bad' : 'ok') + '" id="wupa-m-' + k + '">' + (errs[k] ? '⚠️ ' + esc(errs[k]) : fxPreview(k)) + '</div></div>';
         }).join('') + '</div>' +
         '<div class="wupa-help" style="margin-top:10px">쓸 수 있는 것: <code>레벨</code> <code>기본</code> <code>최대레벨</code> · <code>+ - * / %</code> · <code>^</code>(거듭제곱) · 괄호 · <code>내림()</code> <code>올림()</code> <code>반올림()</code> <code>최소(a, b)</code> <code>최대(a, b)</code><br>' +

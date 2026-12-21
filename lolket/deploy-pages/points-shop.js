@@ -152,8 +152,8 @@
   // ══ 유저 상점 ══
   var U = { cid: '', d: null, cat: '', tags: [], el: null, mini: false };
   function itemCard(it, d) {
-    var fz = !!(d.wallet && d.wallet.frz), q = Object.assign({}, it.q || {}), unit = esc(d.cfg.unit);
-    if (fz && q.can) { q.can = false; q.why = ['거래가 정지된 지갑이라 살 수 없어요']; }
+    var eb = !!(d.wallet && d.wallet.eb > Date.now()), fz = !!(d.wallet && d.wallet.frz) || eb, q = Object.assign({}, it.q || {}), unit = esc(d.cfg.unit);
+    if (fz && q.can) { q.can = false; q.why = [eb && !d.wallet.frz ? '사법부 경제활동 금지 중이라 살 수 없어요' : '거래가 정지된 지갑이라 살 수 없어요']; }
     var tagHtml = (it.tags || []).map(function (t) { var g = d.tags[t]; return g ? '<span class="sh-tg" style="color:' + g.color + ';border-color:' + g.color + '66">#' + esc(g.name) + '</span>' : ''; }).join('');
     var badges = (it.saleOn ? '<span class="sh-bd-sale">-' + it.sale.pct + '%</span>' : '') + (q.left != null ? '<span class="sh-bd-left">남은 ' + q.left + '개</span>' : '') + (!it.on ? '<span class="sh-bd-off">판매 중지</span>' : '');
     var conds = (q.conds || []).length ? '<div class="sh-cd">' + q.conds.map(function (c) { return '<div class="' + (c.ok ? 'ok' : 'no') + '">' + (c.ok ? '✓ ' : '✕ ') + esc(c.txt) + (c.cur != null && !c.ok ? ' (지금 ' + fmt(c.cur) + ')' : '') + '</div>'; }).join('') + '</div>' : '';
@@ -168,7 +168,7 @@
     var d = U.d; if (!d) return '<div class="sh-empty sh-loading" role="status"><span class="sh-spin" aria-hidden="true"></span>상점을 불러오는 중…</div>';
     var cats = Object.keys(d.cats).map(function (k) { return Object.assign({ id: k }, d.cats[k]); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
     var tagIds = Object.keys(d.tags);
-    var fzH = d.wallet && d.wallet.frz ? '<div class="sh-frz" role="alert">🔒 <b>거래가 정지된 지갑이에요</b> · 정지가 풀릴 때까지 상품을 살 수 없어요 · 궁금한 점은 관리자에게 문의해 주세요</div>' : '';
+    var fzH = d.wallet && d.wallet.frz ? '<div class="sh-frz" role="alert">🔒 <b>거래가 정지된 지갑이에요</b> · 정지가 풀릴 때까지 상품을 살 수 없어요 · 궁금한 점은 관리자에게 문의해 주세요</div>' : d.wallet && d.wallet.eb > Date.now() ? '<div class="sh-frz" role="alert">💸 <b>사법부 경제활동 금지 중이에요</b> · ' + (function (e) { return (e.getMonth() + 1) + '/' + e.getDate() + ' ' + String(e.getHours()).padStart(2, '0') + ':' + String(e.getMinutes()).padStart(2, '0'); })(new Date(d.wallet.eb)) + '까지 상품을 살 수 없어요</div>' : '';
     var L = d.items.filter(function (it) { return (!U.cat || it.cat === U.cat) && U.tags.every(function (t) { return (it.tags || []).indexOf(t) >= 0; }); });
     var h = fzH + '<div class="sh-fl"><button class="' + (!U.cat ? 'on' : '') + '" onclick="ptShopCat(\'\')">전체</button>' + cats.map(function (c) { return '<button class="' + (U.cat === c.id ? 'on' : '') + '" onclick="ptShopCat(\'' + c.id + '\')">' + esc(c.name) + '</button>'; }).join('') + '</div>';
     if (tagIds.length) h += '<div class="sh-fl">' + tagIds.map(function (t) { var g = d.tags[t]; return '<span class="sh-tg' + (U.tags.indexOf(t) >= 0 ? ' on' : '') + '" style="color:' + g.color + ';border-color:' + g.color + '66" onclick="ptShopTag(\'' + t + '\')">#' + esc(g.name) + '</span>'; }).join('') + '</div>';
