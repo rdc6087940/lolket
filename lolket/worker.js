@@ -18993,6 +18993,13 @@ function _pushQ(env) { return env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '
 async function _pushRd(env, p) { const r = await fetch(`${env.FB_DATABASE_URL}/${p}.json${_pushQ(env)}`).catch(() => null); return r && r.ok ? await r.json() : null; }
 async function _pushPut(env, p, v) { return fetch(`${env.FB_DATABASE_URL}/${p}.json${_pushQ(env)}`, { method: v == null ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: v == null ? undefined : JSON.stringify(v) }).catch(() => null); }
 async function _pushSid(ep) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ep)); return _pB64u(new Uint8Array(h).slice(0, 12)); }
+// ⏰ 알림 받는 시간 (한국 시간 · 분 단위) — win = { a: 시작, b: 끝 } · a > b 면 자정을 넘겨요 (예: 20:00 ~ 다음 날 06:00) · 없으면 하루 종일
+function _pushInWin(p, now) {
+  const w = p && p.win; if (!w) return true;
+  const a = Number(w.a), b = Number(w.b); if (!(a >= 0 && a < 1440 && b >= 0 && b < 1440) || a === b) return true;
+  const d = new Date((now || Date.now()) + 9 * 3600e3), m = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return a < b ? (m >= a && m < b) : (m >= a || m < b);
+}
 function _pushPrefOn(p, kind, cid) { if (!p) return false; if (kind === 'new') return !!(p.new && cid && p.new[cid]); return p[kind] === true; }
 
 // 📋 알림 기록 (admin 사이트 운영 → 앱 알림에서 확인 · 최근 것만 남겨요)
@@ -19011,7 +19018,8 @@ async function _pushLog(env, o) {
 async function _pushDeliver(env, kind, cid, dids, payload, meta) {
   const [prefs, subs] = await Promise.all([_pushRd(env, 'push_prefs'), _pushRd(env, 'push_subs')]);
   const P = prefs || {}, S = subs || {};
-  const who = (dids ? dids.map(String) : Object.keys(P)).filter((d, i, a) => a.indexOf(d) === i && _pushPrefOn(P[d], kind, cid));
+  const who = (dids ? dids.map(String) : Object.keys(P)).filter((d, i, a) => a.indexOf(d) === i && _pushPrefOn(P[d], kind, cid) && _pushInWin(P[d]));
+  const outWin = (dids ? dids.map(String) : Object.keys(P)).filter((d, i, a) => a.indexOf(d) === i && _pushPrefOn(P[d], kind, cid) && !_pushInWin(P[d]));
   const list = []; who.forEach(d => Object.keys(S[d] || {}).forEach(sid => list.push([d, sid])));
   const r = await _pushSendList(env, list, payload, S);
   // 참가자에게 보내는 알림(인원 다 참 · 시작)은 못 받은 이유를 사람별로 남겨요
@@ -19019,15 +19027,16 @@ async function _pushDeliver(env, kind, cid, dids, payload, meta) {
   if (dids && meta && meta._names) {
     const N = meta._names, nm = d => N[d] || d, uniq = dids.map(String).filter((d, i, a) => a.indexOf(d) === i);
     const noSub = uniq.filter(d => !Object.keys(S[d] || {}).length), off = uniq.filter(d => Object.keys(S[d] || {}).length && !_pushPrefOn(P[d], kind, cid));
-    const ok = uniq.filter(d => Object.keys(S[d] || {}).length && _pushPrefOn(P[d], kind, cid));
+    const ok = uniq.filter(d => Object.keys(S[d] || {}).length && _pushPrefOn(P[d], kind, cid) && _pushInWin(P[d]));
+    const late = uniq.filter(d => Object.keys(S[d] || {}).length && _pushPrefOn(P[d], kind, cid) && !_pushInWin(P[d]));
     const L = (a) => a.slice(0, 8).map(nm).join(', ') + (a.length > 8 ? ` 외 ${a.length - 8}명` : '');
     const KN = kind === 'full' ? "'인원 다 참'" : "'내전 시작'";
     diag = [`참가자 ${uniq.length + (meta._noLink || []).length}명`, ok.length ? `받음 대상 ${ok.length}명 (${L(ok)})` : '받을 사람 없음',
-      noSub.length ? `앱 알림 미설치 ${noSub.length}명 (${L(noSub)})` : '', off.length ? `${KN} 꺼둠 ${off.length}명 (${L(off)})` : '',
+      noSub.length ? `앱 알림 미설치 ${noSub.length}명 (${L(noSub)})` : '', late.length ? `알림 받는 시간 아님 ${late.length}명 (${L(late)})` : '', off.length ? `${KN} 꺼둠 ${off.length}명 (${L(off)})` : '',
       (meta._noLink || []).length ? `디스코드 연결 없음 ${meta._noLink.length}명 (${L(meta._noLink)})` : '', meta._prev ? `앞서 이 내전 알림 받은 ${meta._prev}명 제외` : ''].filter(Boolean).join(' · ').slice(0, 600);
   }
   const m2 = Object.assign({}, meta || {}); delete m2._names; delete m2._noLink; delete m2._prev;
-  await _pushLog(env, Object.assign({ k: kind, cid: cid || '', t: payload.t, b: String(payload.b || '').slice(0, 80), who: who.length, dev: list.length, sent: r.sent, gone: r.gone, bad: r.bad || '' }, diag ? { diag } : {}, m2));
+  await _pushLog(env, Object.assign({ k: kind, cid: cid || '', t: payload.t, b: String(payload.b || '').slice(0, 80), who: who.length, dev: list.length, sent: r.sent, gone: r.gone, bad: r.bad || '' }, outWin.length ? { outWin: outWin.length } : {}, diag ? { diag } : {}, m2));
   return r;
 }
 async function _pushSendList(env, list, payload, S) {
@@ -19185,8 +19194,14 @@ async function handlePushApi(request, env, path) {
       const p = body.prefs || {}, cid = String(body.cid || '');
       const nx = { new: Object.assign({}, cur.new || {}) };
       ['full', 'start', 'pts', 'notice'].forEach(k => { nx[k] = (k in p) ? p[k] === true : cur[k] === true; });
+      // ⏰ 알림 받는 시간: { a, b } (분 · 0~1439 · a ≠ b) 또는 null(하루 종일)
+      if ('win' in p) {
+        const w = p.win, a = w && Math.floor(Number(w.a)), b = w && Math.floor(Number(w.b));
+        if (w && !(a >= 0 && a < 1440 && b >= 0 && b < 1440 && a !== b)) return json({ ok: false, error: '알림 받는 시간을 다시 골라 주세요 (시작과 끝이 같을 수 없어요)' }, 400);
+        if (w) nx.win = { a, b };
+      } else if (cur.win) nx.win = cur.win;
       if ('new' in p && /^[\w-]{1,60}$/.test(cid)) { if (p.new === true) nx.new[cid] = true; else delete nx.new[cid]; }
-      const any = nx.full || nx.start || nx.pts || nx.notice || Object.keys(nx.new).length;
+      const any = nx.full || nx.start || nx.pts || nx.notice || Object.keys(nx.new).length || nx.win;
       await _pushPut(env, `push_prefs/${did}`, any ? nx : null);
       return json({ ok: true, prefs: nx });
     }
