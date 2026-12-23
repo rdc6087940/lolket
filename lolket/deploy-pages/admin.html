@@ -149,6 +149,21 @@ body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg-darkest); c
 .toggle-off { background: transparent; border: 1px solid var(--border); color: var(--muted); }
 
 /* 🕵️ 계정검사 */
+.cr-nb{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#FF5A6A;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.cr-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.cr-filt{display:flex;gap:4px;flex-wrap:wrap;margin-right:auto}
+.cr-filt button{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12px;font-weight:700;cursor:pointer}
+.cr-filt button.on{background:rgba(10,200,185,.14);border-color:rgba(10,200,185,.5);color:var(--blue)}
+.cr-card{border:1px solid var(--border);border-radius:10px;background:var(--bg-panel);padding:14px 16px;margin-bottom:10px;display:grid;gap:8px}
+.cr-card.new{border-color:rgba(255,90,106,.45)}
+.cr-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cr-top b{font-size:15px}
+.cr-no{font-family:monospace;font-size:12px;color:#F0C661;letter-spacing:1px}
+.cr-ty{font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px;background:rgba(200,170,110,.12);color:#E6CF9A;border:1px solid rgba(200,170,110,.3)}
+.cr-msg{white-space:pre-wrap;font-size:13px;line-height:1.6;background:rgba(255,255,255,.03);border-radius:8px;padding:10px 12px}
+.cr-tg{font-family:monospace;font-size:12px;white-space:pre-wrap;color:#9FE7DF}
+.cr-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cr-act textarea{flex:1;min-width:220px;min-height:36px;font-size:12.5px}
 .ac-form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;padding:1rem 1.1rem;margin-bottom:1rem}
 .ac-form .form-group{margin-bottom:0}
 .ac-form .form-input{height:36px}
@@ -588,6 +603,7 @@ body{font-family:var(--ff);-webkit-font-smoothing:antialiased;letter-spacing:-.1
       <div class="nav-item" data-tab="scores" onclick="switchTab('scores', this)"><span class="nav-icon">📈</span> 점수표 비교</div>
       <div class="nav-item" data-tab="acct" onclick="switchTab('acct', this)"><span class="nav-icon">🕵️</span> 계정검사</div>
       <div class="nav-item" data-tab="alt" onclick="switchTab('alt', this)"><span class="nav-icon">🧬</span> 부계 조사</div>
+      <div class="nav-item" data-tab="consult" onclick="switchTab('consult', this)"><span class="nav-icon">📮</span> 분석 의뢰 <span class="cr-nb" id="cr-nb" style="display:none"></span></div>
       <div class="sidebar-label">도구</div>
       <div class="nav-item" data-tab="cron" onclick="switchTab('cron', this)"><span class="nav-icon">⚡</span> 수동 실행</div>
     </nav>
@@ -695,6 +711,16 @@ body{font-family:var(--ff);-webkit-font-smoothing:antialiased;letter-spacing:-.1
         <div id="ac-out"></div>
       </div>
 
+      <div class="tab-panel" id="tab-consult">
+        <div class="cr-head">
+          <div class="cr-filt" id="cr-filt"></div>
+          <input class="form-input" id="cr-q" placeholder="커뮤니티 · 디스코드 아이디 · 내용으로 찾기" autocomplete="off" oninput="crRender()" style="max-width:280px">
+          <button class="btn-sm" onclick="crLoad()">↻ 새로고침</button>
+          <a class="btn-sm" href="https://roonging.com/consult" target="_blank" rel="noopener" style="text-decoration:none">📣 홍보 페이지</a>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px">📱 새 의뢰 앱 알림은 <a href="#" onclick="switchTab('system', document.querySelector('.nav-item[data-tab=system]'));return false" style="color:var(--blue)">시스템 설정 → 🔔 어드민 알림</a>에서 정해요</div>
+        <div id="cr-list"></div>
+      </div>
       <div class="tab-panel" id="tab-alt">
         <div class="ac-form">
           <div class="form-group" style="flex:1;min-width:220px;"><label class="form-label">본계 라이엇 ID 또는 PUUID</label><input class="form-input" id="alt-main" placeholder="닉네임#태그" autocomplete="off"></div>
@@ -706,6 +732,17 @@ body{font-family:var(--ff);-webkit-font-smoothing:antialiased;letter-spacing:-.1
           <button class="ac-btn btn-red" id="alt-stop" style="display:none" onclick="altStop()">중지</button>
           <div class="ac-help">게임 모드 상관없이(칼바람 · 일반 · 랭크 · 사용자 설정) 전적을 계정마다 최대 1000판까지 모아서 <b>게임한 시간</b>을 맞대 봐요. 기본으로 의심 계정을 먼저 받고, 본계는 <b>그 계정이 활동한 기간(앞뒤 7일)</b>의 경기만 받아요. 그래서 오래전에 삭제된 계정도 그 시기의 본계와 비교돼요. 한 사람은 두 게임을 동시에 할 수 없으니, 둘 다 자주 게임하는 시간대인데도 겹친 판이 거의 없으면 부계 정황, 우연히 겹칠 만큼 겹치면 관련 없는 계정, 같은 판에 함께 있었으면 다른 사람으로 봐요. '우연히 겹칠 만큼'은 의심 계정의 게임을 날짜만 앞뒤로 밀어서 겹치는 정도를 재서 정해요. 여기에 점멸 키(D/F) · 액티브 아이템 칸 · 제어 와드 칸 · 신발 칸 · 같이 하는 사람 · 시간대 · 챔피언을 더해 판단해요. 한 번 받은 경기는 저장돼서 다시 조사하면 빨라요. 판수가 많으면 라이엇 호출 한도 때문에 오래 걸릴 수 있어요. 삭제된 계정은 PUUID 를 넣으면 돼요 (룽잉닷컴 API 키로 얻은 PUUID 만 읽혀요).</div>
         </div>
+        <details class="fd-box" id="pc-box" open>
+          <summary>🖥️ PC 검사 <small>의심 유저가 방송을 켜고 링크를 열면, 그 PC에서 로그인한 롤 계정을 로그로 찾아 보여줘요</small></summary>
+          <div class="ac-form" style="margin:10px 0 0">
+            <div class="form-group" style="flex:1;min-width:220px;"><label class="form-label">등록 계정 (닉네임#태그 · 여러 개는 쉼표)</label><input class="form-input" id="pc-expect" placeholder="예) 룽잉#KR1" autocomplete="off"></div>
+            <div class="form-group" style="flex:1;min-width:180px;"><label class="form-label">메모 (관리자만 보여요)</label><input class="form-input" id="pc-memo" placeholder="예) 12/23 신고 건" autocomplete="off"></div>
+            <button class="ac-btn btn-blue" onclick="pcNew()">검사 링크 만들기</button>
+            <div class="ac-help">링크는 24시간 동안 쓸 수 있어요. 검사 받는 사람이 링크를 열고 <b>C:\Riot Games\League of Legends\Logs</b> 폴더를 고르면, 로그는 그 사람 브라우저 안에서만 읽고 계정 이름 · 접속 시각 · 게임 번호만 받아요. 방송 화면의 <b>검사 코드</b>가 여기 코드와 같은지 꼭 확인하세요.</div>
+          </div>
+          <div class="alt-saved-tools" style="margin-top:8px"><button class="btn-sm" onclick="pcList()">↻ 새로고침</button></div>
+          <div id="pc-list"></div>
+        </details>
         <details class="fd-box alt-saved" id="alt-saved">
           <summary>📁 저장된 조사 <small id="alt-saved-n"></small></summary>
           <div class="alt-saved-tools"><input class="form-input" id="alt-saved-q" placeholder="본계 · 의심 계정 · 메모로 찾기" autocomplete="off" oninput="altListRender()"><button class="btn-sm" onclick="altList()">↻ 새로고침</button></div>
@@ -927,6 +964,15 @@ body{font-family:var(--ff);-webkit-font-smoothing:antialiased;letter-spacing:-.1
         </div>
       </div>
       <div class="tab-panel" id="tab-system">
+        <div class="section-title">🔔 어드민 알림</div>
+        <div class="table-wrap" style="padding:16px 18px;margin-bottom:22px" id="ap-box">
+          <div style="font-size:12.5px;color:var(--text-muted);line-height:1.7">커뮤니티 신청 · 분석 의뢰 · 문의 · 외전 신청처럼 어드민에게 오는 일을 아래 디스코드 ID 의 휴대폰 · PC 로 앱 알림을 보내요. <b>알림 받는 시간과 상관없이 항상</b> 와요. 그 디스코드 계정으로 룽잉닷컴에 로그인해서 <b>앱 알림을 켜 둔 기기</b>가 있어야 해요. (디스코드 ID: 디스코드 설정 → 고급 → 개발자 모드 켜기 → 내 프로필을 우클릭 → 사용자 ID 복사)</div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;align-items:flex-start">
+            <div style="flex:1;min-width:240px"><div class="form-label" style="margin-bottom:6px">알림 받을 디스코드 ID (한 줄에 하나 · 최대 5개)</div><textarea class="form-input" id="ap-ids" rows="3" placeholder="123456789012345678" style="width:100%"></textarea><div id="ap-devs" style="font-size:12.5px;margin-top:6px"></div></div>
+            <div style="flex:1;min-width:240px"><div class="form-label" style="margin-bottom:6px">받을 알림</div><div id="ap-kinds" style="display:grid;gap:6px"></div></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn-sm" onclick="apSave()">💾 저장</button><button class="btn-sm" onclick="apTest()">🔔 테스트 알림</button><span id="ap-st" style="font-size:12px;color:var(--text-muted)"></span></div>
+        </div>
         <div class="section-title">사이트 설정</div>
         <div class="table-wrap">
           <div class="setting-row">
@@ -1102,6 +1148,8 @@ function showAdmin() {
   updateClock();
   setInterval(updateClock, 60000);
   loadDashboard();
+  if (location.hash === '#consult') { const n = document.querySelector('.nav-item[data-tab="consult"]'); if (n) switchTab('consult', n); }
+  else setTimeout(function () { try { crCount(); } catch (e) {} }, 1200);
 }
 
 function updateClock() {
@@ -1113,6 +1161,7 @@ const TAB_INFO = {
   dashboard: ['대시보드', '룽잉닷컴 전체 현황'], communities: ['커뮤니티 관리', '커뮤니티 정보 · 바로가기'], operators: ['운영진 관리', '관리자 계정 추가 · 제거'],
   site: ['사이트 운영', '점검 · 앱 버전 · 모닝 브리핑 · 멸망전 순서'], system: ['시스템 설정', '점검 · 커뮤니티 신청 · 전체 공지 · 비밀번호'],
   terms: ['약관 관리', '이용약관 · 개인정보 처리방침 · 운영정책 게시와 개정 이력'],
+  consult: ['분석 의뢰', '홍보 페이지(/consult)로 들어온 관리자 의뢰'],
   connect: ['소속 분석', '커넥트 서버 · 유저 소속 · 멤버 분포'], scores: ['내전 점수표 비교', '커뮤니티별 점수표'], acct: ['계정검사', '대리 · 위장 티어 정황 분석'], alt: ['부계 조사', '게임 시간 겹침 · 점멸 키 · 아이템 칸으로 본계-부계 정황 확인'], cron: ['수동 실행', '예약 작업을 지금 실행']
 };
 function switchTab(tab, el) {
@@ -1129,7 +1178,7 @@ function switchTab(tab, el) {
   if (tab === 'dashboard') loadDashboard();
   else if (tab === 'communities') loadCommunities();
   else if (tab === 'operators') loadOperators();
-  else if (tab === 'system') loadSystem();
+  else if (tab === 'system') { loadSystem(); try { apLoad(); } catch (e) {} }
   else if (tab === 'site') loadSite();
   else if (tab === 'terms') tmLoad();
   else if (tab === 'connect') loadConnectTab();
@@ -1137,6 +1186,7 @@ function switchTab(tab, el) {
   else if (tab === 'cron') admRunRender();
   else if (tab === 'acct') admRecentRender('acct');
   else if (tab === 'alt') { try { altInit(); } catch (e) {} }
+  else if (tab === 'consult') { try { crLoad(); } catch (e) {} }
 }
 function admNav(open) { document.body.classList.toggle('sb-open', !!open); }
 
@@ -3592,7 +3642,7 @@ async function admPushLoad() {
       '<button class="btn-sm btn-gold" onclick="admPushGen()">🔑 알림 키 만들기</button><div id="push-gen" style="margin-top:10px"></div>';
   if (key) admPushLog();
 }
-const _PUSH_KN = { new: '🆕 새 모집', full: '✅ 인원 다 참', start: '⚔️ 시작', pts: '🪙 포인트', notice: '📢 공지', test: '🔔 테스트', skip: '⏭ 건너뜀', fallback: '↪ 직접 처리', error: '⚠️ 오류' };
+const _PUSH_KN = { new: '🆕 새 모집', full: '✅ 인원 다 참', start: '⚔️ 시작', pts: '🪙 포인트', notice: '📢 공지', test: '🔔 테스트', consult: '📮 분석 의뢰', admin: '🔔 어드민', skip: '⏭ 건너뜀', fallback: '↪ 직접 처리', error: '⚠️ 오류' };
 async function admPushLog() {
   const box = document.getElementById('push-log'); if (!box) return;
   box.innerHTML = '<div class="spinner"></div>';
@@ -3724,7 +3774,7 @@ document.addEventListener('DOMContentLoaded', () => { admRecentRender('acct'); a
 })();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); admNav(false); } });
 </script>
-<script src="/admin-alt.js?v=5"></script>
+<script src="/admin-alt.js?v=9"></script>
 <script src="/terms-md.js?v=2"></script>
 </body>
 </html>

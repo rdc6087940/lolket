@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>룽잉닷컴 PC 검사</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/* 🖥️ 룽잉닷컴 PC 검사 — 방송 화면용 (관리자가 방송으로 지켜봐요)
+   로그는 이 브라우저 안에서만 읽어요. 서버로는 계정 이름 · 접속 시각 · 게임 ID · 그 판 명단 요약만 보내요. */
+:root{--bg:#070B12;--panel:#0F1520;--panel2:#141C2A;--line:rgba(255,255,255,.08);--text:#E8EDF5;--muted:#8A95A8;--teal:#0AC8B9;--gold:#F0C661;--red:#FF5A6A;--green:#35E08A;--blue:#5B8CFF;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(10,200,185,.10),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(91,140,255,.08),transparent 60%),var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 24px 40px}
+/* 머리 */
+.hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border:1px solid var(--line)}
+.hd .lg{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.4px}
+.hd .lg i{width:28px;height:28px;border-radius:8px;background:linear-gradient(140deg,var(--teal),#067F86);display:grid;place-items:center;font-style:normal;font-size:15px}
+.hd .lg small{font-size:13px;color:var(--muted);font-weight:700;margin-left:4px}
+.hd .sp{flex:1}
+.hd .code{display:flex;flex-direction:column;align-items:center;padding:6px 14px;border-radius:12px;background:rgba(240,198,97,.08);border:1px solid rgba(240,198,97,.35)}
+.hd .code small{font-size:10.5px;color:var(--gold);font-weight:800;letter-spacing:.5px}
+.hd .code b{font:900 22px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;color:#FFE7A8}
+.hd .clock{display:flex;flex-direction:column;align-items:flex-end}
+.hd .clock b{font:800 24px/1.1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.hd .clock small{font-size:11.5px;color:var(--muted)}
+.hd .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--red)}
+.hd .live i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+/* 단계 */
+.steps{display:flex;gap:8px;margin:16px 0}
+.steps div{flex:1;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:13.5px;font-weight:700;transition:all .3s}
+.steps div b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);font-size:12px}
+.steps div.on{color:var(--text);border-color:rgba(10,200,185,.5);background:rgba(10,200,185,.08)}
+.steps div.on b{background:var(--teal);color:#032421}
+.steps div.ok b{background:var(--green);color:#032010}
+.card{border-radius:18px;background:var(--panel);border:1px solid var(--line);padding:22px}
+.card h2{margin:0 0 6px;font-size:24px;letter-spacing:-.5px}
+.card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.7}
+.muted{color:var(--muted)}
+/* 소개 */
+.intro{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.priv{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.priv div{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--panel2);font-size:14px;line-height:1.6}
+.priv div i{font-style:normal;font-size:18px}
+.priv b{color:var(--text)}
+.path{display:flex;align-items:center;gap:8px;margin:14px 0 6px;padding:12px 14px;border-radius:12px;background:#0A0F18;border:1px dashed rgba(10,200,185,.45);font:700 15px ui-monospace,Menlo,Consolas,monospace;color:#9FF5EC;word-break:break-all}
+.path button{margin-left:auto;flex-shrink:0}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font:800 14.5px inherit;font-family:inherit;cursor:pointer;transition:transform .15s,background .2s}
+.btn:hover{background:rgba(255,255,255,.09)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,var(--teal),#079C96);color:#032421;border:0;box-shadow:0 10px 26px -12px rgba(10,200,185,.8)}
+.btn.big{height:58px;font-size:17px;width:100%;margin-top:10px}
+.btn.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:9px}
+.drop{margin-top:12px;padding:22px;border-radius:14px;border:2px dashed rgba(255,255,255,.14);text-align:center;color:var(--muted);font-size:14px;transition:all .2s}
+.drop.over{border-color:var(--teal);background:rgba(10,200,185,.06);color:var(--text)}
+.howto ol{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.9}
+.howto ol b{color:var(--text)}
+/* 진행 */
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin:16px 0 8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--green));transition:width .25s}
+.cnts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.cnts b{color:var(--text);font-variant-numeric:tabular-nums}
+/* 결과 */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile{padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.tile small{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+.tile b{display:block;font-size:30px;font-weight:900;letter-spacing:-.6px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.tile.hot{border-color:rgba(255,90,106,.45);background:linear-gradient(180deg,rgba(255,90,106,.10),var(--panel))}
+.tile.hot b{color:#FF9AA5}
+.alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.al{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;font-size:15.5px;font-weight:700;line-height:1.5;animation:rise .45s var(--ease) both}
+.al i{font-style:normal;font-size:22px}
+.al.r{background:rgba(255,90,106,.10);border:1px solid rgba(255,90,106,.45);color:#FFC2C9}
+.al.y{background:rgba(240,198,97,.08);border:1px solid rgba(240,198,97,.4);color:#FFE3A3}
+.al.g{background:rgba(53,224,138,.08);border:1px solid rgba(53,224,138,.35);color:#A8F5CC}
+.al small{display:block;font-weight:600;font-size:12.5px;opacity:.8}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.accs{display:flex;flex-direction:column;gap:10px}
+.acc{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:16px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);animation:rise .45s var(--ease) both}
+.acc.reg{border-color:rgba(53,224,138,.4)}
+.acc.unreg{border-color:rgba(255,90,106,.35)}
+.acc .tb{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-weight:900;font-size:13px;text-align:center;line-height:1.15;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.acc .nm{font-size:21px;font-weight:900;letter-spacing:-.4px;word-break:break-all}
+.acc .nm small{font-size:13px;color:var(--muted);font-weight:700;margin-left:6px}
+.acc .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:var(--muted)}
+.tag.g{background:rgba(53,224,138,.12);color:#8FF0BD}
+.tag.r{background:rgba(255,90,106,.12);color:#FF9AA5}
+.tag.y{background:rgba(240,198,97,.12);color:#FFD98A}
+.tag.b{background:rgba(91,140,255,.14);color:#AFC6FF}
+.acc .meta{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.6}
+.acc .meta b{color:var(--text)}
+.acc .rt{text-align:right;font-size:13px;color:var(--muted);line-height:1.6;white-space:nowrap}
+.acc .rt b{display:block;font-size:26px;color:var(--text);font-weight:900;font-variant-numeric:tabular-nums}
+.sec{margin:22px 0 10px;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px}
+.sec small{font-weight:600;color:var(--muted);font-size:12.5px}
+.tl{padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);overflow-x:auto}
+.tl svg{display:block;min-width:720px;width:100%}
+.tl text{font:700 11px 'Pretendard Variable',Pretendard,system-ui,sans-serif;fill:#8A95A8}
+.foot{margin-top:18px;font-size:12px;color:#5E6A7E;line-height:1.7}
+.err{margin-top:12px;padding:12px 14px;border-radius:12px;background:rgba(255,90,106,.1);border:1px solid rgba(255,90,106,.4);color:#FFC2C9;font-size:14px}
+.hide{display:none!important}
+@media (max-width:900px){.intro{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.acc{grid-template-columns:auto 1fr}.acc .rt{grid-column:1/-1;text-align:left}.hd .clock b{font-size:18px}}
+#main.settled .al,#main.settled .acc{animation:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <div class="lg"><i>R</i>룽잉닷컴 PC 검사<small id="hd-sub"></small></div>
+    <span class="live" title="이 화면은 지금 실시간으로 보이는 화면이에요"><i></i>LIVE</span>
+    <div class="sp"></div>
+    <div class="code" title="관리자 화면의 검사 코드와 같은지 확인하세요"><small>검사 코드</small><b id="hd-code">----</b></div>
+    <div class="clock"><b id="hd-clock">--:--:--</b><small id="hd-date"></small></div>
+  </header>
+
+  <div class="steps" id="steps"><div data-s="1"><b>1</b>로그 폴더 고르기</div><div data-s="2"><b>2</b>이 PC에서 읽기</div><div data-s="3"><b>3</b>라이엇 확인 · 결과</div></div>
+
+  <main id="main"><div class="card"><p>불러오는 중…</p></div></main>
+
+  <div class="foot">이 검사는 이 PC의 리그 오브 레전드 로그 파일만 이 브라우저 안에서 읽어요. 서버로는 계정 이름(라이엇 ID) · 계정 번호 · 접속 시각 · 게임 번호 · 그 판 참가자 명단만 보내고, 로그인 정보 · 토큰 · 파일 원본 · 폴더 경로는 보내지 않아요.</div>
+</div>
+
+<input type="file" id="dir-in" webkitdirectory directory multiple class="hide">
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.roonging.com';
+  var Q = new URLSearchParams(location.search), SID = Q.get('s') || '', KEY = Q.get('k') || '', VIEW = Q.get('view') === '1';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var C = null;   // 검사 정보 (서버)
+  var LOGS = 'C:\\Riot Games\\League of Legends\\Logs';
+
+  // ── 머리: 실시간 시계 (녹화가 아니라 지금 화면인지 관리자가 볼 수 있게) ──
+  function tick() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; $('hd-clock').textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); $('hd-date').textContent = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
+  tick(); setInterval(tick, 1000);
+  function step(n) { document.querySelectorAll('#steps div').forEach(function (el) { var s = +el.dataset.s; el.classList.toggle('on', s === n); el.classList.toggle('ok', s < n); }); }
+
+  async function call(op, extra) {
+    var r = await fetch(API + '/pc-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ op: op, s: SID, k: KEY }, extra || {})) });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (!j.ok && !j.retryAfter) { var er = new Error(j.error || ('오류 ' + r.status)); throw er; }
+    return j;
+  }
+  function fatal(msg) { $('main').innerHTML = '<div class="card"><h2>검사를 열 수 없어요</h2><p>' + esc(msg) + '</p></div>'; }
+
+  // ══ 로그 읽기 (이 브라우저 안에서만) ══
+  var RE = {
+    start: /Logging started at (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?)/,
+    rel: /^(\d{6})\.(\d{3})\|/,
+    alias: /Processed alias for puuid '([0-9a-f-]{36})' from userinfo: '([^']*)'/g,
+    cur: /CurrentSummoner: (\{[^\n]*\})/g,
+    plat: /"platformId\\?"\s*:\s*\\?"([A-Z0-9]{2,5})/,
+    plat2: /\/regions\/([A-Z0-9]{2,5})\/summoners\//,
+    cmd: /Command Line:\s*([^\n]*)/,
+    gid: /GameStartData::GameID=(\d+)/,
+    rofl: /([A-Z0-9]{2,5})-(\d{6,})\.rofl/,
+    tp: /-TargetPuuid=([0-9a-f-]{36})/,
+    pid: /-PlatformID=([A-Z0-9]{2,5})/,
+    sid: /SummonerID\((\d+)\)/,
+    ro: /ROST\| CONNECTION READY \| Team(Order|Chaos) \d+\) '([^']*)' - Champion\(([^)]*)\)[^\n]*?TeamBuilderRole\(([A-Z]*)\)/g
+  };
+  function tStart(txt, fname) {
+    var m = RE.start.exec(txt.slice(0, 400)); var s = m ? m[1] : null;
+    if (!s) { var f = /(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d)/.exec(fname || ''); if (f) s = f[1].replace(/T(\d\d)-(\d\d)-(\d\d)/, 'T$1:$2:$3'); }
+    var t = s ? new Date(s).getTime() : 0;   // 이 PC의 시간대 기준 (브라우저와 같아요)
+    return isFinite(t) ? t : 0;
+  }
+  function tRel(txt) {
+    // 마지막 줄의 '시작 후 몇 초' → 끝난 시각
+    var tail = txt.slice(-4000).split('\n'), sec = 0;
+    for (var i = tail.length - 1; i >= 0; i--) { var m = RE.rel.exec(tail[i]); if (m) { sec = +m[1] + (+m[2]) / 1000; break; } }
+    return sec;
+  }
+  function parseClient(txt, fname) {
+    var t0 = tStart(txt, fname); if (!t0) return null;
+    var accs = {}, m;
+    RE.alias.lastIndex = 0;
+    while ((m = RE.alias.exec(txt))) { var nm = m[2], ix = nm.lastIndexOf('#'); var a = accs[m[1]] || (accs[m[1]] = { raw: m[1] }); if (ix > 0) { a.n = nm.slice(0, ix).trim(); a.t = nm.slice(ix + 1).trim(); } }
+    RE.cur.lastIndex = 0;
+    while ((m = RE.cur.exec(txt))) {
+      try { var j = JSON.parse(m[1]); if (!j.puuid) continue; var b = accs[j.puuid] || (accs[j.puuid] = { raw: j.puuid }); if (j.gameName) b.n = j.gameName; if (j.tagLine) b.t = j.tagLine; b.aid = j.accountId || b.aid; b.sid = j.summonerId || b.sid; b.lv = j.summonerLevel || b.lv; } catch (e) {}
+    }
+    var pm = RE.plat.exec(txt) || RE.plat2.exec(txt), rg = pm ? pm[1] : 'KR';
+    var list = Object.keys(accs).map(function (k) { var a = accs[k]; a.rg = rg; return a; });
+    return { t: t0, e: t0 + Math.round(tRel(txt) * 1000), accs: list };
+  }
+  function parseGame(txt, fname) {
+    var t0 = tStart(txt, fname); if (!t0) return null;
+    var cm = RE.cmd.exec(txt), cmd = cm ? cm[1] : '';
+    var ty = /\.rofl/i.test(cmd) ? 'r' : /spectator/i.test(cmd) ? 's' : 'p';
+    var gm = RE.gid.exec(txt), g = gm ? +gm[1] : 0;
+    if (!g) { var rf = RE.rofl.exec(cmd); if (rf) g = +rf[2]; }
+    var pid = RE.pid.exec(cmd), rg = pid ? pid[1] : ((/\s([A-Z]{2,4}\d?)"\s*"-Product/.exec(cmd) || [])[1] || 'KR');
+    var sm = RE.sid.exec(txt), tp = RE.tp.exec(cmd), ro = [], m;
+    RE.ro.lastIndex = 0;
+    while ((m = RE.ro.exec(txt))) ro.push([m[2], m[1] === 'Chaos' ? 'C' : 'O', m[3], m[4]]);
+    return { g: g, t: t0, e: t0 + Math.round(tRel(txt) * 1000), ty: ty, sid: sm ? +sm[1] : 0, tp: tp ? tp[1] : '', rg: rg, ro: ro };
+  }
+  // 폴더에서 필요한 파일만 고르기: LeagueClient Logs/*_LeagueClient.log · GameLogs/*/*_r3dlog.txt
+  function kindOf(path) {
+    if (/(^|\/)LeagueClient Logs\/[^\/]*_LeagueClient\.log$/i.test(path)) return 'c';
+    if (/(^|\/)GameLogs\/[^\/]+\/[^\/]*_r3dlog\.txt$/i.test(path)) return 'g';
+    return '';
+  }
+  var WALK_OK = /^(Riot Games|League of Legends|Logs|LeagueClient Logs|GameLogs|\d{4}-\d\d-\d\dT[\d-]+)$/i;
+  async function walkHandle(dir, path, out, depth) {
+    for await (var ent of dir.values()) {
+      var p = path ? path + '/' + ent.name : ent.name;
+      if (ent.kind === 'file') { var k = kindOf(p); if (k) out.push({ k: k, path: p, get: function (h) { return function () { return h.getFile(); }; }(ent) }); }
+      else if (depth < 4 && WALK_OK.test(ent.name)) await walkHandle(ent, p, out, depth + 1);
+    }
+  }
+  function walkEntry(entry, path) {
+    return new Promise(function (res) {
+      var out = [];
+      (function go(en, p, depth, done) {
+        if (en.isFile) { var k = kindOf(p); if (k) out.push({ k: k, path: p, get: function () { return new Promise(function (r, j) { en.file(r, j); }); } }); done(); return; }
+        if (!en.isDirectory || (depth > 0 && !WALK_OK.test(en.name)) || depth > 4) { done(); return; }
+        var rd = en.createReader(), all = [];
+        (function more() { rd.readEntries(function (es) { if (!es.length) { var i = 0; (function nx() { if (i >= all.length) { done(); return; } var e = all[i++]; go(e, p + '/' + e.name, depth + 1, nx); })(); return; } all = all.concat(Array.prototype.slice.call(es)); more(); }, function () { done(); }); })();
+      })(entry, path || entry.name, 0, function () { res(out); });
+    });
+  }
+
+  async function scan(files) {
+    files = files.filter(function (f) { return f.k; });
+    var cl = files.filter(function (f) { return f.k === 'c'; }), gl = files.filter(function (f) { return f.k === 'g'; });
+    if (!cl.length) { showIntro('고른 폴더에서 롤 클라이언트 로그(LeagueClient Logs)를 찾지 못했어요. <b>' + esc(LOGS) + '</b> 폴더를 골라 주세요.'); return; }
+    step(2);
+    $('main').innerHTML = '<div class="card"><h2>이 PC의 로그를 읽는 중이에요</h2><p>파일은 서버로 보내지 않고 이 브라우저 안에서만 읽어요.</p>' +
+      '<div class="bar"><i id="sc-bar"></i></div><div class="cnts"><span>클라이언트 로그 <b id="sc-c">0</b> / ' + cl.length + '</span><span>게임 로그 <b id="sc-g">0</b> / ' + gl.length + '</span><span>찾은 계정 <b id="sc-a">0</b>개</span></div>' +
+      '<div class="accs" id="sc-list" style="margin-top:16px"></div></div>';
+    var A = {}, games = [], nC = 0, nG = 0, total = cl.length + gl.length, done = 0, minT = 0, maxT = 0;
+    var seenA = function () {
+      var keys = Object.keys(A); $('sc-a').textContent = keys.length;
+      $('sc-list').innerHTML = keys.map(function (k) { var a = A[k]; return '<div class="acc"><div class="tb">' + (a.lv ? 'Lv.' + a.lv : '?') + '</div><div><div class="nm">' + esc(a.n || '(이름 없음)') + (a.t ? '<small>#' + esc(a.t) + '</small>' : '') + '</div><div class="meta">접속 <b>' + a.ses.length + '</b>회</div></div></div>'; }).join('');
+    };
+    var bump = function (t) { if (!t) return; if (!minT || t < minT) minT = t; if (t > maxT) maxT = t; };
+    for (var i = 0; i < cl.length; i++) {
+      try {
+        var f = await cl[i].get(), txt = await f.text(), r = parseClient(txt, f.name);
+        if (r) {
+          nC++; bump(r.t); bump(r.e);
+          r.accs.forEach(function (a) {
+            var x = A[a.raw] || (A[a.raw] = { raw: a.raw, ses: [] });
+            ['n', 't', 'aid', 'sid', 'lv', 'rg'].forEach(function (k) { if (a[k] && (!x[k] || r.t >= (x._lt || 0))) x[k] = a[k]; });
+            x._lt = Math.max(x._lt || 0, r.t); x.ses.push([r.t, Math.max(r.e, r.t)]);
+          });
+        }
+      } catch (e) {}
+      done++; $('sc-c').textContent = i + 1; $('sc-bar').style.width = (done / total * 100).toFixed(1) + '%';
+      if (i % 5 === 0) { seenA(); await new Promise(function (r) { setTimeout(r, 0); }); }
+    }
+    seenA();
+    for (var j = 0; j < gl.length; j++) {
+      try { var f2 = await gl[j].get(), t2 = await f2.text(), g = parseGame(t2, f2.name); if (g && g.g) { nG++; bump(g.t); games.push(g); } } catch (e) {}
+      done++; $('sc-g').textContent = j + 1; $('sc-bar').style.width = (done / total * 100).toFixed(1) + '%';
+      if (j % 10 === 0) await new Promise(function (r) { setTimeout(r, 0); });
+    }
+    var acc = Object.keys(A).map(function (k) { var a = A[k]; a.ses.sort(function (x, y) { return x[0] - y[0]; }); a.cnt = a.ses.length; delete a._lt; return a; });
+    if (!acc.length) { showIntro('로그는 읽었지만 로그인한 계정 정보를 찾지 못했어요. 롤 클라이언트로 한 번 이상 로그인한 PC인지 확인해 주세요.'); return; }
+    games.sort(function (x, y) { return y.t - x.t; });
+    var sum = { v: 1, range: { a: minT, b: maxT }, nClient: nC, nGame: nG,
+      nPlay: games.filter(function (g) { return g.ty === 'p'; }).length, nSpec: games.filter(function (g) { return g.ty === 's'; }).length, nReplay: games.filter(function (g) { return g.ty === 'r'; }).length,
+      acc: acc, games: games.filter(function (g) { return g.ty !== 'r'; }).slice(0, 400) };
+    try { await call('submit', { sum: sum }); }
+    catch (e) { $('main').insertAdjacentHTML('beforeend', '<div class="err">⚠️ ' + esc(e.message) + '</div>'); return; }
+    C.sum = sum; C.vr = null; C.st = 'sub';
+    await verify();
+  }
+
+  // ══ 라이엇 확인 (서버가 조금씩 나눠서 해요) ══
+  var VB = false;
+  async function verify() {
+    step(3);
+    render(true);
+    if (VB) return; VB = true;
+    try {
+      var still = 0, prev = '';
+      for (var guard = 0; guard < 40; guard++) {
+        var j;
+        try { j = await call('verify'); } catch (e) { render(false, e.message); return; }
+        C.vr = j.vr;
+        if (j.done) { render(false); return; }
+        var sig = JSON.stringify([j.vr && j.vr.acc, j.vr && j.vr.game]);
+        if (sig === prev && !j.retryAfter) { if (++still >= 3) { render(false, '라이엇 확인이 더 진행되지 않아요'); return; } } else still = 0;
+        prev = sig; render(true);
+        await new Promise(function (r) { setTimeout(r, (j.retryAfter ? j.retryAfter * 1000 : 1500)); });
+      }
+      render(false, '라이엇 확인이 오래 걸려요');
+    } finally { VB = false; }
+  }
+
+  // ══ 결과 ══
+  var TIER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+  var TKO = { IRON: '아이언', BRONZE: '브론즈', SILVER: '실버', GOLD: '골드', PLATINUM: '플래티넘', EMERALD: '에메랄드', DIAMOND: '다이아몬드', MASTER: '마스터', GRANDMASTER: '그랜드마스터', CHALLENGER: '챌린저' };
+  var TCOL = { IRON: '#8C7A6E', BRONZE: '#B07A54', SILVER: '#A9B4C2', GOLD: '#E6B455', PLATINUM: '#3FC4B5', EMERALD: '#2ECC71', DIAMOND: '#6E9BFF', MASTER: '#B36BFF', GRANDMASTER: '#FF5A6A', CHALLENGER: '#F4D27A' };
+  var RK = { IV: 0, III: 1, II: 2, I: 3 };
+  function tScore(t) { if (!t) return -1; var i = TIER.indexOf(t.tier); if (i < 0) return -1; return i >= 7 ? 28 + (i - 7) * 1000 + (t.lp || 0) / 10 : i * 4 + (RK[t.rank] || 0); }
+  function tName(t) { if (!t) return '언랭'; var i = TIER.indexOf(t.tier); return (TKO[t.tier] || t.tier) + (i >= 7 ? ' ' + (t.lp || 0) + 'LP' : ' ' + ({ IV: 4, III: 3, II: 2, I: 1 }[t.rank] || '')); }
+  function best(v) { if (!v || !v.tiers) return null; var so = v.tiers.filter(function (t) { return t.q === 'RANKED_SOLO_5x5'; })[0], fl = v.tiers.filter(function (t) { return t.q === 'RANKED_FLEX_SR'; })[0]; return tScore(so) >= tScore(fl) ? (so || fl || null) : fl; }
+  function fdate(t, withT) { if (!t) return '-'; var d = new Date(t); var s = d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); if (withT) s += ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); return s; }
+  function ago(t) { var d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? '오늘' : d + '일 전'; }
+  function norm(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+  function isReg(a, v) {
+    var ex = (C.expect || []).map(norm); if (!ex.length) return null;
+    return ex.indexOf(norm(a.n + '#' + a.t)) >= 0 || !!(v && v.name && ex.indexOf(norm(v.name + '#' + v.tag)) >= 0);
+  }
+  function render(busy, err) {
+    var S = C.sum, V = C.vr || { acc: {}, game: {} }; if (!S) return;
+    var acc = S.acc.slice().sort(function (x, y) { return (y.ses.length ? y.ses[y.ses.length - 1][1] : 0) - (x.ses.length ? x.ses[x.ses.length - 1][1] : 0); });
+    var days = S.range.a ? Math.max(1, Math.round((S.range.b - S.range.a) / 864e5)) : 0;
+    var hasEx = (C.expect || []).length > 0;
+    var unreg = hasEx ? acc.filter(function (a) { return isReg(a, V.acc[a.raw]) === false; }) : [];
+    // 등록 계정 최고 티어 vs 다른 계정 최고 티어
+    var regBest = null, othBest = null, othA = null;
+    acc.forEach(function (a) { var v = V.acc[a.raw], b = best(v); if (!b) return; if (hasEx && isReg(a, v)) { if (tScore(b) > tScore(regBest)) regBest = b; } else if (tScore(b) > tScore(othBest)) { othBest = b; othA = a; } });
+    var gk = Object.keys(V.game || {}), gOk = gk.filter(function (k) { return V.game[k] === 'ok'; }).length, gBad = gk.filter(function (k) { return V.game[k] === 'bad'; }).length;
+    var al = [];
+    if (acc.length > 1) al.push(['r', '⚠️', '이 PC에서 계정 <b>' + acc.length + '개</b>를 사용했어요', '같은 PC를 가족 · 친구와 같이 쓰는 경우도 있으니 접속 시간대를 함께 보세요']);
+    if (hasEx && unreg.length) al.push(['r', '🚩', '등록 계정이 아닌 계정 <b>' + unreg.length + '개</b>: ' + unreg.slice(0, 4).map(function (a) { return esc(a.n + '#' + a.t); }).join(', ') + (unreg.length > 4 ? ' 외' : ''), '']);
+    if (hasEx && othBest && (!regBest || tScore(othBest) > tScore(regBest))) al.push(['r', '📈', '등록 계정보다 높은 티어 계정이 있어요: <b>' + esc(othA.n + '#' + othA.t) + ' · ' + tName(othBest) + '</b>', '등록 계정 최고 ' + (regBest ? tName(regBest) : '언랭') + ' → 위장티어 의심']);
+    if (hasEx && !acc.some(function (a) { return isReg(a, V.acc[a.raw]); })) al.push(['y', '❓', '등록 계정(' + esc((C.expect || []).join(', ')) + ')으로 이 PC에서 접속한 기록이 없어요', '다른 PC로 하는 계정이거나 로그가 지워졌을 수 있어요']);
+    if (days && days < 7) al.push(['y', '🕳️', '로그가 남아 있는 기간이 <b>' + days + '일</b>밖에 안 돼요', '로그를 지웠거나 새로 설치한 PC일 수 있어요']);
+    if (gBad) al.push(['r', '❌', '게임 기록 대조 불일치 <b>' + gBad + '판</b>', '로그의 계정이 실제 그 판에 없었어요 (로그 조작 의심)']);
+    else if (gOk) al.push(['g', '✅', '게임 기록 대조 <b>' + gOk + '판 모두 일치</b>', '로그의 계정이 라이엇 기록상 실제로 그 판을 플레이했어요']);
+    if (acc.length === 1 && hasEx && isReg(acc[0], V.acc[acc[0].raw])) al.push(['g', '✅', '이 PC에서는 등록 계정 하나만 사용했어요', '']);
+    var vn = acc.filter(function (a) { return V.acc[a.raw]; }).length;
+    var h = '';
+    if (busy) h += '<div class="al y" style="margin-bottom:12px"><i>⏳</i><div>라이엇에서 계정 · 티어 · 게임 기록을 확인하는 중이에요 (' + vn + ' / ' + acc.length + ' 계정' + (V.gameTotal != null ? ' · 게임 ' + gk.length + ' / ' + V.gameTotal + '판' : '') + ')</div></div>';
+    if (err) h += '<div class="err">⚠️ ' + esc(err) + ' <button class="btn sm" onclick="pcVerify()">다시 확인</button></div>';
+    h += '<div class="tiles">' +
+      '<div class="tile' + (acc.length > 1 ? ' hot' : '') + '"><small>이 PC에서 사용한 계정</small><b>' + acc.length + '개</b><span>' + (hasEx ? '미등록 ' + unreg.length + '개' : '등록 계정 미지정') + '</span></div>' +
+      '<div class="tile' + (days && days < 7 ? ' hot' : '') + '"><small>로그 기간</small><b>' + days + '일</b><span>' + fdate(S.range.a) + ' ~ ' + fdate(S.range.b) + '</span></div>' +
+      '<div class="tile"><small>클라이언트 실행</small><b>' + (S.nClient || 0) + '회</b><span>로그 파일 기준</span></div>' +
+      '<div class="tile"><small>게임 기록</small><b>' + (S.nPlay || 0) + '판</b><span>관전 ' + (S.nSpec || 0) + ' · 리플레이 ' + (S.nReplay || 0) + '</span></div></div>';
+    if (al.length) h += '<div class="alerts">' + al.map(function (a, i) { return '<div class="al ' + a[0] + '" style="animation-delay:' + (i * .08) + 's"><i>' + a[1] + '</i><div>' + a[2] + (a[3] ? '<small>' + a[3] + '</small>' : '') + '</div></div>'; }).join('') + '</div>';
+    h += '<div class="sec">🧾 이 PC에서 로그인한 계정 <small>마지막 접속이 최근인 순서</small></div><div class="accs">';
+    acc.forEach(function (a, i) {
+      var v = V.acc[a.raw], b = best(v), reg = hasEx ? isReg(a, v) : null, last = a.ses.length ? a.ses[a.ses.length - 1][1] : 0, first = a.ses.length ? a.ses[0][0] : 0;
+      var hrs = a.ses.reduce(function (s, x) { return s + Math.max(0, x[1] - x[0]); }, 0) / 36e5;
+      var plays = S.games.filter(function (g) { return g.ty === 'p' && a.sid && g.sid === a.sid; });
+      var gv = plays.map(function (g) { return V.game && V.game[g.g]; }).filter(Boolean), gvo = gv.filter(function (x) { return x === 'ok'; }).length, gvb = gv.filter(function (x) { return x === 'bad'; }).length;
+      var tags = [];
+      if (reg === true) tags.push('<span class="tag g">✅ 등록 계정</span>'); else if (reg === false) tags.push('<span class="tag r">🚩 미등록</span>');
+      if (!v) tags.push('<span class="tag">⏳ 확인 중</span>');
+      else if (v.st === 'ok') tags.push('<span class="tag b">라이엇 확인</span>');
+      else if (v.st === 'renamed') tags.push('<span class="tag y">이름 바뀜 → ' + esc(v.name + '#' + v.tag) + '</span>');
+      else if (v.st === 'gone') tags.push('<span class="tag r">삭제된 계정</span>');
+      else tags.push('<span class="tag y">라이엇에서 못 찾음</span>');
+      if (gvb) tags.push('<span class="tag r">❌ 게임 대조 불일치 ' + gvb + '</span>'); else if (gvo) tags.push('<span class="tag g">게임 대조 ' + gvo + '/' + gv.length + ' 일치</span>');
+      var tc = b ? TCOL[b.tier] : '#3A4558';
+      h += '<div class="acc ' + (reg === true ? 'reg' : reg === false ? 'unreg' : '') + '" style="animation-delay:' + (i * .06) + 's">' +
+        '<div class="tb" style="border-color:' + tc + ';color:' + tc + ';background:' + tc + '1A">' + (b ? esc(tName(b)).replace(' ', '<br>') : (v ? '언랭' : '…')) + '</div>' +
+        '<div><div class="nm">' + esc(a.n || '(이름 없음)') + (a.t ? '<small>#' + esc(a.t) + '</small>' : '') + '</div><div class="tags">' + tags.join('') + '</div>' +
+        '<div class="meta">레벨 <b>' + ((v && v.lv) || a.lv || '?') + '</b> · 첫 접속 <b>' + fdate(first, 1) + '</b> · 마지막 접속 <b>' + fdate(last, 1) + '</b> (' + (last ? ago(last) : '-') + ')' +
+        (v && v.tiers && v.tiers.length ? ' · ' + v.tiers.map(function (t) { return (t.q === 'RANKED_SOLO_5x5' ? '솔랭 ' : t.q === 'RANKED_FLEX_SR' ? '자랭 ' : '') + tName(t) + ' (' + t.w + '승 ' + t.l + '패)'; }).join(' · ') : '') + '</div></div>' +
+        '<div class="rt"><b>' + a.ses.length + '회</b>접속 · 약 ' + (hrs >= 10 ? Math.round(hrs) : hrs.toFixed(1)) + '시간<br>게임 기록 ' + plays.length + '판</div></div>';
+    });
+    h += '</div>';
+    h += '<div class="sec">🗓️ 접속 타임라인 <small>계정마다 클라이언트를 켠 때 · 같은 날 여러 계정을 번갈아 썼는지 보세요</small></div><div class="tl">' + timeline(acc, S.range) + '</div>';
+    var M = $('main'), was = M.firstElementChild && M.querySelector('[data-res]');
+    h = '<div data-res hidden></div>' + h;
+    if (was && M._rh === h) return;
+    M._rh = h;
+    M.classList.toggle('settled', !!was);
+    M.innerHTML = h;
+  }
+  function timeline(acc, R) {
+    if (!R.a || !acc.length) return '<p class="muted">기록이 없어요</p>';
+    var W = 1000, L = 170, top = 26, rowH = 30, H = top + acc.length * rowH + 10, a = R.a, b = Math.max(R.b, a + 864e5), sx = function (t) { return L + (t - a) / (b - a) * (W - L - 10); };
+    var COLS = ['#0AC8B9', '#FF5A6A', '#F0C661', '#5B8CFF', '#B36BFF', '#35E08A', '#FF9F43', '#EB459E'];
+    var g = '';
+    var days = (b - a) / 864e5, stepD = days > 120 ? 30 : days > 40 ? 7 : days > 10 ? 2 : 1, d0 = new Date(a); d0.setHours(0, 0, 0, 0);
+    for (var t = d0.getTime(); t <= b; t += stepD * 864e5) { if (t < a) continue; var x = sx(t); g += '<line x1="' + x + '" y1="' + (top - 6) + '" x2="' + x + '" y2="' + (H - 6) + '" stroke="rgba(255,255,255,.05)"/><text x="' + x + '" y="14" text-anchor="middle">' + (new Date(t).getMonth() + 1) + '/' + new Date(t).getDate() + '</text>'; }
+    acc.forEach(function (ac, i) {
+      var y = top + i * rowH + rowH / 2, c = COLS[i % COLS.length];
+      g += '<text x="' + (L - 10) + '" y="' + (y + 4) + '" text-anchor="end" style="fill:#C9D1DC">' + esc((ac.n || '?').slice(0, 14) + (ac.t ? '#' + ac.t : '')) + '</text><line x1="' + L + '" y1="' + y + '" x2="' + (W - 10) + '" y2="' + y + '" stroke="rgba(255,255,255,.06)"/>';
+      ac.ses.forEach(function (s) { var x1 = sx(s[0]), x2 = Math.max(x1 + 3, sx(s[1])); g += '<rect x="' + x1.toFixed(1) + '" y="' + (y - 7) + '" width="' + (x2 - x1).toFixed(1) + '" height="14" rx="3" fill="' + c + '" opacity=".85"><title>' + esc(ac.n) + ' · ' + fdate(s[0], 1) + ' ~ ' + fdate(s[1], 1) + '</title></rect>'; });
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="계정별 접속 타임라인">' + g + '</svg>';
+  }
+  window.pcVerify = verify;
+
+  // ══ 1단계: 폴더 고르기 ══
+  function showIntro(errHtml) {
+    step(1);
+    var dirApi = !!window.showDirectoryPicker;
+    $('main').innerHTML = '<div class="intro"><div class="card"><h2>롤 로그 폴더를 골라 주세요</h2><p>이 PC에서 어떤 계정으로 롤에 로그인했는지, 롤이 남긴 로그 파일로 확인해요.</p>' +
+      '<div class="path"><span>' + esc(LOGS) + '</span><button class="btn sm" id="cp-path">경로 복사</button></div>' +
+      '<button class="btn pri big" id="pick">📂 Logs 폴더 고르기</button>' +
+      '<div class="drop" id="drop">또는 <b>Logs 폴더</b>를 여기로 끌어다 놓아도 돼요</div>' + (errHtml ? '<div class="err">' + errHtml + '</div>' : '') + '</div>' +
+      '<div class="card howto"><h2 style="font-size:19px">이렇게 해 주세요</h2><ol>' +
+      '<li><b>방송 화면에 이 창</b>이 보이게 해 주세요</li>' +
+      '<li><b>📂 Logs 폴더 고르기</b>를 눌러요</li>' +
+      '<li>주소창에 위 경로를 붙여 넣고 <b>Logs</b> 폴더를 골라요</li>' +
+      '<li>' + (dirApi ? '"파일 보기 허용" 창이 뜨면 <b>보기</b>를 눌러요' : '"파일 업로드" 확인 창이 뜨면 <b>업로드</b>를 눌러요 (실제로는 서버로 올라가지 않아요)') + '</li></ol>' +
+      '<div class="priv"><div><i>🔒</i><span><b>로그인 정보는 열지 않아요.</b> 롤 로그 파일(LeagueClient Logs · GameLogs)만 읽어요.</span></div>' +
+      '<div><i>💻</i><span>파일은 <b>이 브라우저 안에서만</b> 읽고, 원본은 어디로도 보내지 않아요.</span></div>' +
+      '<div><i>📤</i><span>보내는 것: 로그인한 <b>라이엇 ID · 계정 번호 · 접속 시각 · 게임 번호 · 그 판 참가자 명단</b></span></div></div></div></div>';
+    $('cp-path').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(LOGS) : Promise.reject()).then(function () { $('cp-path').textContent = '복사됨'; }).catch(function () {}); };
+    $('pick').onclick = async function () {
+      if (window.showDirectoryPicker) {
+        try { var dir = await window.showDirectoryPicker({ id: 'roonging-lol-logs', mode: 'read' }); var out = []; await walkHandle(dir, dir.name, out, 0); await scan(out); }
+        catch (e) { if (e && e.name !== 'AbortError') showIntro('폴더를 읽지 못했어요: ' + esc(e.message || e)); }
+      } else $('dir-in').click();
+    };
+    var dz = $('drop');
+    dz.ondragover = function (e) { e.preventDefault(); dz.classList.add('over'); };
+    dz.ondragleave = function () { dz.classList.remove('over'); };
+    dz.ondrop = async function (e) {
+      e.preventDefault(); dz.classList.remove('over');
+      var items = e.dataTransfer && e.dataTransfer.items; if (!items || !items.length) return;
+      var ent = items[0].webkitGetAsEntry && items[0].webkitGetAsEntry(); if (!ent) return;
+      var out = await walkEntry(ent, ent.name); await scan(out);
+    };
+  }
+  $('dir-in').addEventListener('change', async function () {
+    var fs = Array.prototype.slice.call(this.files || []);
+    var out = fs.map(function (f) { var p = (f.webkitRelativePath || f.name).replace(/\\/g, '/'); return { k: kindOf(p), path: p, get: function () { return Promise.resolve(f); } }; });
+    this.value = ''; await scan(out);
+  });
+
+  // ══ 시작 ══
+  (async function () {
+    if (!SID || !KEY) { fatal('검사 링크가 올바르지 않아요. 관리자에게 받은 링크로 다시 열어 주세요.'); return; }
+    try { var j = await call('open'); C = j.check; }
+    catch (e) { fatal(e.message); return; }
+    $('hd-code').textContent = C.code || '----';
+    if ((C.expect || []).length) $('hd-sub').textContent = '· 등록 계정 ' + C.expect.join(', ');
+    if (C.sum) {
+      if (C.vr && C.vr.done) { step(3); render(false); }
+      else await verify();
+      if (VIEW) return;
+      $('main').insertAdjacentHTML('beforeend', '<div style="margin-top:16px;text-align:right"><button class="btn sm" id="re">다시 검사하기</button></div>');
+      $('re').onclick = function () { showIntro(); };
+      return;
+    }
+    if (VIEW) {
+      step(1); $('main').innerHTML = '<div class="card"><h2>아직 검사 전이에요</h2><p>검사 받는 사람이 링크를 열고 로그 폴더를 고르면 이 화면에 결과가 나와요. 10초마다 다시 확인해요.</p></div>';
+      var iv = setInterval(async function () { try { var j2 = await call('open'); if (j2.check.sum) { clearInterval(iv); C = j2.check; if (C.vr && C.vr.done) { step(3); render(false); } else await verify(); } } catch (e) {} }, 10000);
+      return;
+    }
+    if (Date.now() > (C.exp || 0)) { fatal('검사 링크 기간(24시간)이 지났어요. 관리자에게 새 링크를 받아 주세요.'); return; }
+    showIntro();
+  })();
+  // 테스트용
+  window._pcParse = { client: parseClient, game: parseGame, kind: kindOf };
+})();
+</script>
+</body>
+</html>

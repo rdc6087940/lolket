@@ -708,6 +708,8 @@ const _WORKER = {
     // ── 어드민 API ──
     if (path === '/admin-login' && request.method === 'POST') return handleLogin(request, env);
     if (path === '/acct-check' && request.method === 'POST') return handleAcctCheck(request, env);   // 계정검사 (관리자 콘솔)
+    if (path === '/pc-check' && request.method === 'POST') return handlePcCheck(request, env);
+    if (path === '/consult-req' && request.method === 'POST') return handleConsultReq(request, env);   // 📮 분석 의뢰 (누구나 · 관리자 콘솔에서 확인)   // 🖥️ PC 검사 (검사 링크를 가진 사람만)
     if (path === '/system-connect-write' && request.method === 'POST') return handleConnectWrite(request, env);
     if (path === '/system-connect-cache-write' && request.method === 'POST') return handleConnectCacheWrite(request, env);
     if (path === '/admin-list' && request.method === 'POST') return handleAdminList(request, env);
@@ -759,8 +761,13 @@ const _WORKER = {
     if (path === '/report' && request.method === 'POST') {
       try {
         const data = await request.json();
-        const result = await sendDiscordReport(env, data);
-        return json(result);
+        let result, fail = '';
+        try { result = await sendDiscordReport(env, data); } catch (e) { fail = e.message; }
+        { const LB = { bug: '🐛 버그', feedback: '💡 피드백', inquiry: '❓ 문의' }, pv = !!data.isPrivate;
+          const pr = _adminNotify(env, pv ? 'private' : 'report', { t: (pv ? '🔒 비공개 ' : '') + (LB[data.category] || '❓ 문의') + ' · ' + String(data.title || '').slice(0, 50), b: (fail ? '(디스코드에 못 올렸어요) ' : '') + String(data.content || '') + (data.contact ? ' · 연락 ' + String(data.contact).slice(0, 40) : ''), u: result && result.url ? result.url : '/admin.html' });
+          if (ctx) ctx.waitUntil(pr); else await pr; }
+        if (fail) throw new Error(fail);
+        return json({ ok: true });
       } catch(e) { return json({ ok: false, error: e.message }, 500); }
     }
 
@@ -2602,7 +2609,8 @@ async function sendDiscordReport(env, data) {
     const err = await res.text();
     throw new Error('Discord API ' + res.status + ': ' + err);
   }
-  return { ok: true };
+  let th = null; try { th = await res.json(); } catch (e) {}
+  return { ok: true, url: th && th.id && th.guild_id ? `https://discord.com/channels/${th.guild_id}/${th.id}` : '' };
 }
 
 
@@ -3126,6 +3134,20 @@ async function handleDbWrite(request, env, ctx) {
     if (resText === 'null' && writeData !== null && writeData !== undefined) return json({ ok: false, error: 'Firebase Rules에 의해 거부됨' }, 403);
     { const _tpm = /^communities\/([^/]+)\/match_templates($|\/)/.exec(dbPath); if (_tpm) { const _p = _tplPanelSync(env, _tpm[1]).catch(() => {}); if (ctx) ctx.waitUntil(_p); else await _p; } }   // 📋 디스코드 템플릿 버튼 목록 맞추기
     { const _at = _achHookTargets(dbPath, writeData); if (_at.length) await _achHookRun(env, _at); }   // 🪙 업적 포인트 (부여 · 취소)
+    // 🔔 어드민 알림: 새 커뮤니티 신청 · 외전 신청
+    if (/^applies\/[^/]+$/.test(dbPath) && writeData && writeData.status === '신청요청' && !(session && session.role === 'master')) {
+      const _p = _adminNotify(env, 'apply', { t: '🏠 새 커뮤니티 신청 · ' + String(writeData.community || '').slice(0, 40), b: String(writeData.name || '') + (writeData.desc ? ' · ' + String(writeData.desc) : ''), u: '/', tag: 'apply-' + dbPath.split('/')[1] });
+      if (ctx) ctx.waitUntil(_p); else await _p;
+    }
+    { const _rm = /^recruit_applies\/([^/]+)\/([^/]+)$/.exec(dbPath);
+      if (_rm && writeData && typeof writeData === 'object') {
+        const _p = (async () => {
+          const rc = await fetch(`${dbUrl}/recruits/${_rm[1]}.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          const n = writeData.players && typeof writeData.players === 'object' ? Object.keys(writeData.players).length : 0;
+          await _adminNotify(env, 'recruit', { t: '⚔️ 외전 신청 · ' + String(writeData.communityName || _rm[2]).slice(0, 30) + ' → ' + String((rc && (rc.communityName || rc.title)) || '외전').slice(0, 30), b: (rc && rc.title ? rc.title + ' · ' : '') + (n ? '원정팀 ' + n + '명' : ''), u: '/', tag: 'recruit-' + _rm[1] + '-' + _rm[2] });
+        })().catch(() => {});
+        if (ctx) ctx.waitUntil(_p); else await _p;
+      } }
     if (isMatchRoot) {
       // 내전 종료 · 쫑 → 음성방 정리 · 토너먼트 코드 반납 (방이 없으면 아무 일도 안 해요)
       if (writeData && (writeData.status === '내전 종료' || writeData.status === '내전 쫑')) {
@@ -3729,6 +3751,192 @@ function _acCompact(m, tl, puuid) {
   }
   return g;
 }
+// ══ 🖥️ PC 검사 (부계 · 위장티어) ══
+//   관리자가 admin 부계 조사에서 검사 링크를 만들면, 의심 유저가 방송을 켠 채 /pc-check 를 열고 롤 Logs 폴더를 골라요.
+//   로그는 브라우저 안에서만 읽고 '요약'(계정 라이엇 ID · 내부 계정 번호 · 접속 시각 · 게임 ID · 그 판 10명 명단)만 보내요. 원본 · 토큰 · 경로는 안 받아요.
+//   pc_check/{sid} = { k, at, by, exp, expect:[라이엇 ID], memo, code, st:'new'|'sub', n, subAt, sum, vr:{ acc:{raw:{…}}, game:{gid:'ok'|'bad'|'nf'} } }
+//   pc_check_idx/{sid} = 목록용 요약
+const _PC_PLAT = { KR: ['kr', 'asia'], JP1: ['jp1', 'asia'], JP: ['jp1', 'asia'], NA1: ['na1', 'americas'], NA: ['na1', 'americas'], BR1: ['br1', 'americas'], LA1: ['la1', 'americas'], LA2: ['la2', 'americas'], EUW1: ['euw1', 'europe'], EUW: ['euw1', 'europe'], EUN1: ['eun1', 'europe'], TR1: ['tr1', 'europe'], RU: ['ru', 'europe'], OC1: ['oc1', 'sea'], SG2: ['sg2', 'sea'], PH2: ['ph2', 'sea'], TH2: ['th2', 'sea'], TW2: ['tw2', 'sea'], VN2: ['vn2', 'sea'] };
+function _pcPlat(rg) { return _PC_PLAT[String(rg || 'KR').toUpperCase()] || _PC_PLAT.KR; }
+function _pcId() { return 'pc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+function _pcKey() { let s = ''; const a = crypto.getRandomValues(new Uint8Array(18)); a.forEach(b => { s += 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]; }); return s; }
+function _pcOkSid(x) { return /^pc_\d{10,16}_[a-z0-9]{4,8}$/.test(String(x || '')); }
+const _pcRawRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const _pcStr = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').slice(0, n);
+// 브라우저가 보낸 요약을 정리해요 (모양이 맞는 값만 · 크기 제한)
+function _pcCleanSum(s) {
+  if (!s || typeof s !== 'object') return null;
+  const num = (v) => { const n = Number(v); return isFinite(n) && n > 0 ? Math.floor(n) : 0; };
+  const T0 = Date.UTC(2009, 0, 1), T1 = Date.now() + 864e5, okT = (t) => t >= T0 && t <= T1;
+  const acc = (Array.isArray(s.acc) ? s.acc : []).slice(0, 60).map(a => {
+    if (!a || !_pcRawRe.test(String(a.raw || ''))) return null;
+    const ses = (Array.isArray(a.ses) ? a.ses : []).map(x => Array.isArray(x) ? [num(x[0]), num(x[1])] : null).filter(x => x && okT(x[0])).slice(-600);
+    return { raw: String(a.raw), n: _pcStr(a.n, 40), t: _pcStr(a.t, 12), aid: num(a.aid), sid: num(a.sid), lv: Math.min(5000, num(a.lv)), rg: _pcStr(a.rg, 6).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'KR', cnt: Math.min(100000, num(a.cnt) || ses.length), ses };
+  }).filter(Boolean);
+  if (!acc.length) return null;
+  const games = (Array.isArray(s.games) ? s.games : []).slice(0, 400).map(g => {
+    if (!g || !num(g.g) || !okT(num(g.t))) return null;
+    const ro = (Array.isArray(g.ro) ? g.ro : []).slice(0, 12).map(r => Array.isArray(r) ? [_pcStr(r[0], 40), r[1] === 'C' ? 'C' : 'O', _pcStr(r[2], 24), _pcStr(r[3], 10)] : null).filter(Boolean);
+    return { g: num(g.g), t: num(g.t), e: num(g.e), ty: g.ty === 's' ? 's' : 'p', sid: num(g.sid), tp: _pcRawRe.test(String(g.tp || '')) ? String(g.tp) : '', rg: _pcStr(g.rg, 6).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'KR', ro };
+  }).filter(Boolean);
+  const range = s.range && typeof s.range === 'object' ? { a: num(s.range.a), b: num(s.range.b) } : { a: 0, b: 0 };
+  return { v: 1, range, nClient: num(s.nClient), nGame: num(s.nGame), nPlay: num(s.nPlay), nSpec: num(s.nSpec), nReplay: num(s.nReplay), acc, games };
+}
+function _pcView(o, withSum) {
+  return { sid: o.sid, st: o.st, at: o.at, exp: o.exp, code: o.code, expect: o.expect || [], memo: o.memo || '', n: o.n || 0, subAt: o.subAt || 0,
+    sum: withSum ? (o.sum || null) : undefined, vr: withSum ? (o.vr || null) : undefined };
+}
+async function handlePcCheck(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: '잘못된 요청' }, 400); }
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const U = (p) => `${env.FB_DATABASE_URL}/${p}.json${authQ}`;
+  const sid = String(body.s || ''), key = String(body.k || '');
+  if (!_pcOkSid(sid) || !/^[a-z0-9]{12,40}$/.test(key)) return json({ ok: false, error: '검사 링크가 올바르지 않아요' }, 400);
+  const r0 = await fetch(U('pc_check/' + sid)); const o = r0.ok ? await r0.json() : null;
+  if (!o || o.k !== key) return json({ ok: false, error: '없는 검사이거나 링크가 바뀌었어요 · 관리자에게 새 링크를 받아 주세요' }, 404);
+  o.sid = sid;
+  const op = body.op;
+  if (op === 'open') return json({ ok: true, check: _pcView(o, true) });
+  if (op === 'submit') {
+    if (Date.now() > (o.exp || 0)) return json({ ok: false, error: '검사 링크 기간(24시간)이 지났어요 · 관리자에게 새 링크를 받아 주세요' }, 400);
+    const sum = _pcCleanSum(body.sum);
+    if (!sum) return json({ ok: false, error: '로그에서 계정을 찾지 못했어요 · LeagueClient Logs 폴더가 들어 있는 Logs 폴더를 골라 주세요' }, 400);
+    const raw = JSON.stringify(sum); if (raw.length > 900000) return json({ ok: false, error: '요약이 너무 커요' }, 400);
+    const now = Date.now(), n = (o.n || 0) + 1;
+    await fetch(U('pc_check/' + sid), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sum, vr: null, st: 'sub', n, subAt: now }) });
+    await fetch(U('pc_check_idx/' + sid), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: 'sub', n, subAt: now, accN: sum.acc.length, names: sum.acc.slice(0, 8).map(a => a.n + '#' + a.t) }) });
+    return json({ ok: true, n });
+  }
+  if (op === 'verify') {
+    // 라이엇에 확인: 계정마다 지금 이름 · 티어 / 직접 플레이한 게임은 그 계정이 정말 그 판에 있었는지 — 호출 한도 때문에 조금씩 나눠서 해요
+    if (!o.sum) return json({ ok: false, error: '아직 검사 결과가 없어요' }, 400);
+    const rkey = env.RIOT_API_KEY; if (!rkey) return json({ ok: false, error: 'RIOT_API_KEY 가 없어요' }, 500);
+    const R = (u) => fetch(u, { headers: { 'X-Riot-Token': rkey } });
+    const vr = o.vr || {}; vr.acc = vr.acc || {}; vr.game = vr.game || {};
+    let retry = 0; const retryOf = (r) => Math.max(1, parseInt(r.headers.get('Retry-After') || '10', 10) || 10);
+    const sum = o.sum, byRaw = {}, bySid = {}; sum.acc.forEach(a => { byRaw[a.raw] = a; if (a.sid) bySid[a.sid] = a; });
+    const accTodo = sum.acc.filter(a => !vr.acc[a.raw]).slice(0, 4);
+    const lookTiers = async (pu, plat) => {
+      const [sr, lr] = await Promise.all([R(`https://${plat}.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/${encodeURIComponent(pu)}`), R(`https://${plat}.api.riotgames.com/lol/league/v4/entries/by-puuid/${encodeURIComponent(pu)}`)]);
+      if (sr.status === 429 || lr.status === 429) { retry = Math.max(retry, retryOf(sr.status === 429 ? sr : lr)); return null; }
+      const sm = sr.ok ? await sr.json() : null, le = lr.ok ? await lr.json() : [];
+      return { lv: sm ? sm.summonerLevel : 0, tiers: (le || []).map(e => ({ q: e.queueType, tier: e.tier, rank: e.rank, lp: e.leaguePoints, w: e.wins, l: e.losses })) };
+    };
+    for (const a of accTodo) {
+      if (retry) break;
+      const [plat, reg] = _pcPlat(a.rg);
+      let res = null;
+      if (a.n && a.t) {
+        const ar = await R(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(a.n)}/${encodeURIComponent(a.t)}`);
+        if (ar.status === 429) { retry = retryOf(ar); break; }
+        if (ar.ok) { const ac = await ar.json(); const ti = await lookTiers(ac.puuid, plat); if (!ti) break; res = Object.assign({ st: 'ok', puuid: ac.puuid, name: ac.gameName, tag: ac.tagLine }, ti); }
+      }
+      if (!res) {
+        // 이름이 바뀐 계정: 그 계정으로 플레이한 게임을 라이엇에서 열어 그 판 당시 이름으로 찾아요
+        const want = (a.n + '#' + a.t).toLowerCase();
+        const g = sum.games.find(x => x.ty === 'p' && x.sid && x.sid === a.sid) || sum.games.find(x => x.ty === 'p' && x.ro.some(r => r[0].toLowerCase() === want));
+        if (g) {
+          const mr = await R(`https://${_pcPlat(g.rg)[1]}.api.riotgames.com/lol/match/v5/matches/${(g.rg === 'KR' ? 'KR' : g.rg)}_${g.g}`);
+          if (mr.status === 429) { retry = retryOf(mr); break; }
+          if (mr.ok) {
+            const m = await mr.json(), p = ((m.info || {}).participants || []).find(x => ((x.riotIdGameName || '') + '#' + (x.riotIdTagline || '')).toLowerCase() === want);
+            if (p && p.puuid) {
+              const ar2 = await R(`https://asia.api.riotgames.com/riot/account/v1/accounts/by-puuid/${encodeURIComponent(p.puuid)}`);
+              if (ar2.status === 429) { retry = retryOf(ar2); break; }
+              if (ar2.ok) { const ac = await ar2.json(); const ti = await lookTiers(p.puuid, plat); if (!ti) break; res = Object.assign({ st: 'renamed', puuid: p.puuid, name: ac.gameName, tag: ac.tagLine }, ti); }
+              else if (ar2.status === 404) res = { st: 'gone', puuid: p.puuid };
+            }
+          }
+        }
+      }
+      vr.acc[a.raw] = res || { st: 'nf' };
+    }
+    // 직접 플레이한 게임 대조 (최근 것부터 계정마다 최대 3판 · 전체 최대 24판)
+    if (!retry && !sum.acc.some(a => !vr.acc[a.raw])) {
+      const per = {}, plays = sum.games.filter(g => g.ty === 'p' && g.sid && bySid[g.sid]).sort((x, y) => y.t - x.t).filter(g => { const k = g.sid; per[k] = (per[k] || 0) + 1; return per[k] <= 3; }).slice(0, 24);
+      const todo = plays.filter(g => !vr.game[g.g]).slice(0, 6);
+      await Promise.all(todo.map(async g => {
+        const a = bySid[g.sid], v = vr.acc[a.raw] || {};
+        const mr = await R(`https://${_pcPlat(g.rg)[1]}.api.riotgames.com/lol/match/v5/matches/${g.rg}_${g.g}`);
+        if (mr.status === 429) { retry = Math.max(retry, retryOf(mr)); return; }
+        if (mr.status === 404) { vr.game[g.g] = 'nf'; return; }
+        if (!mr.ok) { vr.game[g.g] = 'err'; return; }
+        const m = await mr.json(), ps = (m.info || {}).participants || [];
+        const want = (a.n + '#' + a.t).toLowerCase();
+        const hit = ps.some(p => (v.puuid && p.puuid === v.puuid) || ((p.riotIdGameName || '') + '#' + (p.riotIdTagline || '')).toLowerCase() === want);
+        vr.game[g.g] = hit ? 'ok' : 'bad';
+      }));
+      vr.gameTotal = plays.length;
+    }
+    const doneAcc = !sum.acc.some(a => !vr.acc[a.raw]);
+    const done = doneAcc && vr.gameTotal != null && Object.keys(vr.game).length >= vr.gameTotal;
+    vr.done = done; vr.at = Date.now();
+    await fetch(U('pc_check/' + sid + '/vr'), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(vr) });
+    if (done) await fetch(U('pc_check_idx/' + sid), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ st: 'done', tiers: sum.acc.map(a => { const v = vr.acc[a.raw] || {}; const so = (v.tiers || []).find(t => t.q === 'RANKED_SOLO_5x5'); return so ? so.tier + ' ' + so.rank : ''; }) }) }).catch(() => {});
+    return json({ ok: true, vr, done, retryAfter: retry || 0 });
+  }
+  return json({ ok: false, error: '알 수 없는 요청' }, 400);
+}
+
+// ══ 📮 분석 의뢰 ══
+//   consult_req/{id} = { comm, contact, types[], targets, msg, at, st: new|doing|done|hold, memo, no }
+//   consult_rl/{ip해시} = { t: [최근 의뢰 시각] } · 10분에 2건 · 하루 5건까지
+const _CR_TYPES = ['user', 'doom', 'ops', 'consult'];
+const _CR_ST = ['new', 'doing', 'done', 'hold'];
+const _crStr = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, n);
+async function handleConsultReq(request, env) {
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: '잘못된 요청' }, 400); }
+  if (body.hp) return json({ ok: true, no: 'R' + Date.now().toString(36).slice(-4).toUpperCase() });   // 봇
+  const comm = _crStr(body.comm, 40), contact = _crStr(body.contact, 60), targets = _crStr(body.targets, 600), msg = _crStr(body.msg, 2000);
+  const types = (Array.isArray(body.types) ? body.types : []).filter(t => _CR_TYPES.includes(t)).filter((t, i, a) => a.indexOf(t) === i);
+  if (!comm) return json({ ok: false, error: '커뮤니티 이름을 적어 주세요' }, 400);
+  if (contact.length < 2) return json({ ok: false, error: '연락받을 디스코드 아이디를 적어 주세요' }, 400);
+  if (!types.length) return json({ ok: false, error: '의뢰 종류를 하나 이상 골라 주세요' }, 400);
+  if (msg.length < 10) return json({ ok: false, error: '요청 내용을 10자 이상 적어 주세요' }, 400);
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const U = (p) => `${env.FB_DATABASE_URL}/${p}.json${authQ}`;
+  const ip = request.headers.get('CF-Connecting-IP') || 'x';
+  const ih = (await sha256('cr:' + ip + (env.PW_SALT || ''))).slice(0, 24), now = Date.now();
+  const rr = await fetch(U('consult_rl/' + ih)); const rl = rr.ok ? (await rr.json() || {}) : {};
+  const ts = (Array.isArray(rl.t) ? rl.t : []).filter(t => now - t < 864e5);
+  if (ts.filter(t => now - t < 6e5).length >= 2 || ts.length >= 5) return json({ ok: false, error: '의뢰를 너무 자주 보냈어요 · 잠시 뒤에 다시 보내 주세요' }, 429);
+  ts.push(now);
+  const id = 'cr_' + now + '_' + Array.from(crypto.getRandomValues(new Uint8Array(3))).map(b => b.toString(16).padStart(2, '0')).join('');
+  const no = 'R' + Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+  await Promise.all([
+    fetch(U('consult_req/' + id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comm, contact, types, targets, msg, at: now, st: 'new', no, ih }) }),
+    fetch(U('consult_rl/' + ih), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: ts }) })
+  ]);
+  await _adminNotify(env, 'consult', { t: '📮 새 분석 의뢰 · ' + comm, b: '[' + types.map(t => _CR_TYN[t] || t).join(' · ') + '] ' + msg, u: '/admin.html#consult', tag: 'consult-' + no });
+  return json({ ok: true, no });
+}
+const _CR_TYN = { user: '유저 조사', doom: '멸망전 검증', ops: '운영 분석', consult: '컨설팅' };
+// ══ 🔔 어드민 알림: 어드민에게 오는 연락 · 어드민만 처리하는 일을 앱 알림으로 (알림 받는 시간과 상관없이 항상) ══
+//   admin_push = { notify: [디스코드 ID…최대 5], off: { 종류: true } }   ← admin 시스템 설정에서 정해요
+const _AP_KINDS = { apply: '🏠 커뮤니티 신청', consult: '📮 분석 의뢰', report: '📝 버그 · 피드백 · 문의', private: '🔒 비공개 문의', recruit: '⚔️ 외전 신청' };
+async function _apCfg(env) {
+  const c = (await _pushRd(env, 'admin_push')) || {};
+  if (!Array.isArray(c.notify)) { const o = (await _pushRd(env, 'consult_cfg')) || {}; c.notify = Array.isArray(o.notify) ? o.notify : []; }   // 예전 분석 의뢰 알림 설정 이어받기
+  c.notify = c.notify.map(String).filter(d => /^\d{15,21}$/.test(d)).slice(0, 5); c.off = c.off || {};
+  return c;
+}
+async function _adminNotify(env, kind, payload) {
+  try {
+    if (!_pushReady(env)) return { sent: 0, why: '앱 알림 키(VAPID)가 없어요' };
+    const c = await _apCfg(env);
+    if (kind !== 'test' && c.off[kind]) return { sent: 0, why: '이 종류는 꺼져 있어요' };
+    if (!c.notify.length) return { sent: 0, why: '알림 받을 디스코드 ID 가 없어요' };
+    const subs = await Promise.all(c.notify.map(d => _pushRd(env, `push_subs/${d}`)));
+    const S = {}, list = [];
+    c.notify.forEach((d, i) => { const s = subs[i] || {}; if (Object.keys(s).length) { S[d] = s; Object.keys(s).forEach(sid => list.push([d, sid])); } });
+    const p = Object.assign({ u: '/admin.html', tag: 'admin-' + kind + '-' + Date.now().toString(36) }, payload);
+    p.t = String(p.t || '').slice(0, 80); p.b = String(p.b || '').replace(/\s+/g, ' ').slice(0, 140);
+    const r = list.length ? await _pushSendList(env, list, p, S) : { sent: 0, gone: 0 };
+    await _pushLog(env, { k: kind === 'test' ? 'test' : 'admin', ak: kind, t: p.t, b: p.b.slice(0, 80), who: c.notify.length, dev: list.length, sent: r.sent, gone: r.gone || 0, bad: r.bad || '' });
+    return { sent: r.sent, dev: list.length, why: list.length ? '' : '등록한 디스코드 ID 에 앱 알림을 켠 기기가 없어요' };
+  } catch (e) { return { sent: 0, why: String(e && e.message || e).slice(0, 80) }; }
+}
+
 async function handleAcctCheck(request, env) {
   let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: '잘못된 요청' }, 400); }
   const sess = await _acAuth(env, body.token, body.masterToken);
@@ -3736,6 +3944,75 @@ async function handleAcctCheck(request, env) {
   // 💾 부계 조사 저장 (관리자 전용 · 공개 읽기 없음)
   //   acct_check_alt/{id}      = 조사 결과 전체 (다시 열 때 라이엇 호출 없이 그대로 그려요)
   //   acct_check_alt_idx/{id}  = 목록용 요약 (날짜 · 본계 · 의심 계정별 판정 · 메모 · 저장한 사람)
+  // 🖥️ PC 검사 링크 만들기 · 목록 · 열기 · 지우기 (관리자)
+  // 🔔 어드민 알림 설정 · 테스트 (관리자)
+  if (body.action === 'ap-cfg') {
+    const c = await _apCfg(env), cur = (await _pushRd(env, 'admin_push')) || {};
+    if (Array.isArray(body.notify) || (body.off && typeof body.off === 'object')) {
+      if (Array.isArray(body.notify)) {
+        const ids = body.notify.map(x => String(x).trim()).filter(Boolean), bad = ids.find(x => !/^\d{15,21}$/.test(x));
+        if (bad) return json({ ok: false, error: '디스코드 ID 는 숫자로만 된 15~21자리예요: ' + _crStr(bad, 30) }, 400);
+        c.notify = ids.filter((x, i, a) => a.indexOf(x) === i).slice(0, 5);
+      }
+      if (body.off && typeof body.off === 'object') { c.off = {}; Object.keys(_AP_KINDS).forEach(k => { if (body.off[k] === true) c.off[k] = true; }); }
+      await _pushPut(env, 'admin_push', { notify: c.notify, off: c.off });
+    }
+    const devs = await Promise.all(c.notify.map(d => fetch(`${env.FB_DATABASE_URL}/push_subs/${d}.json${_pushQ(env)}${_pushQ(env) ? '&' : '?'}shallow=true`).then(r => r.ok ? r.json() : null).catch(() => null)));
+    return json({ ok: true, ready: _pushReady(env), kinds: _AP_KINDS, off: c.off, notify: c.notify.map((d, i) => ({ did: d, dev: Object.keys(devs[i] || {}).length })) });
+  }
+  if (body.action === 'ap-test') { const r = await _adminNotify(env, 'test', { t: '🔔 어드민 알림 테스트', b: '커뮤니티 신청 · 분석 의뢰 · 문의 · 외전 신청이 들어오면 이렇게 알려 드려요', tag: 'admin-test' }); return json({ ok: r.sent > 0, sent: r.sent, error: r.sent ? undefined : (r.why || '보내지 못했어요') }); }
+  // 📮 분석 의뢰 목록 · 상태 · 메모 · 지우기 (관리자)
+  if (String(body.action || '').startsWith('cr-')) {
+    const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+    const U = (p) => `${env.FB_DATABASE_URL}/${p}.json${authQ}`;
+    if (body.action === 'cr-list') {
+      const r = await fetch(U('consult_req')); const m = r.ok ? (await r.json() || {}) : {};
+      const items = Object.keys(m).map(id => { const o = Object.assign({ id }, m[id]); delete o.ih; return o; }).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 300);
+      return json({ ok: true, items });
+    }
+    const id = String(body.id || '');
+    if (!/^cr_\d{10,15}_[0-9a-f]{6}$/.test(id)) return json({ ok: false, error: '의뢰를 골라 주세요' }, 400);
+    if (body.action === 'cr-set') {
+      const p = { upAt: Date.now(), upBy: _crStr(sess.name || sess.id || sess.role || '관리자', 40) };
+      if (body.st != null) { if (!_CR_ST.includes(body.st)) return json({ ok: false, error: '알 수 없는 상태' }, 400); p.st = body.st; }
+      if (body.memo != null) p.memo = _crStr(body.memo, 1000);
+      const r0 = await fetch(U('consult_req/' + id)); if (!r0.ok || !(await r0.json())) return json({ ok: false, error: '없는 의뢰예요' }, 404);
+      await fetch(U('consult_req/' + id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+      return json({ ok: true });
+    }
+    if (body.action === 'cr-del') { await fetch(U('consult_req/' + id), { method: 'DELETE' }); return json({ ok: true }); }
+    return json({ ok: false, error: '알 수 없는 요청' }, 400);
+  }
+  if (String(body.action || '').startsWith('pc-')) {
+    const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+    const U = (p) => `${env.FB_DATABASE_URL}/${p}.json${authQ}`;
+    const by = _pcStr(sess.name || sess.id || sess.role || '관리자', 40);
+    if (body.action === 'pc-new') {
+      const expect = (Array.isArray(body.expect) ? body.expect : String(body.expect || '').split(/[\n,]/)).map(x => _pcStr(x, 60).trim()).filter(x => x.indexOf('#') > 0).slice(0, 5);
+      const sid = _pcId(), k = _pcKey(), at = Date.now();
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+      const o = { k, at, by, exp: at + 864e5, expect, memo: _pcStr(body.memo, 200), code, st: 'new', n: 0 };
+      await fetch(U('pc_check/' + sid), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+      await fetch(U('pc_check_idx/' + sid), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at, by, exp: o.exp, expect, memo: o.memo, code, st: 'new', n: 0 }) });
+      return json({ ok: true, sid, k, code });
+    }
+    if (body.action === 'pc-list') {
+      const r = await fetch(U('pc_check_idx')); const m = r.ok ? (await r.json() || {}) : {};
+      const items = Object.keys(m).map(id => Object.assign({ sid: id }, m[id])).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 100);
+      return json({ ok: true, items });
+    }
+    if (!_pcOkSid(body.sid)) return json({ ok: false, error: '검사를 골라 주세요' }, 400);
+    if (body.action === 'pc-get') {
+      const r = await fetch(U('pc_check/' + body.sid)); const o = r.ok ? await r.json() : null;
+      if (!o) return json({ ok: false, error: '없는 검사예요' }, 404);
+      o.sid = body.sid; return json({ ok: true, check: Object.assign(_pcView(o, true), { k: o.k }) });
+    }
+    if (body.action === 'pc-del') {
+      await Promise.all([fetch(U('pc_check/' + body.sid), { method: 'DELETE' }), fetch(U('pc_check_idx/' + body.sid), { method: 'DELETE' })]);
+      return json({ ok: true });
+    }
+    return json({ ok: false, error: '알 수 없는 요청' }, 400);
+  }
   if (String(body.action || '').startsWith('alt-')) {
     const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
     const U = (p, q) => `${env.FB_DATABASE_URL}/${p}.json${authQ}${q ? (authQ ? '&' : '?') + q : ''}`;
@@ -5714,6 +5991,22 @@ function _dmClubRank(apps, N) {
   }));
   return out;
 }
+// 🧪 더미 테스트: 라인 · 티어 완전 랜덤 플레이어 n명 (키 dl:dummy-… · 디스코드 없음)
+function _dmDummyApps(n) {
+  const A = ['졸린', '배고픈', '용감한', '수상한', '빠른', '느긋한', '화난', '행복한', '조용한', '시끄러운', '작은', '거대한', '은밀한', '반짝이는', '차가운', '뜨거운', '엉뚱한', '날쌘', '든든한', '말랑한'];
+  const N = ['감자', '펭귄', '고양이', '너구리', '판다', '두부', '호랑이', '만두', '수달', '여우', '참새', '곰돌이', '토끼', '오리', '거북이', '햄스터', '부엉이', '돌고래', '고슴도치', '다람쥐'];
+  const T = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+  const R = (k) => Math.floor(Math.random() * k), out = {}, used = {}, now = Date.now();
+  for (let i = 0; i < n; i++) {
+    let nm; do { nm = A[R(A.length)] + N[R(N.length)]; } while (used[nm] && Object.keys(used).length < A.length * N.length); used[nm] = 1;
+    const b = T[R(T.length)];
+    const tier = b === 'MASTER' ? b + ' ' + R(300) + 'LP' : b === 'GRANDMASTER' ? b + ' ' + (300 + R(400)) + 'LP' : b === 'CHALLENGER' ? b + ' ' + (700 + R(900)) + 'LP' : b + ' ' + ['I', 'II', 'III', 'IV'][R(4)];
+    const lanes = _dmShuffle(_DM_LANES.slice()).slice(0, 1 + R(3));
+    const key = 'dl:dummy-' + String(i + 1).padStart(2, '0') + Math.random().toString(36).slice(2, 6);
+    out[key] = { did: key, name: nm, tag: 'DUMMY', dlPuuid: null, dcName: '', avatar: null, tier, lanes: _DM_LANES.filter(l => lanes.indexOf(l) >= 0), comment: '', adv: 0, dummy: true, byAdmin: true, at: now + i, upAt: now + i };
+  }
+  return out;
+}
 function _dmShuffle(arr) {
   const a = arr.slice(), u = new Uint32Array(a.length || 1);
   crypto.getRandomValues(u);
@@ -5826,8 +6119,11 @@ async function handleDoom(request, env) {
     const pool = await _dmLoadPool(env, cid);
     if (!doomId || !/^[A-Za-z0-9_-]{1,80}$/.test(String(doomId))) return pool;
     const [apps, tbl] = await Promise.all([_dmRd(`${C}/doom_apps/${doomId}.json${authQ}`), _dmTable(env, cid)]);
+    // 🧪 더미 신청자는 커뮤니티 소환사가 아니라서 그 멸망전 목록에만 넣어요
+    Object.values(apps || {}).forEach(a => { if (a && a.dummy && a.did) pool.push({ did: String(a.did), dc: false, name: a.name, tag: a.tag || '', dlPuuid: null, riotPuuid: null, tier: a.tier, src: 'app', dummy: true, scores: {} }); });
     return _dmApplyApps(pool, apps, tbl);
   };
+  // 🧪 더미 테스트 멸망전도 일반 멸망전과 똑같이 열려요 (첫 화면 홍보 · 오버레이 후원 배너에서만 빠져요)
   const doomOf = async (doomId) => idOk(doomId) ? await rd(`${C}/dooms/${doomId}.json${authQ}`) : null;
   const teamsOf = async (doomId) => {
     const t = await rd(`${C}/doom_teams/${doomId}.json${authQ}`) || {};
@@ -5859,7 +6155,8 @@ async function handleDoom(request, env) {
     // 신청 메모는 관리자와 그 팀 팀장만 봐요
     const teams = (await teamsOf(d.id)).filter(t => t.status !== 'rejected' || isAdmin || mine(t)).map(t => (isAdmin || mine(t)) ? t : Object.assign({}, t, { memo: undefined }));
     await capSumm(teams.map(t => t.captain), teams).catch(() => {});
-    return json({ ok: true, doom: d, teams, isAdmin, isMaster });
+    const aucSt = d.kind !== 'club' && d.tmode === 'auction' ? (await rd(`${C}/doom_auction/${d.id}/st.json${authQ}`)) || null : undefined;
+    return json({ ok: true, doom: d, teams, isAdmin, isMaster, aucSt });
   }
   // 내 정보: 디스코드 로그인 · 연동 소환사 · 팀 개설 권한
   if (action === 'me') {
@@ -6676,6 +6973,243 @@ async function handleDoom(request, env) {
     if (r.aborted) return json({ ok: false, error: err || '처리하지 못했어요' }, 400);
     return done(json(Object.assign({ ok: true, auc: r.result }, extra || {})));
   }
+  // ══ 🔨 클래식 경매: 개인 신청(참가 신청서) → 관리자가 팀장을 뽑고 시작 포인트를 정함 → 팀장이 경매로 4명을 데려와요 ══
+  //   라인은 보지 않고 사람만 뽑아요 (팀장 포함 5명이 차면 끝) · 라인은 팀 확정 뒤 팀장이 정해요
+  //   설정 d.tmode = 'auction' (클래식 멸망전에서만)
+  //   경매 communities/{cid}/doom_auction/{doomId} = { mode:'xa', st:'ready'|'run'|'done', teams:{ tN:{ cap, did, name, color, pts, pts0, mem:[key…] } },
+  //          people:{ key:{ did, name, tag, dlPuuid, lanes[], tier, scores{라인}, dummy } }, queue[], cur, fail[], price{}, log[], v }
+  if (typeof action === 'string' && action.startsWith('xa-')) {
+    const d = await doomOf(body.doomId);
+    if (!d) return json({ ok: false, error: '없는 멸망전이에요' }, 404);
+    if (d.kind === 'club' || d.tmode !== 'auction') return json({ ok: false, error: '경매로 팀을 꾸리는 멸망전이 아니에요' }, 400);
+    const AU = `${C}/doom_auction/${d.id}`, TOK = `${C}/doom_auction_tok/${d.id}`, cacheK = 'dmxa-' + cid + '-' + d.id;
+    // 🔑 팀장 확인: ① 디스코드 ID ② 디스코드 로그인 + 같은 소환사 계정(딥롤 puuid · 닉네임#태그) ③ 팀장 전용 호가 링크(비밀 코드)
+    //   호가 링크 코드는 경매 데이터(누구나 봐요)와 따로 doom_auction_tok/{doomId}/{tid} 에 둬요
+    const newTok = () => Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+    const ctokTid = async () => {
+      const m = /^(t\d{1,2})\.([0-9a-f]{24})$/.exec(String(body.ctok || ''));
+      if (!m) return null;
+      const v = await rd(`${TOK}/${m[1]}.json${authQ}`);
+      return v && v === m[2] ? m[1] : null;
+    };
+    const myProf = async () => dUser ? await rd(`${C}/discord_profiles/${dUser.did}.json${authQ}`) : null;
+    const nt = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase().replace(/\s+/g, '');
+    // 이 사람이 팀장인 경매 팀 (people[cap] 과 비교)
+    const capOf = (T, people, prof, ctid) => Object.keys(T || {}).filter(tid => {
+      const t = T[tid], p = (people || {})[t.cap] || {};
+      if (ctid && ctid === tid) return true;
+      if (dUser && String(t.did) === String(dUser.did)) return true;
+      if (prof && prof.riotName && ((p.dlPuuid && prof.dlPuuid && p.dlPuuid === prof.dlPuuid) || nt(p.name, p.tag) === nt(prof.riotName, prof.riotTag))) return true;
+      return false;
+    });
+    if (action === 'xa-get') {
+      const au = await cachedFetch(cacheK, async () => (await rd(`${AU}.json${authQ}`)) || null, 1);
+      return json({ ok: true, auc: au });
+    }
+    // 🧭 라인 정하기: 경매로 만든 팀의 팀장(또는 관리자)이 5명의 라인을 정해요
+    if (action === 'xa-lanes') {
+      const tid = String(body.teamId || '');
+      if (!idOk(tid)) return json({ ok: false, error: '없는 팀이에요' }, 404);
+      const t = await rd(`${C}/doom_teams/${d.id}/${tid}.json${authQ}`);
+      if (!t || !t.fromAuction) return json({ ok: false, error: '경매로 만든 팀이 아니에요' }, 400);
+      let okCap = isAdmin || !!(dUser && _dmIsCap(t, dUser.did));
+      if (!okCap) {
+        const [ctid, prof] = await Promise.all([ctokTid(), myProf()]);
+        okCap = !!(t.xaTid && ctid && ctid === t.xaTid);
+        const c = t.captain || {};
+        if (!okCap && prof && prof.riotName) okCap = (c.dl && prof.dlPuuid && c.dl === prof.dlPuuid) || (c.tag != null && nt(c.name, c.tag) === nt(prof.riotName, prof.riotTag));
+      }
+      if (!okCap) return json({ ok: false, error: '팀장만 라인을 정할 수 있어요' }, 403);
+      if (d.status === 'ended' && !isAdmin) return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
+      const cur = _DM_LANES.map(l => (t.members || {})[l]).filter(Boolean), byDid = {};
+      cur.forEach(m => { byDid[String(m.did)] = m; });
+      const L = body.lanes || {}, used = {}, members = {};
+      for (const l of _DM_LANES) {
+        const did = String(L[l] || '');
+        if (!byDid[did]) return json({ ok: false, error: '5개 라인에 팀원을 한 명씩 넣어 주세요' }, 400);
+        if (used[did]) return json({ ok: false, error: byDid[did].name + ' 님이 두 라인에 들어가 있어요' }, 400);
+        used[did] = 1;
+        const m = Object.assign({}, byDid[did]); m.score = m.sc5 && m.sc5[l] != null ? m.sc5[l] : m.score; members[l] = m;
+      }
+      const base = Math.round(_DM_LANES.reduce((s, l) => s + (Number(members[l].score) || 0), 0) * 100) / 100;
+      const nt = Object.assign({}, t, { members, base, total: Math.round((base + (Number(t.bonus) || 0)) * 100) / 100, laneSet: true, laneBy: isAdmin ? 'admin' : 'cap', updatedAt: Date.now() });
+      await put(`${C}/doom_teams/${d.id}/${tid}.json${authQ}`, nt);
+      return json({ ok: true, team: nt });
+    }
+    // 화면에서 "내 팀" 찾기: 호가 링크 · 디스코드 · 소환사 계정
+    if (action === 'xa-me') {
+      const [au, ctid, prof] = await Promise.all([rd(`${AU}.json${authQ}`), ctokTid(), myProf()]);
+      return json({ ok: true, tids: au ? capOf(au.teams, au.people, prof, ctid) : [], viaLink: !!ctid });
+    }
+    if (!isAdmin && action !== 'xa-bid') return json({ ok: false, error: '관리자만 경매를 진행할 수 있어요' }, 403);
+    const done = async (r) => { await invalidateCache(cacheK).catch(() => {}); return r; };
+    // 🔗 팀장 전용 호가 링크 코드: 목록 (없으면 만들어요) · 새로 만들기 (예전 링크는 막혀요)
+    if (action === 'xa-links' || action === 'xa-relink') {
+      const au = await rd(`${AU}.json${authQ}`);
+      if (!au) return json({ ok: false, error: '경매가 준비되지 않았어요' }, 400);
+      const cur = (await rd(`${TOK}.json${authQ}`)) || {}, tids = Object.keys(au.teams || {}), out = {};
+      for (const tid of tids) {
+        if (!cur[tid] || (action === 'xa-relink' && String(body.tid) === tid)) { cur[tid] = newTok(); await put(`${TOK}/${tid}.json${authQ}`, cur[tid]); }
+        out[tid] = tid + '.' + cur[tid];
+      }
+      return json({ ok: true, codes: out });
+    }
+    const logPush = (au, e) => { au.log = (au.log || []).concat([Object.assign({ t: Date.now() }, e)]).slice(-80); };
+    const room = (au, tid) => { const T = au.teams[tid]; return !!T && (T.mem || []).length < 5; };
+    const elig = (au) => Object.keys(au.teams || {}).filter(tid => room(au, tid));
+    const COLORS = ['#4FA8FF', '#FF6B7A', '#3CE085', '#E8C26A', '#B07CF0', '#FF9F43', '#2BD9C5', '#F368E0'];
+
+    if (action === 'xa-setup') {
+      if (await rd(`${AU}/st.json${authQ}`)) return json({ ok: false, error: '이미 경매가 준비돼 있어요' }, 400);
+      const ts0 = await rd(`${C}/doom_teams/${d.id}.json${authQ}`);
+      if (ts0 && Object.keys(ts0).length) return json({ ok: false, error: '이미 팀이 있어요 · 팀을 지우고 다시 준비해 주세요' }, 400);
+      const [apps, tbl] = await Promise.all([rd(`${C}/doom_apps/${d.id}.json${authQ}`), table()]);
+      const A = {}; Object.entries(apps || {}).forEach(([k, a]) => { if (a && a.did) A[k] = a; });
+      const caps = (Array.isArray(body.caps) ? body.caps : []).slice(0, 32);
+      if (caps.length < 2) return json({ ok: false, error: '팀장을 2명 이상 골라 주세요' }, 400);
+      const seen = {};
+      for (const c of caps) {
+        const k = String(c && c.key || '');
+        if (!A[k]) return json({ ok: false, error: '신청서가 없는 사람이 팀장으로 들어가 있어요' }, 400);
+        if (seen[k]) return json({ ok: false, error: A[k].name + ' 님이 팀장으로 두 번 들어가 있어요' }, 400); seen[k] = 1;
+        const p = Math.round(Number(c.pts));
+        if (!isFinite(p) || p < 0 || p > 999999) return json({ ok: false, error: A[k].name + ' 님의 시작 포인트를 확인해 주세요 (0 ~ 999999)' }, 400);
+      }
+      const people = {};
+      Object.entries(A).forEach(([k, a]) => {
+        const ti = _dmParseTier(a.tier), adv = Number(a.adv) || 0, scores = {};
+        _DM_LANES.forEach(l => { const b = _dmScore(tbl, ti, l); scores[l] = b == null ? null : Math.round((b - adv) * 100) / 100; });
+        people[k] = { did: String(a.did), name: a.name, tag: a.tag || '', dlPuuid: a.dlPuuid || null, lanes: _DM_LANES.filter(l => (a.lanes || []).indexOf(l) >= 0), tier: a.tier, scores, dummy: a.dummy ? true : null };
+      });
+      const teams = {};
+      caps.forEach((c, i) => {
+        const k = String(c.key), p = people[k], pts = Math.round(Number(c.pts));
+        teams['t' + (i + 1)] = { cap: k, did: p.did, name: p.name, color: COLORS[i % COLORS.length], pts, pts0: pts, mem: [k] };
+      });
+      const queue = _dmShuffle(Object.keys(people).filter(k => !seen[k]));
+      const au = { mode: 'xa', st: 'ready', teams, people, queue, cur: null, fail: [], price: {}, log: [], v: 1, at: Date.now() };
+      const toks = {}; Object.keys(teams).forEach(tid => { toks[tid] = newTok(); });
+      await Promise.all([put(`${AU}.json${authQ}`, au), put(`${TOK}.json${authQ}`, toks)]);
+      return done(json({ ok: true, auc: au }));
+    }
+    if (action === 'xa-reset') {
+      const st = await rd(`${AU}/st.json${authQ}`);
+      if (st === 'done') return json({ ok: false, error: '팀이 확정된 경매는 초기화할 수 없어요' }, 400);
+      await Promise.all([put(`${AU}.json${authQ}`, null), put(`${TOK}.json${authQ}`, null)]);
+      return done(json({ ok: true }));
+    }
+    if (action === 'xa-finish') {
+      const au = await rd(`${AU}.json${authQ}`);
+      if (!au || au.st === 'done') return json({ ok: false, error: au ? '이미 팀을 확정했어요' : '경매가 없어요' }, 400);
+      const tids = Object.keys(au.teams || {});
+      if (au.cur || tids.some(tid => (au.teams[tid].mem || []).length !== 5)) return json({ ok: false, error: '아직 5명이 다 안 찬 팀이 있어요' }, 400);
+      const ts0 = await rd(`${C}/doom_teams/${d.id}.json${authQ}`);
+      if (ts0 && Object.keys(ts0).length) return json({ ok: false, error: '이미 팀이 있어요' }, 400);
+      const pool = await loadPool(), byDid = {}; pool.forEach(p => { byDid[String(p.did)] = p; });
+      // 임시 라인: 신청한 라인이 가장 많이 맞게 (5명 × 120가지 중) · 진짜 라인은 팀장이 정해요
+      const perms = (() => { const out = []; const go = (a, rest) => { if (!rest.length) return out.push(a); rest.forEach((x, i) => go(a.concat([x]), rest.slice(0, i).concat(rest.slice(i + 1)))); }; go([], _DM_LANES); return out; })();
+      const now = Date.now(), out = [];
+      tids.forEach((tid, i) => {
+        const T = au.teams[tid], ks = T.mem.slice();
+        let best = perms[0], bs = -1;
+        perms.forEach(pm => { const sc = ks.reduce((s, k, j) => s + (((au.people[k] || {}).lanes || []).indexOf(pm[j]) >= 0 ? 1 : 0), 0); if (sc > bs) { bs = sc; best = pm; } });
+        const members = {};
+        ks.forEach((k, j) => {
+          const l = best[j], p = au.people[k] || {}, q = byDid[String(p.did)] || {};
+          members[l] = { did: p.did, dc: /^\d{5,25}$/.test(String(p.did)), name: p.name, tag: p.tag, dlPuuid: p.dlPuuid || q.dlPuuid || null, riotPuuid: q.riotPuuid || null, tier: p.tier, src: 'app',
+            score: (p.scores || {})[l] != null ? p.scores[l] : null, sc5: p.scores || null, lanes: p.lanes || [], price: k === T.cap ? null : ((au.price || {})[k] != null ? au.price[k] : 0), dummy: p.dummy ? true : null };
+        });
+        const base = Math.round(_DM_LANES.reduce((s, l) => s + (Number(members[l].score) || 0), 0) * 100) / 100;
+        const id = 't' + now.toString(36) + i + Math.random().toString(36).slice(2, 5);
+        const cp = au.people[T.cap] || {};
+        out.push({ id, name: (T.name || '팀장') + '팀', color: T.color, xaTid: tid, captain: { did: String(T.did || ''), name: T.name, tag: cp.tag || '', dl: cp.dlPuuid || null }   /* 디스코드 없는 팀장(더미 · dl:)도 이름이 보이게 */,
+          coCaptains: null, members, low: null, staff: null, hiBase: null, loBase: null, base, bonus: 0, bonusNote: '', memo: '', total: base, left: T.pts,
+          createdAt: now + i, updatedAt: now, status: 'approved', fromAuction: true, laneSet: false });
+      });
+      await Promise.all(out.map(t => put(`${C}/doom_teams/${d.id}/${t.id}.json${authQ}`, t)));
+      au.st = 'done'; au.v = (au.v || 0) + 1; logPush(au, { k: 'done' });
+      await put(`${AU}.json${authQ}`, au);
+      return done(json({ ok: true, teams: out.length }));
+    }
+    let err = null, extra = null, bidMine = null;
+    const [bidCtid, bidProf] = action === 'xa-bid' && !isAdmin ? await Promise.all([ctokTid(), myProf()]) : [null, null];
+    const r = await _fbTx(`${AU}.json${authQ}`, async (au) => {
+      if (!au || !au.st) { err = '경매가 준비되지 않았어요'; return { abort: 1 }; }
+      if (au.st === 'done') { err = '팀이 확정된 경매예요'; return { abort: 1 }; }
+      au.queue = au.queue || []; au.fail = au.fail || []; au.price = au.price || {};
+      const T = au.teams || {};
+      Object.keys(T).forEach(t => { T[t].mem = T[t].mem || [T[t].cap]; });
+      if (action === 'xa-bid' && !isAdmin) bidMine = capOf(T, au.people, bidProf, bidCtid);
+      if (action === 'xa-points') {
+        const tid = String(body.tid || ''), v = Math.round(Number(body.pts));
+        if (!T[tid] || !isFinite(v) || v < 0 || v > 999999) { err = '포인트를 확인해 주세요'; return { abort: 1 }; }
+        T[tid].pts = v; logPush(au, { k: 'pts', tid, price: v });
+      } else if (action === 'xa-next') {
+        if (au.cur) { err = '지금 경매 중인 선수가 있어요'; return { abort: 1 }; }
+        if (!elig(au).length) { err = '모든 팀이 5명을 채웠어요'; return { abort: 1 }; }
+        au.st = 'run';
+        while (au.queue.length) {
+          const k = au.queue.shift(); if (!au.people[k]) continue;
+          au.cur = { key: k, price: 0, lead: null, at: Date.now(), n: 0 };
+          logPush(au, { k: 'up', key: k });
+          break;
+        }
+        extra = { empty: !au.cur };
+      } else if (action === 'xa-back') {
+        if (!au.cur) { err = '경매 중인 선수가 없어요'; return { abort: 1 }; }
+        au.queue.unshift(au.cur.key); logPush(au, { k: 'back', key: au.cur.key }); au.cur = null;
+      } else if (action === 'xa-bid') {
+        const c = au.cur;
+        if (!c) { err = '지금 경매 중인 선수가 없어요'; return { abort: 1 }; }
+        if (body.key && String(body.key) !== c.key) { err = '경매 선수가 바뀌었어요 · 화면을 확인해 주세요'; return { abort: 1 }; }
+        let tid = String(body.tid || '');
+        if (!isAdmin) {
+          const mine = bidMine || [];
+          if (!mine.length) { err = '팀장만 호가할 수 있어요 · 디스코드로 로그인하거나 관리자가 준 팀장 호가 링크로 들어와 주세요'; return { abort: 1 }; }
+          if (!tid || mine.indexOf(tid) < 0) tid = mine[0];
+        }
+        if (!T[tid]) { err = '팀을 골라 주세요'; return { abort: 1 }; }
+        if (!room(au, tid)) { err = '이미 5명이 찬 팀이에요'; return { abort: 1 }; }
+        if (c.lead === tid) { err = '이미 최고 호가 팀이에요'; return { abort: 1 }; }
+        const amt = Math.round(Number(body.amount));
+        if (!isFinite(amt) || amt <= (c.price || 0)) { err = (c.price || 0) + 'pt 보다 높게 불러 주세요'; return { abort: 1 }; }
+        if (amt > T[tid].pts) { err = '남은 포인트(' + T[tid].pts + 'pt)보다 많아요'; return { abort: 1 }; }
+        c.price = amt; c.lead = tid; c.n = (c.n || 0) + 1; c.bt = Date.now();
+        logPush(au, { k: 'bid', key: c.key, tid, price: amt });
+      } else if (action === 'xa-sold') {
+        const c = au.cur;
+        if (!c) { err = '경매 중인 선수가 없어요'; return { abort: 1 }; }
+        if (!c.lead || !T[c.lead]) { err = '호가한 팀이 없어요 · 유찰로 넘겨 주세요'; return { abort: 1 }; }
+        const t = T[c.lead];
+        if (!room(au, c.lead) || c.price > t.pts) { err = '낙찰할 수 없는 팀이에요'; return { abort: 1 }; }
+        t.mem.push(c.key); t.pts -= c.price; au.price[c.key] = c.price;
+        logPush(au, { k: 'sold', key: c.key, tid: c.lead, price: c.price }); au.cur = null;
+      } else if (action === 'xa-fail') {
+        const c = au.cur;
+        if (!c) { err = '경매 중인 선수가 없어요'; return { abort: 1 }; }
+        au.fail.push(c.key); logPush(au, { k: 'fail', key: c.key }); au.cur = null;
+      } else if (action === 'xa-assign') {
+        const k = String(body.key || ''), tid = String(body.tid || ''), pr = Math.round(Number(body.price) || 0);
+        const i = au.fail.indexOf(k);
+        if (i < 0 || !au.people[k]) { err = '유찰 목록에 없는 선수예요'; return { abort: 1 }; }
+        if (!T[tid]) { err = '팀을 골라 주세요'; return { abort: 1 }; }
+        if (!room(au, tid)) { err = '이미 5명이 찬 팀이에요'; return { abort: 1 }; }
+        if (pr < 0 || pr > T[tid].pts) { err = '포인트를 확인해 주세요 (남은 ' + T[tid].pts + 'pt)'; return { abort: 1 }; }
+        au.fail.splice(i, 1); T[tid].mem.push(k); T[tid].pts -= pr; au.price[k] = pr;
+        logPush(au, { k: 'assign', key: k, tid, price: pr });
+      } else if (action === 'xa-requeue') {
+        const k = String(body.key || '');
+        const ks = k === '*' ? au.fail.slice() : (au.fail.indexOf(k) >= 0 ? [k] : []);
+        if (!ks.length) { err = '유찰 목록에 없는 선수예요'; return { abort: 1 }; }
+        au.fail = au.fail.filter(x => ks.indexOf(x) < 0); au.queue = au.queue.concat(ks);
+        logPush(au, { k: 'requeue', n: ks.length });
+      } else { err = '알 수 없는 요청이에요'; return { abort: 1 }; }
+      au.v = (au.v || 0) + 1;
+      return { value: au, result: au };
+    });
+    if (r.aborted) return json({ ok: false, error: err || '처리하지 못했어요' }, 400);
+    return done(json(Object.assign({ ok: true, auc: r.result }, extra || {})));
+  }
   // ── 멸망전 참가 신청서 (팀원 구하기) ──
   //   communities/{cid}/doom_apps/{doomId}/{did} = { did, name, tag, dlPuuid, dcName, avatar, tier(최고 티어), lanes[], comment, adv(어드밴티지), at, upAt }
   //   찜: communities/{cid}/doom_app_favs/{doomId}/{내 did}/{상대 did} = true (본인만 봐요)
@@ -6701,6 +7235,7 @@ async function handleDoom(request, env) {
     // 관리자는 다른 사람 신청서도 지울 수 있어요
     if (action === 'app-delete' && isAdmin && body.did && String(body.did) !== String(dUser && dUser.did)) {
       if (!keyOk(String(body.did))) return json({ ok: false, error: '잘못된 신청서예요' }, 400);
+      if (d.tmode === 'auction' && d.kind !== 'club' && await rd(`${C}/doom_auction/${d.id}/st.json${authQ}`)) return json({ ok: false, error: '경매가 시작돼서 신청서를 바꿀 수 없어요 (경매를 초기화하면 바꿀 수 있어요)' }, 400);
       await put(`${P}/${keyOf(body.did)}.json${authQ}`, null);
       return json({ ok: true });
     }
@@ -6713,6 +7248,7 @@ async function handleDoom(request, env) {
       await put(`${C}/doom_app_favs/${d.id}/${dUser.did}/${keyOf(t)}.json${authQ}`, body.on ? true : null);
       return json({ ok: true });
     }
+    if (d.tmode === 'auction' && d.kind !== 'club' && (action === 'app-save' || action === 'app-delete') && await rd(`${C}/doom_auction/${d.id}/st.json${authQ}`)) return json({ ok: false, error: '경매가 시작돼서 신청서를 바꿀 수 없어요' + (isAdmin ? ' (경매를 초기화하면 바꿀 수 있어요)' : '') }, 400);
     if (action === 'app-delete') { await put(`${P}/${dUser.did}.json${authQ}`, null); return json({ ok: true }); }
     if (d.status === 'ended') return json({ ok: false, error: '끝난 멸망전이에요' }, 400);
     // 신청자: 본인(디스코드 프로필) 또는 관리자가 고른 소환사(커뮤니티 소환사 목록)
@@ -6836,6 +7372,14 @@ async function handleDoom(request, env) {
       if ((parseInt(cx.teams, 10) || 4) !== pc.teams || String(cx.cap || '') !== pc.cap || (cx.order === 'group' ? 'group' : 'random') !== pc.order)
         return json({ ok: false, error: '경매가 준비된 뒤에는 팀 수 · 팀장 칸 · 경매 순서를 바꿀 수 없어요 (경매를 초기화하면 바꿀 수 있어요)' }, 400);
     }
+    // 🔨 클래식 팀 구성 방법: 'team' (팀 단위 신청) · 'auction' (개인 신청 → 팀장 경매)
+    const tmode = kind === 'classic' && (x.tmode === 'auction' || (!prev && x.dummy)) ? 'auction' : 'team';
+    const prevT = prev && prev.kind !== 'club' && prev.tmode === 'auction' ? 'auction' : 'team';
+    if (prev && kind === 'classic' && tmode !== prevT) {
+      const [ts0, ast] = await Promise.all([rd(`${C}/doom_teams/${prev.id}.json${authQ}`), rd(`${C}/doom_auction/${prev.id}/st.json${authQ}`)]);
+      if ((ts0 && Object.keys(ts0).length) || ast) return json({ ok: false, error: '팀이나 경매가 있는 멸망전은 팀 구성 방법을 바꿀 수 없어요' }, 400);
+    }
+    const dummy = prev ? !!prev.dummy : !!(x.dummy && kind === 'classic');   // 🧪 더미 테스트는 만들 때만 정해요
     const cutTi = cx.cut ? _dmParseTier(String(cx.cut).slice(0, 40)) : null;
     const club = kind === 'club' ? {
       teams: Math.max(2, Math.min(16, parseInt(cx.teams, 10) || 4)),
@@ -6843,7 +7387,7 @@ async function handleDoom(request, env) {
       cut: cutTi ? _dmTierLabel(cutTi) : '',
       order: cx.order === 'group' ? 'group' : 'random',
     } : null;
-    const d = Object.assign({}, prev || {}, { kind, club,
+    const d = Object.assign({}, prev || {}, { kind, club, tmode: kind === 'classic' ? tmode : null, dummy: dummy || null,
       id, name, desc: String(x.desc || '').slice(0, 500), startDate: dt(x.startDate), endDate: dt(x.endDate),
       status: ['ready', 'open', 'confirmed', 'running', 'ended'].indexOf(x.status) >= 0 ? x.status : 'open',
       betStart: Math.max(0, Math.min(1e9, Math.round(Number(x.betStart)) || 10000)),   // 관전 라운지 배팅 시작 자금
@@ -6868,6 +7412,7 @@ async function handleDoom(request, env) {
       createdAt: prev ? prev.createdAt : Date.now(), updatedAt: Date.now(),
     });
     await put(`${C}/dooms/${id}.json${authQ}`, d);
+    if (!prev && dummy) await put(`${C}/doom_apps/${id}.json${authQ}`, _dmDummyApps(40));   // 🧪 더미 플레이어 40명 개인 신청
     return json({ ok: true, doom: d });
   }
   // 대회 안내 (관리자): 일정 · 상금 · 참가 조건 · 후원 목록
@@ -6966,7 +7511,9 @@ async function handleDoom(request, env) {
   if (action === 'delete') {
     if (!isAdmin) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
     if (!idOk(body.doomId)) return json({ ok: false, error: 'bad id' }, 400);
-    await Promise.all([put(`${C}/dooms/${body.doomId}.json${authQ}`, null), put(`${C}/doom_teams/${body.doomId}.json${authQ}`, null)]);
+    const dd0 = await rd(`${C}/dooms/${body.doomId}.json${authQ}`);
+    await Promise.all([put(`${C}/dooms/${body.doomId}.json${authQ}`, null), put(`${C}/doom_teams/${body.doomId}.json${authQ}`, null)]
+      .concat(dd0 && dd0.dummy ? ['doom_apps', 'doom_auction', 'doom_auction_tok', 'doom_bracket', 'doom_wallets', 'doom_bets', 'doom_cheers'].map(p => put(`${C}/${p}/${body.doomId}.json${authQ}`, null)) : []));
     return json({ ok: true });
   }
 
@@ -7755,7 +8302,7 @@ async function handleDoomsLive(request, env) {
       await Promise.all(keys.slice(i, i + 25).map(async cid => {
         const ds = await rd(`${dbUrl}/communities/${cid}/dooms.json${aq}`);
         // 진행 중인 멸망전 + 우승팀 홍보 기간이 정해진 종료 멸망전 (기간은 캐시 밖에서 오늘 날짜로 걸러요)
-        const live = Object.values(ds || {}).filter(d => d && d.id && ((d.status || 'open') !== 'ended' || (d.champion && d.champion.name && d.champPromoEnd)));
+        const live = Object.values(ds || {}).filter(d => d && d.id && !d.dummy && ((d.status || 'open') !== 'ended' || (d.champion && d.champion.name && d.champPromoEnd)));
         if (!live.length) return;
         const [name, teams] = await Promise.all([rd(`${dbUrl}/communities_info/${cid}/name.json${aq}`), Promise.all(live.map(d => rd(`${dbUrl}/communities/${cid}/doom_teams/${d.id}.json${aq}${sep}shallow=true`)))]);
         live.forEach((d, k) => out.push({
@@ -8136,7 +8683,7 @@ async function handleOverlayWaitState(request, env) {
     // 진행 중인 멸망전 후원 배너
     const banners = [];
     Object.values(dooms || {}).forEach(d => {
-      if (!d || !d.id || (d.status || 'open') === 'ended') return;
+      if (!d || !d.id || d.dummy || (d.status || 'open') === 'ended') return;
       (Array.isArray(d.banners) ? d.banners : Object.values(d.banners || {})).forEach(b => { if (b && /^https:\/\/raw\.githubusercontent\.com\//.test(String(b.img || ''))) banners.push({ img: String(b.img), name: String(b.name || '').slice(0, 80), doom: String(d.name || '멸망전').slice(0, 40) }); });
     });
     return { byKey, ratings: ratings || {}, hist: hist || {}, banners: banners.slice(0, 40) };

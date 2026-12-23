@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>룽잉 분석실 · 부계 · 위장 티어 · 커뮤니티 운영, 데이터로 확인해 드려요</title>
+<meta name="description" content="커뮤니티 관리자를 위한 무료 분석 의뢰. 부계 · 위장 티어 의심 유저 조사, 멸망전 출전 인원 검증, 커뮤니티 운영 분석과 컨설팅까지 룽잉이 데이터로 정리해 드려요.">
+<link rel="canonical" href="https://roonging.com/consult">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="룽잉닷컴">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://roonging.com/consult">
+<meta property="og:title" content="룽잉 분석실 — 그 유저, 정말 그 티어 맞을까요?">
+<meta property="og:description" content="부계 · 위장 티어 조사, 멸망전 출전 검증, 커뮤니티 운영 분석까지. 커뮤니티 관리자라면 무료로 의뢰하세요.">
+<meta property="og:image" content="https://roonging.com/og-consult.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="룽잉 분석실 - 두 계정의 게임 시간을 맞대 부계 정황을 찾는 분석 리포트">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="룽잉 분석실 — 그 유저, 정말 그 티어 맞을까요?">
+<meta name="twitter:description" content="부계 · 위장 티어 조사, 멸망전 출전 검증, 커뮤니티 운영 분석까지. 커뮤니티 관리자라면 무료로 의뢰하세요.">
+<meta name="twitter:image" content="https://roonging.com/og-consult.png">
+<meta name="theme-color" content="#010A13">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Bebas+Neue&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#C8AA6E;--gold-l:#F0E6D3;--teal:#0AC8B9;--teal2:#2BD9C5;--bg0:#010A13;--bg1:#0A1628;--card:#0F1D31;--card2:#13243C;--line:#1E2D40;--mut:#7F8A99;--txt:#E8E0D0;--red:#FF6B6B;--grn:#5BE38B;--yel:#F0C661;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'IBM Plex Sans KR',sans-serif;background:var(--bg0);color:var(--txt);overflow-x:hidden;line-height:1.6;
+  background-image:radial-gradient(ellipse 70% 45% at 50% -8%,rgba(10,200,185,.11),transparent 60%),radial-gradient(ellipse 50% 40% at 100% 30%,rgba(200,170,110,.06),transparent 60%)}
+a{color:inherit}
+button,input,textarea{font-family:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+/* ── 상단 ── */
+.top{position:sticky;top:0;z-index:50;background:rgba(1,10,19,.84);backdrop-filter:blur(10px);border-bottom:1px solid rgba(200,170,110,.16)}
+.top .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:3px;color:var(--gold)}
+.logo i{width:11px;height:11px;transform:rotate(45deg);border:2px solid var(--gold);display:inline-block}
+.logo small{font-family:'IBM Plex Sans KR';font-size:12px;letter-spacing:0;color:var(--teal2);font-weight:700;padding:2px 8px;border:1px solid rgba(43,217,197,.4);border-radius:10px}
+.nav{display:flex;gap:2px;margin-left:auto}
+.nav a{padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:#A6B0BD;text-decoration:none;transition:color .2s,background .2s}
+.nav a:hover{color:var(--txt);background:rgba(255,255,255,.05)}
+.cta-s{height:36px;padding:0 16px;border-radius:18px;border:0;background:linear-gradient(135deg,#F0D48A,#C8AA6E 55%,#A8873E);color:#1A1205;font-size:13.5px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+@media(max-width:820px){.nav{display:none}.cta-s{margin-left:auto}}
+/* ── 공통 ── */
+.kick{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:14px;border:1px solid rgba(43,217,197,.4);color:var(--teal2);font-size:12.5px;font-weight:700;letter-spacing:.3px;background:rgba(10,200,185,.06)}
+.kick i{width:7px;height:7px;border-radius:50%;background:var(--teal2);box-shadow:0 0 10px var(--teal2);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.sec{padding:96px 0}
+.sec-h{text-align:center;max-width:720px;margin:0 auto 46px}
+.sec-h .eb{font-family:'Bebas Neue',sans-serif;letter-spacing:4px;color:var(--gold);font-size:16px}
+.sec-h h2{font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.3;margin:8px 0 12px;letter-spacing:-.5px}
+.sec-h p{color:#A6B0BD;font-size:15.5px}
+.gt{background:linear-gradient(120deg,#F0E6D3,#C8AA6E 45%,#2BD9C5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}
+.btn{height:52px;padding:0 28px;border-radius:26px;border:0;background:linear-gradient(135deg,#F0D48A,#C8AA6E 50%,#A8873E);color:#1A1205;font-size:16px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(200,170,110,.25);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(200,170,110,.35)}
+.btn.ghost{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.16);color:var(--txt);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+/* ── 히어로 ── */
+.hero{padding:70px 0 40px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:44px;align-items:center}
+.hero h1{font-size:clamp(36px,5.4vw,60px);font-weight:700;line-height:1.16;letter-spacing:-1.2px;margin:18px 0 16px}
+.hero p.sub{font-size:clamp(15px,1.8vw,17.5px);color:#A6B0BD;max-width:520px}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.hero .free{margin-top:18px;font-size:13px;color:var(--mut)}
+.hero .free b{color:var(--grn)}
+.up{animation:up .8s var(--ease) both}.up.a1{animation-delay:.08s}.up.a2{animation-delay:.16s}.up.a3{animation-delay:.24s}.up.a4{animation-delay:.32s}
+@keyframes up{from{opacity:0;transform:translateY(22px)}}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero{padding-top:44px}}
+/* 히어로 리포트 카드 */
+.rep{position:relative;border-radius:20px;background:linear-gradient(160deg,rgba(19,36,60,.95),rgba(10,22,40,.95));border:1px solid rgba(200,170,110,.22);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.02) inset;padding:20px;overflow:hidden;animation:up 1s .2s var(--ease) both}
+.rep:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(43,217,197,.09) 50%,transparent);height:40%;animation:scan 3.6s linear infinite;pointer-events:none}
+@keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(260%)}}
+.rep-h{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut);margin-bottom:14px}
+.rep-h b{color:var(--gold-l);font-size:14px}
+.rep-h .dot{margin-left:auto;display:flex;gap:5px}.rep-h .dot i{width:8px;height:8px;border-radius:50%;background:#26374F}.rep-h .dot i:first-child{background:var(--teal2);animation:pulse 1.2s infinite}
+.pair{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:12.5px}
+.pair .nm{font-weight:700;white-space:nowrap}
+.pair .nm small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+.lane{position:relative;height:22px;border-radius:6px;background:rgba(255,255,255,.035);overflow:hidden}
+.lane i{position:absolute;top:4px;bottom:4px;border-radius:4px;transform:scaleX(0);transform-origin:left;animation:grow .5s var(--ease) forwards}
+.lane.a i{background:linear-gradient(90deg,#2BD9C5,#0AC8B9)}
+.lane.b i{background:linear-gradient(90deg,#F0D48A,#C8AA6E)}
+@keyframes grow{to{transform:scaleX(1)}}
+.axis{display:flex;justify-content:space-between;font-size:10.5px;color:#56657A;margin:4px 0 0;font-family:'IBM Plex Mono',monospace;grid-column:2}
+.verdict{margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:14px;border-radius:14px;background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.28)}
+.ring{width:66px;height:66px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bg{stroke:rgba(255,255,255,.07)}
+.ring .fg{stroke:var(--red);stroke-linecap:round;transition:stroke-dashoffset 1.6s var(--ease)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:24px;letter-spacing:1px}
+.ring b small{font-size:13px;margin-left:1px}
+.verdict h4{font-size:15px;color:#FFB3B3}
+.verdict p{font-size:12.5px;color:#C7CED8;margin-top:2px}
+.ev{margin-top:12px;display:grid;gap:6px}
+.ev div{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#C7CED8;opacity:0;transform:translateX(-8px);animation:slide .5s var(--ease) forwards}
+.ev div em{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:8px;background:rgba(255,107,107,.14);color:#FFB3B3;white-space:nowrap}
+.ev div em.n{background:rgba(91,227,139,.12);color:#9BF0B8}
+@keyframes slide{to{opacity:1;transform:none}}
+.rep-foot{margin-top:12px;font-size:11px;color:#56657A}
+/* ── 숫자 띠 ── */
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(10,22,40,.5)}
+.strip .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.strip div{padding:22px 10px;text-align:center;border-right:1px solid var(--line)}
+.strip div:last-child{border-right:0}
+.strip b{display:block;font-family:'Bebas Neue',sans-serif;font-size:38px;letter-spacing:1px;color:var(--gold-l);line-height:1.1}
+.strip b small{font-family:'IBM Plex Sans KR';font-size:15px;font-weight:700;margin-left:2px}
+.strip div>span{font-size:12.5px;color:var(--mut)}
+@media(max-width:700px){.strip .wrap{grid-template-columns:repeat(2,1fr)}.strip div:nth-child(2){border-right:0}.strip div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+/* ── 고민 ── */
+.pains{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pain{padding:20px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);transition:transform .25s var(--ease),border-color .25s}
+.pain:hover{transform:translateY(-3px);border-color:rgba(200,170,110,.35)}
+.pain .ic{font-size:26px}
+.pain q{display:block;margin-top:10px;font-size:15px;font-weight:700;line-height:1.5;quotes:'“' '”'}
+.pain small{display:block;margin-top:8px;color:var(--teal2);font-size:12.5px;font-weight:600}
+/* ── 서비스 ── */
+.svc{display:grid;grid-template-columns:1fr 1.08fr;gap:40px;align-items:center;padding:40px 0}
+.svc.rev .txt{order:2}
+.svc .num{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:3px;color:var(--gold)}
+.svc h3{font-size:clamp(23px,3vw,31px);line-height:1.3;margin:6px 0 12px;letter-spacing:-.4px}
+.svc .txt>p{color:#A6B0BD;font-size:15px}
+.feat{list-style:none;margin-top:18px;display:grid;gap:10px}
+.feat li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05)}
+.feat li .fi{font-size:20px;line-height:1.3}
+.feat li b{display:block;font-size:14.5px}
+.feat li span{font-size:13px;color:#98A3B2}
+@media(max-width:900px){.svc{grid-template-columns:1fr;gap:22px}.svc.rev .txt{order:0}}
+.demo{border-radius:18px;background:linear-gradient(160deg,var(--card2),var(--bg1));border:1px solid rgba(255,255,255,.07);padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);position:relative;overflow:hidden;min-height:300px}
+.demo .dh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-bottom:14px}
+.demo .dh b{color:var(--gold-l);font-size:13.5px}
+.demo .dh .tag{margin-left:auto;font-size:10.5px;padding:2px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);color:#98A3B2}
+/* 데모: 탭 */
+.tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
+.tabs button.on{background:rgba(200,170,110,.16);border-color:rgba(200,170,110,.55);color:var(--gold-l)}
+.pane{display:none}.pane.on{display:block;animation:fade .45s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+/* 계정검사 막대 */
+.bars{display:flex;align-items:flex-end;gap:5px;height:130px;padding:0 4px;border-bottom:1px solid var(--line)}
+.bars i{flex:1;border-radius:4px 4px 0 0;background:#26374F;height:0;transition:height .9s var(--ease)}
+.bars i.hot{background:linear-gradient(180deg,#FF8A8A,#FF5A6A)}
+.bars-x{display:flex;justify-content:space-between;font-size:10.5px;color:#56657A;font-family:'IBM Plex Mono',monospace;margin-top:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chips span{font-size:11.5px;padding:3px 9px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#B8C1CD}
+.chips span.r{border-color:rgba(255,107,107,.4);color:#FFB3B3;background:rgba(255,107,107,.07)}
+.note{margin-top:12px;font-size:12.5px;color:#C7CED8;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border-left:3px solid var(--gold)}
+/* 삭제된 계정 */
+.ppl{display:grid;gap:6px}
+.ppl div{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.03);font-size:12.5px}
+.ppl div b{font-weight:700}
+.ppl div small{color:var(--mut)}
+.ppl div em{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(91,227,139,.12);color:#9BF0B8}
+.ppl div em.x{background:rgba(255,107,107,.14);color:#FFB3B3}
+.ppl div.hl{outline:1px solid rgba(255,107,107,.45);background:rgba(255,107,107,.06)}
+/* PC 검사 */
+.pcw{border-radius:12px;background:#07111F;border:1px solid rgba(255,255,255,.08);overflow:hidden}
+.pcw .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:rgba(255,255,255,.03);font-size:11px;color:var(--mut)}
+.pcw .bar i{width:8px;height:8px;border-radius:50%;background:#26374F}
+.pcw .bar .live{margin-left:auto;color:#FF6B7A;font-weight:800}
+.pcw .bar .code{font-family:'IBM Plex Mono';color:var(--yel);letter-spacing:2px}
+.pcw .body{padding:12px;display:grid;gap:8px}
+.pca{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:12.5px;opacity:0;transform:translateY(6px)}
+.pane.on .pca{animation:slide .5s var(--ease) forwards}
+.pca .tb{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10.5px;font-weight:800;line-height:1.2;border:1px solid}
+.pca .tg{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:8px}
+/* 멸망전 링 */
+.team{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pl{text-align:center;padding:12px 4px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.pl .ring{width:58px;height:58px;margin:0 auto}
+.pl .ring b{font-size:19px}
+.pl .ln{font-size:10.5px;color:var(--mut);margin-top:6px;font-weight:700;letter-spacing:.5px}
+.pl .nm{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .lv{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:8px}
+.lv.hi{background:rgba(255,107,107,.15);color:#FFB3B3}.lv.md{background:rgba(240,198,97,.15);color:#F6DB9A}.lv.ok{background:rgba(91,227,139,.12);color:#9BF0B8}
+@media(max-width:520px){.team{grid-template-columns:repeat(3,1fr)}}
+.evl{margin-top:12px;display:grid;gap:6px}
+.evl div{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center;font-size:12.5px;color:#C7CED8}
+.evl div i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.evl div i:after{content:'';position:absolute;inset:0;width:var(--w);background:linear-gradient(90deg,#FF8A8A,#FF5A6A);border-radius:3px;transform:scaleX(0);transform-origin:left;transition:transform 1s var(--ease)}
+.in .evl div i:after{transform:scaleX(1)}
+/* 운영 분석 */
+.ops{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center}
+.donut{width:150px;height:150px;position:relative}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:20;transition:stroke-dasharray 1.4s var(--ease)}
+.donut b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:30px;line-height:1}
+.donut b small{font-family:'IBM Plex Sans KR';font-size:11px;color:var(--mut);font-weight:600}
+.lg{display:grid;gap:7px;font-size:12.5px}
+.lg div{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+.lg i{width:12px;height:12px;border-radius:3px}
+.lg b{font-family:'IBM Plex Mono';font-size:12px}
+@media(max-width:520px){.ops{grid-template-columns:1fr;justify-items:center}.lg{width:100%}}
+.cmp{margin-top:16px;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.cmp .c{padding:10px;border-radius:10px;background:rgba(255,255,255,.03);text-align:center;font-size:12.5px}
+.cmp .c b{display:block;font-family:'Bebas Neue';font-size:26px;letter-spacing:1px}
+.cmp .mid{text-align:center;font-size:11px;color:var(--mut)}
+.cmp .mid b{display:block;font-family:'Bebas Neue';font-size:30px;color:var(--yel);letter-spacing:1px}
+/* 컨설팅 */
+.cons{display:grid;gap:10px}
+.msg{max-width:88%;padding:11px 14px;border-radius:14px;font-size:13px;line-height:1.6;opacity:0;transform:translateY(8px)}
+.in .msg{animation:slide .55s var(--ease) forwards}
+.msg.q{background:rgba(255,255,255,.05);border-bottom-left-radius:4px}
+.msg.a{margin-left:auto;background:linear-gradient(135deg,rgba(200,170,110,.18),rgba(200,170,110,.07));border:1px solid rgba(200,170,110,.3);border-bottom-right-radius:4px}
+.msg.a b{color:var(--gold-l)}
+.msg .who{display:block;font-size:10.5px;font-weight:800;color:var(--mut);margin-bottom:3px;letter-spacing:.3px}
+/* ── 진행 순서 ── */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.steps:before{content:'';position:absolute;top:31px;left:12%;right:12%;height:2px;background:linear-gradient(90deg,var(--teal),var(--gold));opacity:.35}
+.st{text-align:center;position:relative}
+.st .c{width:62px;height:62px;margin:0 auto;border-radius:50%;background:var(--bg1);border:2px solid rgba(200,170,110,.45);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 0 6px var(--bg0)}
+.st b{display:block;margin-top:14px;font-size:15.5px}
+.st span{display:block;margin-top:4px;font-size:13px;color:#98A3B2;padding:0 6px}
+@media(max-width:760px){.steps{grid-template-columns:1fr 1fr;row-gap:28px}.steps:before{display:none}}
+/* ── 약속 ── */
+.prom{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pr{padding:22px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.pr .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;background:rgba(10,200,185,.1);border:1px solid rgba(10,200,185,.3)}
+.pr b{display:block;margin-top:12px;font-size:16px}
+.pr p{margin-top:6px;font-size:13.5px;color:#98A3B2}
+@media(max-width:820px){.prom{grid-template-columns:1fr}}
+/* ── FAQ ── */
+.faq{max-width:780px;margin:0 auto;display:grid;gap:8px}
+.faq details{border-radius:14px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.faq summary{list-style:none;cursor:pointer;padding:16px 20px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:10px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:'+';margin-left:auto;font-size:20px;color:var(--gold);transition:transform .25s}
+.faq details[open] summary:after{transform:rotate(45deg)}
+.faq details p{padding:0 20px 16px;font-size:14px;color:#A6B0BD}
+/* ── 의뢰 폼 ── */
+.req{display:grid;grid-template-columns:.9fr 1.1fr;gap:34px;align-items:start}
+@media(max-width:900px){.req{grid-template-columns:1fr}}
+.req-side h2{font-size:clamp(26px,3.6vw,38px);line-height:1.3;letter-spacing:-.5px;margin:10px 0 12px}
+.req-side p{color:#A6B0BD;font-size:15px}
+.req-side ul{list-style:none;margin-top:20px;display:grid;gap:10px}
+.req-side li{display:flex;gap:10px;font-size:14px;color:#C7CED8}
+.req-side li:before{content:'✓';color:var(--grn);font-weight:800}
+.form{padding:26px;border-radius:20px;background:linear-gradient(160deg,var(--card2),var(--bg1));border:1px solid rgba(200,170,110,.25);box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.fg label i{font-style:normal;color:var(--red);margin-left:3px}
+.fg label small{font-weight:500;color:var(--mut);margin-left:6px}
+.inp{width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(1,10,19,.6);color:var(--txt);font-size:14.5px;outline:none;transition:border-color .2s,box-shadow .2s}
+textarea.inp{height:auto;min-height:120px;padding:12px 14px;resize:vertical;line-height:1.6}
+.inp:focus{border-color:rgba(43,217,197,.6);box-shadow:0 0 0 3px rgba(43,217,197,.12)}
+.inp::placeholder{color:#4E5C70}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.two{grid-template-columns:1fr}}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.types label{margin:0;display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(1,10,19,.4);cursor:pointer;font-weight:600;font-size:13.5px;transition:all .2s}
+.types input{position:absolute;opacity:0;pointer-events:none}
+.types label span.bx{width:18px;height:18px;border-radius:5px;border:2px solid #3A4A60;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:#1A1205;transition:all .2s}
+.types label:has(input:checked){border-color:rgba(200,170,110,.6);background:rgba(200,170,110,.1)}
+.types label:has(input:checked) span.bx{background:var(--gold);border-color:var(--gold)}
+.types label:has(input:checked) span.bx:after{content:'✓';font-weight:900}
+.types label:has(input:focus-visible){box-shadow:0 0 0 3px rgba(43,217,197,.25)}
+@media(max-width:460px){.types{grid-template-columns:1fr}}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#98A3B2;margin:4px 0 18px;cursor:pointer}
+.agree input{margin-top:3px;accent-color:var(--gold)}
+.form .btn{width:100%;justify-content:center}
+.form .btn[disabled]{opacity:.6;cursor:wait;transform:none}
+.ferr{display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#FFC2C2;font-size:13px}
+.done{display:none;text-align:center;padding:20px 6px}
+.done .ok{width:74px;height:74px;margin:0 auto;border-radius:50%;background:rgba(91,227,139,.12);border:2px solid rgba(91,227,139,.5);display:flex;align-items:center;justify-content:center;font-size:34px;animation:pop .6s var(--ease)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.done h3{margin-top:16px;font-size:22px}
+.done p{margin-top:8px;color:#A6B0BD;font-size:14px}
+.done .no{display:inline-block;margin-top:14px;padding:8px 18px;border-radius:12px;background:rgba(240,198,97,.08);border:1px solid rgba(240,198,97,.35);font-family:'IBM Plex Mono';font-size:20px;letter-spacing:3px;color:var(--yel)}
+/* ── 마지막 띠 · 푸터 ── */
+.last{margin:0 20px;border-radius:24px;padding:56px 24px;text-align:center;background:radial-gradient(ellipse 80% 120% at 50% 0%,rgba(10,200,185,.16),transparent 60%),linear-gradient(160deg,var(--card2),var(--bg1));border:1px solid rgba(200,170,110,.22)}
+.last h2{font-size:clamp(24px,3.6vw,36px);line-height:1.35}
+.last p{color:#A6B0BD;margin:10px 0 24px}
+footer{padding:40px 20px 50px;text-align:center;color:#56657A;font-size:12.5px}
+footer a{color:#7F8A99;text-decoration:none;margin:0 8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.ev div,.pca,.msg{opacity:1;transform:none}.lane i{transform:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/"><i></i>룽잉닷컴 <small>분석실</small></a>
+  <nav class="nav"><a href="#svc">분석 종류</a><a href="#how">진행 순서</a><a href="#faq">자주 묻는 질문</a></nav>
+  <a class="cta-s" href="#req">무료 의뢰하기</a>
+</div></header>
+
+<!-- ═══ 히어로 ═══ -->
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="kick up"><i></i>커뮤니티 관리자 전용 · 의뢰 비용 0원</span>
+    <h1 class="up a1">그 유저, 정말<br><span class="gt">그 티어</span> 맞을까요?</h1>
+    <p class="sub up a2">부계 · 위장 티어 의심부터 멸망전 출전 검증, 커뮤니티 운영 고민까지. 관리자 혼자 판단하기 어려운 일을 <b style="color:var(--gold-l)">룽잉이 데이터로 분석해서</b> 근거와 함께 정리해 드려요.</p>
+    <div class="acts up a3"><a class="btn" href="#req">무료로 의뢰하기 →</a><a class="btn ghost" href="#svc">무엇을 알 수 있나요</a></div>
+    <p class="free up a4"><b>●</b> 의뢰는 1분이면 끝나요 · 결과는 디스코드로 받아요</p>
+  </div>
+  <div class="rep" id="hero-rep" aria-label="분석 리포트 예시">
+    <div class="rep-h">🧬 <b>부계 조사 리포트</b> <span>예시</span><span class="dot"><i></i><i></i><i></i></span></div>
+    <div class="pair">
+      <div class="nm">본계<small>새벽감자#KR1</small></div><div class="lane a" id="ln-a"></div>
+      <div class="nm">의심 계정<small>잠깐만요#0001</small></div><div class="lane b" id="ln-b"></div>
+      <div class="axis"><span>18시</span><span>20시</span><span>22시</span><span>24시</span><span>02시</span></div>
+    </div>
+    <div class="verdict">
+      <div class="ring" data-p="87"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="27"/><circle class="fg" cx="33" cy="33" r="27"/></svg><b>0<small>%</small></b></div>
+      <div><h4>같은 사람일 정황이 높아요</h4><p>둘 다 저녁마다 게임하는데 게임 시간이 412판 중 한 번도 안 겹쳤어요</p></div>
+    </div>
+    <div class="ev">
+      <div style="animation-delay:1.6s"><em>정황</em>점멸 키 D · 제어 와드 4번 칸 · 신발 6번 칸까지 같아요</div>
+      <div style="animation-delay:1.9s"><em>정황</em>같이 게임하는 사람 5명 중 4명이 겹쳐요</div>
+      <div style="animation-delay:2.2s"><em class="n">참고</em>같은 판에 함께 있었던 적은 없어요</div>
+    </div>
+    <div class="rep-foot">※ 이 화면의 계정과 수치는 설명을 위한 예시예요</div>
+  </div>
+</div></section>
+
+<div class="strip"><div class="wrap">
+  <div class="rv"><b data-n="1000"><span>0</span><small>판</small></b><span>계정마다 대조하는 최대 전적</span></div>
+  <div class="rv d1"><b data-n="10"><span>0</span><small>가지+</small></b><span>손버릇 · 습관 비교 지표</span></div>
+  <div class="rv d2"><b data-n="4"><span>0</span><small>종류</small></b><span>유저 조사 방법</span></div>
+  <div class="rv d3"><b data-n="0"><span>0</span><small>원</small></b><span>의뢰 비용</span></div>
+</div></div>
+
+<!-- ═══ 고민 ═══ -->
+<section class="sec"><div class="wrap">
+  <div class="sec-h rv"><div class="eb">SOUND FAMILIAR?</div><h2>이런 고민, 한 번쯤 있으셨죠?</h2><p>신고는 들어오는데 증거는 없고, 괜히 의심했다가 멀쩡한 멤버를 잃을까 걱정되고요.</p></div>
+  <div class="pains">
+    <div class="pain rv"><div class="ic">🎭</div><q>내전만 오면 실력이 티어보다 훨씬 좋아요</q><small>→ 위장 티어 · 대리 정황 분석</small></div>
+    <div class="pain rv d1"><div class="ic">👥</div><q>탈퇴한 그 사람이 새 계정으로 돌아온 것 같아요</q><small>→ 부계 조사 · 삭제된 계정 찾기</small></div>
+    <div class="pain rv d2"><div class="ic">🏆</div><q>멸망전 앞두고 티어를 낮춰 등록한 팀이 있대요</q><small>→ 출전 인원 부캐 · 티어 검증</small></div>
+    <div class="pain rv d3"><div class="ic">🧭</div><q>우리 멤버들이 요즘 어디서 노는지 궁금해요</q><small>→ 소속 분석 · 커뮤니티 간 중복</small></div>
+    <div class="pain rv"><div class="ic">⚖️</div><q>우리 내전 점수표가 공정한 건지 모르겠어요</q><small>→ 점수표 비교 · 운영 컨설팅</small></div>
+  </div>
+</div></section>
+
+<!-- ═══ 분석 종류 ═══ -->
+<section class="sec" id="svc" style="padding-top:30px"><div class="wrap">
+  <div class="sec-h rv"><div class="eb">WHAT WE ANALYZE</div><h2>룽잉이 분석해 드리는 것</h2><p>관리자 콘솔에만 있는 분석 도구를 룽잉이 직접 돌려서, 결과를 읽기 쉽게 정리해 드려요.</p></div>
+
+  <!-- 01 유저 조사 -->
+  <div class="svc">
+    <div class="txt rv">
+      <div class="num">01 · USER INVESTIGATION</div>
+      <h3>의심 유저 조사<br><span class="gt">부계 · 위장 티어 · 대리</span></h3>
+      <p>라이엇 공식 전적을 계정마다 최대 1000판까지 모아서, 게임한 시간과 손버릇을 맞대 봐요. "느낌"이 아니라 근거로 이야기할 수 있게요.</p>
+      <ul class="feat">
+        <li><span class="fi">🧬</span><div><b>부계 조사</b><span>한 사람은 두 게임을 동시에 못 해요. 둘 다 자주 하는 시간대인데 게임이 안 겹치면 같은 사람일 정황이에요.</span></div></li>
+        <li><span class="fi">🕵️</span><div><b>계정검사 (대리 · 위장 티어)</b><span>점멸 키 위치 · 아이템 칸 · 라인 · 챔피언 폭 · 실력 급변 · 시간대를 비교해 평소와 다른 판이 몰린 날을 찾아요.</span></div></li>
+        <li><span class="fi">🔎</span><div><b>삭제된 계정 찾기</b><span>같이 게임했던 계정의 전적에서 함께한 사람과 그때 이름을 모아, 지금은 사라진 계정까지 찾아내요.</span></div></li>
+        <li><span class="fi">🖥️</span><div><b>PC 검사</b><span>대상자가 방송을 켜고 링크를 열면, 그 PC에서 로그인한 롤 계정과 티어를 보여줘요. 설치는 필요 없어요.</span></div></li>
+      </ul>
+    </div>
+    <div class="demo rv d1" id="demo-user">
+      <div class="dh">🧪 <b>미리 보기</b><span class="tag">예시 화면</span></div>
+      <div class="tabs" role="tablist">
+        <button class="on" data-p="u1">부계 조사</button><button data-p="u2">계정검사</button><button data-p="u3">삭제된 계정</button><button data-p="u4">PC 검사</button>
+      </div>
+      <div class="pane on" data-p="u1">
+        <div class="pair">
+          <div class="nm">본계<small>3주 · 하루별</small></div><div class="lane a" id="ln-c"></div>
+          <div class="nm">의심 계정<small>같은 기간</small></div><div class="lane b" id="ln-d"></div>
+          <div class="axis"><span>1주</span><span>2주</span><span>3주</span></div>
+        </div>
+        <div class="chips"><span class="r">겹친 판 0 / 412</span><span>우연이면 약 38판 겹쳐요</span><span class="r">점멸 D 같음</span><span class="r">듀오 4명 겹침</span></div>
+        <div class="note">우연히 겹칠 만큼은 의심 계정의 게임을 날짜만 앞뒤로 밀어서 재요. 둘 다 저녁에만 하는 경우도 공정하게 비교돼요.</div>
+      </div>
+      <div class="pane" data-p="u2">
+        <div class="bars" id="bars"></div>
+        <div class="bars-x"><span>11/1</span><span>11/10</span><span>11/20</span><span>11/30</span></div>
+        <div class="chips"><span class="r">점멸 F → D</span><span class="r">와드 칸 바뀜</span><span class="r">챔피언 폭 급증</span><span class="r">새벽 시간대</span><span>평소 듀오 없음</span></div>
+        <div class="note">평소와 다른 판이 <b>11월 18~21일</b>에 몰려 있어요. 이 기간에만 승률 81%, 다른 기간은 49%예요.</div>
+      </div>
+      <div class="pane" data-p="u3">
+        <div class="ppl">
+          <div><span><b>김치볶음밥#KR1</b> <small>· 함께 37판</small></span><small>지금도 있어요</small><em>있음</em></div>
+          <div class="hl"><span><b>(예전) 밤의제왕#KR2</b> <small>· 함께 29판</small></span><small>계정이 사라졌어요</small><em class="x">삭제</em></div>
+          <div><span><b>탑신병자#KR1</b> <small>· 함께 21판</small></span><small>지금도 있어요</small><em>있음</em></div>
+          <div class="hl"><span><b>(예전) 말랑콩떡#0420</b> <small>· 함께 12판</small></span><small>계정이 사라졌어요</small><em class="x">삭제</em></div>
+        </div>
+        <div class="note">사라진 계정도 경기 기록에는 그때 이름과 계정 번호가 남아 있어요. 찾은 계정은 바로 부계 조사로 이어서 비교해요.</div>
+      </div>
+      <div class="pane" data-p="u4">
+        <div class="pcw">
+          <div class="bar"><i></i><i></i><i></i>&nbsp;룽잉닷컴 PC 검사 <span class="code">7K3Q</span><span class="live">● LIVE</span></div>
+          <div class="body">
+            <div class="pca" style="animation-delay:.1s"><span class="tb" style="color:#A9B4C2;border-color:#A9B4C2">실버<br>1</span><div><b>새벽감자</b> #KR1<br><small style="color:var(--mut)">레벨 512 · 접속 42회</small></div><span class="tg" style="background:rgba(91,227,139,.12);color:#9BF0B8">등록 계정</span></div>
+            <div class="pca" style="animation-delay:.4s"><span class="tb" style="color:#6E9BFF;border-color:#6E9BFF">다이아<br>2</span><div><b>잠깐만요</b> #0001<br><small style="color:var(--mut)">레벨 89 · 접속 17회</small></div><span class="tg" style="background:rgba(255,107,107,.14);color:#FFB3B3">미등록</span></div>
+            <div class="pca" style="animation-delay:.7s;border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.06)"><span style="font-size:20px">📈</span><div><b style="color:#FFB3B3">등록 계정보다 높은 티어 계정이 있어요</b><br><small style="color:var(--mut)">위장 티어 의심 · 같은 PC에서 번갈아 접속</small></div><span></span></div>
+          </div>
+        </div>
+        <div class="note">로그 파일은 대상자 브라우저 안에서만 읽고, 로그인 정보나 파일 원본은 보내지 않아요.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 멸망전 -->
+  <div class="svc rev">
+    <div class="txt rv">
+      <div class="num">02 · TOURNAMENT CHECK</div>
+      <h3>멸망전 출전 인원<br><span class="gt">부캐 · 티어 검증</span></h3>
+      <p>최종 라인업 출전 인원 전원을 한 번에 살펴요. 근거마다 점수를 매겨 사람별 의심 확률과 이유를 보고서로 드려요.</p>
+      <ul class="feat">
+        <li><span class="fi">📊</span><div><b>사람별 의심 확률</b><span>부캐 의심 · 티어 숨김 의심 · 위장 출전 의심으로 나눠서 보여줘요.</span></div></li>
+        <li><span class="fi">🧾</span><div><b>근거가 같이 나와요</b><span>계정 레벨 · 이전 시즌 최고 티어 · 이번 시즌 승률 · AI 점수 · 내전 레이팅까지, 왜 의심되는지 한 줄씩 적어 드려요.</span></div></li>
+        <li><span class="fi">⏱️</span><div><b>대회 전에 미리</b><span>등록이 끝나고 경기 시작 전에 확인하면 분쟁을 줄일 수 있어요.</span></div></li>
+      </ul>
+    </div>
+    <div class="demo rv d1" id="demo-doom">
+      <div class="dh">🏆 <b>부캐 · 티어 검증 보고서</b><span class="tag">예시 화면</span></div>
+      <div class="team">
+        <div class="pl"><div class="ring" data-p="12" data-c="#5BE38B"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="27"/><circle class="fg" cx="33" cy="33" r="27"/></svg><b>0<small>%</small></b></div><div class="ln">TOP</div><div class="nm">돌덩이</div><span class="lv ok">정상</span></div>
+        <div class="pl"><div class="ring" data-p="78" data-c="#FF6B6B"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="27"/><circle class="fg" cx="33" cy="33" r="27"/></svg><b>0<small>%</small></b></div><div class="ln">JGL</div><div class="nm">숲속요정</div><span class="lv hi">높음</span></div>
+        <div class="pl"><div class="ring" data-p="9" data-c="#5BE38B"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="27"/><circle class="fg" cx="33" cy="33" r="27"/></svg><b>0<small>%</small></b></div><div class="ln">MID</div><div class="nm">미드장인</div><span class="lv ok">정상</span></div>
+        <div class="pl"><div class="ring" data-p="46" data-c="#F0C661"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="27"/><circle class="fg" cx="33" cy="33" r="27"/></svg><b>0<small>%</small></b></div><div class="ln">ADC</div><div class="nm">원딜은사랑</div><span class="lv md">주의</span></div>
+        <div class="pl"><div class="ring" data-p="15" data-c="#5BE38B"><svg viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="27"/><circle class="fg" cx="33" cy="33" r="27"/></svg><b>0<small>%</small></b></div><div class="ln">SUP</div><div class="nm">와드셔틀</div><span class="lv ok">정상</span></div>
+      </div>
+      <div class="evl">
+        <div><span>🌲 숲속요정 · 이전 시즌 다이아 2 · 등록 티어(골드 2)보다 2티어 넘게 높아요</span><i style="--w:100%"></i></div>
+        <div><span>🌲 계정 레벨 74 · 랭크를 시작한 지 얼마 안 된 계정이에요</span><i style="--w:55%"></i></div>
+        <div><span>🌲 이번 시즌 솔랭 38판 승률 71% · 같은 티어에서 압도해요</span><i style="--w:64%"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 운영 분석 -->
+  <div class="svc">
+    <div class="txt rv">
+      <div class="num">03 · COMMUNITY INSIGHT</div>
+      <h3>커뮤니티 운영 분석<br><span class="gt">멤버 · 점수표 · 흐름</span></h3>
+      <p>우리 커뮤니티가 지금 어떤 상태인지 숫자로 보여 드려요. 감으로만 알던 걸 확인하고 다음 운영 방향을 정할 수 있어요.</p>
+      <ul class="feat">
+        <li><span class="fi">🧭</span><div><b>멤버 활동 분포</b><span>우리 멤버들이 어느 내전 서버에서 함께 활동하는지, 시기별로 어떻게 바뀌었는지 보여줘요.</span></div></li>
+        <li><span class="fi">🔗</span><div><b>커뮤니티 간 멤버 중복</b><span>다른 커뮤니티와 멤버가 얼마나 겹치는지 비교해요. 연합 내전이나 교류전을 기획할 때 좋아요.</span></div></li>
+        <li><span class="fi">📈</span><div><b>내전 점수표 비교</b><span>티어 × 라인 점수표를 다른 커뮤니티와 나란히 놓고, 편차가 큰 구간과 특징을 짚어 드려요.</span></div></li>
+      </ul>
+    </div>
+    <div class="demo rv d1" id="demo-ops">
+      <div class="dh">🧭 <b>멤버 활동 분포</b><span class="tag">예시 화면</span></div>
+      <div class="ops">
+        <div class="donut"><svg viewBox="0 0 150 150" id="donut"></svg><b><span id="dn">0</span><small>분석 멤버</small></b></div>
+        <div class="lg" id="lg"></div>
+      </div>
+      <div class="cmp">
+        <div class="c">우리 커뮤니티<b style="color:var(--teal2)">248명</b></div>
+        <div class="mid">겹치는 멤버<b>31%</b></div>
+        <div class="c">B 커뮤니티<b style="color:var(--gold)">190명</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 컨설팅 -->
+  <div class="svc rev">
+    <div class="txt rv">
+      <div class="num">04 · CONSULTING</div>
+      <h3>결과를 바탕으로<br><span class="gt">운영 컨설팅</span></h3>
+      <p>분석 결과만 던져 드리지 않아요. 결과를 어떻게 읽고, 커뮤니티에서 어떻게 처리하면 좋을지 같이 고민해 드려요.</p>
+      <ul class="feat">
+        <li><span class="fi">🧑‍⚖️</span><div><b>처리 기준 잡기</b><span>정황이 어느 정도일 때 경고 · 소명 요청 · 처벌로 갈지, 공정한 기준을 함께 정해요.</span></div></li>
+        <li><span class="fi">🏟️</span><div><b>멸망전 · 내전 규칙</b><span>티어 등록 기준, 점수표 조정, 출전 검증 절차를 커뮤니티 상황에 맞게 제안해요.</span></div></li>
+        <li><span class="fi">🌱</span><div><b>커뮤니티 성장</b><span>멤버 흐름과 중복 데이터를 보고 교류전 · 연합 · 모집 방향을 이야기해요.</span></div></li>
+      </ul>
+    </div>
+    <div class="demo rv d1" id="demo-cons">
+      <div class="dh">💬 <b>컨설팅 대화</b><span class="tag">예시</span></div>
+      <div class="cons">
+        <div class="msg q" style="animation-delay:.2s"><span class="who">관리자</span>부계 정황이 높게 나왔는데, 바로 차단해도 될까요?</div>
+        <div class="msg a" style="animation-delay:.9s"><span class="who">룽잉</span>정황은 <b>판결이 아니라 근거</b>예요. 먼저 본인에게 소명 기회를 주고, PC 검사를 요청해 보는 걸 추천해요.</div>
+        <div class="msg q" style="animation-delay:1.6s"><span class="who">관리자</span>PC 검사를 거부하면요?</div>
+        <div class="msg a" style="animation-delay:2.3s"><span class="who">룽잉</span>거부 자체를 처벌 사유로 할지는 커뮤니티 규칙에 먼저 적어 두는 게 좋아요. <b>규칙 문구 초안</b>도 같이 만들어 드릴게요.</div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ═══ 진행 순서 ═══ -->
+<section class="sec" id="how" style="padding-top:40px"><div class="wrap">
+  <div class="sec-h rv"><div class="eb">HOW IT WORKS</div><h2>이렇게 진행돼요</h2><p>의뢰서만 보내 주시면 나머지는 룽잉이 해요.</p></div>
+  <div class="steps">
+    <div class="st rv"><div class="c">📝</div><b>의뢰서 보내기</b><span>아래 폼에 커뮤니티 · 연락처 · 요청 내용을 적어요</span></div>
+    <div class="st rv d1"><div class="c">💬</div><b>디스코드로 연락</b><span>룽잉이 내용을 확인하고 필요한 걸 여쭤봐요</span></div>
+    <div class="st rv d2"><div class="c">🔬</div><b>분석</b><span>전적 · 로그 · 커뮤니티 데이터를 모아 분석해요</span></div>
+    <div class="st rv d3"><div class="c">📬</div><b>결과 · 조언 전달</b><span>근거와 함께 정리한 결과와 운영 조언을 드려요</span></div>
+  </div>
+</div></section>
+
+<!-- ═══ 약속 ═══ -->
+<section class="sec" style="padding-top:20px"><div class="wrap">
+  <div class="sec-h rv"><div class="eb">OUR PROMISE</div><h2>분석은 공정하게, 판단은 관리자가</h2></div>
+  <div class="prom">
+    <div class="pr rv"><div class="ic">⚖️</div><b>정황과 근거로 말해요</b><p>결과는 "확정"이 아니라 판단을 돕는 근거예요. 반대 근거와 한계도 숨기지 않고 함께 적어 드려요.</p></div>
+    <div class="pr rv d1"><div class="ic">🔒</div><b>의뢰한 관리자에게만</b><p>의뢰 내용과 결과는 의뢰한 관리자에게만 전달하고, 분석과 연락 외에는 쓰지 않아요.</p></div>
+    <div class="pr rv d2"><div class="ic">📡</div><b>정해진 데이터만</b><p>라이엇 공식 전적과 공개 전적 정보, 커뮤니티 내전 기록으로 분석해요. PC 검사는 대상자가 직접 실행할 때만 해요.</p></div>
+  </div>
+</div></section>
+
+<!-- ═══ FAQ ═══ -->
+<section class="sec" id="faq" style="padding-top:20px"><div class="wrap">
+  <div class="sec-h rv"><div class="eb">FAQ</div><h2>자주 묻는 질문</h2></div>
+  <div class="faq rv">
+    <details open><summary>정말 무료인가요?</summary><p>네, 의뢰 비용은 없어요. 커뮤니티 관리자라면 부담 없이 의뢰해 주세요.</p></details>
+    <details><summary>누가 의뢰할 수 있나요?</summary><p>커뮤니티를 운영하는 관리자 · 운영진이라면 누구나 의뢰할 수 있어요. 멸망전 검증과 내전 점수표 비교는 룽잉닷컴으로 멸망전 · 내전을 운영하는 커뮤니티에서 할 수 있어요.</p></details>
+    <details><summary>결과가 나오면 확실한 건가요?</summary><p>분석 결과는 정황과 근거예요. 같은 PC를 가족과 같이 쓰거나 우연히 습관이 비슷한 경우도 있어서, 최종 판단은 커뮤니티 관리자가 해 주셔야 해요. 판단에 도움이 되도록 근거를 최대한 자세히 드릴게요.</p></details>
+    <details><summary>얼마나 걸려요?</summary><p>들어온 순서대로 진행해요. 살펴볼 판수가 많으면 라이엇 호출 한도 때문에 시간이 더 걸릴 수 있어요. 진행 상황은 디스코드로 알려 드려요.</p></details>
+    <details><summary>조사 대상자에게 알려지나요?</summary><p>부계 조사 · 계정검사 · 멸망전 검증은 전적 데이터로 해서 대상자에게 따로 알리지 않아요. PC 검사만 대상자가 직접 링크를 열고 실행해야 해요.</p></details>
+    <details><summary>무엇을 준비하면 되나요?</summary><p>의심되는 계정의 라이엇 ID(닉네임#태그)와 본계로 생각되는 계정, 어떤 점이 의심되는지 적어 주시면 돼요. 모르는 부분은 비워 두셔도 연락드려서 같이 정리해요.</p></details>
+  </div>
+</div></section>
+
+<!-- ═══ 의뢰 폼 ═══ -->
+<section class="sec" id="req" style="padding-top:40px"><div class="wrap req">
+  <div class="req-side rv">
+    <span class="kick"><i></i>지금 바로 의뢰하기</span>
+    <h2>고민은 적어 주시고,<br><span class="gt">분석은 맡겨 주세요</span></h2>
+    <p>보내 주신 내용을 룽잉이 직접 확인하고 디스코드로 연락드려요.</p>
+    <ul><li>의뢰 비용 0원</li><li>근거와 한계까지 정리한 결과</li><li>결과를 바탕으로 운영 조언까지</li><li>의뢰 내용은 분석과 연락에만 사용</li></ul>
+  </div>
+  <form class="form rv d1" id="f" novalidate>
+    <div class="ferr" id="ferr"></div>
+    <div id="fbody">
+      <div class="two">
+        <div class="fg"><label for="f-comm">커뮤니티 이름<i>*</i></label><input class="inp" id="f-comm" maxlength="40" placeholder="예) 새벽내전단" autocomplete="organization"></div>
+        <div class="fg"><label for="f-contact">연락받을 디스코드 아이디<i>*</i></label><input class="inp" id="f-contact" maxlength="60" placeholder="예) roonging" autocomplete="off"></div>
+      </div>
+      <div class="fg"><label>의뢰 종류<i>*</i><small>여러 개 골라도 돼요</small></label>
+        <div class="types">
+          <label><input type="checkbox" name="ty" value="user"><span class="bx"></span>🕵️ 의심 유저 조사</label>
+          <label><input type="checkbox" name="ty" value="doom"><span class="bx"></span>🏆 멸망전 출전 검증</label>
+          <label><input type="checkbox" name="ty" value="ops"><span class="bx"></span>🧭 커뮤니티 운영 분석</label>
+          <label><input type="checkbox" name="ty" value="consult"><span class="bx"></span>💬 운영 컨설팅</label>
+        </div>
+      </div>
+      <div class="fg"><label for="f-tg">대상 계정<small>선택 · 한 줄에 하나씩 닉네임#태그</small></label><textarea class="inp" id="f-tg" maxlength="600" style="min-height:84px" placeholder="본계로 보이는 계정: 새벽감자#KR1&#10;의심 계정: 잠깐만요#0001"></textarea></div>
+      <div class="fg"><label for="f-msg">요청 내용<i>*</i></label><textarea class="inp" id="f-msg" maxlength="2000" placeholder="어떤 점이 의심되는지, 무엇을 알고 싶은지 편하게 적어 주세요.&#10;예) 내전에서만 실력이 티어보다 훨씬 좋아요. 탈퇴한 멤버의 부계인지 알고 싶어요."></textarea></div>
+      <div class="hp" aria-hidden="true"><label>홈페이지<input id="f-hp" tabindex="-1" autocomplete="off"></label></div>
+      <label class="agree"><input type="checkbox" id="f-ok"> 의뢰 내용과 연락처는 분석과 연락에만 쓰이는 것에 동의해요.</label>
+      <button class="btn" type="submit" id="f-go">무료로 의뢰 보내기 →</button>
+    </div>
+    <div class="done" id="fdone">
+      <div class="ok">✓</div>
+      <h3>의뢰가 접수됐어요</h3>
+      <p>룽잉이 확인하고 적어 주신 디스코드 아이디로 연락드릴게요.<br>문의할 때 아래 의뢰 번호를 알려 주세요.</p>
+      <div class="no" id="fno">-</div>
+    </div>
+  </form>
+</div></section>
+
+<div class="last rv">
+  <h2>공정한 커뮤니티는<br><span class="gt">근거 있는 판단</span>에서 시작돼요</h2>
+  <p>혼자 고민하지 말고 룽잉에게 맡겨 주세요.</p>
+  <a class="btn" href="#req">무료로 의뢰하기 →</a>
+</div>
+
+<footer>
+  <div><a href="/">룽잉닷컴</a>·<a href="/experience">체험하기</a>·<a href="/terms">약관</a></div>
+  <div style="margin-top:10px">© 룽잉닷컴 · 이 페이지의 계정 · 커뮤니티 이름과 수치는 설명을 위한 예시예요</div>
+</footer>
+
+<script>
+(function () {
+  var API = 'https://api.roonging.com';
+  var $ = function (id) { return document.getElementById(id); };
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── 링: 숫자가 올라가며 채워져요 ──
+  function ring(el) {
+    if (el._done) return; el._done = 1;
+    var p = +el.dataset.p || 0, fg = el.querySelector('.fg'), b = el.querySelector('b'), C = 2 * Math.PI * 27;
+    if (el.dataset.c) fg.style.stroke = el.dataset.c;
+    fg.style.strokeDasharray = C; fg.style.strokeDashoffset = C;
+    requestAnimationFrame(function () { fg.style.strokeDashoffset = C * (1 - p / 100); });
+    count(b.firstChild, p, 1400);
+  }
+  function count(node, to, ms) {
+    if (RM || !to) { node.nodeValue = to.toLocaleString('ko-KR'); return; }
+    var t0 = performance.now();
+    (function f(t) { var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); node.nodeValue = Math.round(to * e).toLocaleString('ko-KR'); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+  // ── 게임 시간 막대 (두 계정이 서로 안 겹치게) ──
+  function lanes(a, b, n, seed) {
+    var A = $(a), B = $(b); if (!A || A._done) return; A._done = 1;
+    var s = seed, rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    var x = 1, i = 0, ha = '', hb = '';
+    while (x < 98 && i < 60) {
+      var w = 2 + rnd() * (n ? 3 : 7), gap = 0.6 + rnd() * 1.4, who = rnd() < .5;
+      if (x + w > 99) break;
+      var bar = '<i style="left:' + x.toFixed(2) + '%;width:' + w.toFixed(2) + '%;animation-delay:' + (i * 0.05).toFixed(2) + 's"></i>';
+      if (who) ha += bar; else hb += bar;
+      x += w + gap; i++;
+    }
+    A.innerHTML = ha; B.innerHTML = hb;
+  }
+  // ── 계정검사 막대 ──
+  function bars() {
+    var el = $('bars'); if (!el || el._done) return; el._done = 1;
+    var hs = [22, 30, 18, 26, 34, 20, 28, 24, 31, 19, 27, 23, 25, 21, 29, 33, 26, 88, 95, 82, 91, 30, 24, 27, 20, 32, 26, 22, 28, 25];
+    el.innerHTML = hs.map(function (h) { return '<i class="' + (h > 60 ? 'hot' : '') + '"></i>'; }).join('');
+    var is = el.children; requestAnimationFrame(function () { for (var i = 0; i < is.length; i++) { is[i].style.height = hs[i] + '%'; is[i].style.transitionDelay = (i * 0.025) + 's'; } });
+  }
+  // ── 도넛 ──
+  function donut() {
+    var sv = $('donut'); if (!sv || sv._done) return; sv._done = 1;
+    var D = [['우리 커뮤니티', 46, '#2BD9C5'], ['A 내전 서버', 21, '#C8AA6E'], ['B 커뮤니티', 17, '#6E9BFF'], ['C 내전 서버', 9, '#B36BFF'], ['기타', 7, '#3A4A60']];
+    var r = 55, C = 2 * Math.PI * r, off = 0;
+    sv.innerHTML = D.map(function (d) { var len = C * d[1] / 100, h = '<circle cx="75" cy="75" r="' + r + '" stroke="' + d[2] + '" stroke-dasharray="0 ' + C + '" stroke-dashoffset="' + (-off) + '" data-len="' + (len - 2) + '"></circle>'; off += len; return h; }).join('');
+    $('lg').innerHTML = D.map(function (d) { return '<div><i style="background:' + d[2] + '"></i><span>' + d[0] + '</span><b>' + d[1] + '%</b></div>'; }).join('');
+    requestAnimationFrame(function () { [].forEach.call(sv.children, function (c) { c.setAttribute('stroke-dasharray', c.dataset.len + ' ' + C); }); });
+    count($('dn').firstChild, 248, 1300);
+  }
+
+  // ── 스크롤하면 나타나요 ──
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var t = e.target; t.classList.add('in'); io.unobserve(t);
+      if (t.id === 'demo-user') lanes('ln-c', 'ln-d', 1, 7);
+      if (t.id === 'demo-doom') [].forEach.call(t.querySelectorAll('.ring'), ring);
+      if (t.id === 'demo-ops') donut();
+      [].forEach.call(t.querySelectorAll('[data-n]'), function (b) { count(b.querySelector('span').firstChild, +b.dataset.n, 1200); });
+    });
+  }, { threshold: .18 }) : null;
+  [].forEach.call(document.querySelectorAll('.rv'), function (el) { if (io) io.observe(el); else el.classList.add('in'); });
+  if (!io) { lanes('ln-c', 'ln-d', 1, 7); [].forEach.call(document.querySelectorAll('.ring'), ring); donut(); }
+
+  // 히어로
+  lanes('ln-a', 'ln-b', 0, 3);
+  setTimeout(function () { ring(document.querySelector('#hero-rep .ring')); }, 900);
+
+  // ── 데모 탭 ──
+  [].forEach.call(document.querySelectorAll('.tabs'), function (tb) {
+    tb.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var box = tb.parentNode;
+      [].forEach.call(tb.children, function (x) { x.classList.toggle('on', x === b); });
+      [].forEach.call(box.querySelectorAll('.pane'), function (p) { p.classList.toggle('on', p.dataset.p === b.dataset.p); });
+      if (b.dataset.p === 'u2') bars();
+      tb._user = 1;
+    });
+  });
+  // 유저 조사 데모는 보고 있으면 저절로 넘어가요 (누르면 멈춰요)
+  (function () {
+    var tb = document.querySelector('#demo-user .tabs'); if (!tb || RM) return; var i = 0;
+    setInterval(function () {
+      if (tb._user || document.hidden) return;
+      var r = tb.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      i = (i + 1) % tb.children.length; tb.children[i].click(); tb._user = 0;
+    }, 5200);
+  })();
+
+  // ── 의뢰 폼 ──
+  var f = $('f'), err = $('ferr');
+  function fail(m, el) { err.textContent = m; err.style.display = 'block'; if (el) el.focus(); }
+  f.addEventListener('submit', async function (e) {
+    e.preventDefault(); err.style.display = 'none';
+    var comm = $('f-comm').value.trim(), contact = $('f-contact').value.trim(), msg = $('f-msg').value.trim(), targets = $('f-tg').value.trim();
+    var types = [].map.call(f.querySelectorAll('input[name=ty]:checked'), function (x) { return x.value; });
+    if (!comm) return fail('커뮤니티 이름을 적어 주세요', $('f-comm'));
+    if (contact.length < 2) return fail('연락받을 디스코드 아이디를 적어 주세요', $('f-contact'));
+    if (!types.length) return fail('의뢰 종류를 하나 이상 골라 주세요');
+    if (msg.length < 10) return fail('요청 내용을 10자 이상 적어 주세요', $('f-msg'));
+    if (!$('f-ok').checked) return fail('의뢰 내용 사용에 동의해 주세요', $('f-ok'));
+    var go = $('f-go'); go.disabled = true; go.textContent = '보내는 중…';
+    try {
+      var r = await fetch(API + '/consult-req', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comm: comm, contact: contact, types: types, targets: targets, msg: msg, hp: $('f-hp').value }) });
+      var j = {}; try { j = await r.json(); } catch (x) {}
+      if (!j.ok) throw new Error(j.error || '의뢰를 보내지 못했어요 (' + r.status + ')');
+      $('fno').textContent = j.no || '-';
+      $('fbody').style.display = 'none'; $('fdone').style.display = 'block';
+      f.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+    } catch (x) {
+      fail(x.message === 'Failed to fetch' ? '인터넷 연결을 확인하고 다시 보내 주세요' : x.message);
+    } finally { go.disabled = false; go.textContent = '무료로 의뢰 보내기 →'; }
+  });
+})();
+</script>
+</body>
+</html>

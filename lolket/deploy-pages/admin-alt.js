@@ -496,8 +496,121 @@
   };
   window._altPack = pack; window._altUnpack = unpack;
 
+
+  // ══ 🖥️ PC 검사 ══
+  //   검사 링크 만들기 → 의심 유저가 방송으로 /pc-check 를 열고 롤 Logs 폴더를 골라요 → 그 PC에서 로그인한 계정 · 티어 · 게임 대조 결과
+  const PC = { items: [] };
+  const pcBase = () => (/roonging\.com$/.test(location.hostname) ? 'https://roonging.com' : location.origin);
+  const pcLink = (sid, k, view) => pcBase() + '/pc-check?s=' + encodeURIComponent(sid) + '&k=' + encodeURIComponent(k) + (view ? '&view=1' : '');
+  window.pcNew = async function () {
+    const expect = ($('pc-expect').value || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+    if (expect.some(x => x.indexOf('#') < 1)) { toast('등록 계정은 닉네임#태그 형식으로 넣어 주세요'); return; }
+    try {
+      const j = await acCall({ action: 'pc-new', expect, memo: $('pc-memo').value || '' });
+      const url = pcLink(j.sid, j.k);
+      try { await navigator.clipboard.writeText(url); toast('🖥️ 검사 링크를 만들고 복사했어요 · 검사 코드 ' + j.code); } catch (e) { toast('검사 링크를 만들었어요 · 검사 코드 ' + j.code); }
+      $('pc-memo').value = '';
+      await pcList();
+    } catch (e) { toast(e.message); }
+  };
+  window.pcList = async function () {
+    const el = $('pc-list'); if (!el) return;
+    el.innerHTML = '<div class="ac-empty">불러오는 중…</div>';
+    try { const j = await acCall({ action: 'pc-list' }); PC.items = j.items || []; } catch (e) { el.innerHTML = '<div class="ac-empty">' + esc(e.message) + '</div>'; return; }
+    if (!PC.items.length) { el.innerHTML = '<div class="ac-empty">아직 만든 검사가 없어요</div>'; return; }
+    const ST = { new: ['⏳ 검사 전', '#8A95A8'], sub: ['🔄 확인 중', '#F0C661'], done: ['✅ 검사 완료', '#35E08A'] };
+    el.innerHTML = PC.items.map(x => {
+      const st = ST[x.st] || ST.new, old = x.st === 'new' && Date.now() > (x.exp || 0);
+      const names = (x.names || []).map((n, i) => esc(n) + (x.tiers && x.tiers[i] ? ' <small style="opacity:.7">(' + esc(x.tiers[i]) + ')</small>' : '')).join(' · ');
+      return '<div class="pc-row" style="display:flex;flex-direction:row;text-align:left;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:6px;margin-top:6px">' +
+        '<b style="font-family:monospace;font-size:16px;letter-spacing:2px;color:#F0C661">' + esc(x.code || '') + '</b>' +
+        '<span style="color:' + st[1] + ';font-weight:700;font-size:12px">' + (old ? '⌛ 기간 지남' : st[0]) + (x.n > 1 ? ' · ' + x.n + '번째 제출' : '') + '</span>' +
+        '<span style="flex:1;min-width:200px;font-size:12.5px">' + (x.expect && x.expect.length ? '등록 <b>' + esc(x.expect.join(', ')) + '</b>' : '등록 계정 없음') + (x.accN ? ' → 이 PC 계정 <b>' + x.accN + '개</b>: ' + names : '') + (x.memo ? '<br><small style="color:var(--text-muted)">📝 ' + esc(x.memo) + '</small>' : '') + '</span>' +
+        '<small style="color:var(--text-muted)">' + new Date(x.at).toLocaleString('ko-KR') + (x.by ? ' · ' + esc(x.by) : '') + '</small>' +
+        '<button class="btn-sm" onclick="pcCopy(\'' + x.sid + '\')">🔗 링크 복사</button>' +
+        '<button class="btn-sm" onclick="pcView(\'' + x.sid + '\')">👀 결과 보기</button>' +
+        (x.accN ? '<button class="btn-sm" onclick="pcToAlt(\'' + x.sid + '\')">🧬 부계 조사로</button>' : '') +
+        '<button class="btn-sm" onclick="pcDel(\'' + x.sid + '\')">🗑️</button></div>';
+    }).join('');
+  };
+  async function pcGet(sid) { const j = await acCall({ action: 'pc-get', sid }); return j.check; }
+  window.pcCopy = async function (sid) { try { const c = await pcGet(sid); await navigator.clipboard.writeText(pcLink(sid, c.k)); toast('검사 링크를 복사했어요 · 검사 코드 ' + c.code); } catch (e) { toast(e.message || '복사하지 못했어요'); } };
+  window.pcView = async function (sid) { const w = window.open('about:blank', '_blank'); try { const c = await pcGet(sid); if (w) w.location = pcLink(sid, c.k, true); } catch (e) { if (w) w.close(); toast(e.message); } };
+  window.pcToAlt = async function (sid) {
+    try {
+      const c = await pcGet(sid), S = c.sum, V = (c.vr && c.vr.acc) || {}; if (!S) { toast('아직 검사 결과가 없어요'); return; }
+      const norm = s => String(s || '').replace(/\s+/g, '').toLowerCase(), ex = (c.expect || []).map(norm);
+      const nm = a => { const v = V[a.raw]; return v && v.name ? v.name + '#' + v.tag : a.n + '#' + a.t; };
+      const reg = S.acc.filter(a => ex.indexOf(norm(a.n + '#' + a.t)) >= 0 || ex.indexOf(norm(nm(a))) >= 0);
+      const others = S.acc.filter(a => reg.indexOf(a) < 0 && !(V[a.raw] && V[a.raw].st === 'gone'));
+      $('alt-main').value = (c.expect && c.expect[0]) || (reg[0] ? nm(reg[0]) : '');
+      $('alt-sus').value = others.slice(0, 5).map(nm).join('\n');
+      if (others.length > 5) toast('의심 계정은 5개까지라 앞의 5개만 넣었어요');
+      else toast('본계 · 의심 계정 칸에 넣었어요 · 조사 시작을 눌러 주세요');
+      $('alt-main').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) { toast(e.message); }
+  };
+  window.pcDel = async function (sid) { if (!confirm('이 PC 검사를 지울까요? 결과도 함께 지워져요')) return; try { await acCall({ action: 'pc-del', sid }); pcList(); } catch (e) { toast(e.message); } };
+
+  // ══ 📮 분석 의뢰 (홍보 페이지 /consult 의 의뢰 폼으로 들어와요) ══
+  const CR = { items: [], f: 'open' };
+  const CR_TY = { user: '유저 조사', doom: '멸망전 부캐·티어 검증', ops: '커뮤니티 운영 분석', consult: '운영 컨설팅' };
+  const CR_ST = { new: '🆕 새 의뢰', doing: '🔧 진행 중', done: '✅ 완료', hold: '⏸️ 보류' };
+  function crBadge() { const n = CR.items.filter(x => x.st === 'new').length, b = $('cr-nb'); if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; } }
+  window.crCount = async function () { try { const j = await acCall({ action: 'cr-list' }); CR.items = j.items || []; crBadge(); } catch (e) {} };
+  window.crLoad = async function () {
+    const el = $('cr-list'); if (!el) return;
+    if (!CR.items.length) el.innerHTML = '<div class="ac-empty">불러오는 중…</div>';
+    try { const j = await acCall({ action: 'cr-list' }); CR.items = j.items || []; } catch (e) { el.innerHTML = '<div class="ac-empty">' + esc(e.message) + '</div>'; return; }
+    crBadge(); crRender();
+  };
+  window.crFilter = function (f) { CR.f = f; crRender(); };
+  // ══ 🔔 어드민 알림 설정 (시스템 설정 탭) ══
+  const AP = { kinds: {}, off: {} };
+  function apPaint(j) {
+    AP.kinds = j.kinds || {}; AP.off = j.off || {};
+    const ids = j.notify || [], on = ids.filter(x => x.dev > 0).length;
+    $('ap-ids').value = ids.map(x => x.did).join('\n');
+    $('ap-devs').innerHTML = ids.map(x => '<div>' + (x.dev ? '✅' : '⚠️') + ' <code>' + esc(x.did) + '</code> · ' + (x.dev ? '알림 기기 ' + x.dev + '대' : '앱 알림을 켠 기기가 없어요') + '</div>').join('');
+    $('ap-kinds').innerHTML = Object.keys(AP.kinds).map(k => '<label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" data-ak="' + k + '"' + (AP.off[k] ? '' : ' checked') + '> ' + esc(AP.kinds[k]) + '</label>').join('');
+    $('ap-st').textContent = !j.ready ? '⚠️ 앱 알림 키(VAPID)가 없어서 못 보내요' : !ids.length ? '꺼짐 · 디스코드 ID 를 넣어 주세요' : '켜짐 · ' + ids.length + '명 (기기 있는 사람 ' + on + '명)';
+  }
+  window.apLoad = async function () { if (!$('ap-box')) return; try { apPaint(await acCall({ action: 'ap-cfg' })); } catch (e) { $('ap-st').textContent = e.message; } };
+  window.apSave = async function () {
+    const ids = ($('ap-ids').value || '').split(/[\s,]+/).filter(Boolean), off = {};
+    document.querySelectorAll('#ap-kinds input[data-ak]').forEach(c => { if (!c.checked) off[c.dataset.ak] = true; });
+    try { apPaint(await acCall({ action: 'ap-cfg', notify: ids, off })); toast('어드민 알림 설정을 저장했어요'); } catch (e) { toast(e.message); }
+  };
+  window.apTest = async function () { try { const j = await acCall({ action: 'ap-test' }); toast('🔔 테스트 알림을 보냈어요 (' + j.sent + '대)'); } catch (e) { toast(e.message); } };
+  window.crRender = function () {
+    const el = $('cr-list'), fl = $('cr-filt'); if (!el) return;
+    const cnt = { open: 0, new: 0, doing: 0, done: 0, hold: 0, all: CR.items.length };
+    CR.items.forEach(x => { cnt[x.st] = (cnt[x.st] || 0) + 1; if (x.st === 'new' || x.st === 'doing') cnt.open++; });
+    fl.innerHTML = [['open', '처리할 것'], ['new', '새 의뢰'], ['doing', '진행 중'], ['done', '완료'], ['hold', '보류'], ['all', '전체']].map(f => '<button class="' + (CR.f === f[0] ? 'on' : '') + '" onclick="crFilter(\'' + f[0] + '\')">' + f[1] + ' ' + (cnt[f[0]] || 0) + '</button>').join('');
+    const q = ($('cr-q').value || '').trim().toLowerCase();
+    const list = CR.items.filter(x => CR.f === 'all' || (CR.f === 'open' ? (x.st === 'new' || x.st === 'doing') : x.st === CR.f))
+      .filter(x => !q || [x.comm, x.contact, x.msg, x.targets, x.no, x.memo].join(' ').toLowerCase().indexOf(q) >= 0);
+    if (!list.length) { el.innerHTML = '<div class="ac-empty">' + (CR.items.length ? '해당하는 의뢰가 없어요' : '아직 들어온 의뢰가 없어요') + '</div>'; return; }
+    el.innerHTML = list.map(x => '<div class="cr-card ' + (x.st || '') + '">' +
+      '<div class="cr-top"><span class="cr-no">' + esc(x.no || '') + '</span><b>' + esc(x.comm) + '</b>' + (x.types || []).map(t => '<span class="cr-ty">' + (CR_TY[t] || esc(t)) + '</span>').join('') +
+        '<small style="margin-left:auto;color:var(--text-muted)">' + new Date(x.at).toLocaleString('ko-KR') + '</small></div>' +
+      '<div style="font-size:13px">💬 연락처 <b>' + esc(x.contact) + '</b> <button class="btn-sm" onclick="crCopy(\'' + x.id + '\')">복사</button></div>' +
+      '<div class="cr-msg">' + esc(x.msg) + '</div>' +
+      (x.targets ? '<div><small style="color:var(--text-muted)">대상 계정</small><div class="cr-tg">' + esc(x.targets) + '</div></div>' : '') +
+      '<div class="cr-act"><select class="form-input" style="width:auto" onchange="crSet(\'' + x.id + '\', this.value)">' + Object.keys(CR_ST).map(k => '<option value="' + k + '"' + (x.st === k ? ' selected' : '') + '>' + CR_ST[k] + '</option>').join('') + '</select>' +
+        '<textarea class="form-input" id="crm-' + x.id + '" placeholder="관리자 메모 (의뢰한 사람에게는 안 보여요)">' + esc(x.memo || '') + '</textarea>' +
+        '<button class="btn-sm" onclick="crMemo(\'' + x.id + '\')">메모 저장</button><button class="btn-sm" onclick="crDel(\'' + x.id + '\')">🗑️</button></div>' +
+      (x.upAt ? '<small style="color:var(--text-muted)">' + new Date(x.upAt).toLocaleString('ko-KR') + ' · ' + esc(x.upBy || '') + ' 수정</small>' : '') +
+      '</div>').join('');
+  };
+  const crOf = id => CR.items.find(x => x.id === id);
+  window.crCopy = async function (id) { const x = crOf(id); try { await navigator.clipboard.writeText(x.contact); toast('연락처를 복사했어요'); } catch (e) { toast(x.contact); } };
+  window.crSet = async function (id, st) { try { await acCall({ action: 'cr-set', id, st }); const x = crOf(id); if (x) { x.st = st; x.upAt = Date.now(); } crBadge(); crRender(); toast('상태를 바꿨어요'); } catch (e) { toast(e.message); } };
+  window.crMemo = async function (id) { const v = $('crm-' + id).value; try { await acCall({ action: 'cr-set', id, memo: v }); const x = crOf(id); if (x) x.memo = v; toast('메모를 저장했어요'); } catch (e) { toast(e.message); } };
+  window.crDel = async function (id) { if (!confirm('이 의뢰를 지울까요?')) return; try { await acCall({ action: 'cr-del', id }); CR.items = CR.items.filter(x => x.id !== id); crBadge(); crRender(); } catch (e) { toast(e.message); } };
+
   window.altInit = function () {
-    if (!ALT._listed) { ALT._listed = true; altList(); }
+    if (!ALT._listed) { ALT._listed = true; altList(); try { pcList(); } catch (e) {} }
     if ($('alt-main').value) return;
     try { const l = JSON.parse(localStorage.getItem('adm_alt_last') || 'null'); if (l) { $('alt-main').value = l.m || ''; $('alt-sus').value = (l.s || []).join('\n'); } } catch (e) {}
   };
