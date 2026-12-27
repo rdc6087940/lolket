@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
+<head><script src="/rg-copy.js?v=1"></script>
 <script>
 /* 메인 디스코드 로그인 콜백 (state 안에 nonce가 있는 것만) — 진행자 연동 · 신청 콜백보다 먼저 처리
    앱(PWA)에서 시작한 로그인이 다른 창(아이폰 앱의 사파리 화면 등)에서 끝나도, 서버에 잠깐 맡겨 두면 원래 앱이 받아 가요 */
@@ -372,6 +372,55 @@ body.am-host .hdr-item,body.am-host #rg-dc-bar{display:none!important}
 .tc-note{font-size:11px;color:var(--text-muted)}
 .tc-sum{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--text-muted)}
 .tc-sum b{color:var(--text-white)}
+/* ⚔️ 3단계 라인고정 · 10인(2팀) 전용 화면 */
+.lnd{display:grid;grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr);gap:0;align-items:stretch;position:relative;padding:14px;border-radius:12px;border:1px solid rgba(200,170,110,.25);
+  background:radial-gradient(120% 80% at 0% 0%,rgba(64,140,255,.12),transparent 55%),radial-gradient(120% 80% at 100% 0%,rgba(255,84,104,.12),transparent 55%),linear-gradient(180deg,rgba(13,27,46,.9),rgba(10,22,40,.95))}
+.lnd .lnd-team{margin:0;border-radius:10px;overflow:hidden;background:rgba(1,10,19,.45);border:1px solid rgba(255,255,255,.07);box-shadow:0 12px 30px -16px rgba(0,0,0,.8)}
+#lane-teams-panel .lnd .lnd-team.blue{box-shadow:inset 0 3px 0 #4FA0FF,0 12px 30px -16px rgba(0,0,0,.8) !important;border-color:rgba(79,160,255,.35) !important}#lane-teams-panel .lnd .lnd-team.red{box-shadow:inset 0 3px 0 #FF5A6E,0 12px 30px -16px rgba(0,0,0,.8) !important;border-color:rgba(255,90,110,.35) !important}
+.lnd .lnd-hdr{height:62px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 14px !important;border-bottom:1px solid rgba(255,255,255,.07)}
+#lane-teams-panel .lnd .lnd-team.blue .lnd-hdr{background:linear-gradient(90deg,rgba(79,160,255,.24),rgba(79,160,255,.02)) !important}
+#lane-teams-panel .lnd .lnd-team.red .lnd-hdr{background:linear-gradient(90deg,rgba(255,90,110,.24),rgba(255,90,110,.02)) !important}
+.lnd .lnd-side{font-family:'Bebas Neue','IBM Plex Sans KR',sans-serif;font-size:13px;letter-spacing:2px;font-weight:800;padding:3px 8px;border-radius:4px}
+.lnd .blue .lnd-side{color:#9CCBFF;background:rgba(79,160,255,.15);border:1px solid rgba(79,160,255,.4)}
+.lnd .red .lnd-side{color:#FFB0BA;background:rgba(255,90,110,.15);border:1px solid rgba(255,90,110,.4)}
+.lnd .lnd-hdr .team-name{font-size:18px !important;font-weight:800 !important;letter-spacing:-.3px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.lnd .lnd-meta{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.lnd .lnd-team .ln-slot{box-sizing:border-box}
+.lnd .ln-slot.lnd-flash{animation:lndFlash .7s ease}
+@keyframes lndFlash{0%{background:rgba(240,198,97,.28)}100%{background:transparent}}
+.lnd-mid{position:relative}
+.lnd-vs{position:absolute !important;left:0;right:0;top:0;margin:0 !important;height:62px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue','IBM Plex Sans KR',sans-serif;font-size:26px;font-weight:900;letter-spacing:1px;
+  background:linear-gradient(180deg,#F0E6D3,#C8AA6E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(200,170,110,.45))}
+.lnd-swap{position:absolute !important;left:50%;transform:translateX(-50%);top:0;margin:0 !important;height:76px;width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;color:var(--gold);cursor:pointer;position:relative}
+.lnd-swap::before{content:'';position:absolute;inset:16px 6px;border-radius:12px;border:1px solid rgba(200,170,110,.35);background:rgba(200,170,110,.07);transition:background .2s,border-color .2s,transform .2s}
+.lnd-swap svg,.lnd-swap span{position:relative}
+.lnd-swap span{font-size:9.5px;font-weight:800;color:var(--text-muted);letter-spacing:.3px}
+.lnd-swap:hover::before{background:rgba(200,170,110,.2);border-color:var(--gold);transform:scale(1.06)}
+.lnd-swap:hover span{color:var(--gold-light)}
+.lnd-swap:disabled{opacity:.3;cursor:default}.lnd-swap:disabled::before{transform:none}
+.lnd-swap.spin svg{animation:lndSpin .45s ease}
+@keyframes lndSpin{0%{transform:scaleX(1)}50%{transform:scaleX(-1) scale(1.2)}100%{transform:scaleX(1)}}
+@media(max-width:760px){
+  #lane-teams-panel .lnd .ln-slot{padding:4px !important;gap:3px !important}
+  #lane-teams-panel .lnd .ln-lbl{width:24px !important;min-width:24px !important;max-width:24px !important;flex:0 0 24px !important;padding:2px 0 !important}
+  #lane-teams-panel .lnd .ln-card > div:first-child{display:none !important}
+  #lane-teams-panel .lnd .ln-card{padding:4px 22px 4px 6px !important}
+  #lane-teams-panel .lnd .ln-card .mini-name{font-size:12px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lane-teams-panel .lnd .ln-rm{width:18px !important;height:18px !important;font-size:11px !important}
+  #lane-teams-panel .lnd .ln-ph{font-size:9px !important;text-align:center}
+}
+@media(max-width:760px){.lnd{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);padding:8px}.lnd-swap{width:40px}.lnd-swap span{display:none}.lnd .lnd-hdr .team-name{font-size:14px !important}.lnd .lnd-side{display:none}}
+.tc-sets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tc-setc{padding:7px 9px;border-radius:6px;border:1px solid var(--border-subtle);background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:var(--text-muted)}
+.tc-setc b{font-size:12px;color:var(--text-white)}.tc-setc em{font-style:normal;font-weight:800;color:var(--blue-bright)}
+.tc-setc.s1{border-color:rgba(10,200,185,.35)}.tc-setc.s2{border-color:rgba(200,170,110,.4)}.tc-setc.s3{border-color:rgba(176,124,240,.4)}
+.tc-seg{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;color:var(--text-muted)}
+.tc-seg span{margin-right:2px}
+.tc-seg button{padding:4px 10px;border-radius:999px;border:1px solid var(--border-subtle);background:transparent;color:var(--text-muted);font-size:11px;font-weight:700;cursor:pointer}
+.tc-seg button.on{border-color:var(--gold);color:var(--gold);background:rgba(200,170,110,.1)}
+.tc-setsel{flex-shrink:0;width:auto;padding:2px 4px;border-radius:4px;border:1px solid var(--border-subtle);background:var(--bg-dark);color:var(--text-white);font-size:10.5px;font-weight:700}
+.tc-setsel.s1{color:var(--blue-bright)}.tc-setsel.s2{color:var(--gold)}.tc-setsel.s3{color:#C9A4FF}.tc-setsel.s0{color:var(--text-muted)}
+@media(max-width:560px){.tc-sets{grid-template-columns:repeat(2,1fr)}}
 .tc-add{display:flex;gap:6px;align-items:flex-start}
 .tc-add textarea{flex:1;min-height:56px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
 .tc-list{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:4px}
@@ -10759,6 +10808,15 @@ document.getElementById('bar-status').textContent='내전 종료';
 await saveCurrentMatch();
 s5SwitchTab('result');
 toast('5단계 결과 입력을 시작합니다', 'ok');
+// 🎙️ 디스코드: 1라운드 대진대로 "── A vs B ──" 구분선 + 팀 음성방 + 토너먼트 코드 (내전 음성방 카테고리가 있는 커뮤니티만 · 같은 대진이면 그대로)
+try {
+  fetch(RIOT_PROXY_URL + '/match-discord', { method: 'POST', headers: _getHeaders(), body: JSON.stringify({ cid: match.communityId || window._currentCommunityId, matchId: match.id, op: 'stage5' }) })
+    .then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.skip) return;
+      if (j.ok) { match.discordRooms = Object.assign({}, match.discordRooms || {}, { setupAt: Date.now() }); toast('🎙️ 디스코드 팀 음성방 ' + j.rooms + '개 · 코드 ' + j.codes + '개' + (j.short ? ' · ⚠️ 코드 ' + j.short + '개 부족' : ''), j.short ? 'err' : 'ok'); }
+      else if (j.error) toast('디스코드 음성방: ' + j.error, 'err');
+    }).catch(function () {});
+} catch (e) {}
 // 후기 DM 은 자동으로 보내지 않음 → 5단계 상단 '후기 DM' 버튼으로 진행자가 직접 발송
 }
 let resultMatches=[];
@@ -17952,27 +18010,43 @@ async function mdSetupDiscord(btn) {
   btn.textContent = old; btn.disabled = false;
   if (Date.now() < _mdCoolUntil) { _mdCoolTick(); if (!_mdCoolTimer) _mdCoolTimer = setInterval(_mdCoolTick, 1000); }
 }
-// ── 커뮤니티 설정: 토너먼트 코드 목록 ──
-var _tcData = [];
-async function _tcCall(op, codes) {
-  var r = await fetch(RIOT_PROXY_URL + '/tcodes', { method: 'POST', headers: _getHeaders(), body: JSON.stringify({ cid: _editingCommunityId, op: op, codes: codes || [] }) });
+// ── 커뮤니티 설정: 토너먼트 코드 목록 (1 · 2 · 3세트 · 해당없음) ──
+//   세트를 정한 코드는 그 세트에만 · 해당없음 코드는 그 세트 코드가 모자랄 때 꺼내 써요
+var _tcData = [], _tcAddSet = 1, _tcView = 'all';
+var _TC_SETS = [[1, '1세트'], [2, '2세트'], [3, '3세트'], [0, '해당없음']];
+async function _tcCall(op, codes, extra) {
+  var r = await fetch(RIOT_PROXY_URL + '/tcodes', { method: 'POST', headers: _getHeaders(), body: JSON.stringify(Object.assign({ cid: _editingCommunityId, op: op, codes: codes || [] }, extra || {})) });
   var j = await r.json().catch(function () { return {}; });
   if (!j.ok) throw new Error(j.error || ('실패 (' + r.status + ')'));
   _tcData = j.codes || []; _tcDraw(); return j;
 }
+function _tcSetName(n) { return n === 1 ? '1세트' : n === 2 ? '2세트' : n === 3 ? '3세트' : '해당없음'; }
 function _tcDraw(msg) {
   var w = document.getElementById('cm-tc-wrap'); if (!w) return;
+  var keep = (document.getElementById('cm-tc-input') || {}).value || '';
   var n = { free: 0, used: 0, stale: 0 }; _tcData.forEach(function (c) { n[c.status] = (n[c.status] || 0) + 1; });
+  var bySet = {}; _TC_SETS.forEach(function (s) { bySet[s[0]] = { all: 0, free: 0 }; });
+  _tcData.forEach(function (c) { var b = bySet[c.set || 0]; b.all++; if (c.status !== 'used') b.free++; });
   var ago = function (t) { if (!t) return ''; var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + '분 전' : Math.round(m / 60) + '시간 전'; };
+  var list = _tcData.filter(function (c) { return _tcView === 'all' || String(c.set || 0) === String(_tcView); });
   w.innerHTML = '<div class="tc-sum">전체 <b>' + _tcData.length + '</b> · 사용 가능 <b>' + n.free + '</b> · 사용 중 <b>' + n.used + '</b>' + (n.stale ? ' · 자동 해제 대기 <b>' + n.stale + '</b>' : '') + '<span style="margin-left:auto;cursor:pointer;color:var(--blue-bright)" onclick="_tcLoad()">↻ 새로고침</span></div>' +
-    '<div class="tc-add"><textarea class="form-input" id="cm-tc-input" placeholder="토너먼트 코드를 한 줄에 하나씩 붙여 넣으세요"></textarea><button type="button" class="tc-btn" id="cm-tc-addbtn" onclick="_tcAdd()">코드 추가</button></div>' +
+    '<div class="tc-sets">' + _TC_SETS.map(function (s) { var b = bySet[s[0]]; return '<div class="tc-setc s' + s[0] + '"><b>' + s[1] + '</b><span>사용 가능 <em>' + b.free + '</em> / ' + b.all + '</span></div>'; }).join('') + '</div>' +
+    '<div class="tc-seg"><span>추가할 코드:</span>' + _TC_SETS.map(function (s) { return '<button type="button" class="' + (_tcAddSet === s[0] ? 'on' : '') + '" onclick="_tcPickSet(' + s[0] + ')">' + s[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="tc-add"><textarea class="form-input" id="cm-tc-input" placeholder="' + _tcSetName(_tcAddSet) + '에 쓸 토너먼트 코드를 한 줄에 하나씩 붙여 넣으세요"></textarea><button type="button" class="tc-btn" id="cm-tc-addbtn" onclick="_tcAdd()">' + _tcSetName(_tcAddSet) + '<br>코드 추가</button></div>' +
+    '<div class="tc-note">대진마다 1 · 2 · 3세트 코드를 하나씩 꺼내 써요. 그 세트 코드가 모자라면 <b>해당없음</b> 코드를 대신 써요.</div>' +
     (msg ? '<div class="tc-note" style="color:var(--blue-bright)">' + _escHtml(msg) + '</div>' : '') +
-    '<div class="tc-list">' + (_tcData.length ? _tcData.map(function (c) {
+    '<div class="tc-seg tc-flt"><span>보기:</span>' + [['all', '전체']].concat(_TC_SETS.map(function (s) { return [String(s[0]), s[1]]; })).map(function (f) { return '<button type="button" class="' + (String(_tcView) === f[0] ? 'on' : '') + '" onclick="_tcFilter(\'' + f[0] + '\')">' + f[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="tc-list">' + (list.length ? list.map(function (c) {
       var st = c.status === 'used' ? '사용 중' : c.status === 'stale' ? '자동 해제 대기' : '사용 가능';
-      return '<div class="tc-row"><code title="' + _escHtml(c.code) + '">' + _escHtml(c.code) + '</code><span class="tc-st ' + c.status + '">' + st + '</span><span class="tc-who">' + (c.status !== 'free' ? _escHtml((c.matchName || '') + (c.label ? ' · ' + c.label : '') + ' · ' + ago(c.since)) : '') + '</span>' +
+      return '<div class="tc-row"><select class="tc-setsel s' + (c.set || 0) + '" onchange="_tcChgSet(\'' + c.key + '\', this.value)" title="이 코드를 쓸 세트">' + _TC_SETS.map(function (s) { return '<option value="' + s[0] + '"' + ((c.set || 0) === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' +
+        '<code title="' + _escHtml(c.code) + '">' + _escHtml(c.code) + '</code><span class="tc-st ' + c.status + '">' + st + '</span><span class="tc-who">' + (c.status !== 'free' ? _escHtml((c.matchName || '') + (c.label ? ' · ' + c.label : '')) + (c.since ? ' · ' + ago(c.since) : '') : '') + '</span>' +
         (c.status !== 'free' ? '<button type="button" onclick="_tcRel(\'' + c.key + '\')">풀기</button>' : '') + '<button type="button" onclick="_tcDel(\'' + c.key + '\')">삭제</button></div>';
-    }).join('') : '<div class="tc-note">아직 등록된 코드가 없어요.</div>') + '</div>';
+    }).join('') : '<div class="tc-note">' + (_tcData.length ? '이 세트 코드가 없어요.' : '아직 등록된 코드가 없어요.') + '</div>') + '</div>';
+  var ti = document.getElementById('cm-tc-input'); if (ti && keep) ti.value = keep;
 }
+function _tcPickSet(n) { _tcAddSet = n; _tcDraw(); }
+function _tcFilter(v) { _tcView = v; _tcDraw(); }
+async function _tcChgSet(k, v) { try { await _tcCall('set', [k], { set: Number(v) }); toast(_tcSetName(Number(v)) + ' 코드로 바꿨어요', 'ok'); } catch (e) { toast(e.message, 'err'); _tcDraw(); } }
 async function _tcLoad() {
   var w = document.getElementById('cm-tc-wrap'); if (!w) return;
   if (!_editingCommunityId) { w.innerHTML = '<div class="tc-note">커뮤니티를 저장한 뒤 수정 화면에서 쓸 수 있어요.</div>'; return; }
@@ -17983,7 +18057,7 @@ async function _tcAdd() {
   var t = document.getElementById('cm-tc-input'); var list = (t && t.value || '').split(/[\s,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
   if (!list.length) return;
   var b = document.getElementById('cm-tc-addbtn'); if (b) b.disabled = true;
-  try { var j = await _tcCall('add', list); _tcDraw(j.add + '개 추가' + (j.dup ? ' · 이미 있는 코드 ' + j.dup + '개 건너뜀' : '') + (j.bad ? ' · 형식이 이상한 값 ' + j.bad + '개 제외' : '')); }
+  try { var j = await _tcCall('add', list, { set: _tcAddSet }); var ti = document.getElementById('cm-tc-input'); if (ti) ti.value = ''; _tcDraw(_tcSetName(_tcAddSet) + ' 코드 ' + j.add + '개 추가' + (j.dup ? ' · 이미 있는 코드 ' + j.dup + '개 건너뜀' : '') + (j.bad ? ' · 형식이 이상한 값 ' + j.bad + '개 제외' : '')); }
   catch (e) { toast(e.message, 'err'); if (b) b.disabled = false; }
 }
 async function _tcRel(k) { try { await _tcCall('release', [k]); } catch (e) { toast(e.message, 'err'); } }
@@ -20347,9 +20421,9 @@ var _postLinkCache = {};
 async function copyForumPostLink() {
   if (!match || !match.id) return toast('내전 정보가 없습니다', 'err');
   var btn = document.getElementById('btn-copy-post-link');
-  var key = (window._currentCommunityId || match.communityId) + '/' + match.id;
-  var url = null;   // 칼바람 전환 등으로 포스트가 옮겨질 수 있어 매번 새로 받음
-  {
+  // 칼바람 전환 등으로 포스트가 옮겨질 수 있어 매번 새로 받음
+  // ⚠️ 아이폰 사파리는 "누른 순간"에만 복사를 허락해서, 링크를 받아 오기 전에 복사 자리를 먼저 잡아요 (rgCopyLater)
+  var getUrl = async function () {
     if (btn) { btn.disabled = true; btn.textContent = '불러오는 중...'; }
     try {
       var res = await fetch('https://api.roonging.com/match-forum-link', {
@@ -20357,31 +20431,27 @@ async function copyForumPostLink() {
         body: JSON.stringify({ cid: window._currentCommunityId || match.communityId, matchId: match.id }),
       });
       var r = null; try { r = await res.json(); } catch (e) {}
-      if (!r || !r.ok) { toast((r && r.error) || ('링크를 가져오지 못했습니다 (HTTP ' + res.status + ')'), 'err'); return; }
+      if (!r || !r.ok) throw new Error((r && r.error) || ('링크를 가져오지 못했습니다 (HTTP ' + res.status + ')'));
       // 카톡 등에서 미리보기가 예쁘게 나오는 룽잉닷컴 공유 링크 (누르면 디스코드 포스트로 이동)
       // 내전 정보가 바뀌면 v 값이 달라져서 카톡에 남은 예전 미리보기 대신 새로 읽힘
       var _sig = [match.name || '', match.time || '', match.admin || '', (members || []).filter(Boolean).length, match.jjong ? 1 : 0].join('|');
       var _h = 0; for (var _i = 0; _i < _sig.length; _i++) { _h = ((_h << 5) - _h + _sig.charCodeAt(_i)) | 0; }
       var _cidShare = window._currentCommunityId || match.communityId || '';
-      url = 'https://api.roonging.com/m/' + encodeURIComponent(match.id) + '?v=' + (_h >>> 0).toString(36) + (_cidShare ? '&c=' + encodeURIComponent(_cidShare) : '');
       // 예약 시간 없이 만든 내전은 match_index가 없어서 링크가 내전을 못 찾음 → 링크 복사할 때 채워둠
       if (_cidShare && typeof _workerWrite === 'function') _workerWrite('match_index/' + match.id, _cidShare).catch(function(){});
-    } catch (e) {
-      toast('링크를 가져오지 못했습니다: ' + e.message, 'err'); return;
+      return 'https://api.roonging.com/m/' + encodeURIComponent(match.id) + '?v=' + (_h >>> 0).toString(36) + (_cidShare ? '&c=' + encodeURIComponent(_cidShare) : '');
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = '🔗 포스트 링크 복사'; }
     }
-  }
+  };
   try {
-    await navigator.clipboard.writeText(url);
+    if (window.rgCopyLater) await window.rgCopyLater(getUrl);
+    else { var u = await getUrl(); await navigator.clipboard.writeText(u); }
+    toast('내전 공유 링크를 복사했습니다 (누르면 디스코드 포스트로 이동)', 'ok');
   } catch (e) {
-    var ta = document.createElement('textarea');
-    ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (e2) {}
-    ta.remove();
+    if (e && e.name === 'RgCopyManual') return;   // 직접 복사 창이 떠 있어요
+    toast(/링크|HTTP/.test(e && e.message || '') ? e.message : '링크를 가져오지 못했습니다: ' + (e && e.message), 'err');
   }
-  toast('내전 공유 링크를 복사했습니다 (누르면 디스코드 포스트로 이동)', 'ok');
 }
 window.copyForumPostLink = copyForumPostLink;
 
@@ -23182,13 +23252,15 @@ function copyMatchLink() {
   }
 }
 function _copyFallback(url) {
+  // 예전 방식(textarea + execCommand)은 아이폰에서 조용히 실패해서, 복사 보강(rg-copy.js)으로 다시 시도해요
+  if (window.rgCopy) { window.rgCopy(url).then(function () { toast('링크가 복사됐습니다 🔗', 'ok'); }, function () {}); return; }
   var ta = document.createElement('textarea');
   ta.value = url;
   document.body.appendChild(ta);
   ta.select();
-  document.execCommand('copy');
+  var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
   document.body.removeChild(ta);
-  toast('내전 링크가 복사됐습니다 🔗', 'ok');
+  if (ok) toast('링크가 복사됐습니다 🔗', 'ok'); else prompt('링크를 복사하세요:', url);
 }
 
 // URL ?match=cid__mid 파라미터 처리
@@ -29290,10 +29362,11 @@ function renderLaneBuilder() {
 
   var grid = document.createElement('div');
   grid.className = 'teams-grid';
+  var _tpEls = [], _duel = laneTeams.length === 2;   // ⚔️ 10인(2팀): 크게 마주 보는 화면 + 라인별 좌우 교체
 
-  laneTeams.forEach(function(t) {
+  laneTeams.forEach(function(t, _ti) {
     var teamPanel = document.createElement('div');
-    teamPanel.className = 'team-panel';
+    teamPanel.className = 'team-panel' + (_duel ? ' lnd-team ' + (_ti ? 'red' : 'blue') : '');
     teamPanel.draggable = true;
     teamPanel.dataset.teamId = t.id;
     teamPanel.dataset.mode = 'lane';
@@ -29329,7 +29402,10 @@ function renderLaneBuilder() {
     }; })(t.id));
     var filled = Object.values(t.slots).filter(Boolean).length;
     var doomHtml = (_doomVisible && hasDoom) ? '<span style="font-family:IBM Plex Sans KR,sans-serif;font-size:11px;font-weight:700;color:#A78BFA;margin-left:6px;">내전 ' + _doomFmt(totalDoom) + '</span>' : '';
-    hdr.innerHTML = '<span class="team-name">' + t.name + '</span><span class="team-count">' + filled + '/5</span>' + doomHtml;
+    hdr.innerHTML = _duel
+      ? '<span class="lnd-side">' + (_ti ? 'RED' : 'BLUE') + '</span><span class="team-name">' + t.name + '</span><span class="lnd-meta"><span class="team-count">' + filled + '/5</span>' + doomHtml + '</span>'
+      : '<span class="team-name">' + t.name + '</span><span class="team-count">' + filled + '/5</span>' + doomHtml;
+    if (_duel) hdr.classList.add('lnd-hdr');
     teamPanel.appendChild(hdr);
 
     // 라인 슬롯
@@ -29379,10 +29455,66 @@ function renderLaneBuilder() {
       }
       teamPanel.appendChild(slotEl);
     });
-    grid.appendChild(teamPanel);
+    _tpEls.push(teamPanel);
   });
-  panel.appendChild(grid);
+  if (_duel) {
+    // 블루 팀 │ 라인별 ⇄ 교체 │ 레드 팀
+    var duel = document.createElement('div'); duel.className = 'lnd';
+    var mid = document.createElement('div'); mid.className = 'lnd-mid';
+    mid.innerHTML = '<div class="lnd-vs">VS</div>';
+    LANE_SLOTS.forEach(function(slot) {
+      var a = laneTeams[0].slots[slot], b = laneTeams[1].slots[slot];
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'lnd-swap'; btn.dataset.slot = slot;
+      btn.title = LANE_SLOT_LABEL[slot] + ' 좌우 바꾸기';
+      btn.setAttribute('aria-label', LANE_SLOT_LABEL[slot] + ' 멤버 좌우 바꾸기');
+      btn.disabled = !a && !b;
+      btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15l-4-4"/><path d="M20 16H5l4 4"/></svg><span>' + LANE_SLOT_LABEL[slot] + '</span>';
+      btn.addEventListener('click', function(e) { e.stopPropagation(); swapLaneSides(slot); });
+      mid.appendChild(btn);
+    });
+    duel.appendChild(_tpEls[0]); duel.appendChild(mid); duel.appendChild(_tpEls[1]);
+    panel.appendChild(duel);
+    _lndAlign();
+  } else {
+    _tpEls.forEach(function(tp) { grid.appendChild(tp); });
+    panel.appendChild(grid);
+  }
   updateLaneConditions();
+}
+// 가운데 ⇄ 버튼을 양쪽 라인 칸 높이 · 위치에 맞춰요 (칸 높이는 카드 내용에 따라 달라서 그려진 뒤에 재요)
+function _lndAlign() {
+  var duel = document.querySelector('#lane-teams-panel .lnd'); if (!duel) return;
+  var tps = duel.querySelectorAll('.lnd-team'), mid = duel.querySelector('.lnd-mid'); if (tps.length !== 2 || !mid) return;
+  LANE_SLOTS.forEach(function(slot) {
+    var a = tps[0].querySelector('.ln-' + slot), b = tps[1].querySelector('.ln-' + slot); if (!a || !b) return;
+    a.style.height = ''; b.style.height = '';
+    var h = Math.max(a.offsetHeight, b.offsetHeight); a.style.height = h + 'px'; b.style.height = h + 'px';
+  });
+  // 화면 배율(zoom)과 상관없게 offsetTop 으로 재요
+  var topIn = function (el) { var y = 0; while (el && el !== duel) { y += el.offsetTop; el = el.offsetParent; } return y; };
+  var m0 = topIn(mid);
+  var hd = tps[0].querySelector('.lnd-hdr'), vs = mid.querySelector('.lnd-vs');
+  if (hd && vs) { vs.style.top = (topIn(hd) - m0) + 'px'; vs.style.height = hd.offsetHeight + 'px'; }
+  LANE_SLOTS.forEach(function(slot) {
+    var a = tps[0].querySelector('.ln-' + slot), btn = mid.querySelector('.lnd-swap[data-slot="' + slot + '"]'); if (!a || !btn) return;
+    btn.style.top = (topIn(a) - m0) + 'px'; btn.style.height = a.offsetHeight + 'px';
+  });
+}
+window.addEventListener('resize', function () { if (laneTeams && laneTeams.length === 2) _lndAlign(); });
+// ⇄ 2팀일 때 같은 라인 멤버를 좌우로 바꿔요 (한쪽이 비어 있으면 옮기기만)
+function swapLaneSides(slot) {
+  if (!laneTeams || laneTeams.length !== 2) return;
+  var A = laneTeams[0], B = laneTeams[1], tmp = A.slots[slot];
+  if (!tmp && !B.slots[slot]) return;
+  A.slots[slot] = B.slots[slot] || null; B.slots[slot] = tmp || null;
+  renderLaneBuilder();
+  // 바뀐 두 칸 반짝
+  try {
+    document.querySelectorAll('#lane-teams-panel .lnd-team .ln-' + slot).forEach(function(el) { el.classList.remove('lnd-flash'); void el.offsetWidth; el.classList.add('lnd-flash'); });
+    var b = document.querySelector('#lane-teams-panel .lnd-swap[data-slot="' + slot + '"]'); if (b) { b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }
+  } catch (e) {}
+  saveCurrentMatch();
 }
 
 var _laneDragMemberId = null;
@@ -31015,9 +31147,7 @@ function showLaneMismatchPopup(opts) {
   window.copyAnalysisCode = function() {
     var val = document.getElementById('analysis-code-val').textContent;
     if (!val || val === '—') return;
-    if (navigator.clipboard) { navigator.clipboard.writeText(val); }
-    else { var ta = document.createElement('textarea'); ta.value = val; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
-    if (typeof toast === 'function') toast('분석 코드 복사됨', 'ok');
+    navigator.clipboard.writeText(val).then(function () { if (typeof toast === 'function') toast('분석 코드 복사됨', 'ok'); }, function () {});
   };
 
   window.closeAnalysisCodeModal = function() {
@@ -34397,7 +34527,10 @@ async function _grOpen(id) {
     function jump(i){ target = null; v = 0; x = posOf(i); render(); autoSelect(); }
     // 가운데(포커스된) 카드를 자동으로 선택 — 원래 카드 onclick(selectType) 그대로 실행
     function autoSelect(){
-      var c = cards[cur]; if (!c || c.classList.contains('selected')) return;
+      // 카드에 'selected' 표시만 남고 내전 종류 값(matchType)은 비어 있는 경우가 있어요 (새 내전 · 1단계로 돌아가기 등)
+      //   → 값이 비어 있으면 표시와 상관없이 다시 선택해서 '다음 단계'가 눌리게 해요
+      var has = false; try { has = !!matchType; } catch (er) {}
+      var c = cards[cur]; if (!c || (c.classList.contains('selected') && has)) return;
       try { if (typeof c.onclick === 'function') c.onclick.call(c); } catch (er) {}
       update();
     }

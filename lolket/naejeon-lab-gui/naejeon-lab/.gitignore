@@ -7,3 +7,4 @@ config.yaml
 config.demo.yaml
 members.txt
 __pycache__/
+gui_error.log

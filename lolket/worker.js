@@ -460,6 +460,12 @@ const _WORKER = {
     }
     // 내전 디스코드 음성방 (대기실 · 대진 확정 · 정리) / 토너먼트 코드 목록
     if (path === '/match-discord' && request.method === 'POST') return handleMatchDiscord(request, env);
+    if (path === '/md-clean-auto' && request.method === 'POST') {   // 3시간 결과 자동 확인 뒤 음성방 정리 (워커가 자기 자신을 불러요 · 서명 확인)
+      let b = {}; try { b = await request.json(); } catch (e) {}
+      const cid = String(b.cid || ''), mid = String(b.matchId || '');
+      if (!_SIGN_KEY || !/^[A-Za-z0-9_-]+$/.test(cid) || !/^[A-Za-z0-9_-]+$/.test(mid) || !_safeEq(_hmacSha256Hex(_SIGN_KEY, 'mdclean:' + cid + ':' + mid), String(b.sig || ''))) return json({ ok: false }, 403);
+      return json(await mdClean(env, cid, mid, 'auto-3h'));
+    }
     if (path === '/auto-match' && request.method === 'POST') return handleAutoMatch(request, env, ctx);   // 자율 내전
     if (path === '/tpl-panel' && request.method === 'POST') return handleTplPanel(request, env);
     if (path === '/justice' && request.method === 'POST') return handleJustice(request, env);   // ⚖️ 사법부
@@ -1353,8 +1359,10 @@ async function runAutoResultCheck(env) {
   for (const [matchId, it] of due) {
     // 먼저 '확인함' 처리 (예약 삭제) → 실패해도 다시 검사하지 않음
     await fetch(`${dbUrl}/auto_results/${matchId}.json${authQ}`, { method: 'DELETE' }).catch(() => {});
+    // 🧹 결과 자동 확인이 돌면 그 내전 음성방도 정리해요 (정리를 깜빡한 경우 대비 · 따로 실행해서 호출 한도를 나눠 써요)
+    try { await fetch('https://api.roonging.com/md-clean-auto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: it.cid, matchId, sig: _hmacSha256Hex(_SIGN_KEY || '', 'mdclean:' + it.cid + ':' + matchId) }) }); } catch (e) {}
     try {
-      const r = await _autoResultForMatch(it.cid, matchId, env, { budget: 28 });
+      const r = await _autoResultForMatch(it.cid, matchId, env, { budget: 27 });
       console.log('[auto-result]', matchId, JSON.stringify(r));
     } catch (e) {
       console.error('[auto-result] error', matchId, e.message);
@@ -3149,8 +3157,9 @@ async function handleDbWrite(request, env, ctx) {
         if (ctx) ctx.waitUntil(_p); else await _p;
       } }
     if (isMatchRoot) {
-      // 내전 종료 · 쫑 → 음성방 정리 · 토너먼트 코드 반납 (방이 없으면 아무 일도 안 해요)
-      if (writeData && (writeData.status === '내전 종료' || writeData.status === '내전 쫑')) {
+      // 내전 쫑 → 음성방 정리 · 토너먼트 코드 반납 (방이 없으면 아무 일도 안 해요)
+      //   '내전 종료'(5단계)에서는 지우지 않아요 → 대기실 🧹 버튼이나 3시간 뒤 결과 자동 확인 때 정리
+      if (writeData && writeData.status === '내전 쫑') {
         const _mm = dbPath.match(/^communities\/([^/]+)\/matches\/([^/]+)$/);
         if (_mm) { const _p = mdClean(env, _mm[1], _mm[2], 'end').catch(() => {}); if (ctx) ctx.waitUntil(_p); }
       }
@@ -5374,12 +5383,16 @@ const _SC_EN = { top: 'TOP', jg: 'JGL', mid: 'MID', bot: 'BOT', sup: 'SUP' };
 function _scSite(env) { return String(env.SITE_URL || 'https://roonging.com').replace(/\/$/, ''); }
 // ══════════════════════════════════════════════════════════════
 // 내전 디스코드 음성방 자동 세팅 + 토너먼트 코드 돌려쓰기
-//  · 내전 생성 → 지정 카테고리에 "구분선(잠금 음성 채널)" + "전체 대기실" + 대기실 채팅에 "🧹 내전 정리" 버튼
-//  · 4단계 "대진 확정(디스코드 세팅)" → 팀 음성방 생성 + 대진마다 코드 3개를 두 팀 방 채팅에 올림 (다시 누르면 지우고 다시 세팅 · 30초 쿨타임)
-//  · 내전 정리 버튼 / 내전 종료 · 쫑 · 삭제 → 만든 방 전부 삭제 + 코드 "사용 가능"으로 반납
-//  · 코드 목록: tcodes/{cid}/{키} = { code, status: 'free'|'used', matchId, matchName, label, since, addedAt }
+//  · 내전 생성 → 지정 카테고리에 "구분선(아무도 못 들어가는 잠긴 음성 채널)" + "전체 대기실" + 대기실 채팅에 "🧹 내전 정리" 버튼(관리 메뉴 역할만)
+//  · 5단계로 넘어갈 때 자동(또는 4단계 "대진 확정" 버튼) → 1라운드 대진마다 "── A vs B ──" 구분선 + A팀 · B팀 음성방
+//      대진마다 코드 3개를 두 팀 방 채팅에 똑같이 올림 · 다음 라운드 방은 만들지 않아요
+//  · 정리: 대기실 "🧹 내전 정리" 버튼 / 4단계 진입 3시간 뒤 결과 자동 확인 / 내전 쫑 · 삭제 → 만든 방 전부 삭제 + 코드 반납
+//      (5단계로 넘어가도 지우지 않아요)
+//  · 코드 목록: tcodes/{cid}/{키} = { code, set: 1|2|3|없음, status: 'free'|'used', matchId, matchName, label, since, addedAt }
+//    세트를 정한 코드는 그 세트에만 · 세트 없음(해당없음) 코드는 그 세트 코드가 모자랄 때 꺼내 써요
+//    커서: _cursor_s1 · _cursor_s2 · _cursor_s3 · _cursor_s0(해당없음) — 세트마다 등록 순서대로 돌려써요
 //    6시간 넘게 "사용 중"인 코드는 정리를 깜빡한 걸로 보고 자동으로 다시 씀
-// 저장: communities/{cid}/matches/{id}/discordRooms = { sep, lobby, lobbyMsg, teams: [{ id, teamId, name }], setupAt, short }
+// 저장: communities/{cid}/matches/{id}/discordRooms = { sep, lobby, lobbyMsg, gseps: [id], teams: [{ id, teamId, name, g }], setupAt, setupKey, short }
 // ══════════════════════════════════════════════════════════════
 const _MD_STALE = 6 * 3600 * 1000, _MD_COOL = 30 * 1000;
 function _mdArr(v) { return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : []); }
@@ -5417,7 +5430,7 @@ async function _tcMutate(env, cid, fn) {
 }
 const _tcFree = (c, now) => c && typeof c === 'object' && c.code && (c.status !== 'used' || !c.since || now - c.since > _MD_STALE);
 // 코드 순서: 등록한 순서 고정 (커서는 tcodes/{cid}/_cursor 에 마지막으로 내준 코드 키)
-const _tcOrdered = (cur) => Object.entries(cur).filter(([k, c]) => k !== '_cursor' && c && typeof c === 'object' && c.code).sort((a, b) => ((a[1].addedAt || 0) - (b[1].addedAt || 0)) || (a[0] < b[0] ? -1 : 1));
+const _tcOrdered = (cur) => Object.entries(cur).filter(([k, c]) => k.indexOf('_cursor') !== 0 && c && typeof c === 'object' && c.code).sort((a, b) => ((a[1].addedAt || 0) - (b[1].addedAt || 0)) || (a[0] < b[0] ? -1 : 1));
 async function _tcRelease(env, cid, matchId) {
   return _tcMutate(env, cid, (cur) => {
     let n = 0;
@@ -5425,25 +5438,35 @@ async function _tcRelease(env, cid, matchId) {
     return n ? n : false;
   });
 }
-async function _tcAlloc(env, cid, matchId, matchName, labels) {
+const _tcSet = (c) => { const n = Number(c && c.set); return n >= 1 && n <= 3 ? n : 0; };
+// reqs: [{ label, set }] → 같은 순서로 코드 (없으면 null)
+async function _tcAlloc(env, cid, matchId, matchName, reqs) {
   const now = Date.now();
+  reqs = reqs.map(r => typeof r === 'string' ? { label: r, set: 0 } : r);
   return _tcMutate(env, cid, (cur) => {
     // 이 내전이 쓰던 코드는 먼저 반납
     const all = _tcOrdered(cur);
     all.forEach(([, c]) => { if (c.status === 'used' && c.matchId === matchId) { c.status = 'free'; c.matchId = null; c.matchName = null; c.label = null; c.since = null; } });
-    // 돌려쓰기: 마지막으로 내준 코드 다음부터 순서대로 (중간에 반납된 앞쪽 코드는 한 바퀴 돌고 나서 다시 써요)
+    // 돌려쓰기: 세트마다 마지막으로 내준 코드 다음부터 순서대로 (중간에 반납된 앞쪽 코드는 한 바퀴 돌고 나서 다시 써요)
     //   예) 1·2·3 사용 → 다른 내전 4·5·6 → 첫 내전 정리로 1·2·3 반납 → 다음 내전은 7·8·9
-    const n = all.length, ci = all.findIndex(([k]) => k === cur._cursor);
-    const out = []; let taken = 0, last = cur._cursor || null;
-    for (let i = 0; i < n && taken < labels.length; i++) {
-      const [k, c] = all[(ci + 1 + i) % n];
-      if (!_tcFree(c, now)) continue;
-      c.status = 'used'; c.matchId = matchId; c.matchName = matchName; c.label = labels[taken]; c.since = now; c.lastUsed = now;
-      out.push(c.code); taken++; last = k;
-    }
-    while (out.length < labels.length) out.push(null);
-    if (last) cur._cursor = last;
-    return out;
+    const takeFrom = (sn) => {
+      const pool = all.filter(([, c]) => _tcSet(c) === sn); if (!pool.length) return null;
+      const ck = '_cursor_s' + sn, curK = cur[ck] || (sn === 0 ? cur._cursor : null);
+      const ci = pool.findIndex(([k]) => k === curK);
+      for (let i = 0; i < pool.length; i++) {
+        const [k, c] = pool[(ci + 1 + i) % pool.length];
+        if (!_tcFree(c, now)) continue;
+        cur[ck] = k; return c;
+      }
+      return null;
+    };
+    return reqs.map(r => {
+      const sn = r.set >= 1 && r.set <= 3 ? r.set : 0;
+      const c = (sn ? takeFrom(sn) : null) || takeFrom(0);   // 그 세트 코드 → 모자라면 해당없음 코드
+      if (!c) return null;
+      c.status = 'used'; c.matchId = matchId; c.matchName = matchName; c.label = r.label; c.since = now; c.lastUsed = now;
+      return c.code;
+    });
   });
 }
 // ── 채널 ──
@@ -5471,12 +5494,44 @@ async function _mdVoice(env, gid, cat, name, overwrites) {
   const r = await _dcApi(env, 'POST', `/guilds/${gid}/channels`, Object.assign({ name: String(name).slice(0, 100), type: 2, parent_id: cat }, overwrites ? { permission_overwrites: overwrites } : {}));
   return r.ok && r.j ? r.j.id : null;
 }
+// 구분선: 아무도 들어갈 수 없는 잠긴 음성 채널 (자물쇠 아이콘)
+//   텍스트 채널은 디스코드가 항상 음성방보다 위에 모아 보여줘서 음성방 사이에 못 넣어요
+async function _mdSep(env, gid, cat, name) { return _mdVoice(env, gid, cat, name, _dcLockOw(env, gid)); }
+// 들여쓰기한 팀방 이름 (안 보이는 글자 ㅤ 로 한 칸 들여요 · 디스코드가 거절하면 들여쓰기 없이)
+async function _mdVoiceIn(env, gid, cat, name) { return (await _mdVoice(env, gid, cat, '\u3164' + name)) || _mdVoice(env, gid, cat, name); }
+// 팀 이름: 그 팀에서 솔로 랭크 티어가 가장 높은 사람 닉네임 + "팀"
+const _MD_TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+function _mdTierVal(x) {
+  if (!x) return -1;
+  const raw = String(x.tierOverride || x.soloTier || x.solo || '').toUpperCase();
+  const ti = _MD_TIERS.findIndex(t => raw.indexOf(t) === 0 || raw.split(' ')[0] === t);
+  if (ti < 0) return -1;
+  const div = String(x.soloDivision || (raw.split(' ')[1] || '')).toUpperCase();
+  const dv = { I: 3, II: 2, III: 1, IV: 0 }[div] || 0;
+  const lp = Number(x.soloLP) || Number((raw.match(/(\d+)\s*LP/) || [])[1]) || 0;
+  return ti * 10000 + (ti >= 7 ? 0 : dv * 1000) + Math.min(lp, 9999);
+}
+function _mdTeamLabel(t) {
+  const ms = _mdArr(t && t.members);
+  let best = null, bv = -1;
+  ms.forEach(x => { const v = _mdTierVal(x); if (v > bv) { bv = v; best = x; } });
+  const nm = best && (best.name || best.riotName);
+  return nm ? String(nm).trim() + '팀' : ((t && (t.name || ('팀 ' + t.id))) || '팀');
+}
+// 이 내전 방 순서: 구분선 → 대기실 → (── A vs B ── → A → B) …
+function _mdIds(rooms) {
+  if (!rooms) return [];
+  const out = [rooms.sep, rooms.lobby], T = _mdArr(rooms.teams), G = Array.isArray(rooms.gseps) ? rooms.gseps : _mdArr(rooms.gseps);
+  if (G.length) G.forEach((gid, gi) => { out.push(gid); T.filter(t => t.g === gi).forEach(t => out.push(t.id)); });
+  T.filter(t => !(t.g >= 0 && G[t.g])).forEach(t => out.push(t.id));
+  return out.filter(Boolean);
+}
 // 구분선 → 대기실 → 팀방 순서로 붙여 놓기 (같은 카테고리의 다른 내전 방들과 섞이지 않게)
 async function _mdReorder(env, gid, cat, rooms) {
   const all = await _dcApi(env, 'GET', `/guilds/${gid}/channels`);
   if (!all.ok || !Array.isArray(all.j)) return;
-  const mine = [rooms.sep, rooms.lobby].concat(_mdArr(rooms.teams).map(t => t.id)).filter(Boolean);
-  const inCat = all.j.filter(c => c.parent_id === cat && c.type === 2).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
+  const mine = _mdIds(rooms);
+  const inCat = all.j.filter(c => c.parent_id === cat && (c.type === 2 || c.type === 13)).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
   const ids = inCat.map(c => c.id), at = ids.indexOf(rooms.sep);
   const others = ids.filter(id => mine.indexOf(id) < 0);
   const head = at >= 0 ? others.filter(id => ids.indexOf(id) < at) : others;
@@ -5489,12 +5544,12 @@ async function _mdEnsureBase(env, cid, matchId, G, m, rooms) {
   rooms = rooms || {};
   const name = m && m.name || '내전';
   const alive = async (id) => id && (await _dcApi(env, 'GET', `/channels/${id}`)).ok;
-  if (!(await alive(rooms.sep))) rooms.sep = await _mdVoice(env, G.gid, G.cat, `══════ ${name} ══════`, _dcLockOw(env, G.gid));
+  if (!(await alive(rooms.sep))) rooms.sep = await _mdSep(env, G.gid, G.cat, `━━━━ ${name} ━━━━`);
   if (!(await alive(rooms.lobby))) {
-    rooms.lobby = await _mdVoice(env, G.gid, G.cat, `🔊 ${name} 대기실`);
+    rooms.lobby = await _mdVoice(env, G.gid, G.cat, `🏠 대기실`);
     if (rooms.lobby) {
       const msg = await _dcApi(env, 'POST', `/channels/${rooms.lobby}/messages`, {
-        content: `🎙️ **${name}** 내전 대기실이에요.\n내전 시작 전에 여기로 모여 주세요. 대진이 확정되면 팀별 음성방이 생기고, 각 팀 음성방 채팅에 토너먼트 코드가 올라와요.\n\n🧹 내전이 끝나면 관리자가 아래 버튼으로 이 내전의 음성방을 정리해요.`,
+        content: `🎙️ **${name}** 내전 대기실이에요.\n내전 시작 전에 여기로 모여 주세요. 5단계로 넘어가면 대진별로 팀 음성방이 생기고, 각 팀 음성방 채팅에 토너먼트 코드가 올라와요.\n\n🧹 관리자는 아래 버튼으로 언제든 이 내전의 음성방 · 구분선을 정리할 수 있어요. (정리하지 않으면 결과 자동 확인 때 함께 정리돼요)`,
         components: [{ type: 1, components: [{ type: 2, style: 4, label: '🧹 내전 정리', custom_id: `mdclean__${cid}__${matchId}` }] }],
       });
       rooms.lobbyMsg = msg.ok && msg.j ? msg.j.id : null;
@@ -5515,7 +5570,8 @@ async function mdLobby(env, cid, matchId) {
   return { ok: !!(rooms.sep && rooms.lobby), rooms };
 }
 // 4단계 대진 확정: 팀방 + 코드
-async function mdSetup(env, cid, matchId) {
+async function mdSetup(env, cid, matchId, opts) {
+  const auto = !!(opts && opts.auto);   // 5단계 진입 자동: 같은 대진으로 이미 만들었으면 그대로 · 쿨타임 없음
   if (!env.DISCORD_BOT_TOKEN) return { ok: false, error: '디스코드 봇이 설정돼 있지 않아요' };
   const G = await _mdGuild(env, cid);
   if (!G.gid) return { ok: false, error: '커뮤니티 설정에 디스코드 서버 ID가 없어요' };
@@ -5523,48 +5579,55 @@ async function mdSetup(env, cid, matchId) {
   const E = _mdEnv(env, cid); const m = await _mdJ(`${E.mt(matchId)}.json${E.authQ}`);
   if (!m) return { ok: false, error: '없는 내전이에요' };
   let rooms = Object.assign({}, m.discordRooms || {});
-  if (rooms.setupAt && Date.now() - rooms.setupAt < _MD_COOL) return { ok: false, error: `방금 세팅했어요. ${Math.ceil((_MD_COOL - (Date.now() - rooms.setupAt)) / 1000)}초 뒤에 다시 눌러 주세요`, cool: true };
+  if (!auto && rooms.setupAt && Date.now() - rooms.setupAt < _MD_COOL) return { ok: false, error: `방금 세팅했어요. ${Math.ceil((_MD_COOL - (Date.now() - rooms.setupAt)) / 1000)}초 뒤에 다시 눌러 주세요`, cool: true };
   // 대진: 양쪽 팀이 다 정해졌고 아직 승자가 없는 경기
   const teams = _mdArr(m._teams).filter(t => _mdArr(t.members).length);
   if (teams.length < 2) return { ok: false, error: '팀이 2팀 이상 있어야 해요' };
-  const tname = (t) => (t && (t.name || ('팀 ' + t.id))) || '';
-  const tidOf = (t) => t && (t.id != null ? String(t.id) : tname(t));
+  const tidOf = (t) => t && (t.id != null ? String(t.id) : String(t.name || ''));
+  const byTid = {}; teams.forEach(t => { byTid[tidOf(t)] = t; });
+  const tname = (t) => t ? _mdTeamLabel(byTid[tidOf(t)] || t) : '';   // 최고 티어 닉네임 + 팀
+  // 1라운드 대진만 (다음 라운드 방은 만들지 않아요)
   const games = [];
-  _mdArr(m._bracketRounds).forEach((r, ri) => _mdArr(r).forEach((g) => { if (g && g.a && g.b && !g.winner) games.push({ a: g.a, b: g.b, ri }); }));
-  if (!games.length) return { ok: false, error: '지금 진행할 대진이 없어요 (양쪽 팀이 정해지고 승자가 없는 대진)' };
-  // 기존 팀방 지우기 → 이 내전 코드 반납은 배정 때 같이 처리
-  await _mdDel(env, _mdArr(rooms.teams).map(t => t.id));
-  rooms.teams = [];
+  const r0 = _mdArr(m._bracketRounds)[0];
+  _mdArr(r0).forEach((g) => { if (g && g.a && g.b) games.push({ a: g.a, b: g.b, ri: 0 }); });
+  if (!games.length) return { ok: false, error: '1라운드에 양쪽 팀이 정해진 대진이 없어요' };
+  const setupKey = games.map(g => tidOf(g.a) + '~' + tidOf(g.b)).join('|');
+  if (auto && rooms.setupKey === setupKey && _mdArr(rooms.teams).length && !rooms.cleaned) return { ok: true, skip: 'same' };
+  // 기존 팀방 · 대진 구분선 지우기 → 이 내전 코드 반납은 배정 때 같이 처리
+  await _mdDel(env, _mdArr(rooms.teams).map(t => t.id).concat(_mdArr(rooms.gseps)));
+  rooms.teams = []; rooms.gseps = [];
   rooms = await _mdEnsureBase(env, cid, matchId, G, m, rooms);
   // 코드 배정 (대진 수 × 3)
-  const labels = []; games.forEach((g, gi) => [1, 2, 3].forEach(n => labels.push(`${tname(g.a)} vs ${tname(g.b)} · ${n}세트`)));
+  const labels = []; games.forEach((g, gi) => [1, 2, 3].forEach(n => labels.push({ label: `${tname(g.a)} vs ${tname(g.b)} · ${n}세트`, set: n })));
   const al = await _tcAlloc(env, cid, matchId, m.name || '내전', labels);
   if (!al.ok) return { ok: false, error: al.error };
   const codes = al.res || [];
   const short = codes.filter(c => !c).length;
-  // 팀방 만들기 (대진표 순서)
-  const order = []; games.forEach(g => [g.a, g.b].forEach(t => { if (order.indexOf(tidOf(t)) < 0) order.push(tidOf(t)); }));
-  teams.forEach(t => { if (order.indexOf(tidOf(t)) < 0) order.push(tidOf(t)); });
+  // 대진마다: ── A vs B ── 구분선 → A팀 방 → B팀 방 (대진표 순서)
   const byId = {}; teams.forEach(t => { byId[tidOf(t)] = t; });
-  games.forEach(g => { if (!byId[tidOf(g.a)]) byId[tidOf(g.a)] = g.a; if (!byId[tidOf(g.b)]) byId[tidOf(g.b)] = g.b; });
-  for (const tid of order) {
-    const t = byId[tid]; const id = await _mdVoice(env, G.gid, G.cat, `🎮 ${tname(t)}`);
-    if (id) rooms.teams.push({ id, teamId: tid, name: tname(t) });
+  for (let gi = 0; gi < games.length; gi++) {
+    const g = games[gi];
+    rooms.gseps[gi] = (await _mdSep(env, G.gid, G.cat, `┈┈ ⚔️ ${tname(g.a)} vs ${tname(g.b)} ┈┈`)) || null;
+    for (const [si, t0] of [g.a, g.b].entries()) {
+      const tid = tidOf(t0), t = byId[tid] || t0;
+      if (rooms.teams.some(x => x.teamId === tid)) continue;
+      const id = await _mdVoiceIn(env, G.gid, G.cat, `${si ? '🔴' : '🔵'} ${tname(t)}`);
+      if (id) rooms.teams.push({ id, teamId: tid, name: tname(t), g: gi });
+    }
   }
   // 코드 메시지
   const head = `⚔️ **[${G.cname}] 내전** · ${m.name || ''}`;
   for (const r of rooms.teams) {
     const mine = games.map((g, gi) => ({ g, gi })).filter(x => tidOf(x.g.a) === r.teamId || tidOf(x.g.b) === r.teamId);
     let content;
-    if (!mine.length) content = `${head}\n**${r.name}** — 이번 라운드는 대기(부전승)예요. 다음 대진이 정해지면 관리자가 "대진 확정"을 다시 눌러 코드를 보내 줘요.`;
-    else content = head + '\n' + mine.map(({ g, gi }) => {
+    content = head + '\n' + mine.map(({ g, gi }) => {
       const cs = [0, 1, 2].map(k => codes[gi * 3 + k]);
       return `**${tname(g.a)} vs ${tname(g.b)}**\n` + cs.map((c, k) => `${k + 1}세트  ` + (c ? '`' + c + '`' : '⚠️ 코드 부족 — 관리자에게 알려 주세요')).join('\n');
     }).join('\n\n') + '\n\n롤 클라이언트 → 플레이 → 🏆 아이콘(토너먼트 코드 입력)에 위 코드를 넣어 주세요.';
     await _dcApi(env, 'POST', `/channels/${r.id}/messages`, { content: content.slice(0, 1990) });
   }
   if (short && rooms.lobby) await _dcApi(env, 'POST', `/channels/${rooms.lobby}/messages`, { content: `⚠️ 토너먼트 코드가 **${short}개** 부족해요. 룽잉닷컴 커뮤니티 설정 → 토너먼트 코드에서 코드를 추가한 뒤 "대진 확정"을 다시 눌러 주세요.` });
-  rooms.setupAt = Date.now(); rooms.short = short; rooms.cleaned = null;
+  rooms.setupAt = Date.now(); rooms.setupKey = setupKey; rooms.short = short; rooms.cleaned = null;
   await _mdSaveRooms(env, cid, matchId, rooms);
   await _mdReorder(env, G.gid, G.cat, rooms);
   return { ok: true, rooms: rooms.teams.length, games: games.length, codes: codes.filter(Boolean).length, short };
@@ -5573,7 +5636,7 @@ async function mdSetup(env, cid, matchId) {
 async function mdClean(env, cid, matchId, reason, roomsGiven) {
   const E = _mdEnv(env, cid);
   const rooms = roomsGiven || (await _mdJ(`${E.mt(matchId)}/discordRooms.json${E.authQ}`));
-  const ids = rooms ? [rooms.sep, rooms.lobby].concat(_mdArr(rooms.teams).map(t => t.id)).filter(Boolean) : [];
+  const ids = rooms ? _mdIds(rooms) : [];
   if (ids.length && env.DISCORD_BOT_TOKEN) await _mdDel(env, ids);
   const rel = await _tcRelease(env, cid, matchId).catch(() => null);
   if (!roomsGiven && rooms && ids.length) await _mdSaveRooms(env, cid, matchId, { cleaned: Date.now(), reason: reason || '' });
@@ -5589,6 +5652,10 @@ async function handleMatchDiscord(request, env) {
   const session = getSession(request.headers.get('X-Session-Token') || '');
   if (!_mdAdminOk(session, cid) && !_amHostSession(session, cid, matchId)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
   if (b.op === 'setup') { const r = await mdSetup(env, cid, matchId); return json(r, r.ok ? 200 : (r.cool ? 429 : 400)); }
+  if (b.op === 'stage5') {   // 5단계로 넘어갈 때 자동 (카테고리가 없는 커뮤니티는 아무것도 안 해요)
+    const G0 = await _mdGuild(env, cid); if (!G0.gid || !G0.cat) return json({ ok: true, skip: 'no-category' });
+    return json(await mdSetup(env, cid, matchId, { auto: true }));
+  }
   if (b.op === 'clean') return json(await mdClean(env, cid, matchId, 'web'));
   return json({ ok: false, error: 'op 없음' }, 400);
 }
@@ -5600,10 +5667,11 @@ async function handleTcodes(request, env) {
   const session = getSession(request.headers.get('X-Session-Token') || '');
   if (!_mdAdminOk(session, cid)) return json({ ok: false, error: '관리자 로그인이 필요해요' }, 403);
   const E = _mdEnv(env, cid), now = Date.now();
-  const view = (cur) => Object.entries(cur || {}).filter(([, c]) => c && c.code).map(([k, c]) => ({ key: k, code: c.code, status: c.status === 'used' ? (now - (c.since || 0) > _MD_STALE ? 'stale' : 'used') : 'free', matchId: c.matchId || null, matchName: c.matchName || '', label: c.label || '', since: c.since || null, addedAt: c.addedAt || 0 }))
+  const view = (cur) => Object.entries(cur || {}).filter(([k, c]) => k.indexOf('_cursor') !== 0 && c && c.code).map(([k, c]) => ({ key: k, code: c.code, set: _tcSet(c), status: c.status === 'used' ? (now - (c.since || 0) > _MD_STALE ? 'stale' : 'used') : 'free', matchId: c.matchId || null, matchName: c.matchName || '', label: c.label || '', since: c.since || null, addedAt: c.addedAt || 0 }))
     .sort((a, b) => (a.addedAt - b.addedAt) || (a.key < b.key ? -1 : 1));
   if (b.op === 'list') return json({ ok: true, codes: view(await _mdJ(`${E.tc}.json${E.authQ}`)) });
   const list = (Array.isArray(b.codes) ? b.codes : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 500);
+  const setN = Number(b.set) >= 1 && Number(b.set) <= 3 ? Number(b.set) : 0;   // 1 · 2 · 3세트 · 0 = 해당없음
   let info = {};
   const r = await _tcMutate(env, cid, (cur) => {
     if (b.op === 'add') {
@@ -5611,10 +5679,11 @@ async function handleTcodes(request, env) {
       list.forEach(code => {
         if (!/^[A-Za-z0-9][A-Za-z0-9_-]{5,119}$/.test(code)) { bad++; return; }
         const k = _tcKey(code); if (cur[k]) { dup++; return; }
-        cur[k] = { code, status: 'free', addedAt: now + add }; add++;
+        cur[k] = Object.assign({ code, status: 'free', addedAt: now + add }, setN ? { set: setN } : {}); add++;
       });
       info = { add, dup, bad }; return add ? add : false;
     }
+    if (b.op === 'set') { let n = 0; list.forEach(k => { const c = cur[k]; if (c && c.code && _tcSet(c) !== setN) { if (setN) c.set = setN; else delete c.set; n++; } }); info = { changed: n }; return n ? n : false; }
     if (b.op === 'remove') { let n = 0; list.forEach(k => { if (cur[k]) { delete cur[k]; n++; } }); info = { removed: n }; return n ? n : false; }
     if (b.op === 'release') { let n = 0; list.forEach(k => { const c = cur[k]; if (c && c.status === 'used') { c.status = 'free'; c.matchId = null; c.matchName = null; c.label = null; c.since = null; n++; } }); info = { released: n }; return n ? n : false; }
     return false;
