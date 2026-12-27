@@ -3,23 +3,27 @@ db_path: data/lab.sqlite
 output_dir: output
 env_path: .env
 collect:
-  days: 365
-  queues:
-  - 0
-  - 420
-  - 440
-  discover_custom_coplayers: true
-  discover_min_custom_games: 1
-  league_snapshot_hours: 24
+  days: 0
+  community_min_members: 10
+  deeplol_server_ids:
+  - 156
+  deeplol_interval_s: 0.4
+  use_riot: true
+  riot_list_type: tourney
+  riot_list_queue: null
+  riot_timeline: true
+  use_deeplol_list: true
+  deeplol_detail: true
+  candidate_min_lists: 8
 series_gap_hours: 3
 github:
   repo_dir: ''
-  repo: rdc6087940/lolket
+  repo: ''
   branch: main
   path: model
 members_filter:
   recent_days: 90
-  min_games: 2
+  min_games: 5
 run:
   sync: true
   collect: true
