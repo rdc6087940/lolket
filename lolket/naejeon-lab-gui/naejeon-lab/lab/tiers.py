@@ -10,7 +10,10 @@
   · 판수가 0인 라인 = 언랭(null) · 판수가 가장 많은 라인 = 대표 내전 티어
 
 티어 값(v): 아이언4 = 0, 한 단계(디비전)마다 +100, 다이아1 = 2700, 마스터 이상 = 2800 + LP
-파일 모양: players[딥롤 puuid] = { n: [닉네임#태그 소문자, ...], m: 대표 라인 번호, l: [[v, 판, 승] 또는 null × 5(탑·정글·미드·원딜·서폿)] }
+파일 모양: players[딥롤 puuid] = { n: [닉네임#태그 소문자, ...], m: 대표 라인 번호, p: 본인 최고티어 값(모르면 없음),
+           l: [[v, 판, 승, 아래 비율(‰), 당기기 전 값] 또는 null × 5(탑·정글·미드·원딜·서폿)] }
+  · 맨 위 k = 당기는 강도(판) · rn = 라인마다 순위를 매긴 사람 수 → 룽잉닷컴이 '왜 이 티어인지' 계산 근거로 보여줘요
+  · 예전 파일(tiers@1)은 l 이 [v, 판, 승] 뿐이에요
 """
 import json
 import time
@@ -21,7 +24,7 @@ import requests
 from .features import ROLES
 
 ROONG_API = "https://api.roonging.com"
-SCHEMA = "naejeon-lab/tiers@1"
+SCHEMA = "naejeon-lab/tiers@2"
 PULL_K = 5          # 판수가 적을 때 본인 최고티어 쪽으로 당기는 강도 (판)
 MIN_PEAKS = 20      # 최고티어를 아는 사람이 이보다 적으면 기준을 세울 수 없음
 BASES = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
@@ -67,9 +70,10 @@ def _percentile(sorted_vals, s):
     return (bisect_left(sorted_vals, s) + bisect_right(sorted_vals, s)) / 2 / len(sorted_vals)
 
 
-def lane_tiers(players, games, peaks):
+def lane_tiers(players, games, peaks, info=None):
     """players: {puuid: {라인: 점수}} · games: {puuid: {라인: (판, 승)}} · peaks: {puuid: 티어 값}
-    → {puuid: [대표 라인 번호, [[v, 판, 승] | None × 5]]}   기준을 세울 수 없으면 None"""
+    → {puuid: [대표 라인 번호, [[v, 판, 승, 아래 비율‰, 당기기 전 값] | None × 5]]}   기준을 세울 수 없으면 None
+    info(dict) 를 주면 rn(라인마다 순위를 매긴 사람 수) · k 를 채워요"""
     dist = sorted(peaks[p] for p in games if p in peaks and p in players)
     if len(dist) < MIN_PEAKS:
         return None
@@ -80,6 +84,9 @@ def lane_tiers(players, games, peaks):
             if len(v) >= MIN_PEAKS or need == 1:
                 ref[r] = v
                 break
+    if info is not None:
+        info["rn"] = [len(ref[r]) for r in ROLES]
+        info["k"] = PULL_K
     out = {}
     for p, g in games.items():
         if p not in players:
@@ -90,10 +97,10 @@ def lane_tiers(players, games, peaks):
             if not n or not ref[r]:
                 lanes.append(None)
                 continue
-            v = _quantile(dist, _percentile(ref[r], players[p][r]))
-            if p in peaks:
-                v = (n * v + PULL_K * peaks[p]) / (n + PULL_K)
-            lanes.append([round(v), n, w])
+            q = _percentile(ref[r], players[p][r])
+            v0 = _quantile(dist, q)
+            v = (n * v0 + PULL_K * peaks[p]) / (n + PULL_K) if p in peaks else v0
+            lanes.append([round(v), n, w, round(q * 1000), round(v0)])
         if any(lanes):
             m = max((i for i in range(5) if lanes[i]), key=lambda i: (lanes[i][1], players[p][ROLES[i]]))
             out[p] = [m, lanes]
@@ -142,12 +149,14 @@ def build_tiers(db, out_dir="output", log=print, fetch=fetch_peaks):
         except Exception as e:
             log(f"  ⚠️ {name}: 최고티어를 불러오지 못해 내전 티어를 새로 계산하지 못했어요 ({e}) — 지난번 결과를 그대로 써요")
             continue
-        res = lane_tiers(scores, games, peaks)
+        info = {}
+        res = lane_tiers(scores, games, peaks, info)
         if res is None:
             log(f"  ⚠️ {name}: 최고티어를 아는 멤버가 {MIN_PEAKS}명보다 적어 내전 티어를 계산하지 못했어요 (전적 페이지 → 전체 최고티어 업데이트)")
             continue
         data = {"schema": SCHEMA, "version": src.get("version"), "at": int(time.time() * 1000), "cid": cid, "name": name,
-                "peaks": len(peaks), "players": {pu: {"n": names[pu], "m": m, "l": ls} for pu, (m, ls) in res.items()}}
+                "peaks": len(peaks), "k": info.get("k", PULL_K), "rn": info.get("rn"),
+                "players": {pu: dict({"n": names[pu], "m": m, "l": ls}, **({"p": round(peaks[pu])} if pu in peaks else {})) for pu, (m, ls) in res.items()}}
         (f.parent / "tiers.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         log(f"  내전 티어 {name}: {len(res)}명 (최고티어 기준 {len(peaks)}명)")
         done += 1

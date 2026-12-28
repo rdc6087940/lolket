@@ -1,0 +1,15 @@
+[Unit]
+Description=Naejeon AI analysis - daily unattended run (roonging.com)
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@ROONG@/naejeon-lab
+EnvironmentFile=@ROONG@/roong.env
+Environment=PYTHONUTF8=1 PYTHONUNBUFFERED=1
+ExecStart=@ROONG@/naejeon-lab/.venv/bin/python -m lab auto
+TimeoutStartSec=10h
+Nice=5
+NoNewPrivileges=true

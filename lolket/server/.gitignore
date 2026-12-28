@@ -1,0 +1,4 @@
+roongbot-voice/node_modules/
+roongbot-voice/.env
+roongbot-voice/voice-state.json
+roongbot-voice/voice-state.json.tmp

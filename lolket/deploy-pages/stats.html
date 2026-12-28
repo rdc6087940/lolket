@@ -1,7 +1,7 @@
 <!D
 OCTYPE html>
 <html lang="ko">
-<head><script src="/rg-copy.js?v=1"></script><script src="/rg-ctier.js?v=1"></script><script>/* 디스코드 로그인 유지: 브라우저를 껐다 켜면 sessionStorage 가 비어서, 오래 남는 localStorage(doom_discord)에서 다시 채워요 (토큰 만료 30일) */
+<head><script src="/rg-auth.js?v=1"></script><script src="/rg-copy.js?v=1"></script><script src="/rg-ctier.js?v=3"></script><script>/* 디스코드 로그인 유지: 브라우저를 껐다 켜면 sessionStorage 가 비어서, 오래 남는 localStorage(doom_discord)에서 다시 채워요 (토큰 만료 30일) */
 (function(){try{if(sessionStorage.getItem('discord_user'))return;var j=JSON.parse(localStorage.getItem('doom_discord')||'null');if(!j||!j.dtoken||!j.user||!j.user.id)return;var exp=0;try{var p=String(j.dtoken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');exp=JSON.parse(decodeURIComponent(escape(atob(p)))).exp||0;}catch(e){}if(exp&&Date.now()>exp){localStorage.removeItem('doom_discord');return;}sessionStorage.setItem('discord_user',JSON.stringify(j.user));sessionStorage.setItem('discord_dtoken',j.dtoken);}catch(e){}})();</script>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MY5Z9P4L0W"></script>
@@ -6612,24 +6612,19 @@ async function doStatsAdminLogin() {
     _statsAdminToken = data.token || '';
     _statsAdminRole  = data.role;
     _statsAdminId    = id;
-    _statsAdminPw    = pw;
-    // 마스터인 경우 영구 토큰 생성 (master:id:pwHash)
+    _statsAdminPw    = data.remember || '';   // 비밀번호 대신 기기 기억 토큰
+    // 마스터인 경우 영구 토큰 생성 (master:id:기기 기억 토큰)
     if (data.role === 'master') {
       // sha256(pw + salt)로 영구 토큰 생성 (Worker와 동일한 방식)
-      (async function() {
-        var salt = 'lolket_v1';
-        var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw + salt));
-        var hex = Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
-        _statsMasterToken = 'master:' + id + ':' + hex;
-        try { localStorage.setItem('sa_master_token', _statsMasterToken); } catch(e) {}
-      })();
+      _statsMasterToken = data.remember ? 'master:' + id + ':' + data.remember : '';
+      try { localStorage.setItem('sa_master_token', _statsMasterToken); } catch(e) {}
     }
     // sessionStorage 저장
     try {
       localStorage.setItem('sa_token', _statsAdminToken);
       localStorage.setItem('sa_role', _statsAdminRole);
       localStorage.setItem('sa_id', id);
-      localStorage.setItem('sa_pw', pw);
+      localStorage.setItem('sa_pw', data.remember || '');
     } catch(e) {}
     document.getElementById('admin-login-overlay').classList.remove('open');
     document.getElementById('btn-admin-login').style.display = 'none';
@@ -8536,7 +8531,7 @@ async function _applyAchievement(achId) {
       var rReq = await fetch(WORKER_URL + '/ach-request', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
-          discordId: _discordUser.id,
+          discordId: _discordUser.id, dtoken: _slDtoken(),
           cid: COMMUNITY_ID,
           achId: achId,
           achTitle: ach.title || achId,
@@ -8577,7 +8572,7 @@ async function _applyAchievement(achId) {
 
     await fetch(WORKER_URL + '/discord-send', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ channelId: ACH_DISCORD_NOTIFY_CHANNEL, message: discordMsg })
+      body: JSON.stringify({ channelId: ACH_DISCORD_NOTIFY_CHANNEL, message: discordMsg, dtoken: _slDtoken() })
     }).catch(function(){});
 
     var _dn2 = _achDlg.msg('info', '수령 신청 완료', '✋ 수령 신청이 완료됐습니다.\n관리자 승인 후 업적이 부여됩니다.', ach);
@@ -9284,7 +9279,7 @@ async function submitComment(puuId, communityId, text) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         communityId, puuId, text,
-        discordId: _discordUser.id,
+        discordId: _discordUser.id, dtoken: _slDtoken(),
         username: _discordUser.username,
         displayName: customNick,
         avatar: _discordUser.avatar
@@ -9296,7 +9291,7 @@ async function submitComment(puuId, communityId, text) {
       var inp = document.getElementById('comment-input-' + puuId);
       if (inp) inp.value = '';
       loadComments(_detailCurrentMemberForLog);
-    }
+    } else alert(j.error || '코멘트를 저장하지 못했어요');
   } catch(e) {}
 }
 
@@ -9305,10 +9300,11 @@ async function deleteComment(puuId, communityId, commentId) {
   if (!_discordUser) return;
   if (!confirm('코멘트를 삭제할까요?')) return;
   try {
-    await fetch(WORKER_URL + '/comment-delete', {
+    var _cdR = await fetch(WORKER_URL + '/comment-delete', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ communityId, puuId, commentId, discordId: _discordUser.id })
+      body: JSON.stringify({ communityId, puuId, commentId, discordId: _discordUser.id, dtoken: _slDtoken() })
     });
+    if (!_cdR.ok) { var _cdJ = await _cdR.json().catch(function () { return {}; }); alert(_cdJ.error || '삭제하지 못했어요'); }
     loadComments(_detailCurrentMemberForLog);
   } catch(e) {}
 }
@@ -14712,7 +14708,7 @@ async function renameSeasonData(seasonId, currentName) {
         seasonId: seasonId,
         name: newName,
         discordId: _myDiscordId,
-        token: localStorage.getItem('sa_master_token')
+        token: _statsAdminToken
       })
     });
     var j = await res.json();
@@ -15666,7 +15662,7 @@ async function deleteBirthday(docId, dateStr) {
   try {
     var res = await fetch(WORKER_URL + '/calendar-birthday-delete', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ communityId: COMMUNITY_ID, discordUserId: _getDiscordUserId(), docId: docId, date: dateStr, token: _statsMasterToken || _statsAdminToken })
+      body: JSON.stringify({ communityId: COMMUNITY_ID, discordUserId: _getDiscordUserId(), docId: docId, date: dateStr, dtoken: _slDtoken(), token: _statsAdminToken || _statsMasterToken })
     });
     var j = await res.json();
     if (j.ok) {
@@ -17236,15 +17232,20 @@ var _balTierScore = window._balTierScore;
   // ── 분석 코드 Firebase 저장 헬퍼 ───────────────
   async function _saveCodeToFirebase(code, matchId) {
     var cid = window._currentCommunityId || (typeof match !== 'undefined' && match && match.communityId) || 'default';
-    var token = localStorage.getItem('injeong_session_token') || '';
-    // communities/{cid}/matches/{matchId} 하위는 publicWrite 허용 경로
+    // 이 커뮤니티 관리자만 저장할 수 있어요
     var path = 'communities/' + cid + '/matches/' + matchId + '/_analysisCode';
     var data = { code: code, ts: Date.now() };
-    var res = await fetch('https://api.roonging.com/db-write', {
+    var send = function () { return fetch('https://api.roonging.com/db-write', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Session-Token': token },
+      headers: { 'Content-Type': 'application/json', 'X-Session-Token': localStorage.getItem('injeong_session_token') || '' },
       body: JSON.stringify({ path: path, data: data })
-    });
+    }); };
+    var res = await send();
+    var lid = localStorage.getItem('injeong_login_id'), lpw = localStorage.getItem('injeong_pw_hash');
+    if (res.status === 403 && lid && lpw) {   // 로그인이 만료됐으면 다시 로그인하고 한 번 더
+      var lj = await (await fetch('https://api.roonging.com/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: lid, pw: lpw, type: localStorage.getItem('injeong_is_master') === '1' ? 'master' : 'admin' }) })).json().catch(function () { return {}; });
+      if (lj.ok && lj.token) { localStorage.setItem('injeong_session_token', lj.token); res = await send(); }
+    }
     var resJson = await res.json().catch(function(){ return null; });
     if (!res.ok || (resJson && resJson.ok === false)) {
       throw new Error((resJson && resJson.error) || 'db-write 실패');

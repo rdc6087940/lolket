@@ -192,6 +192,45 @@ function _verifySessionToken(token) {
 }
 
 
+// ══ 🔒 입구 검사 ══ 주소마다 따로 확인하면 빠뜨리기 쉬워서, 권한이 필요한 주소는 여기 표에 적어 두고 들어올 때 한 번에 확인해요
+//   admin = 마스터 · 그 커뮤니티 관리자 / match = admin + 자율 내전 진행자(자기 내전만) / master = 마스터만
+//   own = 로그인 확인은 각 함수가 하고, 여기서는 '다른 커뮤니티 관리자'만 막아요
+const _GATE = {
+  '/match-forum-post': 'match', '/match-forum-move': 'match', '/match-forum-title': 'match', '/match-forum-buttons': 'match', '/match-forum-mention': 'match',
+  '/match-result-card': 'match', '/match-promo': 'match', '/match-voice-check': 'match', '/send-captain-codes': 'match', '/notify-cut-members': 'match',
+  '/review-dm': 'match', '/notify-waitlist': 'match', '/notify-waitlist-batch': 'match',
+  '/season-write': 'admin', '/season-delete': 'admin', '/season-snapshot': 'admin', '/season-rename': 'admin', '/season-cache-clear': 'admin',
+  '/donation-write': 'admin', '/scout-targets-write': 'admin', '/scout-allow-write': 'admin', '/scout-categories-write': 'admin',
+  '/solo-rank-stats-write': 'admin', '/row-effect-write': 'admin', '/temp-tier-write': 'admin', '/discord-notify': 'admin',
+  '/nickname-history-write': 'master', '/peak-tiers-write': 'master', '/invite-list': 'master', '/monitor-status': 'master', '/monitor-action': 'master',
+  '/discord-clear-guild-commands': 'master', '/discord-register-commands': 'master', '/discord-register-attend': 'master', '/discord-register-app': 'master',
+  '/match-auto-result': 'own', '/match-team-post': 'own', '/rating-write': 'own', '/rating-batch-write': 'own', '/rating-match-apply': 'own', '/rating-log-write': 'own',
+  '/discord-link-delete': 'own', '/discord-link-update': 'own', '/discord-link-list': 'own', '/calendar-event-write': 'own', '/chat-clear': 'own', '/memo-write': 'own', '/memo-read': 'own',
+};
+// 본문이 크거나(이미지 · 내전 저장) 서명으로 확인하는 주소는 각자 검사해요
+const _GATE_SKIP = /^\/(db-write|db-read|db-delete|db-public-read|community-image|discord|discord-send|voice-report|monitor-report|monitor-cmd|monitor-tick|push-event|md-clean-auto|login|admin-login|external-api-call)$/;
+const _GATE_IDS = ['communityId', 'cid', 'matchId', 'mid', 'seasonId', 'season', 'puuId', 'puuid', 'reviewerPuuid', 'docId', 'monthKey', 'achId', 'reqId', 'commentId', 'msgId', 'discordId', 'discordUserId', 'userId', 'adminId', 'captainCode', 'logId', 'matchKey'];
+async function _gateCheck(request, env, path) {
+  let b; try { b = await request.clone().json(); } catch (e) { b = null; }
+  const need = Object.prototype.hasOwnProperty.call(_GATE, path) ? _GATE[path] : '';
+  if (b && typeof b === 'object') {
+    // 아이디 자리에 '/' · '..' 등을 넣어 다른 데이터 위치를 건드리는 것 막기
+    for (const k of _GATE_IDS) { const v = b[k]; if (v && typeof v === 'object' && need) return json({ ok: false, error: '잘못된 요청이에요' }, 400); if (typeof v === 'string' && (v.length > 300 || /[\/\\?\u0000-\u001f]|\.\.|%2[ef]|%5c/i.test(v))) return json({ ok: false, error: '잘못된 요청이에요' }, 400); }
+  }
+  if (!need) return null;
+  b = b && typeof b === 'object' ? b : {};
+  const h = request.headers.get('X-Session-Token') || '';
+  const s = getSession(h) || getSession(b.token) || await _masterOf(env, b.masterToken) || await _masterOf(env, b.token) || await _masterOf(env, h);
+  if (s && s.role === 'master') return null;
+  const cid = String(b.communityId || b.cid || '');
+  if (b.communityId && b.cid && String(b.communityId) !== String(b.cid)) return json({ ok: false, error: '잘못된 요청이에요' }, 400);
+  const mine = !!s && !!cid && String(s.communityId || '') === cid;
+  if (need === 'own') return s && !mine ? json({ ok: false, error: '다른 커뮤니티는 바꿀 수 없어요' }, 403) : null;
+  if (mine && s.role === 'admin' && need !== 'master') return null;
+  if (mine && s.role === 'host' && need === 'match' && (path === '/match-voice-check' || String(b.matchId || '') === String(s.matchId))) return null;
+  return json({ ok: false, error: need === 'master' ? '마스터 권한이 필요해요' : '관리자 로그인이 필요해요', needLogin: true }, 403);
+}
+
 const _WORKER = {
   // 4xx/5xx 응답 진단 로그: 어떤 경로·요청이 에러를 내는지 Workers Logs 에서 확인용
   // (Cron 실행은 HTTP 응답이 없어서 4xx 그래프에 잡히지 않음 → 4xx 는 전부 외부에서 들어온 요청)
@@ -216,6 +255,7 @@ const _WORKER = {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url  = new URL(request.url);
     const path = url.pathname;
+    if (request.method === 'POST' && !_GATE_SKIP.test(path)) { const g = await _gateCheck(request, env, path); if (g) return g; }   // 🔒 권한 표
 
     // 내전 공유 링크 (카톡 등 미리보기용) → 디스코드 포스트로 이동
     if (request.method === 'GET' && /^\/m\/[^/]+\/?$/.test(path)) {
@@ -474,6 +514,7 @@ const _WORKER = {
     if (path === '/news-warm' && request.method === 'GET') return handleNewsWarm(env);
     if (path === '/news-rebuild' && request.method === 'POST') return handleNewsRebuild(request, env);   // 🛠️ admin: 오늘 브리핑 다시 수집 (마스터)
     if (path === '/site-flags' && request.method === 'GET') return handleSiteFlags(env);
+    if (path === '/tier-cuts' && request.method === 'GET') { const k = await _tierCuts(env); return new Response(JSON.stringify({ ok: true, gm: k.gm, chal: k.chal, at: k.at || 0, fallback: !!k.fallback }), { headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } }); }   // 🏆 그마 · 챌 LP 컷 (적용 티어 이름)
     if (path === '/terms' && request.method === 'GET') return handleTerms(env, url);
     // 비회원 관전 화면 '디스코드 참여하기': 이 내전의 디스코드 포스트 주소 (1단계 모집일 때만 · 1분 캐시)
     if (path === '/match-dc-link' && request.method === 'GET') {
@@ -495,10 +536,15 @@ const _WORKER = {
     if (path === '/push-event' && request.method === 'POST') return handlePushEvent(request, env, ctx);
     if (path === '/push-log' && request.method === 'POST') { const [b0, e0] = await requireMaster(request, env); if (e0) return e0; const r = await fetch(`${env.FB_DATABASE_URL}/push_log.json${_pushQ(env)}${_pushQ(env) ? '&' : '?'}orderBy="$key"&limitToLast=40`); const o = r.ok ? await r.json() : null; const pr = await _pushRd(env, 'push_prefs'); const sb = await fetch(`${env.FB_DATABASE_URL}/push_subs.json${_pushQ(env)}${_pushQ(env) ? '&' : '?'}shallow=true`).then(x => x.ok ? x.json() : null).catch(() => null); return json({ ok: true, ready: _pushReady(env), users: Object.keys(sb || {}).length, prefUsers: Object.keys(pr || {}).length, list: Object.entries(o || {}).map(([k, v]) => Object.assign({ id: k }, v)).reverse() }); }                   // 📜 약관 (공개 · 캐시)
     if (path === '/terms-write' && request.method === 'POST') return handleTermsWrite(request, env);     // 📜 약관 게시 (마스터)
-    if (path === '/matches-page' && request.method === 'GET') return handleMatchesPage(env, url);       // 📉 내전 목록 이전 페이지 (서버 캐시)                 // 📢 전체 공지 · 커뮤니티 신청 받기 · 점검 (1분 캐시)
+    if (path === '/matches-page' && request.method === 'GET') return handleMatchesPage(env, url, request);       // 📉 내전 목록 이전 페이지 (서버 캐시)                 // 📢 전체 공지 · 커뮤니티 신청 받기 · 점검 (1분 캐시)
     if (path === '/news-refresh' && request.method === 'POST') return handleNewsRefresh(request, env);
     if (path === '/header-theme') return handleHeaderTheme(request, env, url);
     if (path === '/voice-report' && request.method === 'POST') return handleVoiceReport(request, env);
+    if (path === '/monitor-report' && request.method === 'POST') return handleMonitorReport(request, env);   // 🖥️ 서버 프로그램 상태 (서명)
+    if (path === '/monitor-cmd' && request.method === 'POST') return handleMonitorCmd(request, env);         // 🖥️ 분석 서버가 가져가는 명령 (서명)
+    if (path === '/monitor-tick' && request.method === 'POST') return handleMonitorTick(request, env);       // 🖥️ 끊김 확인 (크론 · 서명)
+    if (path === '/monitor-status' && request.method === 'POST') return handleMonitorStatus(request, env);   // 🖥️ 마스터: 상태 보기
+    if (path === '/monitor-action' && request.method === 'POST') return handleMonitorAction(request, env);   // 🖥️ 마스터: 명령 남기기
     if (path === '/content' && request.method === 'POST') return handleContent(request, env);   // 🎯 컨텐츠 기획부
     if (path === '/host-rank' && request.method === 'POST') return handleHostRank(request, env);   // 🏆 진행자 랭킹   // 📋 템플릿 내전 생성 채널
     if (path === '/tcodes' && request.method === 'POST') return handleTcodes(request, env);
@@ -564,6 +610,11 @@ const _WORKER = {
       const existRes = await fetch(`${dbUrl2}/communities/${cid}/reviews/${matchId}/${reviewerPuuid}.json${authQ2}`);
       const exist = existRes.ok ? await existRes.json() : null;
       if (exist && exist.submittedAt) return json({ok:false,error:'이미 제출하셨습니다.'},400);
+      // 🔒 이 내전 참가자만 · 스티커 이름/대상은 정해진 글자만
+      const _rvM = _toList(await _dmRd(`${dbUrl2}/communities/${cid}/matches/${matchId}/_members.json${authQ2}`));
+      if (!_rvM.some(x => x && [x.puuid, x.discordId].some(v => v && String(v) === String(reviewerPuuid)))) return json({ok:false,error:'이 내전에 참가한 사람만 후기를 쓸 수 있어요'},403);
+      const _rvE = Object.entries(stickers || {});
+      if (_rvE.length > 30 || _rvE.some(([k, a]) => !/^[A-Za-z0-9_-]{1,120}$/.test(k) || !Array.isArray(a) || a.length > 20 || new Set(a).size !== a.length || a.some(x => !/^[A-Za-z0-9_-]{1,40}$/.test(String(x))))) return json({ok:false,error:'잘못된 요청이에요'},400);
       // 저장
       await fetch(`${dbUrl2}/communities/${cid}/reviews/${matchId}/${reviewerPuuid}.json${authQ2}`, {
         method: 'PUT', headers: {'Content-Type':'application/json'},
@@ -593,10 +644,7 @@ const _WORKER = {
       console.log('[review-dm] 진입');
       let body; try { body = await request.json(); } catch(e) { console.log('[review-dm] body parse error:', e.message); return json({ok:false,error:'bad request'},400); }
       const { cid, matchId, members, matchName, token: adminToken } = body;
-      console.log('[review-dm] cid:', cid, 'matchId:', matchId, 'members:', JSON.stringify(members)?.slice(0,200), 'BOT_TOKEN:', !!env.DISCORD_BOT_TOKEN);
       if (!cid || !matchId || !members?.length) return json({ok:false,error:'필수 파라미터 없음'},400);
-      console.log('[review-dm] members length ok, starting loop');
-      // 토큰 검증 생략 (BOT_TOKEN으로 DM 발송 권한 확인)
       const BOT_TOKEN = env.DISCORD_BOT_TOKEN;
       if (!BOT_TOKEN) return json({ok:false,error:'BOT_TOKEN 없음'},500);
       // 내전당 한 번: 5단계 진입 자동 발송(auto)은 이미 보낸 내전이면 건너뜀 (수동 '후기 DM 발송' 버튼은 확인 후 재발송 가능)
@@ -608,9 +656,11 @@ const _WORKER = {
           if (sr.ok && (await sr.json()) === true) return json({ ok:true, skipped:true, results:[] });
         } catch (e) {}
       }
+      // 🔒 이 내전에 실제로 참가한 사람에게만 보내요
+      const _rdM = _toList(await _dmRd(`${_rdPath}/_members.json${_rdAuthQ}`)), _rdOk = new Set(_rdM.map(x => x && String(x.discordId || '')).filter(Boolean));
       const results = [];
       for (const m of members) {
-        if (!m.discordId) continue;
+        if (!m || !m.discordId || !_rdOk.has(String(m.discordId))) continue;
         try {
           // DM 채널 열기
           const dmRes = await fetch('https://discord.com/api/v10/users/@me/channels', {
@@ -682,8 +732,8 @@ const _WORKER = {
       return json({ ok: true, results });
     }
 
-    if (path === '/discord-register-attend') return json(await _ensureAttendCmd(env));
-    if (path === '/discord-register-app') return json(await _ensureAppCmd(env));
+    if (path === '/discord-register-attend' && request.method === 'POST') return json(await _ensureAttendCmd(env));
+    if (path === '/discord-register-app' && request.method === 'POST') return json(await _ensureAppCmd(env));
     if (path === '/discord-register-commands' && request.method === 'POST') {
       const appId = env.DISCORD_APP_ID || '1500717088984010883';
       const botToken = env.DISCORD_BOT_TOKEN;
@@ -719,6 +769,8 @@ const _WORKER = {
     if (path === '/system-connect-write' && request.method === 'POST') return handleConnectWrite(request, env);
     if (path === '/system-connect-cache-write' && request.method === 'POST') return handleConnectCacheWrite(request, env);
     if (path === '/admin-list' && request.method === 'POST') return handleAdminList(request, env);
+    if (path === '/invite-check' && request.method === 'POST') return handleInviteCheck(request, env);   // 초대 링크 확인 (누구나 · 코드 하나만)
+    if (path === '/invite-list' && request.method === 'POST') return handleInviteList(request, env);   // 초대 링크 목록 (마스터)
     if (path === '/admin-nickname' && request.method === 'POST') return handleAdminNickname(request, env);
     if (path === '/admin-add' && request.method === 'POST') return handleAdminAdd(request, env);
     if (path === '/admin-remove' && request.method === 'POST') return handleAdminRemove(request, env);
@@ -767,6 +819,7 @@ const _WORKER = {
     if (path === '/report' && request.method === 'POST') {
       try {
         const data = await request.json();
+        if (await _ipLimit(request, env, 'report', 10, 36e5)) return json({ ok: false, error: '너무 자주 보냈어요 · 잠시 뒤에 다시 해 주세요' }, 429);
         let result, fail = '';
         try { result = await sendDiscordReport(env, data); } catch (e) { fail = e.message; }
         { const LB = { bug: '🐛 버그', feedback: '💡 피드백', inquiry: '❓ 문의' }, pv = !!data.isPrivate;
@@ -781,6 +834,7 @@ const _WORKER = {
     if (path === '/discord-send' && request.method === 'POST') {
       try {
         const data = await request.json();
+        const no = await _sendGuard(request, env, data); if (no) return no;
         const result = await sendDiscordToChannel(env, data);
         return json(result);
       } catch(e) { return json({ ok: false, error: e.message }, 500); }
@@ -798,15 +852,19 @@ const _WORKER = {
     if (path === '/external-api-call' && request.method === 'POST') {
       const token = request.headers.get('X-Session-Token');
       const session = getSession(token);
-      if (!session) return json({ ok: false, error: '로그인이 필요합니다' }, 403);
+      if (!session || session.role === 'host') return json({ ok: false, error: '로그인이 필요합니다' }, 403);   // 자율 내전 진행자 세션은 안 돼요
       let body;
       try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
       const { url, method = 'POST', headers = {}, body: reqBody } = body;
       if (!url) return json({ ok: false, error: 'url 누락' }, 400);
       // 기본 보안: http(s) 스킴만 허용
       if (!/^https?:\/\//i.test(url)) return json({ ok: false, error: '허용되지 않는 URL 형식' }, 400);
+      // 🔒 우리 서버 · DB · 내부 주소는 부를 수 없어요
+      let _xh = ''; try { const xu = new URL(url); _xh = xu.port && xu.port !== '443' && xu.port !== '80' ? '' : xu.hostname.toLowerCase(); } catch (e) {}
+      if (!_xh || !_xh.includes('.') || /^[\d.]+$|^\[|(^|\.)(roonging\.com|firebaseio\.com|firebasedatabase\.app|workers\.dev|internal|local|localhost)$/.test(_xh)) return json({ ok: false, error: '허용되지 않는 주소예요' }, 400);
+      if (!/^(GET|POST|PUT|PATCH|DELETE|HEAD)$/i.test(method)) return json({ ok: false, error: '허용되지 않는 방식이에요' }, 400);
       try {
-        const fetchOpts = { method, headers: { 'Content-Type': 'application/json', ...headers } };
+        const fetchOpts = { method, redirect: 'manual', headers: { 'Content-Type': 'application/json', ...headers } };
         if (reqBody && !['GET','HEAD'].includes(method.toUpperCase())) fetchOpts.body = reqBody;
         const res = await fetch(url, fetchOpts);
         let resBody;
@@ -864,7 +922,7 @@ const _WORKER = {
       try {
         const token = request.headers.get('X-Session-Token');
         const session = getSession(token);
-        if (!session) return json({ ok: false, error: '로그인이 필요합니다' }, 403);
+        if (!session || session.role === 'host') return json({ ok: false, error: '로그인이 필요합니다' }, 403);
 
         const { communityId, imageData } = await request.json();
         if (!communityId) return json({ ok: false, error: 'communityId 누락' }, 400);
@@ -890,23 +948,17 @@ const _WORKER = {
     // 커뮤니티 신청 이메일 발송
     if (path === '/send-apply-email' && request.method === 'POST') {
       try {
-        const data = await request.json();
+        const q = await request.json(), id = String((q && q.id) || '');
+        // 🔒 실제로 접수된 신청만 · 한 번만 · DB 에 저장된 내용으로 보내요
+        const aq = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '', au = /^apply_\d{10,16}$/.test(id) ? `${env.FB_DATABASE_URL}/applies/${id}` : '';
+        const data = au ? await _dmRd(au + '.json' + aq) : null;
+        if (!data || data.mailed || await _ipLimit(request, env, 'mail', 5, 36e5)) return json({ ok: false, error: '보낼 신청이 없어요' }, 400);
+        await _dmPut(au + '/mailed.json' + aq, true);
         await sendApplyEmail(env, data);
         return json({ ok: true });
       } catch(e) { return json({ ok: false, error: e.message }, 500); }
     }
 
-    // 임시 디버그
-    if (path === '/debug-master' && request.method === 'POST') {
-      let body; try { body = await request.json(); } catch { return json({ok:false},400); }
-      const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-      const authQ = secret ? '?auth='+secret : '';
-      const res = await fetch(`${dbUrl}/superadmin.json${authQ}`);
-      const data = res.ok ? await res.json() : null;
-      const parts = (body.token||'').split(':');
-      const pwHash = parts.slice(2).join(':');
-      return json({ superadmin_id: data?.id, superadmin_pw: data?.password, token_id: parts[1], token_hash: pwHash, match: data?.password === pwHash });
-    }
     // DB 공개 읽기 프록시 (인증 불필요)
     if (path === '/db-public-read' && request.method === 'POST') {
       return handleDbPublicRead(request, env);
@@ -1168,24 +1220,7 @@ const _WORKER = {
       let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
       let session = getSession(body.token);
       // 토큰 실패 시 id/pw로 직접 검증
-      if (!session && body.adminId && body.adminPw) {
-        const dbUrl2 = env.FB_DATABASE_URL;
-        const secret2 = env.FB_DB_SECRET;
-        const authQ2 = secret2 ? '?auth=' + secret2 : '';
-        try {
-          const saltRes = await fetch(dbUrl2 + '/master/salt.json' + authQ2);
-          if (saltRes.ok) {
-            const salt = await saltRes.json();
-            if (salt) {
-              const enc = new TextEncoder();
-              const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(body.adminPw + salt));
-              const hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-              const mr = await fetch(dbUrl2 + '/master.json' + authQ2);
-              if (mr.ok) { const master = await mr.json(); if (master?.id === body.adminId && master?.pw === hashHex) session = { role: 'master' }; }
-            }
-          }
-        } catch(e) {}
-      }
+      if (!session) session = await _credSession(env, body.adminId, body.adminPw, request);
       console.log('[cron-test] session:', session?.role, 'adminId:', body.adminId ? 'yes' : 'no');
       if (!session || session.role !== 'master') return json({ok:false,error:'마스터 권한 필요 (session:'+session?.role+')'},403);
       try {
@@ -1273,8 +1308,6 @@ const _WORKER = {
       let body; try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
       const { communityId, seasonId, name, token } = body;
       if (!communityId || !seasonId || !name) return json({ ok: false, error: '필수 파라미터 누락' }, 400);
-      const session = getSession(token);
-      if (!session || (session.role !== 'master' && session.role !== 'admin')) return json({ ok: false, error: '권한 없음' }, 403);
       const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
       const authQ = secret ? '?auth=' + secret : '';
       const res = await fetch(`${dbUrl}/communities/${communityId}/seasons/${seasonId}/name.json${authQ}`, {
@@ -1316,6 +1349,8 @@ const _WORKER = {
       ctx.waitUntil(runEbSweep(env).catch(e => console.error('[eb-sweep]', e.message)));   // 💸 끝난 경제활동 금지 풀기 · 보류 보상 지급
       // 📰 모닝 뉴스: 한국 시간 6시대에 오늘 호를 미리 만들어 둬요 (자기 자신을 한 번 불러서 별도 요청 한도로 실행)
       { const _nk = _nwKst(); if (_nk.h === 6) ctx.waitUntil(fetch('https://api.roonging.com/news-warm').catch(() => {})); }
+      // 🖥️ 서버 프로그램 끊김 확인 (자기 자신을 한 번 더 불러서 별도 요청 한도로)
+      { const _mt = Date.now(); ctx.waitUntil(fetch('https://api.roonging.com/monitor-tick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: _mt, s: _hmacSha256Hex(_SIGN_KEY, 'montick:' + _mt) }) }).catch(() => {})); }
     } else if (cron === '0 */6 * * *') {
       ctx.waitUntil(runScheduledRatingCalc(env));
     } else if (cron === '0 15 * * *') {
@@ -2299,44 +2334,75 @@ async function runAlarmCheck(env) {
 }
 
 // ══ 로그인 — 세션 토큰 발급 ══
+// ── 🔒 기기 기억 토큰 ── 브라우저에 비밀번호 대신 저장해요 · 60일 · 비밀번호를 바꾸면 바로 못 써요
+const _REM_TTL = 60 * 864e5;
+async function _remPv(stored) { return (await sha256('pv|' + stored)).slice(0, 20); }
+async function _remIssue(id, role, stored) {
+  if (!_SIGN_KEY) return '';
+  const p = _b64urlEncode(JSON.stringify({ id, role, pv: await _remPv(stored), at: Date.now() }));
+  return 'r1.' + p + '.' + _hmacSha256Hex(_SIGN_KEY, 'r1.' + p);
+}
+function _remRead(tok) {
+  const a = String(tok || '').split('.');
+  if (!_SIGN_KEY || a.length !== 3 || a[0] !== 'r1' || !_safeEq(_hmacSha256Hex(_SIGN_KEY, 'r1.' + a[1]), a[2])) return null;
+  try { const d = JSON.parse(_b64urlDecode(a[1])); return d && d.id && Date.now() - d.at < _REM_TTL ? d : null; } catch (e) { return null; }
+}
+// ── 🔒 시도 횟수 제한 ── (IP 는 그대로 저장하지 않고 해시로)
+function _ipOf(request) { const ip = String((request && request.headers.get('CF-Connecting-IP')) || 'x'); return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; }
+async function _rgKey(kind, v) { return kind + '_' + (await sha256('rg|' + kind + '|' + v + (_SIGN_KEY || ''))).slice(0, 24); }
+async function _rgHit(env, key, max, ms, add) {   // add = 횟수를 더함 · true 면 한도 초과
+  const u = `${env.FB_DATABASE_URL}/rate_guard/${key}.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`, now = Date.now();
+  const o = await _dmRd(u), live = o && now - o.t < ms;
+  if (live && o.n >= max) return true;
+  if (add) await _dmPut(u, { t: live ? o.t : now, n: (live ? o.n : 0) + 1 }).catch(() => {});
+  return false;
+}
+async function _ipLimit(request, env, kind, max, ms) { return _rgHit(env, await _rgKey(kind, _ipOf(request)), max, ms, true); }
+
+// 아이디 + (비밀번호 또는 기기 기억 토큰) 확인 → { id, role, communityId, stored, data } / { error, status }
+async function _credCheck(env, id, pw, type, request) {
+  if (typeof id !== 'string' || typeof pw !== 'string' || !id || !pw || id.length > 100 || pw.length > 2000 || /[\/.#$\[\]?\u0000-\u001f]/.test(id)) return { error: '아이디 또는 비밀번호가 틀렸습니다', status: 401 };
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '', rem = pw.startsWith('r1.');
+  if (rem) { const d = _remRead(pw); if (!d || d.id !== id || d.role !== type) return { error: '로그인이 만료됐어요 · 다시 로그인해 주세요', status: 401 }; }
+  const kIp = await _rgKey('login', _ipOf(request)), kId = await _rgKey('loginid', type + '|' + id);
+  // 비밀번호 로그인만 제한해요 (기기 기억 토큰은 추측할 수 없어서, 누가 일부러 틀려도 쓰던 기기는 안 막혀요)
+  if (!rem && (await _rgHit(env, kIp, 10, 6e5) || await _rgHit(env, kId, 60, 36e5))) return { error: '로그인을 너무 많이 틀렸어요 · 10분 뒤에 다시 시도해 주세요', status: 429 };
+  const r = await fetch(`${env.FB_DATABASE_URL}/${type === 'master' ? 'superadmin' : 'admin/' + encodeURIComponent(id)}.json${authQ}`);
+  if (!r.ok) return { error: 'DB 조회 실패: ' + r.status, status: 500 };
+  const data = await r.json(), stored = data && data.password;
+  let ok = false;
+  if (stored && (type !== 'master' || data.id === id)) ok = rem ? _safeEq(_remRead(pw).pv, await _remPv(stored)) : await verifyPw(pw, await sha256(pw + (env.PW_SALT || 'lolket_v1')), stored);
+  if (!ok) {
+    if (!rem) await Promise.all([_rgHit(env, kIp, 1e9, 6e5, true), _rgHit(env, kId, 1e9, 36e5, true)]);
+    return { error: rem ? '로그인이 만료됐어요 · 다시 로그인해 주세요' : '아이디 또는 비밀번호가 틀렸습니다', status: 401 };
+  }
+  return { id, role: type, communityId: type === 'admin' ? data.communityId : undefined, stored, data };
+}
+// 세션이 끊겼을 때 요청에 같이 온 아이디 · 기기 기억 토큰으로 확인
+async function _credSession(env, id, pw, request) {
+  if (!id || !pw) return null;
+  const d = String(pw).startsWith('r1.') ? _remRead(pw) : null;
+  for (const t of d ? [d.role] : ['master', 'admin']) { const c = await _credCheck(env, String(id), String(pw), t, request); if (!c.error) return t === 'master' ? { id: c.id, role: t } : { id: c.id, role: t, communityId: c.communityId }; if (c.status === 429) return null; }
+  return null;
+}
+
 async function handleLogin(request, env) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
-
-  const { id, pw, type } = body;
+  const { id, pw, type } = body || {};
   if (!id || !pw || !type) return json({ ok: false, error: '파라미터 누락' }, 400);
-
-  const dbUrl  = env.FB_DATABASE_URL;
-  const secret = env.FB_DB_SECRET;
-  const salt   = env.PW_SALT || 'lolket_v1';
-  const pwHash = await sha256(pw + salt);
-  const authQ  = secret ? `?auth=${secret}` : '';
-
+  if (type !== 'master' && type !== 'admin') return json({ ok: false, error: '알 수 없는 type' }, 400);
   try {
-    if (type === 'master') {
-      const res  = await fetch(`${dbUrl}/superadmin.json${authQ}`);
-      if (!res.ok) return json({ ok: false, error: 'DB 조회 실패: ' + res.status }, 500);
-      const data = await res.json();
-      if (!data || data.id !== id) return json({ ok: false, error: '아이디 또는 비밀번호가 틀렸습니다' }, 401);
-      if (!await verifyPw(pw, pwHash, data.password)) return json({ ok: false, error: '아이디 또는 비밀번호가 틀렸습니다' }, 401);
-      const { token, displaced } = issueSession(id, { role: 'master' });
-      return json({ ok: true, role: 'master', token, displaced, masterPwHash: pwHash });
-    }
-
-    if (type === 'admin') {
-      const res  = await fetch(`${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`);
-      if (!res.ok) return json({ ok: false, error: 'DB 조회 실패: ' + res.status }, 500);
-      const data = await res.json();
-      if (!data) return json({ ok: false, error: '아이디 또는 비밀번호가 틀렸습니다' }, 401);
-      if (!await verifyPw(pw, pwHash, data.password)) return json({ ok: false, error: '아이디 또는 비밀번호가 틀렸습니다' }, 401);
-      const { token, displaced } = issueSession(id, { role: 'admin', communityId: data.communityId });
-      const { password: _pw, ...safe } = data;
-      return json({ ok: true, role: 'admin', token, data: safe, displaced });
-    }
-
-    return json({ ok: false, error: '알 수 없는 type' }, 400);
+    const c = await _credCheck(env, id, pw, type, request);
+    if (c.error) return json({ ok: false, error: c.error }, c.status);
+    const { token, displaced } = issueSession(c.id, type === 'master' ? { role: 'master' } : { role: 'admin', communityId: c.communityId });
+    const remember = await _remIssue(c.id, type, c.stored);
+    if (type === 'master') return json({ ok: true, role: 'master', token, displaced, remember });
+    const { password: _pw, pw: _pw2, ...safe } = c.data;
+    return json({ ok: true, role: 'admin', token, data: safe, displaced, remember });
   } catch (e) {
-    return json({ ok: false, error: '서버 오류', detail: e.message }, 500);
+    console.error('[login]', e && e.message);
+    return json({ ok: false, error: '서버 오류' }, 500);
   }
 }
 
@@ -2451,12 +2517,34 @@ async function handleDeeplolSummoner(request, env) {
   }
 }
 
+// 🔒 경로 속임수 막기: '..' · '%2e' · '?' · '#' 등을 섞으면 권한 검사와 실제 저장 위치가 달라져요 ('.' '#' '$' '[' ']' 는 원래 DB 이름에 못 쓰는 글자)
+function _badDbPath(p) {
+  return typeof p !== 'string' || p.length > 700 || /[.#$\[\]?\\\u0000-\u001f\u007f]|%(2[ef]|5c|[01][0-9a-f]|7f)/i.test(p) || /^\s|\s$|^\/|\/\//.test(p);
+}
+// 🔒 내전 목록(여러 내전을 한꺼번에)은 마스터 · 그 커뮤니티 관리자만 읽어요. 내전 한 개(관전 링크)는 그대로 누구나 볼 수 있어요
+//   communities/{cid} 전체 읽기에도 목록이 들어 있어서 같이 막아요
+function _isMatchListPath(p) {
+  p = String(p || '');
+  return /^communities\/[^/]+\/?$/.test(p) || (/^communities\/[^/]+\/matches/.test(p) && !/^communities\/[^/]+\/matches\/[^/.?#]+(\/|$)/.test(p));
+}
+async function _masterOf(env, masterToken) {   // 'master:아이디:기기 기억 토큰' (예전 해시 방식은 해시가 새면 바로 뚫려서 없앴어요)
+  if (typeof masterToken !== 'string' || !masterToken.startsWith('master:')) return null;
+  const k = masterToken.lastIndexOf(':'), id = masterToken.slice(7, k), d = _remRead(masterToken.slice(k + 1));
+  if (!d || d.role !== 'master' || d.id !== id) return null;
+  const c = await _credCheck(env, id, masterToken.slice(k + 1), 'master', null);
+  return c.error ? null : { id, role: 'master' };
+}
 // ══ DB 공개 읽기 프록시 ══
 async function handleDbPublicRead(request, env) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
   const { path: dbPath, shallow } = body;
   if (!dbPath) return json({ ok: false, error: 'path 누락' }, 400);
+  if (_badDbPath(dbPath)) return json({ ok: false, error: '잘못된 경로예요' }, 400);
+  if (_isMatchListPath(dbPath)) {
+    const s = getSession(request.headers.get('X-Session-Token')) || await _masterOf(env, body.masterToken);
+    if (!_canDeleteMatch(s, dbPath)) return json({ ok: false, error: '내전 목록은 관리자만 볼 수 있어요', needAdmin: true }, 403);
+  }
 
   // 공개 읽기 허용 경로만
   const publicRead = [
@@ -2623,6 +2711,26 @@ async function sendDiscordReport(env, data) {
 
 
 // ══ Discord 채널로 이미지/메시지 전송 ══
+// 🔒 룽봇으로 보낼 수 있는 채널: 마스터는 전부 · 관리자/진행자는 자기 커뮤니티 서버 채널만 · 업적 신청 알림 채널은 디스코드 로그인한 사람도 (횟수 제한)
+const _ACH_CH = '1499422238338711732';
+async function _sendGuard(request, env, data) {
+  const ch = String((data && data.channelId) || ''), h = request.headers.get('X-Session-Token') || '';
+  if (!/^\d{15,22}$/.test(ch)) return json({ ok: false, error: '채널 ID가 올바르지 않아요' }, 400);
+  const s = getSession(h) || getSession(data.token) || await _masterOf(env, data.masterToken);
+  if (s && s.role === 'master') return null;
+  if (ch === _ACH_CH && s && s.role === 'admin') return null;
+  if (ch === _ACH_CH && !s) {
+    const du = data.dtoken ? _dmVerifyDiscord(data.dtoken) : null;
+    if (du && !data.imageBase64 && !data.embeds && String(data.message || '').length <= 600 && !(await _rgHit(env, await _rgKey('achmsg', du.did), 20, 36e5, true))) return null;
+  }
+  if (!s || !s.communityId) return json({ ok: false, error: '관리자 로그인이 필요해요', needLogin: true }, 403);
+  const info = await _dmRd(`${env.FB_DATABASE_URL}/communities_info/${s.communityId}.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`) || {};
+  if (Object.values(info).some(v => String(v) === ch)) return null;   // 커뮤니티 설정에 적어 둔 채널
+  const gids = [info.discordServerId, info.discordGuildId].filter(Boolean).map(String);
+  const r = gids.length ? await fetch('https://discord.com/api/v10/channels/' + ch, { headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN } }).catch(() => null) : null;
+  const c = r && r.ok ? await r.json().catch(() => null) : null;
+  return c && gids.includes(String(c.guild_id)) ? null : json({ ok: false, error: '이 커뮤니티 디스코드 서버의 채널에만 보낼 수 있어요' }, 403);
+}
 async function sendDiscordToChannel(env, data) {
   const token = env.DISCORD_BOT_TOKEN;
   if (!token) throw new Error('DISCORD_BOT_TOKEN 환경변수가 없습니다');
@@ -2652,7 +2760,7 @@ async function sendDiscordToChannel(env, data) {
       throw new Error(`Discord API ${res.status}: ${err}`);
     }
   } else if (data.embeds || message) {
-    const body = {};
+    const body = { allowed_mentions: { parse: ['users'] } };   // @everyone · 역할 멘션은 안 돼요
     if (message) body.content = message;
     if (data.embeds) body.embeds = data.embeds;
     const res = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
@@ -2678,26 +2786,9 @@ async function handleDbRead(request, env) {
 
   const { path: dbPath, shallow, masterToken } = body;
   // masterToken으로 세션 재검증 (Worker 재시작 시 세션 소멸 대응)
-  if (!session && masterToken && masterToken.startsWith('master:')) {
-    try {
-      const parts = masterToken.split(':');
-      const adminId = parts[1];
-      const pwHash = parts.slice(2).join(':');
-      const dbUrl2 = env.FB_DATABASE_URL, secret2 = env.FB_DB_SECRET;
-      const authQ2 = secret2 ? '?auth='+secret2 : '';
-      const saRes = await fetch(`${dbUrl2}/superadmin.json${authQ2}`);
-      if (saRes.ok) {
-        const sa = await saRes.json();
-        if (sa && sa.id === adminId) {
-          const pwWithSalt = await sha256(sa.password + (env.PW_SALT || 'lolket_v1'));
-          if (sa.password === pwHash || pwWithSalt === pwHash) {
-            session = { id: adminId, role: 'master' };
-          }
-        }
-      }
-    } catch(e) {}
-  }
+  if (!session && masterToken) session = await _masterOf(env, masterToken);
   if (!dbPath) return json({ ok: false, error: 'path 누락' }, 400);
+  if (_badDbPath(dbPath)) return json({ ok: false, error: '잘못된 경로예요' }, 400);
 
   // 관리자가 자신의 커뮤니티 정보 읽기 허용
   const isOwnCommunityInfo = session && session.role === 'admin' &&
@@ -2706,7 +2797,7 @@ async function handleDbRead(request, env) {
 
   if (isOwnCommunityInfo) {
     // 통과 — 자신의 커뮤니티 정보는 읽기 허용
-  } else if (/^blacklist/.test(dbPath) && session) {
+  } else if (/^blacklist/.test(dbPath) && session && session.role !== 'host') {
     // 관리자 이상 블랙리스트 읽기 허용
   } else if (/^communities\/[^/]+\/rules($|\/)/.test(dbPath) && session) {
     // 관리자 이상 가이드/룰 읽기 허용
@@ -3020,29 +3111,30 @@ async function handleDbWrite(request, env, ctx) {
 
   const { path: dbPath, data, requireRole, masterToken, multiPath } = body;
   // masterToken으로 세션 재검증
-  if (!session && masterToken && masterToken.startsWith('master:')) {
-    try {
-      const parts = masterToken.split(':');
-      const adminId = parts[1];
-      const pwHash = parts.slice(2).join(':');
-      const dbUrl2 = env.FB_DATABASE_URL, secret2 = env.FB_DB_SECRET;
-      const authQ2 = secret2 ? '?auth='+secret2 : '';
-      const saRes = await fetch(`${dbUrl2}/superadmin.json${authQ2}`);
-      if (saRes.ok) {
-        const sa = await saRes.json();
-        if (sa && sa.id === adminId) {
-          const pwWithSalt = await sha256(sa.password + (env.PW_SALT || 'lolket_v1'));
-          if (sa.password === pwHash || pwWithSalt === pwHash) {
-            session = { id: adminId, role: 'master' };
-          }
-        }
-      }
-    } catch(e) {}
-  }
+  if (!session && masterToken) session = await _masterOf(env, masterToken);
 
   const dbUrl  = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
   const authQ  = secret ? `?auth=${secret}` : '';
+
+  // 초대 링크로 관리자 계정 만들기: 아직 안 쓴 초대 코드가 있어야 하고, 그 커뮤니티의 새 아이디만 만들 수 있어요
+  if (body.inviteCode && typeof dbPath === 'string' && /^admin\/[^/]+$/.test(dbPath) && !(session && session.role === 'master')) {
+    const id = dbPath.slice(6), code = String(body.inviteCode || '');
+    if (!/^[^.#$\[\]\/?]{1,60}$/.test(id) || !/^[A-Za-z0-9_-]{4,80}$/.test(code) || !data || typeof data !== 'object') return json({ ok: false, error: '유효하지 않은 초대 링크예요' }, 403);
+    const inv = await _dmRd(`${dbUrl}/invite_codes/${code}.json${authQ}`);
+    if (!inv || inv.used || !inv.communityId) return json({ ok: false, error: inv && inv.used ? '이미 사용된 초대 링크예요' : '유효하지 않은 초대 링크예요' }, 403);
+    if (typeof data.password !== 'string' || data.password.length < 4) return json({ ok: false, error: '비밀번호를 확인해 주세요' }, 400);
+    const u = `${dbUrl}/admin/${encodeURIComponent(id)}.json${authQ}`;
+    const er = await fetch(u); if (!er.ok) return json({ ok: false, error: '잠시 후 다시 시도해 주세요' }, 502);
+    if (await er.json()) return json({ ok: false, error: '이미 사용 중인 아이디입니다' }, 409);
+    // 같은 링크로 동시에 두 번 만들지 못하게 코드를 먼저 사용 처리
+    let took = false;
+    try { const t = await _fbTx(`${dbUrl}/invite_codes/${code}.json${authQ}`, cur => !cur || cur.used ? { abort: 1 } : { value: Object.assign({}, cur, { used: true, usedBy: id, usedAt: Date.now() }), result: 1 }); took = !t.aborted; } catch (e) {}
+    if (!took) return json({ ok: false, error: '이미 사용된 초대 링크예요' }, 403);
+    const w = await fetch(u, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, password: data.password, communityId: inv.communityId, communityName: inv.communityName || '', createdAt: Date.now() }) });
+    if (!w.ok) return json({ ok: false, error: '계정을 만들지 못했어요. 새 초대 링크를 받아 주세요' }, 500);
+    return json({ ok: true });
+  }
 
   // multiPath 처리: { "full/db/path": data, ... } 형태로 여러 경로 동시 쓰기
   if (multiPath && typeof multiPath === 'object') {
@@ -3050,10 +3142,11 @@ async function handleDbWrite(request, env, ctx) {
     if (!paths.length) return json({ ok: false, error: 'multiPath가 비어있습니다' }, 400);
     // 모든 경로 권한 체크
     for (const p of paths) {
+      if (_badDbPath(p)) return json({ ok: false, error: '잘못된 경로예요' }, 400);
       if (!checkPermission(session, p, requireRole)) {
         return json({ ok: false, error: '권한이 없습니다: ' + p }, 403);
       }
-      const _ctE = await _ctGuard(env, session, p, multiPath[p]); if (_ctE) return json({ ok: false, error: _ctE }, 403);
+      const _ctE = await _ctGuard(env, session, p, multiPath[p]) || await _ownGuard(env, session, p, multiPath[p], body.dtoken); if (_ctE) return json({ ok: false, error: _ctE }, 403);
     }
     if (!dbUrl) return json({ ok: false, error: 'FB_DATABASE_URL 환경변수 없음' }, 500);
     try {
@@ -3090,13 +3183,15 @@ async function handleDbWrite(request, env, ctx) {
   }
 
   if (!dbPath) return json({ ok: false, error: 'path 누락' }, 400);
+  if (_badDbPath(dbPath)) return json({ ok: false, error: '잘못된 경로예요' }, 400);
 
   // 권한 체크
   const permitted = checkPermission(session, dbPath, requireRole);
   if (!permitted) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
   }
-  { const _ctE = await _ctGuard(env, session, dbPath, data); if (_ctE) return json({ ok: false, error: _ctE }, 403); }
+  { const _ctE = await _ctGuard(env, session, dbPath, data) || await _ownGuard(env, session, dbPath, data === undefined ? null : data, body.dtoken); if (_ctE) return json({ ok: false, error: _ctE }, 403); }
+  if (/^applies\/[^/]+$/.test(dbPath) && !(session && session.role === 'master') && await _ipLimit(request, env, 'apply', 5, 36e5)) return json({ ok: false, error: '신청을 너무 자주 보냈어요 · 잠시 뒤에 다시 해 주세요' }, 429);
   // 🏛️ 커뮤니티 신청: admin 에서 '커뮤니티 신청 받기'를 끄면 새 신청을 받지 않아요 (마스터의 상태 변경 · 삭제는 그대로)
   if (/^applies\/[^/]+$/.test(dbPath) && data != null && !(session && session.role === 'master') && dbUrl) {
     const _as = await fetch(`${dbUrl}/system/allowSignup.json${authQ}`).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -3260,12 +3355,13 @@ async function sendApplyEmail(env, data) {
   const to     = 'rdc6087@naver.com';
   const from   = '룽잉닷컴 <noreply@roonging.com>';
 
-  const community = data.community || data.communityName || '(미입력)';
-  const name      = data.name      || '(미입력)';
+  const E = (v) => String(v == null ? '' : v).slice(0, 3000).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const community = E(data.community || data.communityName || '(미입력)');
+  const name      = E(data.name      || '(미입력)');
   const type      = data.type      === 'official' ? '공식 커뮤니티' : '일반 커뮤니티';
-  const desc      = data.desc      || data.description || '(없음)';
-  const email     = data.email     || '(미입력)';
-  const discord   = data.discord   || '(미입력)';
+  const desc      = E(data.desc      || data.description || '(없음)');
+  const email     = E(data.email     || '(미입력)');
+  const discord   = E(data.discord   || '(미입력)');
   const createdAt = data.createdAt ? new Date(data.createdAt).toLocaleString('ko-KR') : '—';
 
   const html = `
@@ -3336,38 +3432,17 @@ async function handleDbDelete(request, env, ctx) {
 
   const { path: dbPath, requireRole, masterToken } = body;
   if (!dbPath) return json({ ok: false, error: 'path 누락' }, 400);
+  if (_badDbPath(dbPath)) return json({ ok: false, error: '잘못된 경로예요' }, 400);
 
   // masterToken으로 세션 재검증
-  if (!session && masterToken && masterToken.startsWith('master:')) {
-    try {
-      const parts = masterToken.split(':');
-      const adminId = parts[1];
-      const pwHash = parts.slice(2).join(':');
-      const dbUrl2 = env.FB_DATABASE_URL, secret2 = env.FB_DB_SECRET;
-      const authQ2 = secret2 ? '?auth='+secret2 : '';
-      const saRes = await fetch(`${dbUrl2}/superadmin.json${authQ2}`);
-      if (saRes.ok) {
-        const sa = await saRes.json();
-        console.log('[handleDbDelete] sa.id:', sa?.id, 'adminId:', adminId, 'sa.pw:', sa?.password?.slice(0,8));
-        if (sa && sa.id === adminId) {
-          // 1) 평문 직접 비교
-          // 2) sha256(평문+salt) 비교
-          const salt = env.PW_SALT || 'lolket_v1';
-          const pwWithSalt = await sha256(sa.password + salt);
-          console.log('[handleDbDelete] pwWithSalt:', pwWithSalt.slice(0,16), 'pwHash:', pwHash.slice(0,16), 'match:', pwWithSalt === pwHash);
-          if (sa.password === pwHash || pwWithSalt === pwHash) {
-            session = { id: adminId, role: 'master' };
-          }
-        }
-      }
-    } catch(e) { console.error('[handleDbDelete] masterToken error:', e.message); }
-  }
+  if (!session && masterToken) session = await _masterOf(env, masterToken);
 
-  const permitted = checkPermission(session, dbPath, requireRole);
+  const permitted = /^communities\/[^/]+\/matches/.test(dbPath) ? _canDeleteMatch(session, dbPath) : checkPermission(session, dbPath, requireRole);
   if (!permitted) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
   }
-  { const _ctE = await _ctGuard(env, session, dbPath, null); if (_ctE) return json({ ok: false, error: _ctE }, 403); }
+  if (!(session && (session.role === 'master' || session.role === 'admin' || session.role === 'host'))) return json({ ok: false, error: '권한이 없습니다' }, 403);   // 로그인 없이는 아무것도 못 지워요
+  { const _ctE = await _ctGuard(env, session, dbPath, null) || await _ownGuard(env, session, dbPath, null); if (_ctE) return json({ ok: false, error: _ctE }, 403); }
 
   const dbUrl  = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
@@ -3444,40 +3519,64 @@ async function handleDbDelete(request, env, ctx) {
 }
 
 // 경로별 권한 체크
+// 내전 삭제: 마스터 또는 그 커뮤니티 관리자만 (자율 내전 진행자 · 비로그인은 안 돼요)
+function _canDeleteMatch(session, dbPath) {
+  if (!session) return false;
+  if (session.role === 'master') return true;
+  return session.role === 'admin' && !!session.communityId && String(session.communityId) === dbPath.split('/')[1];
+}
+// 🔒 남의 글 · 남의 정보인지 DB 를 보고 확인 (문제가 있으면 안내 문구, 괜찮으면 '')
+async function _ownGuard(env, session, dbPath, data, dtoken) {
+  if (session && session.role === 'master') return '';
+  const rd = (p) => _dmRd(`${env.FB_DATABASE_URL}/${p}.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`), my = String((session && session.communityId) || '');
+  let m;
+  if ((m = /^player_profiles\/([^/]+)\/[^/]+\/profile$/.exec(dbPath))) {
+    const du = dtoken ? _dmVerifyDiscord(dtoken) : null;
+    if (!du || String(du.did) !== m[1]) return '디스코드 로그인이 필요해요 (다시 로그인해 주세요)';
+    return data != null && JSON.stringify(data).length > 4000 ? '내용이 너무 길어요' : '';
+  }
+  if (/^applies\/[^/]+$/.test(dbPath)) {
+    if (data == null || typeof data !== 'object' || JSON.stringify(data).length > 8000 || !/^applies\/apply_\d{10,16}$/.test(dbPath) || data.status !== '신청요청' || 'applies/' + data.id !== dbPath) return '잘못된 신청이에요';
+    return (await rd(dbPath)) ? '이미 접수된 신청이에요' : '';
+  }
+  if (/^notices\/[^/]+\/views$/.test(dbPath)) return Number.isInteger(data) && data >= 0 && data < 1e8 ? '' : '잘못된 요청이에요';
+  if (/^recruits\/[^/]+$/.test(dbPath)) {
+    if (data != null && (typeof data !== 'object' || String(data.communityId) !== my || 'recruits/' + data.id !== dbPath)) return '다른 커뮤니티의 글은 쓸 수 없어요';
+    const old = await rd(dbPath); return old && String(old.communityId || '') !== my ? '다른 커뮤니티의 글은 바꿀 수 없어요' : '';
+  }
+  if ((m = /^recruit_(bookmarks|applies)\/([^/]+)\/([^/]+)$/.exec(dbPath))) {
+    if (m[3] === my) return '';
+    if (data == null && m[1] === 'applies') { const r = await rd('recruits/' + m[2]); if (r && String(r.communityId) === my) return ''; }   // 모집한 쪽은 받은 신청을 지울 수 있어요
+    return '다른 커뮤니티의 신청은 바꿀 수 없어요';
+  }
+  if (/^recruit_comments\/[^/]+\/[^/]+$/.test(dbPath)) {
+    if (data != null && String(data.authorId || '') !== String(session.id)) return '다른 사람 이름으로 쓸 수 없어요';
+    const old = await rd(dbPath);
+    if (old && String(old.authorId || '') !== String(session.id)) { const r = await rd('recruits/' + dbPath.split('/')[1]); if (data != null || !r || String(r.communityId) !== my) return '다른 사람의 댓글은 바꿀 수 없어요'; }
+  }
+  return '';
+}
 function checkPermission(session, dbPath, requireRole) {
+  // 자율 내전 진행자 세션은 다른 내전을 건드릴 수 없어요 (아래 '누구나 쓰기'보다 먼저 확인 · 자기 내전은 그대로)
+  if (session && session.role === 'host' && /^communities\/[^/]+\/matches/.test(dbPath) &&
+      !new RegExp('^communities/' + String(session.communityId).replace(/[^A-Za-z0-9_-]/g, '') + '/matches/' + String(session.matchId).replace(/[^A-Za-z0-9_-]/g, '') + '(/|$)').test(dbPath)) return false;
   // 공개 쓰기 허용 경로 (인증 불필요)
   const publicWrite = [
     /^applies\/[^/]+$/,             // 커뮤니티 신청 (누구나)
     /^notices\/[^/]+\/views$/,      // 조회수 (누구나)
-    /^invite_codes\/[^/]+\/used$/,  // 초대코드 사용 (누구나)
-    /^communities\/[^/]+\/matches/, // 내전 데이터 (Worker 재시작 시 세션 소멸 대응)
-    /^communities\/[^/]+\/doom_scores$/, // 멸망전 점수 (관리자 저장)
-    /^communities\/[^/]+\/patch_notes($|\/)/,  // 패치노트 (1년 캐시)
-    /^communities\/[^/]+\/seasons($|\/)/,      // 시즌 목록
-    /^communities\/[^/]+\/season_final\/[^/]+$/, // 시즌 최종 데이터
-    /^communities\/[^/]+\/season_snapshots\/[^/]+$/, // 스냅샷
-    /^system\/patch_notes($|\/)/,               // 글로벌 패치노트
-    /^communities\/[^/]+\/temp_tiers\/[^/]+$/, // 임시티어 (관리자 저장)
-    /^communities\/[^/]+\/patch_notes\/[^/]+$/, // 패치노트 (관리자 저장)
-    /^system\/patch_notes\/[^/]+$/,              // 글로벌 패치노트 (관리자 저장)
-    /^communities\/[^/]+\/row_effects/, // 행 이펙트
-    /^communities\/[^/]+\/bg_effects/,  // 배경 이펙트
-    /^admin\/[^/]+$/,               // 초대 링크로 관리자 계정 생성 (비로그인)
-    /^recruits\/[^/]+$/,            // 외전 모집 생성/수정
-    /^recruit_comments\/[^/]+\//,   // 외전 댓글
-    /^recruit_bookmarks\/[^/]+\//,  // 외전 북마크
-    /^recruit_applies\/[^/]+\//,    // 외전 신청
-    /^match_alarms\/[^/]+$/,        // 내전 알람 예약 (로그인 관리자)
-    /^match_index\/[^/]+$/,         // 내전-커뮤니티 인덱스 (Cron 조회용)
-    /^auto_results\/[^/]+$/,        // 내전 결과 자동 저장 예약 (4단계 진입 시 1회)
     /^player_profiles\/[^/]+\/[^/]+\/profile$/, // 플레이어 자기소개/태그 (본인 저장)
   ];
   if (publicWrite.some(r => r.test(dbPath))) return true;
 
   // 이하 모두 로그인 필요
   if (!session) return false;
+  // 내전 알람 · 인덱스 · 자동 결과 예약: 관리자 또는 자기 내전의 진행자
+  { const _mi = /^(match_alarms|match_index|auto_results)\/([^/]+)$/.exec(dbPath); if (_mi) return session.role === 'master' || session.role === 'admin' || (session.role === 'host' && String(session.matchId) === _mi[2]); }
   // 자율 내전 진행자 세션: 자기 내전 데이터만 (경매 로그 포함) · 기록/레이팅/커뮤니티 설정 등은 안 돼요
   if (session.role === 'host') return new RegExp('^communities/' + String(session.communityId).replace(/[^A-Za-z0-9_-]/g, '') + '/matches/' + String(session.matchId).replace(/[^A-Za-z0-9_-]/g, '') + '(/|$)').test(dbPath);
+
+  // 내전 한 개의 데이터: 마스터 또는 그 커뮤니티 관리자 (진행자는 위에서 자기 내전만) · 목록 전체는 못 덮어써요
+  if (/^communities\/[^/]+\/matches\/[^/.?#]+(\/|$)/.test(dbPath)) return _canDeleteMatch(session, dbPath);
 
   // 일반 관리자도 자신의 커뮤니티 정보 및 하위 경로 수정 가능 (discordChannelId, devApis 등)
   if (/^communities_info\/[^/]+(\/.*)?$/.test(dbPath) && session.role === 'admin') {
@@ -3485,6 +3584,10 @@ function checkPermission(session, dbPath, requireRole) {
     const cidFromPath = dbPath.split('/')[1];
     if (session.communityId && session.communityId === cidFromPath) return true;
   }
+  // 외전 모집 · 댓글 · 신청 · 북마크: 관리자만 (자기 글인지는 _ownGuard 가 확인)
+  if (/^(recruits\/[^/]+|recruit_(comments|bookmarks|applies)\/[^/]+\/[^/]+)$/.test(dbPath)) return session.role === 'master' || (session.role === 'admin' && !!session.communityId);
+  // 내전 점수 · 시즌 · 임시티어 · 이펙트 · 커뮤니티 패치노트: 그 커뮤니티 관리자
+  if (/^communities\/[^/]+\/(doom_scores|patch_notes|seasons|season_final|season_snapshots|temp_tiers|row_effects|bg_effects)($|\/)/.test(dbPath)) return _canDeleteMatch(session, dbPath);
   // 관리자 메모 (내전 목록 사이드바) — 마스터 또는 해당 커뮤니티 관리자
   if (/^communities\/[^/]+\/admin_memos($|\/)/.test(dbPath)) {
     if (session.role === 'master') return true;
@@ -3684,20 +3787,7 @@ async function handleSummoner(url, key) {
 async function _acAuth(env, token, masterToken) {
   const s = getSession(token);
   if (s && (s.role === 'master' || s.role === 'admin')) return s;
-  const mt = masterToken || token;
-  if (mt && String(mt).startsWith('master:')) {
-    try {
-      const parts = String(mt).split(':'), id = parts[1], hash = parts.slice(2).join(':');
-      const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
-      const r = await fetch(`${env.FB_DATABASE_URL}/superadmin.json${authQ}`);
-      const sa = r.ok ? await r.json() : null;
-      if (sa && sa.id === id) {
-        const withSalt = await sha256(sa.password + (env.PW_SALT || 'lolket_v1'));
-        if (sa.password === hash || withSalt === hash) return { id, role: 'master' };
-      }
-    } catch (e) {}
-  }
-  return null;
+  return (await _masterOf(env, masterToken)) || (await _masterOf(env, token));
 }
 const _AC_KEEP_CH = ['soloKills', 'laneMinionsFirst10Minutes', 'jungleCsBefore10Minutes', 'maxCsAdvantageOnLaneOpponent', 'maxLevelLeadLaneOpponent', 'skillshotsHit', 'skillshotsDodged',
   'killParticipation', 'damagePerMinute', 'goldPerMinute', 'visionScorePerMinute', 'controlWardsPlaced', 'wardTakedowns', 'teamDamagePercentage', 'turretPlatesTaken',
@@ -3922,7 +4012,7 @@ async function handleConsultReq(request, env) {
 const _CR_TYN = { user: '유저 조사', doom: '멸망전 검증', ops: '운영 분석', consult: '컨설팅' };
 // ══ 🔔 어드민 알림: 어드민에게 오는 연락 · 어드민만 처리하는 일을 앱 알림으로 (알림 받는 시간과 상관없이 항상) ══
 //   admin_push = { notify: [디스코드 ID…최대 5], off: { 종류: true } }   ← admin 시스템 설정에서 정해요
-const _AP_KINDS = { apply: '🏠 커뮤니티 신청', consult: '📮 분석 의뢰', report: '📝 버그 · 피드백 · 문의', private: '🔒 비공개 문의', recruit: '⚔️ 외전 신청' };
+const _AP_KINDS = { apply: '🏠 커뮤니티 신청', consult: '📮 분석 의뢰', report: '📝 버그 · 피드백 · 문의', private: '🔒 비공개 문의', recruit: '⚔️ 외전 신청', server: '🖥️ 서버 상태 (보이스 · 내전 분석)' };
 async function _apCfg(env) {
   const c = (await _pushRd(env, 'admin_push')) || {};
   if (!Array.isArray(c.notify)) { const o = (await _pushRd(env, 'consult_cfg')) || {}; c.notify = Array.isArray(o.notify) ? o.notify : []; }   // 예전 분석 의뢰 알림 설정 이어받기
@@ -4576,82 +4666,9 @@ async function handleTempTierWrite(request, env) {
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
   const { communityId, puuId, tier, token, adminId, adminPw } = body;
-  console.log('[handleTempTierWrite] token prefix:', token?.slice(0,20), 'communityId:', communityId);
   if (!communityId || !puuId) return json({ ok: false, error: '필수 파라미터 누락' }, 400);
 
-  // 권한 체크 - requireMaster와 동일한 로직
-  let session = getSession(token);
-  console.log('[tempTier] session:', session?.role, 'token starts master:', token?.startsWith('master:'));
-  if (!session && token && token.startsWith('master:')) {
-    const _dbUrl = env.FB_DATABASE_URL, _secret = env.FB_DB_SECRET;
-    const _authQ = _secret ? '?auth='+_secret : '';
-    const _parts = token.split(':');
-    if (_parts.length >= 3) {
-      const _mId = _parts[1];
-      const _mPw = _parts.slice(2).join(':');
-      const _mRes = await fetch(`${_dbUrl}/superadmin.json${_authQ}`);
-      if (_mRes.ok) {
-        const _mData = await _mRes.json();
-        if (_mData && _mData.id === _mId && _mData.password === _mPw) {
-          session = { id: _mId, role: 'master' };
-        }
-      }
-    }
-  }
-
-  // 방법 2: 토큰 실패 시 id/pw로 직접 Firebase 검증
-  if (!session && adminId && adminPw) {
-    const dbUrl = env.FB_DATABASE_URL;
-    const secret = env.FB_DB_SECRET;
-    const authQ = secret ? '?auth=' + secret : '';
-    // master 검증
-    const saltRes = await fetch(dbUrl + '/master/salt.json' + authQ);
-    if (saltRes.ok) {
-      const salt = await saltRes.json();
-      if (salt) {
-        const encoder = new TextEncoder();
-        const data = encoder.encode(adminPw + salt);
-        const hashBuf = await crypto.subtle.digest('SHA-256', data);
-        const hashArr = Array.from(new Uint8Array(hashBuf));
-        const hashHex = hashArr.map(b => b.toString(16).padStart(2,'0')).join('');
-        const masterRes = await fetch(dbUrl + '/master.json' + authQ);
-        if (masterRes.ok) {
-          const master = await masterRes.json();
-          if (master && master.id === adminId && master.pw === hashHex) {
-            session = { role: 'master', id: adminId };
-          }
-        }
-      }
-    }
-    // master 실패 시 admin 검증
-    if (!session) {
-      const adminsRes = await fetch(dbUrl + '/communities/' + communityId + '/admins.json' + authQ);
-      if (adminsRes.ok) {
-        const admins = await adminsRes.json();
-        if (admins) {
-          const adminList = Array.isArray(admins) ? admins : Object.values(admins);
-          for (const admin of adminList) {
-            if (admin.id === adminId) {
-              const saltRes2 = await fetch(dbUrl + '/communities/' + communityId + '/salt.json' + authQ);
-              if (saltRes2.ok) {
-                const salt2 = await saltRes2.json();
-                if (salt2) {
-                  const encoder = new TextEncoder();
-                  const data = encoder.encode(adminPw + salt2);
-                  const hashBuf = await crypto.subtle.digest('SHA-256', data);
-                  const hashArr = Array.from(new Uint8Array(hashBuf));
-                  const hashHex = hashArr.map(b => b.toString(16).padStart(2,'0')).join('');
-                  if (admin.pw === hashHex) { session = { role: 'admin', id: adminId }; break; }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // temp_tiers는 db-write의 publicWrite에 포함됨 - 별도 세션 체크 없이 진행
+  // 권한은 입구 검사(_GATE)에서 확인해요 (마스터 · 그 커뮤니티 관리자)
   const dbUrl = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
   if (!dbUrl) return json({ ok: false, error: 'DB 설정 없음' }, 500);
@@ -4705,30 +4722,8 @@ async function handleRatingWrite(request, env) {
   let session = getSession(token);
 
   // 토큰 실패 시 id/pw로 직접 Firebase 검증
-  if (!session && adminId && adminPw) {
-    const dbUrl = env.FB_DATABASE_URL;
-    const secret = env.FB_DB_SECRET;
-    const authQ = secret ? '?auth=' + secret : '';
-    // master 검증
-    const saltRes = await fetch(dbUrl + '/master/salt.json' + authQ);
-    if (saltRes.ok) {
-      const salt = await saltRes.json();
-      if (salt) {
-        const encoder = new TextEncoder();
-        const data = encoder.encode(adminPw + salt);
-        const hashBuf = await crypto.subtle.digest('SHA-256', data);
-        const hashArr = Array.from(new Uint8Array(hashBuf));
-        const hashHex = hashArr.map(b => b.toString(16).padStart(2,'0')).join('');
-        const masterRes = await fetch(dbUrl + '/master.json' + authQ);
-        if (masterRes.ok) {
-          const master = await masterRes.json();
-          if (master && master.id === adminId && master.pw === hashHex) {
-            session = { role: 'master', id: adminId };
-          }
-        }
-      }
-    }
-  }
+  if (!session) session = await _credSession(env, adminId, adminPw, request);
+  if (session && session.role === 'admin' && String(session.communityId || '') !== String(communityId)) session = null;
 
   if (!session || !['admin','master'].includes(session.role)) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
@@ -4836,31 +4831,8 @@ async function handleRatingBatchWrite(request, env) {
   let session = getSession(token);
 
   // 토큰 실패 시 id/pw로 직접 Firebase 검증 (1회만)
-  if (!session && adminId && adminPw) {
-    const dbUrl2 = env.FB_DATABASE_URL;
-    const secret2 = env.FB_DB_SECRET;
-    const authQ2 = secret2 ? '?auth=' + secret2 : '';
-    try {
-      const saltRes = await fetch(dbUrl2 + '/master/salt.json' + authQ2);
-      if (saltRes.ok) {
-        const salt = await saltRes.json();
-        if (salt) {
-          const encoder = new TextEncoder();
-          const data = encoder.encode(adminPw + salt);
-          const hashBuf = await crypto.subtle.digest('SHA-256', data);
-          const hashArr = Array.from(new Uint8Array(hashBuf));
-          const hashHex = hashArr.map(b => b.toString(16).padStart(2,'0')).join('');
-          const masterRes = await fetch(dbUrl2 + '/master.json' + authQ2);
-          if (masterRes.ok) {
-            const master = await masterRes.json();
-            if (master && master.id === adminId && master.pw === hashHex) {
-              session = { role: 'master', id: adminId };
-            }
-          }
-        }
-      }
-    } catch(e) {}
-  }
+  if (!session) session = await _credSession(env, adminId, adminPw, request);
+  if (session && session.role === 'admin' && String(session.communityId || '') !== String(communityId)) session = null;
 
   if (!session || !['admin','master'].includes(session.role)) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
@@ -4898,54 +4870,8 @@ async function handleRatingMatchApply(request, env) {
   let session = getSession(token);
 
   // 토큰 실패 시 id/pw로 직접 검증
-  if (!session && body.adminId && body.adminPw) {
-    const dbUrl2 = env.FB_DATABASE_URL;
-    const secret2 = env.FB_DB_SECRET;
-    const authQ2 = secret2 ? '?auth=' + secret2 : '';
-    try {
-      const enc = new TextEncoder();
-      // master 검증
-      const saltRes = await fetch(dbUrl2 + '/master/salt.json' + authQ2);
-      if (saltRes.ok) {
-        const salt = await saltRes.json();
-        if (salt) {
-          const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(body.adminPw + salt));
-          const hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-          const mr = await fetch(dbUrl2 + '/master.json' + authQ2);
-          if (mr.ok) {
-            const master = await mr.json();
-            if (master?.id === body.adminId && master?.pw === hashHex) {
-              session = { role: 'master', id: body.adminId };
-            }
-          }
-        }
-      }
-      // master 실패 시 admin 검증
-      if (!session) {
-        const commRes = await fetch(dbUrl2 + '/communities/' + body.communityId + '/admins.json' + authQ2);
-        if (commRes.ok) {
-          const admins = await commRes.json();
-          if (admins) {
-            const saltRes2 = await fetch(dbUrl2 + '/communities/' + body.communityId + '/salt.json' + authQ2);
-            if (saltRes2.ok) {
-              const salt2 = await saltRes2.json();
-              if (salt2) {
-                const hashBuf2 = await crypto.subtle.digest('SHA-256', enc.encode(body.adminPw + salt2));
-                const hashHex2 = Array.from(new Uint8Array(hashBuf2)).map(b=>b.toString(16).padStart(2,'0')).join('');
-                const adminList = Array.isArray(admins) ? admins : Object.values(admins);
-                for (const a of adminList) {
-                  if (a.id === body.adminId && a.pw === hashHex2) {
-                    session = { role: 'admin', id: body.adminId, communityId: body.communityId };
-                    break;
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    } catch(e) {}
-  }
+  if (!session) session = await _credSession(env, body.adminId, body.adminPw, request);
+  if (session && session.role === 'admin' && String(session.communityId || '') !== String(communityId)) session = null;
   if (!session || !['admin','master'].includes(session.role)) {
     return json({ ok: false, error: '권한이 없습니다' }, 403);
   }
@@ -4980,11 +4906,8 @@ async function handleRatingMatchRevert(request, env) {
   const { communityId, season, token, matchKey } = body;
   if (!communityId || !matchKey) return json({ ok: false, error: '필수 파라미터 누락' }, 400);
 
-  let session = getSession(token);
-  if (!session && body.adminId && body.adminPw) {
-    session = { role: 'admin' }; // 세션 없으면 허용 (실제 prod에선 검증 강화)
-  }
-  if (!session) return json({ ok: false, error: '권한이 없습니다' }, 403);
+  const session = getSession(token || request.headers.get('X-Session-Token'));   // 마스터 또는 그 커뮤니티 관리자만
+  if (!_canDeleteMatch(session, 'communities/' + communityId)) return json({ ok: false, error: '권한이 없습니다' }, 403);
 
   const dbUrl = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
@@ -5290,10 +5213,37 @@ function _dmTierLabel(ti) {
 //   ※ rg-ctier.js 와 계산이 같아야 해요 (티어 값: 아이언4 = 0, 한 단계마다 +100, 마스터 이상 = 2800 + LP)
 const _CT_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/communities/';
 const _CT_B = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'], _CT_H = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
+// 🏆 KR 솔로랭크 그마 · 챌 LP 컷 = 라이엇 리그 목록(그마 · 챌)에서 가장 낮은 LP · 6시간마다 새로 (실패하면 마지막 값)
+//   마스터 이상 티어 값은 2800 + LP 라서, 이 컷으로 마스터 · 그마 · 챌 이름을 정해요 (예전: 그마 500 · 챌 1000 고정)
+const _CUT_DEF = { gm: 500, chal: 1000 }, _CUT_FLOOR = { gm: 200, chal: 500 };
+async function _tierCuts(env) {
+  try {
+    return await cachedFetch('tier-cuts-v1', async () => {
+      const u = `${env.FB_DATABASE_URL}/system/tier_cuts.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`;
+      const cur = await _dmRd(u);
+      if (cur && cur.gm && cur.chal && Date.now() - (cur.at || 0) < 6 * 3600e3) return cur;
+      if (env.RIOT_API_KEY) {
+        try {
+          const get = (t) => fetch(`https://kr.api.riotgames.com/lol/league/v4/${t}leagues/by-queue/RANKED_SOLO_5x5`, { headers: { 'X-Riot-Token': env.RIOT_API_KEY } }).then(r => r.ok ? r.json() : null).catch(() => null);
+          const [c, g] = await Promise.all([get('challenger'), get('grandmaster')]);
+          const low = (L) => { const a = ((L && L.entries) || []).map(e => Number(e.leaguePoints)).filter(Number.isFinite); return a.length ? Math.min(...a) : null; };
+          let chal = low(c), gm = low(g);
+          if (chal != null && gm != null) {
+            gm = Math.max(_CUT_FLOOR.gm, gm); chal = Math.max(_CUT_FLOOR.chal, gm + 1, chal);
+            const v = { gm, chal, at: Date.now(), n: { gm: g.entries.length, chal: c.entries.length } };
+            await _dmPut(u, v).catch(() => {});
+            return v;
+          }
+        } catch (e) {}
+      }
+      return cur && cur.gm && cur.chal ? cur : Object.assign({ at: 0, fallback: true }, _CUT_DEF);
+    }, 3600);
+  } catch (e) { return Object.assign({ at: 0, fallback: true }, _CUT_DEF); }
+}
 function _ctVal(ti) { return _CT_H.indexOf(ti.base) >= 0 ? 2800 + Math.max(0, ti.lp || 0) : _CT_B.indexOf(ti.base) * 400 + (4 - ti.div) * 100; }
-function _ctTi(v, capBase) {
+function _ctTi(v, capBase, cuts) {
   if (v >= 2800) {
-    const lp = Math.round(v - 2800), i = lp >= 1000 ? 2 : lp >= 500 ? 1 : 0;
+    const K = cuts && cuts.gm && cuts.chal ? cuts : _CUT_DEF, lp = Math.round(v - 2800), i = lp >= K.chal ? 2 : lp >= K.gm ? 1 : 0;
     return { base: _CT_H[Math.min(i, Math.max(0, _CT_H.indexOf(capBase)))], div: 1, lp };
   }
   const k = Math.max(0, Math.min(27, Math.floor(v / 100 + .5)));
@@ -5310,7 +5260,7 @@ async function _ctLoad(env, cid) {
     if (!r.ok && r.status !== 404) return null;   // 일시 오류면 섞지 않고 원래 티어로
     const d = r.ok ? await r.json() : null, by = (d && d.players) || {}, nm = {};
     for (const pu in by) for (const n of by[pu].n || []) if (!nm[n]) nm[n] = pu;
-    return { pct: Math.max(0, Math.min(100, Math.round(Number(c.pct) || 0))), by, nm };
+    return { pct: Math.max(0, Math.min(100, Math.round(Number(c.pct) || 0))), by, nm, cuts: await _tierCuts(env) };
   } catch (e) { return null; }
 }
 function _ctFind(ct, w) {
@@ -5323,8 +5273,8 @@ function _ctBlend(ct, w, ti) {
   if (!ct || !ti) return null;
   const rec = _ctFind(ct, w), c = rec && rec.l && rec.l[rec.m];
   if (!c) return { ti, base: ti, none: true, mark: { b: _dmTierLabel(ti), n: 1, p: ct.pct } };
-  const cti = _ctTi(c[0], 'CHALLENGER'), cap = _CT_H.indexOf(ti.base) >= _CT_H.indexOf(cti.base) ? ti.base : cti.base, v = _ctVal(ti);
-  return { ti: ct.pct ? _ctTi(v + (c[0] - v) * ct.pct / 100, cap) : ti, base: ti, none: false, mark: { b: _dmTierLabel(ti), c: _dmTierLabel(cti), l: rec.m, p: ct.pct } };
+  const cti = _ctTi(c[0], 'CHALLENGER', ct.cuts), cap = _CT_H.indexOf(ti.base) >= _CT_H.indexOf(cti.base) ? ti.base : cti.base, v = _ctVal(ti);
+  return { ti: ct.pct ? _ctTi(v + (c[0] - v) * ct.pct / 100, cap, ct.cuts) : ti, base: ti, none: false, mark: { b: _dmTierLabel(ti), c: _dmTierLabel(cti), l: rec.m, p: ct.pct } };
 }
 // 디스코드 내전 참가: 이 사람이 쓸 티어 (꺼진 커뮤니티 = null → 원래 방식 그대로)
 //   임시티어가 있으면 임시티어 그대로 · 없으면 (등록한 최고티어 → 저장된 최고티어 → 현재 티어)에 내전 티어를 섞어요
@@ -8914,6 +8864,7 @@ async function handleCommentWrite(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
   const { communityId, puuId, text, discordId, username, displayName, avatar } = body;
   if (!communityId || !puuId || !text || !discordId) return json({ok:false,error:'필수 파라미터 누락'},400);
+  { const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null; if (!du || String(du.did) !== String(discordId)) return json({ok:false,error:'디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin:true},401); }
   const dbUrl = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth=' + secret : '';
@@ -8932,6 +8883,7 @@ async function handleCommentDelete(request, env) {
   const { communityId, puuId, commentId, discordId } = body;
   if (!communityId || !puuId || !commentId || !discordId) return json({ok:false,error:'필수 파라미터 누락'},400);
   // commentId가 본인 것인지 확인 (dc_{discordId}_ 로 시작)
+  { const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null; if (!du || String(du.did) !== String(discordId)) return json({ok:false,error:'디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin:true},401); }
   if (!commentId.startsWith('dc_' + discordId + '_')) return json({ok:false,error:'권한 없음'},403);
   const dbUrl = env.FB_DATABASE_URL;
   const secret = env.FB_DB_SECRET;
@@ -9020,48 +8972,8 @@ async function verifyAdmin(token, adminId, adminPw, communityId, env) {
   const session = getSession(token);
   if (session && (session.role === 'master' || session.role === 'admin')) return session;
 
-  if (!adminId || !adminPw) return null;
-
-  const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-  const authQ = secret ? '?auth='+secret : '';
-
-  // 2. master 검증
-  try {
-    const saltRes = await fetch(dbUrl + '/master/salt.json' + authQ);
-    if (saltRes.ok) {
-      const salt = await saltRes.json();
-      if (salt) {
-        const enc = new TextEncoder();
-        const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(adminPw + salt));
-        const hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-        const mr = await fetch(dbUrl + '/master.json' + authQ);
-        if (mr.ok) {
-          const master = await mr.json();
-          if (master && master.id === adminId && master.pw === hashHex) {
-            return { role: 'master', id: adminId };
-          }
-        }
-      }
-    }
-  } catch(e) {}
-
-  // 3. community admin 검증
-  if (communityId) {
-    try {
-      const _adminListData = await cachedFetch(`admin-list-${communityId}`, async () => { const r = await fetch(`${dbUrl}/communities_info/${communityId}/adminList.json${authQ}`); return r.ok ? await r.json() : null; }, 1800);
-      if (_adminListData !== null) { const adminListRes = { ok: true, _data: _adminListData };
-        const adminList = await adminListRes.json();
-        if (adminList && Array.isArray(adminList)) {
-          const enc = new TextEncoder();
-          const hashBuf = await crypto.subtle.digest('SHA-256', enc.encode(adminPw));
-          const hashHex = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-          const found = adminList.find(a => a.id === adminId && a.pw === hashHex);
-          if (found) return { role: 'admin', id: adminId };
-        }
-      }
-    } catch(e) {}
-  }
-  return null;
+  const c = await _credSession(env, adminId, adminPw, null);
+  return c && (c.role === 'master' || !communityId || String(c.communityId) === String(communityId)) ? c : null;
 }
 
 // ── 주간 미션 ──
@@ -9715,19 +9627,7 @@ async function handleCalendarEventWrite(request, env) {
   if (token) {
     const session = getSession(token);
     if (session && (session.role === 'admin' || session.role === 'master')) isAdmin = true;
-    if (!isAdmin && token.startsWith('master:')) {
-      const parts = token.split(':');
-      const dbUrl2 = env.FB_DATABASE_URL, secret2 = env.FB_DB_SECRET;
-      const authQ2 = secret2 ? '?auth='+secret2 : '';
-      const saRes = await fetch(`${dbUrl2}/superadmin.json${authQ2}`);
-      if (saRes.ok) {
-        const sa = await saRes.json();
-        if (sa && sa.id === parts[1]) {
-          const pwWithSalt = await sha256(sa.password + (env.PW_SALT || 'lolket_v1'));
-          if (pwWithSalt === parts.slice(2).join(':')) isAdmin = true;
-        }
-      }
-    }
+    if (!isAdmin && await _masterOf(env, token)) isAdmin = true;
   }
   if (!isAdmin) return json({ok:false,error:'관리자 권한 필요'},403);
 
@@ -9827,24 +9727,14 @@ async function handleCalendarBirthdayDelete(request, env) {
   let isAdmin = false;
   if (token) {
     const session = getSession(token);
-    if (session && (session.role === 'admin' || session.role === 'master')) isAdmin = true;
-    // master 토큰 형식 체크
-    if (!isAdmin && token.startsWith('master:')) {
-      const parts = token.split(':');
-      const pwHash = parts.slice(2).join(':');
-      const saRes = await fetch(`${dbUrl}/superadmin.json${authQ}`);
-      if (saRes.ok) {
-        const sa = await saRes.json();
-        if (sa && sa.id === parts[1]) {
-          const pwWithSalt = await sha256(sa.password + (env.PW_SALT || 'lolket_v1'));
-          if (pwWithSalt === pwHash) isAdmin = true;
-        }
-      }
-    }
+    if (session && (session.role === 'master' || (session.role === 'admin' && String(session.communityId) === String(communityId)))) isAdmin = true;
+    if (!isAdmin && await _masterOf(env, token)) isAdmin = true;
   }
 
   // 본인 or 관리자만 삭제 가능
-  if (!isAdmin && !discordUserId) return json({ok:false,error:'권한 없음'},403);
+  const _du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null;
+  if (!/^\d{4}-\d{2}/.test(String(date)) || !/^[A-Za-z0-9_-]{1,120}$/.test(String(docId))) return json({ok:false,error:'잘못된 요청이에요'},400);
+  if (!isAdmin && !(_du && docId === 'bd_' + _du.did)) return json({ok:false,error:'본인이 등록한 생일만 지울 수 있어요 (디스코드로 다시 로그인해 주세요)', relogin:true},403);
 
   await fetch(`${dbUrl}/communities/${communityId}/calendar/${monthKey}/${docId}.json${authQ}`, { method: 'DELETE' });
   await invalidateCache('pub-communities-' + communityId + '-calendar-' + monthKey).catch(()=>{});
@@ -15316,41 +15206,219 @@ async function requireMaster(request, env) {
   // 1. 메모리 세션 체크
   const session = getSession(body.token);
   if (session && session.role === 'master') return [body, null];
-  // 2. 세션 만료 시 토큰으로 Firebase superadmin 재검증
-  // 토큰은 "id:pwHash" base64 형태로 저장 (admin.html에서 발급)
-  if (body.token && body.token.startsWith('master:')) {
-    const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-    const salt = env.PW_SALT || 'lolket_v1';
-    const authQ = secret ? '?auth='+secret : '';
-    const parts = body.token.split(':');
-    if (parts.length >= 3) {
-      const adminId = parts[1];
-      const pwHashNoSalt = parts.slice(2).join(':'); // admin.html에서 salt 없이 해시
-      // superadmin 경로에서 검증
-      const res = await fetch(`${dbUrl}/superadmin.json${authQ}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.id === adminId) {
-          // DB password가 평문인 경우: sha256(pw+salt) 해시를 역으로 검증 불가
-          // 대신 로그인 시 받은 j.masterPwHash (서버가 계산한 해시)를 저장해두고 쓰는 방식으로 변경
-          // 현재는 평문 저장된 경우도 지원
-          const salt2 = env.PW_SALT || 'lolket_v1';
-          const pwHashWithSalt = await sha256(data.password + salt2); // 평문을 해시화
-          // admin.html 토큰의 해시(sha256(pw+salt))와 비교
-          if (data.password === pwHashNoSalt || pwHashWithSalt === pwHashNoSalt) {
-            const newToken = crypto.randomUUID();
-            _sessions.set(newToken, { id: adminId, role: 'master', createdAt: Date.now() });
-            _idToToken.set(adminId, newToken);
-            return [body, null];
-          }
-        }
-      }
-    }
-  }
+  // 2. 세션이 끊겼으면 기기 기억 토큰으로 확인
+  if (await _masterOf(env, body.token) || await _masterOf(env, body.masterToken)) return [body, null];
   return [null, json({ok:false,error:'마스터 권한 필요'},403)];
 }
 
 // 운영진 목록
+// 🔒 초대 링크 하나가 쓸 수 있는지 확인 (invite_codes 전체를 브라우저에 노출하지 않으려고 서버에서 확인해요)
+async function handleInviteCheck(request, env) {
+  let body; try { body = await request.json(); } catch { return json({ ok: false, error: '잘못된 요청' }, 400); }
+  const code = String(body.code || '');
+  if (!/^[A-Za-z0-9_-]{4,80}$/.test(code)) return json({ ok: false, error: '유효하지 않은 초대 링크입니다' }, 400);
+  if (await _ipLimit(request, env, 'invite', 30, 36e5)) return json({ ok: false, error: '너무 많이 확인했어요 · 잠시 뒤에 다시 해 주세요' }, 429);
+  const inv = await _dmRd(`${env.FB_DATABASE_URL}/invite_codes/${code}.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`);
+  if (!inv || !inv.communityId) return json({ ok: false, error: '유효하지 않은 초대 링크입니다' }, 404);
+  return json({ ok: true, communityId: inv.communityId, communityName: inv.communityName || '', used: !!inv.used });
+}
+// 🔒 초대 링크 목록 (마스터만)
+async function handleInviteList(request, env) {
+  const [, err] = await requireMaster(request, env);
+  if (err) return err;
+  const all = await _dmRd(`${env.FB_DATABASE_URL}/invite_codes.json${env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : ''}`) || {};
+  const out = {};
+  for (const [code, v] of Object.entries(all)) { if (v && typeof v === 'object') out[code] = { communityId: v.communityId || '', communityName: v.communityName || '', used: !!v.used, createdAt: v.createdAt || 0 }; }
+  return json({ ok: true, data: out });
+}
+// ══ 🖥️ 서버 모니터링 (Oracle 서버의 룽봇 보이스 · 내전 AI 분석) ══
+//   · 서버 프로그램이 VOICE_SECRET 서명(X-RB-Ts · X-RB-Sig)으로 상태를 보내요 → monitor/state/{svc} · monitor/log (Firebase 규칙상 비공개)
+//   · 마스터는 /monitor-status 로 보고, /monitor-action 으로 '보류된 결과 올리기 · 지금 실행' 명령을 남겨요 → 분석 서버가 10분마다 /monitor-cmd 로 가져가요
+//   · 크론이 /monitor-tick 으로 끊김을 살펴요 (보이스 15분 · 분석 서버 30분 · 분석이 하루 넘게 안 끝남 · 8시간 넘게 안 끝남)
+//   · 알림은 같은 문제면 한 번만, 복구되면 '복구' 알림 · 받는 사람 = 관리자 페이지 '어드민 알림'의 디스코드 ID (앱 푸시 + 디스코드 DM)
+const _MON_SVC = ['voice', 'lab'];
+const _MON_LIM = { voiceMin: 15, pollMin: 30, labHours: 27, stuckHours: 8, diskPct: 10, badMin: 8 };
+function _monUrl(env, p, q) { const a = env.FB_DB_SECRET ? 'auth=' + env.FB_DB_SECRET : '', s = [a, q].filter(Boolean).join('&'); return `${env.FB_DATABASE_URL}/${p}.json${s ? '?' + s : ''}`; }
+function _monRd(env, p, q) { return _dmRd(_monUrl(env, p, q)); }
+function _monPut(env, p, v) { return _dmPut(_monUrl(env, p), v).catch(() => null); }
+function _monPatch(env, p, v) { return fetch(_monUrl(env, p), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) }).catch(() => null); }
+function _monStr(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n); }
+function _monKey() { return Date.now().toString(36).padStart(9, '0') + Array.from(crypto.getRandomValues(new Uint8Array(3))).map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function _monLog(env, svc, ev, msg) {
+  await _monPut(env, 'monitor/log/' + _monKey(), { at: Date.now(), svc, ev, msg: _monStr(msg, 300) });
+  if (Math.random() < 0.1) {   // 가끔 오래된 기록 정리 (최근 200개만)
+    const k = Object.keys(await _monRd(env, 'monitor/log', 'shallow=true') || {}).sort();
+    if (k.length > 200) { const del = {}; k.slice(0, k.length - 200).forEach(x => { del[x] = null; }); await _monPatch(env, 'monitor/log', del); }
+  }
+}
+async function _monSend(env, t, b) {
+  await _adminNotify(env, 'server', { t, b, u: '/admin.html#server', tag: 'server-' + Date.now().toString(36) });
+  try {   // 같은 사람에게 디스코드 DM 도 (멘션은 막아요)
+    const c = await _apCfg(env);
+    if (c.off.server || !env.DISCORD_BOT_TOKEN) return;
+    const H = { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN, 'Content-Type': 'application/json' };
+    for (const did of c.notify) {
+      const ch = await fetch('https://discord.com/api/v10/users/@me/channels', { method: 'POST', headers: H, body: JSON.stringify({ recipient_id: did }) }).catch(() => null);
+      const cj = ch && ch.ok ? await ch.json().catch(() => null) : null;
+      if (!cj || !cj.id) continue;
+      await fetch(`https://discord.com/api/v10/channels/${cj.id}/messages`, { method: 'POST', headers: H, body: JSON.stringify({ content: ('**' + t + '**' + (b ? '\n' + b : '') + '\n🔗 https://roonging.com/admin.html#server').slice(0, 1900), allowed_mentions: { parse: [] } }) }).catch(() => {});
+    }
+  } catch (e) {}
+}
+// A = 지금 열려 있는 알림들 (monitor/alerts) · 열기는 처음 한 번만, 닫기는 열려 있을 때만 · quiet = 닫을 때 알리지 않음
+async function _monAlert(env, A, key, open, title, body, quiet) {
+  const cur = A[key];
+  if (open ? cur : !cur) return;
+  if (open) A[key] = { at: Date.now(), t: _monStr(title, 80), b: _monStr(body, 300) }; else delete A[key];
+  await _monPut(env, 'monitor/alerts/' + key, open ? A[key] : null);
+  if (!open && quiet) return;
+  const t = (open ? '🚨 ' : '✅ ') + title + (open ? '' : ' · 복구됨');
+  await _monLog(env, 'alert', open ? 'open' : 'close', t + (open && body ? ' · ' + body : ''));
+  await _monSend(env, t, open ? body : '');
+}
+async function _monVerify(request, env) {
+  if (!env.VOICE_SECRET || String(env.VOICE_SECRET).length < 16) return [null, json({ ok: false, error: 'VOICE_SECRET 이 설정되지 않았어요' }, 503)];
+  const raw = await request.text();
+  if (raw.length > 60000) return [null, json({ ok: false, error: 'too large' }, 413)];
+  const ts = String(request.headers.get('X-RB-Ts') || ''), sig = String(request.headers.get('X-RB-Sig') || '');
+  if (!/^\d{10,13}$/.test(ts) || Math.abs(Date.now() - Number(ts)) > 10 * 60e3) return [null, json({ ok: false, error: 'stale' }, 401)];
+  if (!_safeEq(await _vcSign(env.VOICE_SECRET, ts, raw), sig)) return [null, json({ ok: false, error: 'bad sig' }, 401)];
+  let b; try { b = JSON.parse(raw); } catch (e) { return [null, json({ ok: false, error: 'bad json' }, 400)]; }
+  if (!b || typeof b !== 'object' || !_MON_SVC.includes(b.svc)) return [null, json({ ok: false, error: 'bad svc' }, 400)];
+  return [b, null];
+}
+function _monSys(d) {   // 서버 자원 (디스크 · 메모리 · 부하)
+  const s = d && d.sys && typeof d.sys === 'object' ? d.sys : null;
+  if (!s) return null;
+  const n = (x) => (Number.isFinite(+x) ? +x : null);
+  return { diskFreePct: n(s.diskFreePct), diskFreeGb: n(s.diskFreeGb), memFreePct: n(s.memFreePct), load: n(s.load), cpus: n(s.cpus), upSec: n(s.upSec) };
+}
+async function handleMonitorReport(request, env) {
+  const [b, e] = await _monVerify(request, env); if (e) return e;
+  const now = Date.now(), d = b.data && typeof b.data === 'object' ? b.data : {}, ev = _monStr(b.ev, 20);
+  const A = await _monRd(env, 'monitor/alerts') || {}, host = _monStr(b.host, 60), ver = _monStr(b.ver, 30), sys = _monSys(d);
+  if (b.svc === 'voice') {
+    if (ev !== 'beat') return json({ ok: false, error: 'bad ev' }, 400);
+    const prev = await _monRd(env, 'monitor/state/voice') || {};
+    const bad = d.phase !== 'running' || !d.ready, badSince = bad ? (prev.badSince || now) : 0;
+    const v = { at: now, host, ver, badSince, sys, phase: _monStr(d.phase, 20), ready: !!d.ready, error: _monStr(d.error, 200), tag: _monStr(d.tag, 60),
+      guilds: +d.guilds || 0, live: +d.live || 0, people: +d.people || 0, pending: +d.pending || 0, sentAt: +d.sentAt || 0, sentInfo: _monStr(d.sentInfo, 160), upSec: +d.upSec || 0 };
+    await _monPut(env, 'monitor/state/voice', v);
+    await _monAlert(env, A, 'server-down', false, '서버 응답 없음');
+    await _monAlert(env, A, 'voice-down', false, '룽봇 보이스 응답 없음');
+    await _monAlert(env, A, 'voice-err', bad && now - badSince >= _MON_LIM.badMin * 60e3, '룽봇 보이스 문제', v.error || (v.ready ? '' : '디스코드 연결이 끊긴 채로 돌아오지 않아요'));
+    if (sys && sys.diskFreePct != null) await _monAlert(env, A, 'disk', sys.diskFreePct < _MON_LIM.diskPct, '서버 디스크가 거의 찼어요', `남은 공간 ${sys.diskFreePct}% (${sys.diskFreeGb}GB) · 분석 DB 가 커지면 멈출 수 있어요`);
+    return json({ ok: true });
+  }
+  // ── 내전 AI 분석 ──
+  const L = await _monRd(env, 'monitor/state/lab') || {}, p = { pollAt: now, host: host || L.host || '', ver: ver || L.ver || '' };
+  if (!L.firstAt) p.firstAt = now;
+  if (sys) p.sys = sys;
+  const stats = d.stats && typeof d.stats === 'object' ? d.stats : null, secs = +d.secs || 0, endClose = async () => {
+    await _monAlert(env, A, 'lab-missed', false, '내전 분석이 하루 넘게 안 돌았어요');
+    await _monAlert(env, A, 'lab-stuck', false, '내전 분석이 너무 오래 걸려요');
+  };
+  if (ev === 'beat') { p.running = !!d.running; }
+  else if (ev === 'start') { p.run = { at: now, phase: 'running', step: '' }; p.running = true; await _monLog(env, 'lab', ev, '내전 분석 시작' + (d.why ? ' · ' + _monStr(d.why, 60) : '')); }
+  else if (ev === 'step') { p.run = Object.assign({}, L.run || { at: now }, { step: _monStr(d.name, 80), stepAt: now }); }
+  else if (ev === 'done' || ev === 'held' || ev === 'fail') {
+    const run = Object.assign({}, L.run || {}, { end: now, phase: ev, secs, step: '' });
+    if (ev === 'fail') run.err = _monStr(d.err, 300);
+    Object.assign(p, { run, running: false, lastEnd: now });
+    if (stats) p.stats = stats;
+    if (ev === 'done') {
+      p.lastOk = now; p.held = null;
+      p.upload = { state: d.published ? 'published' : 'skipped', why: _monStr(d.why, 160), version: _monStr(d.version, 40), at: now };
+      await _monLog(env, 'lab', ev, `내전 분석 끝 · ${d.published ? '사이트에 올렸어요' : '올리지 않음 (' + _monStr(d.why, 80) + ')'}` + (stats && stats.games ? ` · ${stats.games}경기` : ''));
+      await _monAlert(env, A, 'lab-fail', false, '내전 분석 실패');
+      await _monAlert(env, A, 'lab-held', false, '내전 분석 결과 보류', '', true);
+    } else if (ev === 'held') {
+      const reasons = (Array.isArray(d.reasons) ? d.reasons : []).slice(0, 8).map(x => _monStr(x, 160));
+      p.held = { version: _monStr(d.version, 40), reasons, at: now }; p.upload = { state: 'held', version: p.held.version, at: now };
+      await _monLog(env, 'lab', ev, '결과 보류 · ' + reasons.join(' / '));
+      await _monAlert(env, A, 'lab-fail', false, '내전 분석 실패');
+      if (A['lab-held'] && A['lab-held'].v !== p.held.version) { delete A['lab-held']; await _monPut(env, 'monitor/alerts/lab-held', null); }   // 새 보류는 다시 알려요
+      await _monAlert(env, A, 'lab-held', true, '내전 분석 결과를 올리지 않고 보류했어요', reasons.join(' · ') + ' · 관리자 페이지에서 확인 후 올릴 수 있어요');
+      if (A['lab-held']) { A['lab-held'].v = p.held.version; await _monPut(env, 'monitor/alerts/lab-held', A['lab-held']); }
+    } else {
+      p.lastFail = { at: now, err: run.err, tail: (Array.isArray(d.tail) ? d.tail : []).slice(-40).map(x => _monStr(x, 200)) };
+      await _monLog(env, 'lab', ev, '실패 · ' + run.err);
+      await _monAlert(env, A, 'lab-fail', true, '내전 분석 실패', run.err);
+    }
+    await endClose();
+  } else if (ev === 'cmd-ack') {
+    const C = await _monRd(env, 'monitor/cmd/lab');
+    if (C && C.id === d.id) await _monPut(env, 'monitor/cmd/lab', null);
+    p.lastCmd = { op: _monStr(d.op, 20), ok: !!d.ok, msg: _monStr(d.msg, 200), at: now };
+    await _monLog(env, 'lab', ev, `명령 '${d.op === 'publish' ? '보류 결과 올리기' : d.op === 'run' ? '지금 실행' : _monStr(d.op, 20)}' · ${d.ok ? '완료' : '실패'}${d.msg ? ' · ' + _monStr(d.msg, 120) : ''}`);
+    if (d.op === 'publish' && d.ok) {
+      p.held = null; p.upload = { state: 'published', version: _monStr(d.version, 40), why: '마스터 승인', at: now };
+      await _monAlert(env, A, 'lab-held', false, '내전 분석 결과 보류', '', true);
+      await _monSend(env, '✅ 보류했던 내전 분석 결과를 올렸어요', '버전 ' + _monStr(d.version, 40) + ' · 사이트에는 5분쯤 뒤에 보여요');
+    }
+  } else return json({ ok: false, error: 'bad ev' }, 400);
+  await _monPatch(env, 'monitor/state/lab', p);
+  await _monAlert(env, A, 'lab-poll', false, '내전 분석 서버 응답 없음');
+  await _monAlert(env, A, 'server-down', false, '서버 응답 없음');
+  return json({ ok: true });
+}
+// 분석 서버가 10분마다 가져가는 명령 (마스터가 남긴 것)
+async function handleMonitorCmd(request, env) {
+  const [b, e] = await _monVerify(request, env); if (e) return e;
+  return json({ ok: true, cmd: await _monRd(env, 'monitor/cmd/' + b.svc) || null });
+}
+// 마스터 확인 (헤더 · 본문 토큰 · 기기 기억 토큰)
+async function _monMaster(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) {}
+  const s = getSession(request.headers.get('X-Session-Token') || '') || getSession(b.token) || await _masterOf(env, b.masterToken) || await _masterOf(env, b.token);
+  return s && s.role === 'master' ? [b, s] : [null, null];
+}
+// 마스터: 상태 보기
+async function handleMonitorStatus(request, env) {
+  const [ok] = await _monMaster(request, env); if (!ok) return json({ ok: false, error: '마스터 권한이 필요해요', needLogin: true }, 403);
+  const [S, A, C, G] = await Promise.all([_monRd(env, 'monitor/state'), _monRd(env, 'monitor/alerts'), _monRd(env, 'monitor/cmd'), _monRd(env, 'monitor/log', 'orderBy=%22%24key%22&limitToLast=60')]);
+  const log = Object.keys(G || {}).sort().reverse().map(k => G[k]).filter(Boolean);
+  const ap = await _apCfg(env);
+  return json({ ok: true, now: Date.now(), state: S || {}, alerts: A || {}, cmd: C || {}, log, lim: _MON_LIM, notify: { ids: ap.notify.length, off: !!ap.off.server, push: _pushReady(env) } });
+}
+// 마스터: 명령 남기기 (publish = 보류된 결과 올리기 · run = 지금 분석 실행 · cancel = 남긴 명령 취소)
+async function handleMonitorAction(request, env) {
+  const [b, ses] = await _monMaster(request, env); if (!b) return json({ ok: false, error: '마스터 권한이 필요해요', needLogin: true }, 403);
+  const op = String(b.op || ''), L = await _monRd(env, 'monitor/state/lab') || {}, now = Date.now();
+  const who = _monStr(ses.id || '마스터', 40);
+  if (op === 'cancel') { await _monPut(env, 'monitor/cmd/lab', null); await _monLog(env, 'lab', 'cmd', `명령 취소 (${who})`); return json({ ok: true }); }
+  if (op !== 'publish' && op !== 'run') return json({ ok: false, error: '알 수 없는 명령이에요' }, 400);
+  if (!L.pollAt) return json({ ok: false, error: '아직 분석 서버가 연결된 적이 없어요' }, 400);
+  if (op === 'publish' && !(L.held && L.held.version)) return json({ ok: false, error: '보류된 결과가 없어요' }, 400);
+  if (op === 'run' && L.running && L.run && now - L.run.at < _MON_LIM.stuckHours * 3600e3) return json({ ok: false, error: '지금 분석이 돌고 있어요' }, 409);
+  const cmd = { id: _monKey(), op, by: who, at: now };
+  if (op === 'publish') cmd.version = L.held.version;
+  await _monPut(env, 'monitor/cmd/lab', cmd);
+  await _monLog(env, 'lab', 'cmd', `${op === 'publish' ? '보류 결과 올리기' : '지금 실행'} 명령 (${who}) · 서버가 10분 안에 가져가요`);
+  return json({ ok: true, cmd });
+}
+// 크론이 부르는 끊김 확인 (워커 자신만 부를 수 있게 서명)
+async function handleMonitorTick(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) {}
+  const t = Number(b.t);
+  if (!_SIGN_KEY || !Number.isFinite(t) || Math.abs(Date.now() - t) > 5 * 60e3 || !_safeEq(_hmacSha256Hex(_SIGN_KEY, 'montick:' + t), String(b.s || ''))) return json({ ok: false }, 403);
+  await runMonitorCheck(env);
+  return json({ ok: true });
+}
+async function runMonitorCheck(env) {
+  const [S, A0] = await Promise.all([_monRd(env, 'monitor/state'), _monRd(env, 'monitor/alerts')]);
+  const A = A0 || {}, now = Date.now(), v = (S || {}).voice, l = (S || {}).lab, mins = (x) => Math.round((now - x) / 60e3);
+  const vDown = !!(v && v.at && now - v.at > _MON_LIM.voiceMin * 60e3), pDown = !!(l && l.pollAt && now - l.pollAt > _MON_LIM.pollMin * 60e3);
+  await _monAlert(env, A, 'server-down', vDown && pDown, '서버 응답 없음', `룽봇 보이스 ${v ? mins(v.at) : '?'}분 · 내전 분석 ${l ? mins(l.pollAt) : '?'}분째 소식이 없어요 · 서버가 꺼졌거나 인터넷이 끊겼을 수 있어요`);
+  await _monAlert(env, A, 'voice-down', vDown && !pDown, '룽봇 보이스 응답 없음', `${v ? mins(v.at) : '?'}분째 소식이 없어요 · 프로그램이 멈췄을 수 있어요`, vDown && pDown);
+  await _monAlert(env, A, 'lab-poll', pDown && !vDown, '내전 분석 서버 응답 없음', `${l ? mins(l.pollAt) : '?'}분째 소식이 없어요 · 예약 실행(타이머)이 멈췄을 수 있어요`, vDown && pDown);
+  if (l && l.pollAt && !pDown) {
+    const since = l.lastEnd || l.firstAt || now, running = !!(l.running && l.run && l.run.phase === 'running');
+    await _monAlert(env, A, 'lab-missed', !running && now - since > _MON_LIM.labHours * 3600e3, '내전 분석이 하루 넘게 안 돌았어요', `마지막으로 끝난 때: ${l.lastEnd ? new Date(l.lastEnd + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + ' (한국 시간)' : '아직 없음'}`);
+    await _monAlert(env, A, 'lab-stuck', running && now - l.run.at > _MON_LIM.stuckHours * 3600e3, '내전 분석이 너무 오래 걸려요', `${Math.round((now - (l.run && l.run.at || now)) / 3600e3)}시간째 실행 중 · 지금 단계: ${(l.run && l.run.step) || '?'}`);
+  }
+}
+
 async function handleAdminList(request, env) {
   const [body, err] = await requireMaster(request, env);
   if (err) return err;
@@ -15373,12 +15441,12 @@ async function handleAdminAdd(request, env) {
   if (!adminId || !adminPw) return json({ok:false,error:'ID/PW 필수'},400);
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
-  // 비밀번호 해시
-  const pwBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adminPw));
-  const pwHex = Array.from(new Uint8Array(pwBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if (!/^[^\/.#$\[\]?]{1,60}$/.test(String(adminId))) return json({ok:false,error:'아이디에 쓸 수 없는 글자가 있어요'},400);
+  if (String(adminPw).length < 8) return json({ok:false,error:'비밀번호는 8자 이상으로 해 주세요'},400);
+  const pwHex = await sha256(String(adminPw) + (env.PW_SALT || 'lolket_v1'));   // 로그인이 확인하는 방식 그대로
   await fetch(`${dbUrl}/admin/${adminId}.json${authQ}`, {
     method: 'PUT', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ id: adminId, pw: pwHex, role: role||'admin', communityId: communityId||null, createdAt: Date.now() })
+    body: JSON.stringify({ id: adminId, password: pwHex, role: role||'admin', communityId: communityId||null, createdAt: Date.now() })
   });
   return json({ ok: true });
 }
@@ -15404,19 +15472,11 @@ async function handleAdminChangePw(request, env) {
   const [body, err] = await requireMaster(request, env);
   if (err) return err;
   const { newPw } = body;
-  if (!newPw) return json({ok:false,error:'newPw 필수'},400);
-  // 세션에서 adminId 가져오기
-  const session = getSession(body.token);
-  const adminId = session?.id;
-  if (!adminId) return json({ok:false,error:'세션 오류'},403);
-  const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-  const authQ = secret ? '?auth='+secret : '';
-  const pwBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(newPw));
-  const pwHex = Array.from(new Uint8Array(pwBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-  await fetch(`${dbUrl}/admin/${adminId}/pw.json${authQ}`, {
-    method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(pwHex)
-  });
-  return json({ ok: true });
+  if (typeof newPw !== 'string' || newPw.length < 10) return json({ok:false,error:'새 비밀번호는 10자 이상으로 해 주세요'},400);
+  const authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
+  const w = await fetch(`${env.FB_DATABASE_URL}/superadmin/password.json${authQ}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(await sha256(newPw + (env.PW_SALT || 'lolket_v1'))) });
+  if (!w.ok) return json({ok:false,error:'저장하지 못했어요'},500);
+  return json({ ok: true, relogin: true });
 }
 
 // 시스템 설정 저장
@@ -16788,6 +16848,7 @@ async function handleAchRequest(request, env) {
   let body; try { body = await request.json(); } catch { return json({ok:false,error:'bad request'},400); }
   const { discordId, cid, achId, achTitle, puuId, reqId } = body;
   if (!discordId || !cid || !achId || !puuId || !reqId) return json({ok:false,error:'필수값 누락'},400);
+  { const du = body.dtoken ? _dmVerifyDiscord(body.dtoken) : null; if (!du || String(du.did) !== String(discordId)) return json({ok:false,error:'디스코드 로그인이 필요해요 (다시 로그인해 주세요)', relogin:true},401); }
 
   const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
   const authQ = secret ? '?auth='+secret : '';
@@ -20027,10 +20088,11 @@ async function handleSiteFlags(env) {
 // 📉 내전 목록 페이지: before 키 앞의 내전 n개 (첫 화면 목록 · '더 보기')
 //   여러 사람이 같은 커뮤니티를 열어도 Firebase 에서는 1분에 한 번만 읽어요 (Cloudflare 캐시)
 //   (최신 6개는 브라우저가 실시간으로 받고, 여기는 그보다 이전 내전이라 1분 캐시로 충분해요 · 열어 둔 내전은 따로 실시간)
-async function handleMatchesPage(env, url) {
+async function handleMatchesPage(env, url, request) {
   const cid = String(url.searchParams.get('c') || ''), before = String(url.searchParams.get('before') || '');
   const n = Math.max(1, Math.min(30, parseInt(url.searchParams.get('n'), 10) || 24));
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || !/^[A-Za-z0-9_-]{1,80}$/.test(before)) return json({ ok: false, error: '잘못된 요청' }, 400);
+  if (!_canDeleteMatch(getSession(request.headers.get('X-Session-Token')), 'communities/' + cid)) return json({ ok: false, error: '내전 목록은 관리자만 볼 수 있어요', needAdmin: true }, 403);
   const data = await cachedFetch(`mp-${cid}-${before}-${n}`, async () => {
     const { dbUrl, authQ } = _amBase(env);
     const q = `orderBy=${encodeURIComponent('"$key"')}&endAt=${encodeURIComponent(JSON.stringify(before))}&limitToLast=${n + 1}`;

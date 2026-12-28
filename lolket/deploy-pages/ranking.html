@@ -1301,11 +1301,11 @@ async function doRankingMasterAuth() {
     _rankingMasterAuthed = true;
     _rankingMasterId = id;
     _rankingMasterToken = json.token || '';
-    _rankingMasterPw = pw;
+    _rankingMasterPw = json.remember || '';
     try {
       sessionStorage.setItem('rk_master_token', _rankingMasterToken);
       sessionStorage.setItem('rk_master_id', id);
-      sessionStorage.setItem('rk_master_pw', pw);
+      sessionStorage.setItem('rk_master_pw', _rankingMasterPw);
     } catch(e) {}
     onMasterLoggedIn();
     closeMasterModal();

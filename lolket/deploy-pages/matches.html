@@ -287,6 +287,28 @@ function renderList() {
   '</div>';
 }
 
+// 🔒 내전 목록은 마스터 · 이 커뮤니티 관리자만 (룽잉닷컴 관리자 로그인을 같이 써요)
+function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function readMatches() {
+  return fetch(WORKER_URL + '/db-public-read', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': ls('injeong_session_token') },
+    body: JSON.stringify({ path: 'communities/' + CID + '/matches', shallow: false })
+  });
+}
+async function relogin() {
+  var id = ls('injeong_login_id'), pw = ls('injeong_pw_hash'); if (!id || !pw || !ls('injeong_admin')) return false;
+  try {
+    var j = await (await fetch(WORKER_URL + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, pw: pw, type: ls('injeong_is_master') === '1' ? 'master' : 'admin' }) })).json();
+    if (j.ok && j.token) { localStorage.setItem('injeong_session_token', j.token); if (j.remember) localStorage.setItem('injeong_pw_hash', j.remember); return true; }
+  } catch (e) {}
+  return false;
+}
+function showLocked() {
+  document.getElementById('community-sub').textContent = '관리자 전용';
+  document.querySelector('.filter-bar').style.display = 'none';
+  document.getElementById('match-list-container').innerHTML = '<div class="empty">🔒 내전 목록은 관리자만 볼 수 있어요<br><br><a href="/" style="display:inline-block;padding:10px 20px;border-radius:8px;border:1px solid rgba(200,170,110,.5);color:#C8AA6E;text-decoration:none;font-weight:700;">룽잉닷컴에서 관리자 로그인</a></div>';
+}
+
 async function loadMatches() {
   if (!CID) {
     document.getElementById('match-list-container').innerHTML =
@@ -310,13 +332,13 @@ async function loadMatches() {
         }
       } catch(e) {}
     }
-    document.getElementById('community-sub').textContent = '공개 내전 목록';
+    document.getElementById('community-sub').textContent = '관리자 전용 내전 목록';
 
     // 내전 목록 로드
-    var res = await fetch(WORKER_URL + '/db-public-read', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ path: 'communities/' + CID + '/matches', shallow: false })
-    });
+    if (!ls('injeong_admin')) return showLocked();
+    var res = await readMatches();
+    if (res.status === 403 && await relogin()) res = await readMatches();
+    if (res.status === 403) return showLocked();
     var json = await res.json();
 
     if (!json.ok || !json.data) {

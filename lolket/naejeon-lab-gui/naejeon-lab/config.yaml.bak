@@ -18,16 +18,16 @@ collect:
 series_gap_hours: 3
 github:
   repo_dir: ''
-  repo: ''
+  repo: rdc6087940/lolket
   branch: main
   path: model
 members_filter:
-  recent_days: 90
-  min_games: 5
+  recent_days: 60
+  min_games: 2
 run:
   sync: true
   collect: true
   llm: true
   publish: true
-  loops: 2
-  trials: 80
+  loops: 1
+  trials: 60

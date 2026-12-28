@@ -369,7 +369,7 @@ class App:
 
         def job(log):
             from .pipeline import run_all
-            run_all(self.cfg, o, log=log)
+            return run_all(self.cfg, o, log=log)
         self._run("전체 실행", job, after=self._after_run)
 
     def on_collect(self):
@@ -385,13 +385,13 @@ class App:
 
         def job(log):
             from .pipeline import run_all
-            run_all(self.cfg, dict(o, sync=False, collect=False, publish=False), log=log)
+            return run_all(self.cfg, dict(o, sync=False, collect=False, publish=False), log=log)
         self._run("사이클", job, after=self._after_run)
 
     def on_publish(self):
         def job(log):
             from .publish import publish
-            publish(self.cfg, log=log)
+            return publish(self.cfg, log=log)
         self._run("업로드", job, step=4)
 
     def on_status(self):
@@ -628,7 +628,8 @@ class App:
             os.chdir(ROOT)
             res = "ok"
             try:
-                fn(log)
+                if fn(log) is False:   # 업로드 실패 등 — "끝"으로 보이지 않게
+                    res = "fail"
             except Stop:
                 res = "stop"
             except KeyboardInterrupt:
@@ -650,8 +651,9 @@ class App:
                 elif kind == "done":
                     name, res, after = v
                     self._busy(False)
-                    msg = {"ok": f"✅ {name} 끝", "stop": f"■ {name} 중지됨 — 다시 실행하면 이어서 해요", "err": f"❌ {name} 중 오류"}[res]
-                    self._log(msg, {"ok": "ok", "stop": "warn", "err": "err"}[res])
+                    msg = {"ok": f"✅ {name} 끝", "stop": f"■ {name} 중지됨 — 다시 실행하면 이어서 해요", "err": f"❌ {name} 중 오류",
+                           "fail": f"❌ {name} 실패 — 위의 이유를 확인해 주세요"}[res]
+                    self._log(msg, {"ok": "ok", "stop": "warn", "err": "err", "fail": "err"}[res])
                     self._status(msg)
                     if res == "ok":
                         self.prog.configure(value=100)

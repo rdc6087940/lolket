@@ -592,6 +592,7 @@ body{font-family:var(--ff);-webkit-font-smoothing:antialiased;letter-spacing:-.1
     <nav class="sb-nav">
       <div class="sidebar-label">개요</div>
       <div class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard', this)"><span class="nav-icon">📊</span> 대시보드</div>
+      <div class="nav-item" data-tab="server" onclick="switchTab('server', this)"><span class="nav-icon">🖥️</span> 서버 상태 <span class="cr-nb" id="srv-nb" style="display:none"></span></div>
       <div class="sidebar-label">운영</div>
       <div class="nav-item" data-tab="communities" onclick="switchTab('communities', this)"><span class="nav-icon">🏠</span> 커뮤니티 관리</div>
       <div class="nav-item" data-tab="operators" onclick="switchTab('operators', this)"><span class="nav-icon">👥</span> 운영진 관리</div>
@@ -765,6 +766,8 @@ body{font-family:var(--ff);-webkit-font-smoothing:antialiased;letter-spacing:-.1
         <div id="alt-prog" style="display:none;background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;padding:.8rem 1rem;margin-bottom:1rem"></div>
         <div id="alt-out"></div>
       </div>
+
+      <div class="tab-panel" id="tab-server"><div id="srv-mon"></div></div>
 
       <div class="tab-panel" id="tab-cron">
         <div class="section">
@@ -1120,11 +1123,8 @@ async function doLogin() {
     const j = await res.json();
     if (!j.ok || j.role !== 'master') { err.textContent = j.error || '마스터 권한이 없습니다'; return; }
     _token = j.token; _adminId = id;
-    // pwHash를 직접 계산해서 영구 토큰 생성 (Worker 재시작 대비) - salt 포함
-    const SALT = 'lolket_v1';
-    const pwBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw + SALT));
-    const pwHex = Array.from(new Uint8Array(pwBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-    _masterToken = 'master:' + id + ':' + pwHex;
+    // 로그인이 끊겨도 이어 쓰는 기기 기억 토큰 (비밀번호는 저장하지 않아요)
+    _masterToken = j.remember ? 'master:' + id + ':' + j.remember : '';
     sessionStorage.setItem('admin_token', _token);
     sessionStorage.setItem('admin_master_token', _masterToken);
     sessionStorage.setItem('admin_id', _adminId);
@@ -1148,6 +1148,7 @@ function showAdmin() {
   updateClock();
   setInterval(updateClock, 60000);
   loadDashboard();
+  if (location.hash === '#server') { const n = document.querySelector('.nav-item[data-tab="server"]'); if (n) switchTab('server', n); }
   if (location.hash === '#consult') { const n = document.querySelector('.nav-item[data-tab="consult"]'); if (n) switchTab('consult', n); }
   else setTimeout(function () { try { crCount(); } catch (e) {} }, 1200);
 }
@@ -1162,6 +1163,7 @@ const TAB_INFO = {
   site: ['사이트 운영', '점검 · 앱 버전 · 모닝 브리핑 · 멸망전 순서'], system: ['시스템 설정', '점검 · 커뮤니티 신청 · 전체 공지 · 비밀번호'],
   terms: ['약관 관리', '이용약관 · 개인정보 처리방침 · 운영정책 게시와 개정 이력'],
   consult: ['분석 의뢰', '홍보 페이지(/consult)로 들어온 관리자 의뢰'],
+  server: ['서버 상태', 'Oracle 서버의 룽봇 보이스 · 내전 AI 분석'],
   connect: ['소속 분석', '커넥트 서버 · 유저 소속 · 멤버 분포'], scores: ['내전 점수표 비교', '커뮤니티별 점수표'], acct: ['계정검사', '대리 · 위장 티어 정황 분석'], alt: ['부계 조사', '게임 시간 겹침 · 점멸 키 · 아이템 칸으로 본계-부계 정황 확인'], cron: ['수동 실행', '예약 작업을 지금 실행']
 };
 function switchTab(tab, el) {
@@ -1187,7 +1189,11 @@ function switchTab(tab, el) {
   else if (tab === 'acct') admRecentRender('acct');
   else if (tab === 'alt') { try { altInit(); } catch (e) {} }
   else if (tab === 'consult') { try { crLoad(); } catch (e) {} }
+  else if (tab === 'server') srvLoad();
 }
+// 🖥️ 서버 상태 (rg-monitor.js) · 열린 문제 수를 메뉴에 표시
+function srvBadge(j) { var nb = document.getElementById('srv-nb'), n = Object.keys((j && j.alerts) || {}).length; if (nb) { nb.textContent = n; nb.style.display = n ? '' : 'none'; } }
+function srvLoad(n) { if (!window.RGMon) { if ((n || 0) < 50) setTimeout(function () { srvLoad((n || 0) + 1); }, 200); return; } RGMon.mount(document.getElementById('srv-mon'), { noTitle: true, auth: function () { return { token: _token, masterToken: _masterToken }; }, onData: srvBadge }); }
 function admNav(open) { document.body.classList.toggle('sb-open', !!open); }
 
 function refreshCurrentTab() {
@@ -1204,9 +1210,11 @@ function refreshCurrentTab() {
 
 // ── API 헬퍼 ──
 async function dbRead(path) {
+  // 내전 목록은 관리자만 읽을 수 있어서 로그인 정보를 같이 보내요
+  const lock = /^communities\/[^/]+(\/matches)?$/.test(path), h = {'Content-Type':'application/json'}; if (lock && _token) h['X-Session-Token'] = _token;
   const res = await fetch(WORKER_URL + '/db-public-read', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ path })
+    method:'POST', headers: h,
+    body: JSON.stringify(lock ? { path, masterToken: _masterToken || undefined } : { path })
   });
   const j = await res.json();
   return j.data;
@@ -1670,8 +1678,9 @@ async function changePw() {
   const pw2 = document.getElementById('new-pw2').value;
   if (!pw) { toast('새 비밀번호를 입력하세요', 'err'); return; }
   if (pw !== pw2) { toast('비밀번호가 일치하지 않습니다', 'err'); return; }
+  if (pw.length < 10) { toast('10자 이상으로 해 주세요', 'err'); return; }
   const j = await masterApi('/admin-change-pw', { newPw: pw });
-  if (j.ok) { toast('비밀번호 변경 완료'); document.getElementById('new-pw').value = ''; document.getElementById('new-pw2').value = ''; }
+  if (j.ok) { toast('비밀번호를 바꿨어요 · 새 비밀번호로 다시 로그인해 주세요'); setTimeout(doLogout, 1500); document.getElementById('new-pw').value = ''; document.getElementById('new-pw2').value = ''; }
   else toast(j.error || '오류', 'err');
 }
 
@@ -3775,6 +3784,7 @@ document.addEventListener('DOMContentLoaded', () => { admRecentRender('acct'); a
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); admNav(false); } });
 </script>
 <script src="/admin-alt.js?v=9"></script>
+<script src="/rg-monitor.js?v=1"></script>
 <script src="/terms-md.js?v=2"></script>
 </body>
 </html>

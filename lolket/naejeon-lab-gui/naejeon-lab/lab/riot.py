@@ -114,6 +114,8 @@ class Riot:
                 time.sleep(wait + 1)
                 continue
             if r.status_code in (401, 403):
+                if os.environ.get("LAB_UNATTENDED"):   # 서버 무인 실행: 기다리지 않고 바로 실패로 알려요
+                    raise KeyExpired(f"Riot API 키가 만료됐거나 거부됐어요 ({r.status_code}) · .env 의 RIOT_API_KEY 를 새 키로 바꿔 주세요")
                 self.log("  🔑 API 키가 만료/거부되었습니다. .env 의 RIOT_API_KEY 를 새 키로 바꾸면 자동으로 이어갑니다… (60초마다 확인)")
                 old = k
                 while self.key() == old:

@@ -1,0 +1,16 @@
+[Unit]
+Description=Naejeon AI analysis - heartbeat and master commands (roonging.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@ROONG@/naejeon-lab
+EnvironmentFile=@ROONG@/roong.env
+Environment=PYTHONUTF8=1 PYTHONUNBUFFERED=1
+ExecStart=@ROONG@/naejeon-lab/.venv/bin/python -m lab poll
+TimeoutStartSec=2h
+# '지금 실행' 명령으로 띄운 분석이 이 서비스가 끝나도 계속 돌게
+KillMode=process
+NoNewPrivileges=true

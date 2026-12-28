@@ -87,6 +87,7 @@ def run_all(cfg, opts=None, log=print):
 
     opts = dict(DEFAULT_RUN, **(opts or {}))
     t0 = time.time()
+    up_ok = True
     db = DB(cfg["db_path"])
     steps = []
     if opts["sync"] and selected(db):
@@ -119,8 +120,12 @@ def run_all(cfg, opts=None, log=print):
                 cmd_train(cfg, int(opts["trials"]), advise=bool(opts["llm"]), log=log)
         elif st == "publish":
             if not publish(cfg, log=log):
+                up_ok = False
                 log("⚠️ 업로드는 실패했지만 학습 결과는 output/model 에 저장돼 있어요.")
     m, s = divmod(int(time.time() - t0), 60)
     log(f"@@DONE 전체 완료 ({m}분 {s}초)")
+    if not up_ok:
+        log(f"❌ 분석은 끝났지만 GitHub 에 못 올렸어요 · {m}분 {s}초 — 위의 이유를 해결한 뒤 [업로드만]을 누르면 돼요 (다시 분석하지 않아도 돼요)")
+        return False
     log(f"✅ 전체 완료 · {m}분 {s}초")
     return True

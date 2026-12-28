@@ -2086,6 +2086,7 @@ async function loadProfile(){
   }catch(e){}
 }
 
+function _myDtoken(){ try{ return sessionStorage.getItem('discord_dtoken')||(JSON.parse(localStorage.getItem('doom_discord')||'null')||{}).dtoken||''; }catch(e){ return ''; } }
 async function saveProfile(){
   if(!_du||!_du.id||!CID) return;
   var bioEl=document.getElementById('rs-bio-edit');
@@ -2093,7 +2094,7 @@ async function saveProfile(){
   _userProfile={bio:bio,tags:_userTags.slice()};
   try{
     var path='player_profiles/'+_du.id+'/'+CID+'/profile';
-    var res=await fetch(WORKER+'/db-write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path,data:{bio:bio,tags:_userTags.slice(),updatedAt:Date.now()}})});
+    var res=await fetch(WORKER+'/db-write',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path,dtoken:_myDtoken(),data:{bio:bio,tags:_userTags.slice(),updatedAt:Date.now()}})});
     var j=await res.json();
     if(j.ok){ _showProfileToast('저장됐어요 ✓'); }
     else { _showProfileToast('저장 실패: '+(j.error||''), true); }

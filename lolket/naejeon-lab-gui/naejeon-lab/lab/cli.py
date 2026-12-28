@@ -16,6 +16,8 @@
   python -m lab serve                  조회 페이지 열기 (http://127.0.0.1:8787)
   python -m lab publish                GitHub 업로드
   python -m lab demo                   가짜 데이터로 화면/학습 미리보기 (키 없이)
+  python -m lab auto [--why 이유]      서버 무인 실행: 수집 → 학습 → 검사 → 업로드 또는 보류 (룽잉닷컴에 보고)
+  python -m lab poll                   서버: 살아 있다고 알리고 마스터 명령(보류 결과 올리기 · 지금 실행) 처리
 """
 import argparse
 import json
@@ -108,6 +110,8 @@ def main(argv=None):
     sy = sub.add_parser("sync"); sy.add_argument("--recent-days", type=int, default=None); sy.add_argument("--min-games", type=int, default=None)
     al = sub.add_parser("all"); al.add_argument("--loops", type=int, default=None); al.add_argument("--trials", type=int, default=None)
     al.add_argument("--no-llm", action="store_true"); al.add_argument("--no-publish", action="store_true")
+    au = sub.add_parser("auto"); au.add_argument("--why", default="예약")
+    sub.add_parser("poll")
     dm = sub.add_parser("demo"); dm.add_argument("--players", type=int, default=60); dm.add_argument("--games", type=int, default=1200)
     a = ap.parse_args(argv)
     cfg = load_cfg(a.config)
@@ -145,6 +149,10 @@ def main(argv=None):
             except KeyboardInterrupt:
                 log("\n중단됨 — 다시 실행하면 이어서 진행합니다.")
         return
+    if a.cmd in ("auto", "poll"):
+        from . import autorun
+        ok = autorun.run_daily(cfg, why=a.why, log=log) if a.cmd == "auto" else autorun.poll(cfg, log=log)
+        sys.exit(0 if ok is not False else 1)
     if a.cmd == "doctor":
         from .collect import Collector
         Collector(cfg, log=log).doctor(a.riot_id)

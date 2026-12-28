@@ -96,6 +96,9 @@ export default {
     const url  = new URL(request.url);
     const path = url.pathname;
 
+    // 🔒 데이터 API 는 api.roonging.com(worker.js)만 써요 · 여기 남아 있던 예전 읽기/쓰기 주소는 막아요 (권한 검사가 예전 방식이라)
+    if (request.method === 'POST' && path !== '/discord') return json({ ok: false, error: '사용하지 않는 주소예요' }, 410);
+
     // 크롤러가 stats 페이지 요청 시 동적 OG HTML 반환
     if (path === '/stats' || path === '/stats.html') {
       const ua = request.headers.get('User-Agent') || '';
@@ -443,17 +446,6 @@ export default {
       } catch(e) { return json({ ok: false, error: e.message }, 500); }
     }
 
-    // 임시 디버그
-    if (path === '/debug-master' && request.method === 'POST') {
-      let body; try { body = await request.json(); } catch { return json({ok:false},400); }
-      const dbUrl = env.FB_DATABASE_URL, secret = env.FB_DB_SECRET;
-      const authQ = secret ? '?auth='+secret : '';
-      const res = await fetch(`${dbUrl}/superadmin.json${authQ}`);
-      const data = res.ok ? await res.json() : null;
-      const parts = (body.token||'').split(':');
-      const pwHash = parts.slice(2).join(':');
-      return json({ superadmin_id: data?.id, superadmin_pw: data?.password, token_id: parts[1], token_hash: pwHash, match: data?.password === pwHash });
-    }
     // DB 공개 읽기 프록시 (인증 불필요)
     if (path === '/db-public-read' && request.method === 'POST') {
       return handleDbPublicRead(request, env);

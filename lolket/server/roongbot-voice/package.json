@@ -1,0 +1,56 @@
+{
+  "name": "roongbot-voice",
+  "productName": "룽용프로그램",
+  "version": "1.2.1",
+  "description": "룽용프로그램 — 룽잉닷컴 도우미 · 음성방 상주 시간 기록 · 롤토체스 시즌 수집 · 룽튜브 최신 영상 저장",
+  "author": "roonging.com",
+  "main": "app/main.js",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "gui": "electron .",
+    "build:win": "electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.roonging.voice",
+    "productName": "룽용프로그램",
+    "artifactName": "RoongApp-Setup-${version}.${ext}",
+    "files": [
+      "index.js",
+      "tft-collect.js",
+      "rtube-collect.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "app/icon.ico",
+      "signAndEditExecutable": true,
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "룽용프로그램",
+      "installerIcon": "app/icon.ico",
+      "uninstallerIcon": "app/icon.ico",
+      "runAfterFinish": true
+    }
+  }
+}

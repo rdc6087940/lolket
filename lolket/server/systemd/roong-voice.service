@@ -1,0 +1,16 @@
+[Unit]
+Description=Roongbot voice recorder (roonging.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@ROONG@/server/roongbot-voice
+EnvironmentFile=@ROONG@/roong.env
+ExecStart=/usr/bin/env node index.js
+Restart=always
+RestartSec=30
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "communities": {
+      "$cid": {
+        "matches": { ".read": true }
+      }
+    },
+
+    "communities_info": {
+      "$cid": {
+        "ovNext": { ".read": true },
+        "ovAd":   { ".read": true }
+      }
+    },
+
+    "notices":           { ".read": true },
+    "recruit_bookmarks": { ".read": true },
+
+    "system": {
+      "patch_mode":  { ".read": true },
+      "patch_notes": { ".read": true },
+      "app_version": { ".read": true }
+    }
+  }
+}

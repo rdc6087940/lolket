@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><script src="/rg-copy.js?v=1"></script><script src="/rg-ctier.js?v=1"></script>
+<head><script src="/rg-auth.js?v=1"></script><script src="/rg-copy.js?v=1"></script><script src="/rg-ctier.js?v=3"></script>
 <script>
 /* 메인 디스코드 로그인 콜백 (state 안에 nonce가 있는 것만) — 진행자 연동 · 신청 콜백보다 먼저 처리
    앱(PWA)에서 시작한 로그인이 다른 창(아이폰 앱의 사파리 화면 등)에서 끝나도, 서버에 잠깐 맡겨 두면 원래 앱이 받아 가요 */
@@ -112,8 +112,19 @@
 .am-gwarn li{color:#FFE1E5;font-size:13.5px;font-weight:700;line-height:1.55}
 .am-gguide{margin-top:14px;border:1px solid var(--border-subtle);border-radius:10px;overflow:hidden}
 .am-ggt{padding:10px 14px;font-weight:800;font-size:14px;color:var(--gold,#C8AA6E);background:rgba(200,170,110,.07);border-bottom:1px solid var(--border-subtle)}
-.am-ggb{padding:14px;max-height:46vh;overflow-y:auto;font-size:13.5px;line-height:1.7;color:var(--text-white,#E8E8E8)}
+.am-ggb{padding:16px 18px;max-height:46vh;overflow-y:auto;font-family:'Pretendard Variable',Pretendard,'IBM Plex Sans KR',system-ui,sans-serif;font-size:14.5px;font-weight:400;line-height:1.7;letter-spacing:-.1px;color:#D5DBE4;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .am-ggb img{max-width:100%}
+.am-ggb h1,.am-ggb h2,.am-ggb h3{font-family:inherit;font-weight:700;line-height:1.45;letter-spacing:-.2px;margin:16px 0 6px;padding:0;border:0}
+.am-ggb h1{font-size:17px;color:var(--gold,#C8AA6E)}.am-ggb h2{font-size:16px;color:var(--gold,#C8AA6E)}.am-ggb h3{font-size:15px;color:#F2F5F9}
+.am-ggb>:first-child,.am-ggb>:first-child>:first-child{margin-top:0}
+.am-ggb p{margin:0 0 8px}.am-ggb ul,.am-ggb ol{margin:4px 0 8px;padding-left:20px;white-space:normal}.am-ggb li{margin:3px 0}
+.am-ggb b,.am-ggb strong{font-weight:700;color:#F2F5F9}
+.am-ggb blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--gold,#C8AA6E);background:rgba(200,170,110,.06);border-radius:0 6px 6px 0}
+.am-ggb code{font-family:inherit;font-size:.95em;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.07)}
+.am-ggb hr{border:0;border-top:1px solid var(--border-subtle);margin:12px 0}
+.am-ggb .gl{margin:0 0 5px}.am-ggb .gl.d{position:relative;padding-left:14px}.am-ggb .gl.d::before{content:'';position:absolute;left:3px;top:.72em;width:4px;height:4px;border-radius:50%;background:var(--gold,#C8AA6E)}
+.am-ggb .gs{height:8px}
+@media (max-width:600px){.am-ggb{padding:14px;font-size:14px}}
 .am-gagree{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-gold,rgba(200,170,110,.35));background:rgba(200,170,110,.06);cursor:pointer;font-size:13.5px;color:var(--text-white,#fff)}
 .am-gagree input{width:18px;height:18px;accent-color:#C8AA6E;flex-shrink:0}
 .am-gbtn{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;margin-top:12px;border:0;border-radius:10px;cursor:pointer;font:800 14.5px 'IBM Plex Sans KR',sans-serif;color:#1A1204;background:linear-gradient(180deg,#F0DCA5,#C8AA6E);text-decoration:none;transition:opacity .2s,transform .15s}
@@ -133,7 +144,8 @@
 .am-hb-end{margin-left:auto;height:34px;padding:0 14px;border-radius:8px;border:1px solid rgba(232,64,87,.6);background:rgba(232,64,87,.12);color:#FF8A9A;font-weight:800;cursor:pointer}
 .am-hb-end:hover{background:rgba(232,64,87,.22)}
 body.am-host{padding-bottom:64px}
-body.am-host .hdr-item,body.am-host #rg-dc-bar{display:none!important}
+body.am-host .hdr-item,body.am-host #rg-dc-bar,body.am-host #btn-back,body.am-host #community-indicator{display:none!important}
+body.am-host .header .logo{cursor:default!important}
 @media (max-width:600px){.am-hb-note{display:none}.am-hb-n{max-width:60vw}}
 #admin-nick-ov{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,10,.82);backdrop-filter:blur(4px)}
 .anick-box{width:min(420px,100%);background:#0F1923;border:1px solid rgba(200,170,110,.45);border-radius:10px;padding:24px 22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:'IBM Plex Sans KR',sans-serif}
@@ -2059,7 +2071,9 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
    const m = /^communities\/([^/]+)\/matches$/.exec(path);
    if (m) {
      try {
-       const res = await fetch(ML_API + '/matches-page?c=' + encodeURIComponent(m[1]) + '&before=' + encodeURIComponent(beforeKey) + '&n=' + n);
+       const ask = () => fetch(ML_API + '/matches-page?c=' + encodeURIComponent(m[1]) + '&before=' + encodeURIComponent(beforeKey) + '&n=' + n, { headers: { 'X-Session-Token': (window._getSessionToken && window._getSessionToken()) || '' } });
+       let res = await ask();
+       if (res.status === 403 && window._tryRelogin && await window._tryRelogin()) res = await ask();   // 로그인이 만료됐으면 다시 로그인하고 한 번 더
        if (res.ok) { const j = await res.json(); if (j && j.ok) return j.data || {}; }
      } catch (e) {}
    }
@@ -2098,7 +2112,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  _mlPath = path; _mlCb = callback; _mlLive = {};
  let _first = true;
  _currentMatchUnsub = onValue(query(ref(db, path), orderByKey(), limitToLast(MATCH_LIVE_SIZE)), snap => {
-   const raw = snap.val() || {};
+   const raw = _fbCleanMatch(snap.val() || {});
    const keys = Object.keys(raw).sort();
    // 실시간 페이지에서 빠진 항목: 새 내전에 밀려난 것이면 이전 페이지로 보존, 삭제된 것이면 버림
    const newOldest = keys[0] || null;
@@ -2138,7 +2152,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
      const path = _mlPath;
      const beforeKey = _mlOldestKey;
      // 서버 캐시(/matches-page) 먼저 · 안 되면 Firebase REST (SDK get()은 실시간 구독 캐시를 돌려줄 수 있어 마지막 수단)
-     const raw = await _mlFetchBefore(path, beforeKey, MATCH_PAGE_SIZE);
+     const raw = _fbCleanMatch(await _mlFetchBefore(path, beforeKey, MATCH_PAGE_SIZE));
      if (path !== _mlPath) return { added: 0, hasMore: _mlHasMore }; // 그 사이 커뮤니티 이동
      const keys = Object.keys(raw).sort();
      keys.forEach(k => { if (!_mlLive[k]) _mlOlder[k] = raw[k]; });
@@ -2167,7 +2181,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  }
  function fbSubscribeOne(matchId, callback) {
  return onValue(ref(db, getMatchPath(matchId)), snap => {
- callback(snap.val());
+ callback(_fbCleanMatch(snap.val()));
  });
  }
  
@@ -2234,15 +2248,23 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  return _workerWrite(`invite_codes/${code}`, data, 'master');
  }
  async function fbGetInviteCode(code) {
- const snap = await get(ref(db, `invite_codes/${code}`));
- return snap.val();
+   // 🔒 서버가 초대 코드 하나만 확인해요 (invite_codes 전체는 브라우저에서 못 읽어요)
+   try {
+     const r = await fetch(_workerBase + '/invite-check', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ code }) });
+     const j = await r.json();
+     return j.ok ? { communityId: j.communityId, communityName: j.communityName, used: j.used } : null;
+   } catch(e) { return null; }
  }
  async function fbUseInviteCode(code) {
  return _workerWrite(`invite_codes/${code}/used`, true, 'public');
  }
  async function fbGetInviteCodes() {
- const snap = await get(ref(db, 'invite_codes'));
- return snap.val() || {};
+   // 🔒 마스터만 · 서버에서 가져와요
+   try {
+     const r = await fetch(_workerBase + '/invite-list', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ token: _sessionToken || '', masterToken: (typeof _getMasterToken === 'function' ? await _getMasterToken() : '') }) });
+     const j = await r.json();
+     return j.ok ? j.data : {};
+   } catch(e) { return {}; }
  }
  
  async function fbSaveAdmin(adminObj) {
@@ -2258,7 +2280,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  async function fbGet(path) {
  try {
  const snap = await get(ref(db, path));
- return snap.val();
+ return /\/matches\//.test(path) ? _fbCleanMatch(snap.val()) : snap.val();
  } catch(e) {
  throw e;
  }
@@ -2269,7 +2291,21 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
  });
  }
  function fbSubscribePath(path, callback) {
-   return onValue(ref(db, path), snap => { callback(snap.val()); });
+   return onValue(ref(db, path), snap => { callback(/\/matches\//.test(path) ? _fbCleanMatch(snap.val()) : snap.val()); });
+ }
+ // 🔒 다른 사람이 쓴 글이 화면에 스크립트로 들어가지 않게 꺾쇠 · 따옴표를 모양이 같은 글자로 바꿔요 (주소 · 아이디 자리까지 전부)
+ function _fbClean(o) {
+   if (typeof o === 'string') return o.replace(/[<>"'`]/g, c => ({ '<': '＜', '>': '＞', '"': '”', "'": '’', '`': '‘' })[c]);
+   if (Array.isArray(o)) return o.map(_fbClean);
+   if (o && typeof o === 'object') { const r = {}; for (const k of Object.keys(o)) r[k] = _fbClean(o[k]); return r; }
+   return o;
+ }
+ // 내전 명단의 이름류만 정리 (디스코드 별명 · 소환사 이름은 다른 사람이 정한 글자예요)
+ const _MN = { name: 1, tag: 1, nickname: 1, discordName: 1, discordNick: 1, discordTag: 1, displayName: 1, username: 1, globalName: 1, riotName: 1, riotTag: 1, highTier: 1, solo: 1, flex: 1, tier: 1, puuid: 1, discordId: 1, avatar: 1, icon: 1 };
+ function _fbCleanMatch(v, d) {
+   if (!v || typeof v !== 'object' || (d || 0) > 7) return v;
+   for (const k of Object.keys(v)) { const x = v[k]; if (typeof x === 'string') { if (_MN[k] && /[<>"`]/.test(x)) v[k] = x.replace(/[<>"`]/g, c => ({ '<': '＜', '>': '＞', '"': '”', '`': '‘' })[c]); } else if (x && typeof x === 'object') _fbCleanMatch(x, (d || 0) + 1); }
+   return v;
  }
  // ── 외전 모집 ──
  async function fbSaveRecruit(obj) {
@@ -2281,7 +2317,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
      const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ path: 'recruits' }) });
      const result = await res.json();
      if (!result.ok || !result.data) return [];
-     return Object.values(result.data).filter(r => r && r.id);
+     return Object.values(result.data).filter(r => r && r.id).map(_fbClean);
    } catch(e) { return []; }
  }
  async function fbDeleteRecruit(id) {
@@ -2296,7 +2332,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
      const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ path: `recruit_comments/${rid}` }) });
      const result = await res.json();
      if (!result.ok || !result.data) return [];
-     return Object.values(result.data).filter(c => c && c.id).sort((a,b)=>a.createdAt-b.createdAt);
+     return Object.values(result.data).filter(c => c && c.id).map(_fbClean).sort((a,b)=>a.createdAt-b.createdAt);
    } catch(e) { return []; }
  }
  async function fbDeleteRecruitComment(rid, cid) {
@@ -2319,7 +2355,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none !import
      const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ path: `recruit_applies/${rid}` }) });
      const result = await res.json();
      if (!result.ok || !result.data) return [];
-     return Object.values(result.data).filter(a => a && a.communityId).sort((a,b)=>(a.appliedAt||0)-(b.appliedAt||0));
+     return Object.values(result.data).filter(a => a && a.communityId).map(_fbClean).sort((a,b)=>(a.appliedAt||0)-(b.appliedAt||0));
    } catch(e) { return []; }
  }
  async function fbDeleteRecruitApply(rid, communityId) {
@@ -4300,7 +4336,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
   }).catch(function () {});
 })();
 </script>
-<header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
+<header class="header"> <div class="header-inner"> <div style="display:flex;align-items:center;gap:14px;"> <div class="logo" style="cursor:pointer;" onclick="goHome()"><div class="logo-diamond"></div><span class="logo-morph" id="logo-morph" role="img" aria-label="룽잉닷컴"><span class="lm-w" id="lm-a" aria-hidden="true">룽잉닷컴</span><span class="lm-w" id="lm-b" aria-hidden="true"></span></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lm-melt" x="-30%" y="-60%" width="160%" height="220%"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"/></filter></svg></div><span id="app-version" onclick="isMaster && openVersionModal()" style="font-family:'IBM Plex Sans KR',sans-serif;font-size:9px;color:var(--text-muted);letter-spacing:1px;opacity:.7;margin-left:2px;transition:all .15s;">v1.1.005</span> <button class="btn-back" id="btn-back" onclick="goToList()" style="display:none;">← 목록</button> <div class="community-indicator" id="community-indicator" onclick="goToList()" title="커뮤니티 홈" style="cursor:pointer;"> <div class="community-indicator-dot"></div> <span id="community-indicator-name"></span> </div> </div> <div class="stage-indicator hidden" id="stage-indicator"> <div class="stage-pip" id="pip-1"><div class="stage-pip-dot"></div>1. 내전 대기</div> <div class="stage-pip" id="pip-2"><div class="stage-pip-dot"></div>2. 종류 선택</div> <div class="stage-pip" id="pip-3"><div class="stage-pip-dot"></div>3. 팀 짜기</div> <div class="stage-pip" id="pip-4"><div class="stage-pip-dot"></div>4. 대진표</div> <div class="stage-pip" id="pip-5"><div class="stage-pip-dot"></div>5. 결과</div> </div> <div class="header-actions"><button type="button" class="hdr-link" onclick="window.open('/guide','_blank')" title="룽잉닷컴 가이드 페이지"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19"/></svg><span>가이드</span></button><button type="button" class="hdr-icon" onclick="openGuide()" aria-label="이용 가이드" title="이용 가이드"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button><div class="hdr-divider" aria-hidden="true"></div><div class="hdr-account" id="hdr-account"><button type="button" class="hdr-account-btn" id="hdr-account-btn" onclick="toggleAccountMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="hdr-account-menu"><span class="hdr-login-text">로그인</span><span class="role-badge user" id="role-badge"><span class="role-dot"></span><span id="role-label">일반 유저</span></span><span class="hdr-msg-dot" id="hdr-msg-dot" aria-hidden="true"></span><svg class="hdr-chev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="hdr-menu" id="hdr-account-menu" role="menu" aria-label="계정 메뉴"><button type="button" role="menuitem" class="hdr-item" id="btn-admin-login" onclick="closeAccountMenu();openLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">관리자 로그인</span><span class="hdr-item-sub">커뮤니티 내전 생성·관리</span></span></button><button type="button" role="menuitem" class="hdr-item" id="btn-master-login" onclick="closeAccountMenu();openMasterLoginModal()"><span class="hdr-item-text"><span class="hdr-item-title">마스터 로그인</span><span class="hdr-item-sub">전체 커뮤니티 운영</span></span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-points" onclick="closeAccountMenu();openPtAdmin()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🪙</span><span class="hdr-item-title">기획재정부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-court" onclick="closeAccountMenu();openCourt()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">⚖️</span><span class="hdr-item-title">사법부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-content" onclick="closeAccountMenu();openContent()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🎯</span><span class="hdr-item-title">컨텐츠 기획부</span></button><button type="button" role="menuitem" class="hdr-item admin-only" id="btn-blacklist" onclick="closeAccountMenu();openBlacklist()" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span class="hdr-item-title">블랙리스트</span></button><button type="button" role="menuitem" class="hdr-item master-only" id="btn-server-mon" onclick="closeAccountMenu();openServerMon()" style="display:none;"><span aria-hidden="true" style="font-size:15px;width:16px;text-align:center">🖥️</span><span class="hdr-item-title">서버 상태</span></button><div class="patch-toggle-wrap master-only hdr-toggle" id="patch-toggle-wrap" style="display:none;"><span class="patch-toggle-label" id="patch-toggle-label">패치중</span><label class="patch-toggle"><input type="checkbox" id="patch-toggle-input" onchange="onPatchToggle(this.checked)" aria-label="패치중 모드"><span class="patch-toggle-slider"></span></label></div><div class="hdr-sep admin-only" style="display:none;" aria-hidden="true"></div><button type="button" role="menuitem" class="btn-auth" id="btn-auth" onclick="openLoginModal()" style="display:none;">로그아웃</button></div></div></div>
   <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileDrawer()" aria-label="메뉴">
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
       <rect x="2" y="4" width="16" height="2" rx="1" fill="currentColor"/>
@@ -4570,6 +4606,13 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
       <div id="hr-body"></div>
     </div>
 
+    <!-- 🤝 광고 없는 룽잉닷컴 -->
+    <div class="s0-side-card s0-pledge">
+      <div class="s0-side-head"><span class="s0-side-title">🤝 광고 없는 룽잉닷컴</span></div>
+      <p>돈을 받고 싣는 광고나 유료 홍보는 <b>일체 없어요.</b> 오로지 <b>커뮤니티 활성화</b>와 <b>롤 친목 커뮤니티 생태계</b>를 위해 운영해요.</p>
+      <small>대회 후원 배너 · 유튜브 홍보 화면은 각 커뮤니티가 직접 올리는 것이에요.</small>
+    </div>
+
   </div><!-- /s0-sidebar -->
 
   <!-- ── 메인 콘텐츠 ── -->
@@ -4577,7 +4620,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
 
     <!-- 상단 툴바 -->
     <div class="s0-topbar">
-      <div class="rg-head"><h1 class="s0-list-heading">내전 목록</h1><p class="rg-sub">내전을 선택하면 진행 화면으로 이동해요.</p></div>
+      <div class="rg-head"><h1 class="s0-list-heading">내전 목록</h1><p class="rg-sub">내전을 선택하면 진행 화면으로 이동해요.</p><p class="s0-pledge-m">🤝 광고 · 유료 홍보 없이, 오로지 <b>커뮤니티 활성화</b>와 <b>롤 친목 커뮤니티 생태계</b>를 위해 운영해요</p></div>
       <div class="s0-btn-group">
         <label class="rg-search s0-search"><svg class="rg-search-ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="rg-sr">내전 검색</span><input id="match-search-input" type="search" placeholder="내전명·진행자 검색" oninput="renderMatchList()" class="s0-search-input" autocomplete="off"></label>
         <button class="btn-primary admin-only" onclick="openNewMatchFlow()" id="btn-list-new" style="display:none;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>새 내전</span></button>
@@ -5765,6 +5808,14 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
           <div class="gx-card"><i>🤖</i><div><b>디스코드가 알아서</b><small>참가 모집 · 시작 알림 · 결과 공유 · 후기 DM 자동</small></div></div>
           <div class="gx-card"><i>📈</i><div><b>쌓일수록 똑똑한 기록</b><small>내전 레이팅 · AI 분석 · 커뮤니티 통계</small></div></div>
         </div>
+        <div class="gx-pledge">
+          <i aria-hidden="true">🤝</i>
+          <div>
+            <b>광고도, 유료 홍보도 없어요</b>
+            <p>룽잉닷컴은 돈을 받고 싣는 광고나 유료 홍보가 <em>일체 없어요.</em> 오로지 <em>커뮤니티 활성화</em>와, 롤로 모인 친목 커뮤니티들이 함께 크는 <em>건강한 생태계</em>를 위해 만들고 운영해요.</p>
+            <small>대회 후원 배너나 유튜브 홍보 화면은 각 커뮤니티가 직접 올리는 것이고, 룽잉닷컴은 여기서 돈을 받지 않아요.</small>
+          </div>
+        </div>
       </section>
 
       <!-- 1 · 내전 -->
@@ -5857,6 +5908,7 @@ body:has(:is(#screen-1,#screen-2,#screen-3-normal,#screen-3-auction,#screen-3-la
         <div class="gx-kick">GET STARTED</div>
         <h3 class="gx-h3">이제 시작해 볼까요?</h3>
         <p class="gx-p">나에게 맞는 방법으로 바로 시작할 수 있어요.</p>
+        <div class="gx-tip gx-tip-pledge"><i>🤝</i><span>광고 · 유료 홍보 없이, <b>커뮤니티 활성화와 롤 친목 커뮤니티 생태계</b>만 바라보고 운영해요. 편하게 써 주세요!</span></div>
         <div class="gx-roles">
           <div class="gx-role"><i>👀</i><b>멤버 · 관전자</b><small>관리자가 보내 준 <em>관전 링크</em>로 바로 들어가요. 전적 페이지에서 디스코드 로그인하면 내 기록과 지갑이 열려요.</small></div>
           <div class="gx-role"><i>🛡️</i><b>관리자</b><small>마스터에게 받은 <em>초대 링크</em>로 계정을 만들고, 오른쪽 위 로그인 후 <em>+ 내전 생성</em>.</small></div>
@@ -6689,16 +6741,7 @@ function _saveLog(type, text) {
   var logId = 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2,5);
   var logObj = { id: logId, type: type, text: text, ts: Date.now() };
   var path = 'communities/' + cid + '/matches/' + mid + '/auctionLog/' + logId;
-  var body = JSON.stringify({ path: path, data: logObj, requireRole: 'admin' });
-  console.log('[auctionLog] 저장 시작:', path);
-  console.log('[auctionLog] 전송 body:', body.slice(0, 200));
-  fetch(RIOT_PROXY_URL + '/db-write', {
-    method: 'POST',
-    headers: _getHeaders(),
-    body: body
-  }).then(function(r){ return r.json(); }).then(function(res){
-    console.log('[auctionLog] 저장 결과:', JSON.stringify(res));
-  }).catch(function(e){ console.error('[auctionLog] fetch 에러:', e); });
+  _workerWrite(path, logObj, 'admin').catch(function(e){ console.error('[auctionLog] 저장 실패:', e && e.message); });   // 로그인이 만료됐으면 다시 로그인하고 저장해요
 }let _cmBannerData = null;
 let _pwSalt = 'lolket_v1'; // 기본값, Worker에서 덮어씀
 (async function() {
@@ -6734,13 +6777,27 @@ async function _getMasterToken() {
     const id = localStorage.getItem('injeong_login_id') || '';
     const pw = localStorage.getItem('injeong_pw_hash') || '';
     if (!id || !pw) return '';
-    const SALT = 'lolket_v1';
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw + SALT));
-    const hex = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-    return 'master:' + id + ':' + hex;
+    if (pw.indexOf('r1.') !== 0) return '';   // 비밀번호가 아니라 기기 기억 토큰만 써요
+    return 'master:' + id + ':' + pw;
   } catch(e) { return ''; }
 }
 
+
+// 🖥️ 서버 상태 (마스터만 · 관리자 페이지와 같은 화면 rg-monitor.js)
+function openServerMon() {
+  if (!isMaster) return;
+  var ov = document.getElementById('srv-mon-ov');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'srv-mon-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2600;background:rgba(1,10,19,.82);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px 16px;overflow:auto';
+    ov.innerHTML = '<div style="width:100%;max-width:980px;background:#0A1628;border:1px solid rgba(200,170,110,.3);border-radius:16px;padding:16px 16px 18px;position:relative;box-shadow:0 30px 80px -30px #000"><button type="button" aria-label="닫기" onclick="document.getElementById(\'srv-mon-ov\').remove()" style="position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#E8E0D0;font-size:16px;cursor:pointer">✕</button><style>#srv-mon-box .rgm-top{padding-right:46px}</style><div id="srv-mon-box"></div></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+    document.body.appendChild(ov);
+  }
+  var go = function () { RGMon.mount(document.getElementById('srv-mon-box'), { auth: async function () { return { token: _sessionToken, masterToken: await _getMasterToken() }; } }); };
+  if (window.RGMon) return go();
+  var s = document.createElement('script'); s.src = '/rg-monitor.js?v=1'; s.onload = go; s.onerror = function () { toast('서버 상태 화면을 불러오지 못했어요', 'err'); }; document.head.appendChild(s);
+}
 
 async function _workerRead(path) {
   const masterToken = isMaster ? await _getMasterToken() : '';
@@ -6799,11 +6856,14 @@ async function _tryRelogin() {
     if (data.ok && data.token) {
       _sessionToken = data.token;
       localStorage.setItem('injeong_session_token', _sessionToken);
+      if (data.remember) { localStorage.setItem('injeong_pw_hash', data.remember); window._loginPw = data.remember; }
       return true;
     }
   } catch(e) {}
   return false;
 }
+
+window._tryRelogin = _tryRelogin;
 
 async function _workerDelete(path, requireRole) {
   const doDelete = async () => {
@@ -11171,17 +11231,15 @@ async function deleteResultMatch(id){
 const rmToDel = resultMatches.find(m => m.id === id);
 // 저장된 대진이고 ratingMatchKey가 있으면 레이팅 원복
 if (rmToDel && rmToDel.saved && rmToDel.ratingMatchKey && window._currentCommunityId) {
-  fetch(RIOT_PROXY_URL + '/rating-match-revert', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      communityId: window._currentCommunityId,
-      season: window._currentRatingSeason || 'default',
-      token: _sessionToken,
-      matchKey: rmToDel.ratingMatchKey
-    })
-  }).then(function(r){ return r.json(); }).then(function(j){
+  const _rvBody = { communityId: window._currentCommunityId, season: window._currentRatingSeason || 'default', matchKey: rmToDel.ratingMatchKey };
+  const _rv = function () { return fetch(RIOT_PROXY_URL + '/rating-match-revert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ token: _sessionToken }, _rvBody)) }); };
+  (async function () {
+    var r = await _rv();
+    if (r.status === 403 && await _tryRelogin()) r = await _rv();   // 로그인이 만료됐으면 다시 로그인하고 한 번 더
+    var j = await r.json();
     if (j.ok && j.reverted > 0) toast('레이팅 원복 완료 (' + j.reverted + '명)', 'ok');
-  }).catch(function(){});
+    else if (!j.ok) toast('레이팅을 되돌리지 못했어요: ' + (j.error || ''), 'err');
+  })().catch(function(){});
 }
 resultMatches=resultMatches.filter(m => m.id !== id);
 let extraIdx=1;
@@ -11678,7 +11736,7 @@ toast('저장 중 오류가 발생했습니다', 'err');
 return;
 }
 // 자동 트리거 DevAPI 호출 (fire-and-forget)
-goToList();
+if (!window._amHost) goToList();
 }
 const filterState = {
 s1: { lanes: new Set(), search: '', sort: '', tiers: new Set(), laneMode: 'both' },
@@ -11857,6 +11915,7 @@ function doLogout() {
 _sessionToken = '';
 try { localStorage.removeItem('injeong_admin_nick'); } catch (e) {}
 localStorage.removeItem('injeong_session_token');
+localStorage.removeItem('injeong_pw_hash');
 localStorage.removeItem('injeong_admin');
 localStorage.removeItem('injeong_is_master');
 localStorage.removeItem('injeong_community');
@@ -13247,7 +13306,17 @@ async function triggerAutoDevApis() {
   } catch(e) {}
 }
 
+// 🔒 내전 목록은 관리자만: 마스터 또는 그 커뮤니티 관리자로 로그인한 사람 (자율 내전 진행자 · 관전자 · 비로그인은 진입도 조회도 안 돼요)
+function _canMatchList(cid) {
+  if (window._amHost) return false;
+  if (isMaster) return true;
+  cid = cid || window._currentCommunityId;
+  return !!(isAdmin && cid && currentAdminData && currentAdminData.communityId === cid);
+}
+var _HOST_SCREEN_RE = /^screen-(1|2|2-select|3-normal|3-auction|3-lane|4|5|v)$/;   // 자율 내전 진행자가 볼 수 있는 화면 = 자기 내전 단계
+function _hostStay() { if (!window._amHost) return false; toast('자율 내전 진행자는 자기 내전 화면만 볼 수 있어요', 'err'); return true; }
 async function goHome() {
+  if (_hostStay()) return;
   // 내전 상세 화면(1~5단계, 유저뷰)에서는 내전 목록으로
   const inMatchDetail = ['screen-1','screen-2-select','screen-3-normal','screen-3-auction','screen-4','screen-5','screen-v'].includes(currentScreen);
   if (inMatchDetail) {
@@ -13258,6 +13327,7 @@ async function goHome() {
   }
 }
 async function goToCommunity() {
+if (_hostStay()) return;
 if (match && match.id) await saveCurrentMatch().catch(() => {});
 match = null; members = []; matchType = null; teams = [];
 normalPool = []; auctionPool = []; failedMembers = []; onSaleMember = null;
@@ -13374,6 +13444,7 @@ window.addEventListener('focus', function () { _dcPollRelay(); });
 })();
 
 function enterCommunity(community) {
+if (window._amHost ? community.id !== window._amHost.cid : !_canMatchList(community.id) && !isAdmin) { toast('관리자 로그인이 필요해요', 'err'); return; }
 // 일반 관리자는 자신의 커뮤니티만 진입 가능
 if (isAdmin && !isMaster && currentAdminData?.communityId && currentAdminData.communityId !== community.id) {
   toast('다른 커뮤니티에는 진입할 수 없습니다', 'err');
@@ -13408,14 +13479,19 @@ if (canCreateMatch) {
     if (btn) btn.style.display = hasManual ? 'flex' : 'none';
   }).catch(() => {});
 }
-if (_fbReady && window._fb.fbSubscribeAll) {
+if (window._amHost) {
+// 자율 내전 진행자는 목록을 받지 않고 자기 내전 하나만 받아요
+_listCache = [];
+if (window._amHostUnsub) { try { window._amHostUnsub(); } catch (e) {} }
+window._amHostUnsub = window._fb.fbSubscribeOne(window._amHost.mid, function (m) { if (m) _onMatchListSnapshot([m]); });
+} else if (_fbReady && window._fb.fbSubscribeAll) {
 // 새 커뮤니티 진입: 이전 커뮤니티 목록이 잠깐 보이지 않도록 캐시 초기화 후 구독
 _listCache = [];
 window._matchListLoaded = false;
 _armMatchListLoadTimeout();
 window._fb.fbSubscribeAll(_onMatchListSnapshot);
 }
-showScreenRaw('screen-0');
+if (!window._amHost) showScreenRaw('screen-0');   // 자율 내전 진행자는 목록을 거치지 않고 자기 내전으로 바로 가요
 loadCommunityRatings();
 loadCategories().then(function(){ renderMatchList(); if (typeof _updateCreateModalCatSelect === 'function') _updateCreateModalCatSelect(); }).catch(function(){ renderMatchList(); });
 }
@@ -13801,16 +13877,11 @@ if (pw !== pw2) return (errEl.textContent = '비밀번호가 일치하지 않습
 if (!code || !cid) return (errEl.textContent = '유효하지 않은 초대 링크입니다');
 errEl.textContent = '';
 try {
-if (_fbReady && window._fb.fbGet) {
-const existing = await window._fb.fbGet('admin/' + id);
-if (existing) return (errEl.textContent = '이미 사용 중인 아이디입니다');
-}
 const hashedPw = await _hashPw(pw);
 const adminObj = { id, password: hashedPw, communityId: cid, communityName: cname, createdAt: Date.now() };
-await _workerWrite('admin/' + id, adminObj, null);
-if (_fbReady && window._fb.fbUseInviteCode) {
-await window._fb.fbUseInviteCode(code);
-}
+// 서버가 초대 코드 · 아이디 중복을 확인하고 계정을 만들어요 (코드 사용 처리도 서버가)
+const _ir = await (await fetch(RIOT_PROXY_URL + '/db-write', { method: 'POST', headers: _getHeaders(), body: JSON.stringify({ path: 'admin/' + id, data: adminObj, inviteCode: code }) })).json();
+if (!_ir.ok) return (errEl.textContent = _ir.error || '계정을 만들지 못했어요');
 window.history.replaceState({}, '', window.location.pathname);
 toast(`관리자 계정 생성 완료! 로그인하세요`, 'ok');
 showScreenRaw('screen-community');
@@ -13845,12 +13916,12 @@ const data = await res.json();
 if (data.ok) {
 isMaster = true; isAdmin = true; currentAdminData = null;
 _sessionToken = data.token || '';
-_loginId = id; _loginPw = pw;
+_loginId = id; _loginPw = data.remember || '';
 localStorage.setItem('injeong_session_token', _sessionToken);
 localStorage.setItem('injeong_login_id', id);
 localStorage.setItem('injeong_admin', '__master__');
 localStorage.setItem('injeong_is_master', '1');
-localStorage.setItem('injeong_pw_hash', pw);
+localStorage.setItem('injeong_pw_hash', data.remember || '');   // 비밀번호 대신 기기 기억 토큰
 localStorage.setItem('injeong_login_id', id);
 document.getElementById('master-login-modal').style.display = 'none';
 updateRoleUI();
@@ -14094,10 +14165,10 @@ const data = await res.json();
 if (data.ok && data.data) {
 isMaster = false;
 _sessionToken = data.token || '';
-_loginId = id; _loginPw = pw;
+_loginId = id; _loginPw = data.remember || '';
 localStorage.setItem('injeong_session_token', _sessionToken);
 localStorage.setItem('injeong_login_id', id);
-localStorage.setItem('injeong_pw_hash', pw);
+localStorage.setItem('injeong_pw_hash', data.remember || '');   // 비밀번호 대신 기기 기억 토큰
 localStorage.setItem('injeong_login_id', id);
 currentAdminData = data.data;
 window._currentCommunityId = data.data.communityId;
@@ -14642,10 +14713,11 @@ async function handleCidParam() {
     _allCommunities = communities;
   }
   const community = communities.find(c => c.id === cid);
-  if (community) {
+  if (community && _canMatchList(community.id)) {
     enterCommunity(community);
     return true;
   }
+  if (community) toast('내전 목록은 관리자만 볼 수 있어요. 관리자 로그인 후 이용해 주세요', 'err');
   return false;
 }
 
@@ -15226,6 +15298,29 @@ async function _amPanelPost() {
 }
 
 // ── 가이드 · 경고 동의 화면 (진행자 · 관전 공용) ──
+// 가이드 본문 다듬기 (저장된 내용은 그대로 · 이 화면에서 보이는 모양만)
+//   글 전체가 제목(H1~H3)으로 저장된 경우 본문으로 낮추고, 디스코드에서 붙여 넣은 ``` 와 글자 크기 · 폰트 지정은 빼요
+function _amGuideHtml(html) {
+  var t = document.createElement('template'); t.innerHTML = String(html || '');
+  var R = t.content, each = function (s, f) { Array.prototype.slice.call(R.querySelectorAll(s)).forEach(f); };
+  var w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT), n;
+  while ((n = w.nextNode())) if (n.nodeValue.indexOf('```') >= 0) n.nodeValue = n.nodeValue.replace(/[ \t]*```[ \t]*\n?/g, '');
+  each('[style]', function (e) { ['font', 'font-size', 'font-family', 'font-weight', 'line-height'].forEach(function (p) { e.style.removeProperty(p); }); });
+  each('font', function (e) { e.removeAttribute('size'); e.removeAttribute('face'); });
+  each('h1,h2,h3,h4,h5,h6', function (h) {
+    var tx = h.textContent.trim();
+    if (!tx) { h.remove(); return; }
+    if (tx.length <= 60 && tx.indexOf('\n') < 0) return;   // 진짜 제목은 그대로
+    var d = document.createElement('div');
+    if (h.children.length) while (h.firstChild) d.appendChild(h.firstChild);
+    else tx.split('\n').forEach(function (l) {              // 줄마다 나누고 '-' 로 시작하는 줄은 점 목록처럼
+      var x = document.createElement('div'), m = l.trim().match(/^[-•·*]\s+(.*)$/);
+      x.className = !l.trim() ? 'gs' : m ? 'gl d' : 'gl'; x.textContent = m ? m[1] : l.trim(); d.appendChild(x);
+    });
+    h.replaceWith(d);
+  });
+  var o = document.createElement('div'); o.appendChild(R); return o.innerHTML.trim();
+}
 function _amGate(info) {
   return new Promise(function (resolve) {
     var key = 'am_ok_' + (info.mid || '');
@@ -15237,7 +15332,7 @@ function _amGate(info) {
     ov.innerHTML = '<div class="am-gcard"><div class="am-gh"><span class="am-gbadge">🤖 자율 내전</span><h2>' + _amEsc(info.name || '자율 내전') + '</h2>' +
       '<div class="am-gmeta">' + (info.modeLabel ? '<span>' + _amEsc(info.modeLabel) + '</span>' : '') + (info.byName ? '<span>🎙️ 진행자 ' + _amEsc(info.byName) + '</span>' : '') + '<span>👥 10명</span>' + (left != null ? '<span>⏰ ' + left + '분 뒤 자동 쫑</span>' : '') + '</div></div>' +
       (warn.length ? '<div class="am-gwarn"><b>⚠️ 꼭 읽어 주세요</b><ul>' + warn.map(function (t) { return '<li>' + _amEsc(t) + '</li>'; }).join('') + '</ul></div>' : '') +
-      '<div class="am-gguide"><div class="am-ggt">📋 ' + _amEsc(info.guide ? info.guide.title : '가이드라인') + '</div><div class="am-ggb">' + (info.guide ? info.guide.contentHtml : '<p style="color:var(--text-muted);">이 내전 종류에 지정된 가이드가 없어요. 커뮤니티 규칙과 위 경고 문구를 지켜 주세요.</p>') + '</div></div>' +
+      '<div class="am-gguide"><div class="am-ggt">📋 ' + _amEsc(info.guide ? info.guide.title : '가이드라인') + '</div><div class="am-ggb">' + (info.guide ? _amGuideHtml(info.guide.contentHtml) : '<p style="color:var(--text-muted);">이 내전 종류에 지정된 가이드가 없어요. 커뮤니티 규칙과 위 경고 문구를 지켜 주세요.</p>') + '</div></div>' +
       '<label class="am-gagree"><input type="checkbox" id="am-g-chk"><span>가이드라인과 경고 문구를 <b>숙지했고 동의합니다</b></span></label>' +
       '<button type="button" class="am-gbtn" id="am-g-go" disabled>입장하기</button></div>';
     document.body.appendChild(ov);
@@ -15307,9 +15402,14 @@ async function _initHostMode() {
   enterCommunity(c || { id: cid, name: '' });
   var t0 = Date.now();
   while (!dbLoad().some(function (m) { return m.id === mid; }) && Date.now() - t0 < 15000) await new Promise(function (r) { setTimeout(r, 300); });
-  var s2 = document.getElementById('am-host-screen'); if (s2) s2.remove();
-  if (!dbLoad().some(function (m) { return m.id === mid; })) return _amScreen('<div class="am-hico">❌</div><h2>내전을 불러오지 못했어요</h2><p>새로고침해 주세요.</p>');
+  var fail = '<div class="am-hico">❌</div><h2>내전을 불러오지 못했어요</h2><p>새로고침해 주세요.</p>';
+  if (!dbLoad().some(function (m) { return m.id === mid; })) return _amScreen(fail);
   openMatch(mid);
+  // 내전 화면이 열린 뒤에 가림막을 걷어요 (그 전에 다른 화면이 보이지 않게)
+  var t1 = Date.now(), opened = function () { return match && match.id === mid && _HOST_SCREEN_RE.test(currentScreen) && !document.querySelector('#screen-community.active,#screen-0.active'); };
+  while (!opened() && Date.now() - t1 < 10000) await new Promise(function (r) { setTimeout(r, 100); });
+  if (!opened()) return _amScreen(fail);
+  var s2 = document.getElementById('am-host-screen'); if (s2) s2.remove();
   _amHostBar();
 }
 var _amBarT = null;
@@ -16831,8 +16931,8 @@ function renderApplyList() {
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
         '<div class="apply-req-name" style="flex:1;min-width:0;">' + _escHtml(a.name) + '</div>' +
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-          '<span class="apply-status-pill ' + st + '">' + statusLabel + '</span>' +
-          '<button data-aid="' + a.id + '" class="apply-del-btn" ' +
+          '<span class="apply-status-pill ' + _escHtml(st) + '">' + _escHtml(statusLabel) + '</span>' +
+          '<button data-aid="' + _escHtml(a.id) + '" class="apply-del-btn" ' +
             'style="background:transparent;border:1px solid rgba(224,80,80,.3);border-radius:2px;color:#E05050;padding:2px 7px;font-family:\'IBM Plex Sans KR\',sans-serif;font-size:9px;font-weight:700;cursor:pointer;letter-spacing:.5px;">삭제</button>' +
         '</div>' +
       '</div>' +
@@ -18288,6 +18388,8 @@ if (i === cur) pip.classList.add('active');
 }
 let currentScreen = 'screen-0';
 async function showScreen(id) {
+if (window._amHost && !_HOST_SCREEN_RE.test(id)) { _hostStay(); return; }
+if (id === 'screen-0' && !_canMatchList()) id = 'screen-community';
 document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
 const el = document.getElementById(id);
 if (el) el.classList.add('active');
@@ -18483,6 +18585,8 @@ window._matchListLoadTimer = setTimeout(function() {
 }, 8000);
 }
 async function goToList() {
+if (_hostStay()) return;
+if (!_canMatchList()) { try { _uvUnsubscribe(); } catch (e) {} return goToCommunity(); }   // 관전 화면 등에서 나가면 첫 화면으로
 if (match && match.id) await saveCurrentMatch().catch(() => {});
 match = null; members = []; matchType = null; teams = [];
 bracketRounds = []; extraMatches = []; resultMatches = [];
@@ -18522,6 +18626,8 @@ function _stageScreenForSave() {
   return currentScreen;
 }
 function showScreenRaw(id) {
+if (window._amHost && !_HOST_SCREEN_RE.test(id)) { _hostStay(); return; }
+if (id === 'screen-0' && !_canMatchList()) id = 'screen-community';
 document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
 const el = document.getElementById(id);
 if (el) el.classList.add('active');
@@ -18567,6 +18673,7 @@ return 'pill-진행';
 var _deletingMatchIds = new Set();
 var _deletedMatchIds = new Set();
 function renderMatchList() {
+if (!_canMatchList()) { const _g = document.getElementById('list-grid'); if (_g) { _g.innerHTML = ''; delete _g.dataset.sig; } return; }
 try { s0SidebarInit(); } catch (e) {}
 const allList = dbLoad().filter(function(m){ return !_deletedMatchIds.has(m.id); });
 const query = (document.getElementById('match-search-input')?.value || '').trim().toLowerCase();
@@ -18746,6 +18853,7 @@ setInterval(function() {
       if (!remote && _seenRemote && match && match.id === want) {
         _seenRemote = false;
         match = null;
+        if (window._amHost) { _amHostEnded(); return; }
         toast('이 내전이 삭제되어 목록으로 이동합니다', 'err');
         try { goToList(); } catch (e) {}
         return;
@@ -18992,7 +19100,7 @@ function renderRecruitList() {
     const remain = _formatCountdown(r.deadline);
     const diff = r.deadline - now;
     const remainCls = diff <= 0 ? 'recruit-countdown' : diff < 3600000 ? 'recruit-countdown' : diff < 86400000 ? 'recruit-countdown warn' : 'recruit-countdown safe';
-    const tierStr = r.tierAny ? '티어 무관' : `${TIER_KO_MAP[r.tierMin]||r.tierMin} ~ ${TIER_KO_MAP[r.tierMax]||r.tierMax}`;
+    const tierStr = r.tierAny ? '티어 무관' : `${TIER_KO_MAP[r.tierMin]||_escHtml(r.tierMin)} ~ ${TIER_KO_MAP[r.tierMax]||_escHtml(r.tierMax)}`;
     const startStr = r.startTime ? new Date(r.startTime).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
     item.innerHTML = `
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
@@ -20853,8 +20961,7 @@ window.onCmBannerChange      = onCmBannerChange;
   const isInvite = await handleInviteParam().catch(() => false);
   if (isInvite) return;
   // 커뮤니티 직접 링크 처리 (?cid=xxx)
-  const isCidParam = await handleCidParam().catch(() => false);
-  if (isCidParam) return;
+  //   내전 목록은 관리자만 볼 수 있어서, 로그인 정보를 되살린 다음에 처리해요 (아래 handleCidParam)
   applyRole(false);
   if (localStorage.getItem('injeong_admin')) {
     const savedCid = localStorage.getItem('injeong_community');
@@ -20879,6 +20986,7 @@ window.onCmBannerChange      = onCmBannerChange;
     }
   }
   renderCommunityList();
+  await handleCidParam().catch(() => false);
   await loadRecruits();
 
 }
@@ -25479,8 +25587,8 @@ async function applyMatchRating(rm) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         communityId: cid, season: season, token: token,
-        adminId: _loginId || '',
-        adminPw: _loginPw || '',
+        adminId: localStorage.getItem('injeong_login_id') || '',
+        adminPw: localStorage.getItem('injeong_pw_hash') || '',
         ratings: newRatings, logs: logs, matchKey: matchKey
       })
     });
@@ -25851,7 +25959,7 @@ function copyMatchesLink() {
   if (!cid) { toast('커뮤니티 정보가 없습니다', 'err'); return; }
   var url = location.origin + '/matches.html?cid=' + encodeURIComponent(cid) + (svid ? '&server_id=' + encodeURIComponent(svid) : '');
   navigator.clipboard.writeText(url).then(function() {
-    toast('내전 목록 링크가 복사됐습니다', 'ok');
+    toast('내전 목록 링크가 복사됐습니다 (관리자 로그인한 사람만 볼 수 있어요)', 'ok');
   }).catch(function() {
     prompt('링크를 복사하세요:', url);
   });
@@ -31170,19 +31278,8 @@ function showLaneMismatchPopup(opts) {
   // ── 분석 코드 Firebase 저장 헬퍼 ───────────────
   async function _saveCodeToFirebase(code, matchId) {
     var cid = window._currentCommunityId || (typeof match !== 'undefined' && match && match.communityId) || 'default';
-    var token = localStorage.getItem('injeong_session_token') || '';
-    // communities/{cid}/matches/{matchId} 하위는 publicWrite 허용 경로
-    var path = 'communities/' + cid + '/matches/' + matchId + '/_analysisCode';
-    var data = { code: code, ts: Date.now() };
-    var res = await fetch('https://api.roonging.com/db-write', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Session-Token': token },
-      body: JSON.stringify({ path: path, data: data })
-    });
-    var resJson = await res.json().catch(function(){ return null; });
-    if (!res.ok || (resJson && resJson.ok === false)) {
-      throw new Error((resJson && resJson.error) || 'db-write 실패');
-    }
+    // 관리자(또는 자율 내전 진행자 자기 내전)만 저장할 수 있어요
+    await _workerWrite('communities/' + cid + '/matches/' + matchId + '/_analysisCode', { code: code, ts: Date.now() }, 'admin');
   }
 
   // ── 분석 코드 발급 (관리자) ───────────────────
@@ -35630,6 +35727,9 @@ async function _hrLoad() {
 @keyframes gxDot{60%{transform:scale(1.15)}to{color:#0C1017;background:linear-gradient(135deg,#7FF0E2,#E8CB86);border-color:transparent;box-shadow:0 0 0 4px rgba(43,217,197,.1)}}
 .gx-flow b{display:block;font-size:14px;font-weight:800;color:#F0EDE6;margin:5px 0 2px}.gx-flow small{display:block;font-size:12.3px;line-height:1.6;color:#8E98A7}
 .gx-flow em,.gx-role em{font-style:normal;color:#E8CB86;font-weight:700}
+.gx-pledge{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:14px 16px;border-radius:14px;background:linear-gradient(120deg,rgba(43,217,197,.10),rgba(232,203,134,.05));border:1px solid rgba(43,217,197,.24)}.gx-pledge>i{font-style:normal;flex-shrink:0;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:rgba(43,217,197,.12);border:1px solid rgba(43,217,197,.25)}.gx-pledge b{display:block;font-size:14px;font-weight:800;color:#F0EDE6;margin-bottom:4px}.gx-pledge p{margin:0;font-size:12.5px;line-height:1.65;color:#B4BCC8}.gx-pledge em{font-style:normal;font-weight:700;color:#7FEBDD}.gx-pledge small{display:block;margin-top:6px;font-size:11px;line-height:1.5;color:#7D8797}.gx-step.on .gx-pledge{animation:gxPop .5s cubic-bezier(.2,.8,.2,1) .2s both}.gx-tip-pledge{margin-bottom:12px}
+.s0-pledge-m{display:none;margin:6px 0 0;padding:7px 10px;border-radius:9px;font-size:11.5px;line-height:1.5;color:var(--rg-t2,#B8C0CC);background:rgba(43,217,197,.07);border:1px solid rgba(43,217,197,.2)}.s0-pledge-m b{color:#7FEBDD;font-weight:700}@media (max-width:768px){.s0-pledge-m{display:block}}
+.s0-pledge{background:linear-gradient(150deg,rgba(43,217,197,.08),rgba(17,21,29,.9) 60%)!important;border-color:rgba(43,217,197,.22)!important}.s0-pledge p{margin:0;font-size:12px;line-height:1.65;color:var(--rg-t2,#B8C0CC)}.s0-pledge p b{color:#7FEBDD;font-weight:700}.s0-pledge small{font-size:10.5px;line-height:1.5;color:var(--rg-t4,#7D8797)}
 .gx-tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:12.5px;line-height:1.6;color:#A3ACBA;background:linear-gradient(90deg,rgba(43,217,197,.08),rgba(43,217,197,.02));border:1px solid rgba(43,217,197,.18)}.gx-tip b{color:#E9ECF1}.gx-tip i{font-style:normal}
 .gx-dc{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:#11141C;border:1px solid rgba(255,255,255,.06);margin-bottom:14px}
 .gx-msg{display:flex;gap:10px;align-items:flex-start}
