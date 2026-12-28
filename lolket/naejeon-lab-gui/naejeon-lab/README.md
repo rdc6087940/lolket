@@ -54,7 +54,7 @@ model/players.json                      예전 페이지 호환용 (전체 합�
 ## 3. 설정
 - `.env` 의 `RIOT_API_KEY=` 에 Riot 개발 키 입력 (https://developer.riotgames.com).
   - 개발 키는 24시간마다 만료됩니다. 수집 중에 만료되면 창은 그대로 두고 `.env` 의 키만 새 키로 바꿔 저장하면 자동으로 이어갑니다.
-  - 키가 없으면 예전처럼 deeplol 만으로 수집합니다 (정확도 낮음).
+  - 키가 없으면 새 경기를 수집하지 않습니다.
   - 예전 버전을 쓰던 폴더는 `.env` 에 `RIOT_API_KEY=` 줄이 없으니 직접 한 줄 추가하세요.
 - `members.txt` : `members.bat` 실행 → deeplol 롤하냥 멤버를 **puuid**로 자동 작성 (닉네임이 바뀌어도 안전).
   내전 N판 이상만 넣으려면 실행할 때 숫자 입력 (예: 20). 직접 쓸 때는 한 줄에 `puuid` 또는 `닉네임#태그`
@@ -64,7 +64,15 @@ model/players.json                      예전 페이지 호환용 (전체 합�
 멤버는 지금과 같은 members.txt (deeplol puuid) 를 그대로 씁니다. Riot puuid 는 닉네임#태그로 자동 연결하고,
 닉네임으로 못 찾은 사람은 경기 상세에서 같은 경기의 deeplol 기록과 챔피언으로 짝지어 자동 연결합니다.
 
-**Riot API 를 쓰면 좋아지는 점**
+**deeplol 요청 (기본: 멤버 명단만)**: `collect.deeplol_mode: roster` 가 기본이라 deeplol 에는 커뮤니티당 1회(멤버 명단)만 요청합니다.
+경기 목록·상세는 전부 Riot API 로 받고, deeplol 에서만 오는 경기 당시 티어·AI 점수는 수식에서 뺍니다.
+예전처럼 deeplol 경기 기록까지 받으려면 `full` 로 바꾸세요 (요청이 수천~수만 회라 403 으로 차단될 수 있음).
+403 을 받으면 그 실행에서는 deeplol 요청을 멈추고 저장된 명단으로 이어갑니다.
+
+**내전 티어 (`lab/tiers.py`)**: 업로드할 때마다 라인별 AI 점수를 커뮤니티 최고티어 분포에 맞춰 티어로 바꿔 `model/communities/<ID>/tiers.json` 으로 같이 올립니다.
+판수 0 라인은 언랭, 가장 많이 한 라인이 대표 내전 티어이고, 판수가 적으면 본인 최고티어 쪽으로 당깁니다. 학습을 다시 하지 않고 '업로드만' 눌러도 새로 계산됩니다.
+
+**Riot API 를 쓰면 좋아지는 점 (아래 표의 deeplol 은 full 기준)**
 | | deeplol 만 | Riot API + deeplol |
 |---|---|---|
 | 멤버별 경기 목록 | 최근 약 150판까지만 | Riot 이 보관하는 기간 전부 (type=tourney) |

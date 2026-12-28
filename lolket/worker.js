@@ -5285,6 +5285,66 @@ function _dmTierLabel(ti) {
   return ti.base + (HIGH.indexOf(ti.base) >= 0 ? ' ' + ti.lp + 'LP' : ' ' + ['', 'I', 'II', 'III', 'IV'][ti.div]);
 }
 
+// ── 🎖️ 내전 티어 (커뮤니티 설정 communities_info/{cid}/customTier = { on, pct } 에서 켠 곳만) ──
+//   분석 랩이 올린 model/communities/{cid}/tiers.json 의 대표 내전 티어를 최고티어에 pct% 만큼 섞어요 · 임시티어는 그대로
+//   ※ rg-ctier.js 와 계산이 같아야 해요 (티어 값: 아이언4 = 0, 한 단계마다 +100, 마스터 이상 = 2800 + LP)
+const _CT_BASE = 'https://raw.githubusercontent.com/rdc6087940/lolket/main/model/communities/';
+const _CT_B = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'], _CT_H = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
+function _ctVal(ti) { return _CT_H.indexOf(ti.base) >= 0 ? 2800 + Math.max(0, ti.lp || 0) : _CT_B.indexOf(ti.base) * 400 + (4 - ti.div) * 100; }
+function _ctTi(v, capBase) {
+  if (v >= 2800) {
+    const lp = Math.round(v - 2800), i = lp >= 1000 ? 2 : lp >= 500 ? 1 : 0;
+    return { base: _CT_H[Math.min(i, Math.max(0, _CT_H.indexOf(capBase)))], div: 1, lp };
+  }
+  const k = Math.max(0, Math.min(27, Math.floor(v / 100 + .5)));
+  return { base: _CT_B[k >> 2], div: 4 - (k & 3), lp: 0 };
+}
+// 꺼져 있으면 null. 켜져 있는데 파일이 없으면(아직 분석 전) 모두 '내전 기록 없음'으로 봐요
+async function _ctLoad(env, cid) {
+  try {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ''))) return null;
+    const { authQ } = _dmBase(env, cid);
+    const c = await _dmRd(`${env.FB_DATABASE_URL}/communities_info/${cid}/customTier.json${authQ}`);
+    if (!c || !(c.on === true || c.on === 'true')) return null;
+    const r = await fetch(`${_CT_BASE}${cid}/tiers.json`, { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok && r.status !== 404) return null;   // 일시 오류면 섞지 않고 원래 티어로
+    const d = r.ok ? await r.json() : null, by = (d && d.players) || {}, nm = {};
+    for (const pu in by) for (const n of by[pu].n || []) if (!nm[n]) nm[n] = pu;
+    return { pct: Math.max(0, Math.min(100, Math.round(Number(c.pct) || 0))), by, nm };
+  } catch (e) { return null; }
+}
+function _ctFind(ct, w) {
+  if (!ct || !w) return null;
+  const pu = w.dl && ct.by[w.dl] ? w.dl : ct.nm[(String(w.name || '').trim() + '#' + String(w.tag || '').trim()).toLowerCase()];
+  return pu ? Object.assign({ pu }, ct.by[pu]) : null;
+}
+// 최고티어 ti 에 대표 내전 티어 섞기 → { ti, base, none, mark }  (꺼짐 · 티어 없음 = null)
+function _ctBlend(ct, w, ti) {
+  if (!ct || !ti) return null;
+  const rec = _ctFind(ct, w), c = rec && rec.l && rec.l[rec.m];
+  if (!c) return { ti, base: ti, none: true, mark: { b: _dmTierLabel(ti), n: 1, p: ct.pct } };
+  const cti = _ctTi(c[0], 'CHALLENGER'), cap = _CT_H.indexOf(ti.base) >= _CT_H.indexOf(cti.base) ? ti.base : cti.base, v = _ctVal(ti);
+  return { ti: ct.pct ? _ctTi(v + (c[0] - v) * ct.pct / 100, cap) : ti, base: ti, none: false, mark: { b: _dmTierLabel(ti), c: _dmTierLabel(cti), l: rec.m, p: ct.pct } };
+}
+// 디스코드 내전 참가: 이 사람이 쓸 티어 (꺼진 커뮤니티 = null → 원래 방식 그대로)
+//   임시티어가 있으면 임시티어 그대로 · 없으면 (등록한 최고티어 → 저장된 최고티어 → 현재 티어)에 내전 티어를 섞어요
+async function _ctJoin(env, cid, w, typed, curTier) {
+  const ct = await _ctLoad(env, cid); if (!ct) return null;
+  const { C, authQ } = _dmBase(env, cid);
+  const [temps, peaks, nicks] = await Promise.all([_dmRd(`${C}/temp_tiers.json${authQ}`), _dmRd(`${C}/peak_tiers_cache.json${authQ}`), _dmRd(`${C}/nickname_current.json${authQ}`)]);
+  const rec = _ctFind(ct, w), k = (String(w.name || '').trim() + '#' + String(w.tag || '').trim()).toLowerCase();
+  let dl = null;
+  for (const pu in nicks || {}) if (typeof nicks[pu] === 'string' && nicks[pu].toLowerCase() === k) { dl = pu; break; }
+  dl = dl || (rec && rec.pu) || null;
+  const tt = dl && temps ? _dmParseTier(temps[dl]) : null;
+  if (tt) return { ti: tt, mark: null, temp: true };
+  if (/임시/.test(String(typed || ''))) return null;
+  const b = _dmParseTier(typed) || (dl && peaks && _dmParseTier(peaks[dl])) || _dmParseTier(curTier);
+  return _ctBlend(ct, { dl, name: w.name, tag: w.tag }, b);
+}
+const _CT_LN = ['탑', '정글', '미드', '원딜', '서폿'];
+function _ctNote(m) { return !m ? '' : m.n ? '\n🎖️ 내전 기록이 없어 최고티어로 참가했어요' : `\n🎖️ 내전 티어 반영: 최고 **${m.b}** + 내전 **${m.c}** (${_CT_LN[m.l]}) ${m.p}%`; }
+
 // ── 멸망전 공용: DB 읽기 · 점수표 · 연동 인원 (스크림 디스코드 버튼에서도 써요) ──
 async function _dmRd(url) { try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; } }
 function _dmPut(url, v) { return fetch(url, { method: v === null ? 'DELETE' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: v === null ? undefined : JSON.stringify(v) }); }
@@ -5306,6 +5366,7 @@ function _dmApplyApps(pool, apps, tbl) {
     const a = by[String(p.did)]; if (!a) return;
     const ti = _dmParseTier(a.tier); if (!ti) return;
     const adv = Number(a.adv) || 0;
+    p.tmp = p.src === 'temp' || undefined; p.base = a.baseTier || undefined;
     p.tier = _dmTierLabel(ti); p.src = 'app'; p.adv = adv || 0;
     p.scores = {}; _DM_LANES.forEach(l => { const b = _dmScore(tbl, ti, l); p.scores[l] = b == null ? null : Math.round((b - adv) * 100) / 100; });
   });
@@ -5313,17 +5374,17 @@ function _dmApplyApps(pool, apps, tbl) {
 }
 async function _dmLoadPool(env, cid) {
   const { C, authQ } = _dmBase(env, cid);
-  const [profiles, temps, peaks, cur, tbl, nicks, dlc, extra] = await Promise.all([
+  const [profiles, temps, peaks, cur, tbl, nicks, dlc, extra, ct] = await Promise.all([
     _dmRd(`${C}/discord_profiles.json${authQ}`), _dmRd(`${C}/temp_tiers.json${authQ}`), _dmRd(`${C}/peak_tiers_cache.json${authQ}`),
     _dmRd(`${C}/doom_tier_cache.json${authQ}`), _dmTable(env, cid), _dmRd(`${C}/nickname_current.json${authQ}`), _dmRd(`${C}/doom_tier_cache_dl.json${authQ}`),
-    _dmRd(`${C}/doom_extra_members.json${authQ}`),
+    _dmRd(`${C}/doom_extra_members.json${authQ}`), _ctLoad(env, cid),
   ]);
   const key = (n, t) => (String(n || '').trim() + '#' + String(t || '').trim()).toLowerCase();
   // 닉네임#태그 → 딥롤 puuid (디스코드 프로필에 딥롤 puuid 가 없어도 같은 사람으로 묶으려고)
   const dlByName = {};
   Object.entries(nicks || {}).forEach(([dl, nt]) => { if (typeof nt === 'string' && nt.indexOf('#') > 0 && !dlByName[nt.toLowerCase()]) dlByName[nt.toLowerCase()] = dl; });
   // 티어: 임시 → 소환사 계정 등록 때 넣은 최고/임시 티어 → 최고 → (딥롤에서 불러온 최고/현재) → 현재 솔랭
-  const tierOf = (dl, rp, highTier) => {
+  const tierOf0 = (dl, rp, highTier) => {
     let ti = null;
     const tt = dl && temps ? temps[dl] : null;
     if (tt && (ti = _dmParseTier(tt))) return { ti, src: 'temp' };
@@ -5335,6 +5396,13 @@ async function _dmLoadPool(env, cid) {
     if (cc && (ti = _dmParseTier(cc))) return { ti, src: 'cur' };
     return { ti: null, src: null };
   };
+  // 🎖️ 내전 티어를 켠 커뮤니티: 임시티어가 아니면 섞은 티어로 (src: ct = 섞음 · nct = 내전 기록 없음 · base = 섞기 전 티어)
+  const tierOf = (dl, rp, highTier, name, tag) => {
+    const t = tierOf0(dl, rp, highTier);
+    if (!ct || !t.ti || t.src === 'temp' || /임시/.test(String(highTier || ''))) return t;
+    const b = _ctBlend(ct, { dl, name, tag }, t.ti);
+    return { ti: b.ti, src: b.none ? 'nct' : 'ct', base: _dmTierLabel(b.base) };
+  };
   const list = [], usedDl = {}, usedName = {}, usedRp = {};
   Object.entries(profiles || {}).forEach(([did, p]) => {
     if (!p || !p.riotName) return;
@@ -5343,10 +5411,10 @@ async function _dmLoadPool(env, cid) {
     // 같은 롤 계정을 여러 디스코드 계정이 등록했으면 한 번만 보여요
     if ((dl && usedDl[dl]) || usedName[nk] || (rp && usedRp[rp])) return;
     if (dl) usedDl[dl] = 1; usedName[nk] = 1; if (rp) usedRp[rp] = 1;
-    const { ti, src } = tierOf(dl, rp, p.highTier);
+    const { ti, src, base } = tierOf(dl, rp, p.highTier, p.riotName, p.riotTag);
     const scores = {}; _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
     list.push({ did: String(p.discordId || did), dc: true, name: p.riotName, tag: p.riotTag || '', dlPuuid: dl, riotPuuid: rp, mainLane: p.mainLane || '', subLanes: p.subLanes || [], icon: p.icon || null,
-      discordName: p.discordName || '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dl && dlc && dlc[dl]) });
+      discordName: p.discordName || '', tier: ti ? _dmTierLabel(ti) : '', src, base, scores, tried: !!(dl && dlc && dlc[dl]) });
   });
   // 디스코드 연동이 없는 커뮤니티 멤버 (nickname_current: 딥롤 puuid → 닉네임#태그)
   Object.entries(nicks || {}).forEach(([dl, nt]) => {
@@ -5355,10 +5423,10 @@ async function _dmLoadPool(env, cid) {
     const nk = nt.toLowerCase();
     if (usedDl[dl] || usedName[nk]) return;   // 이미 디스코드 연동으로 나온 사람 · 같은 닉네임 중복은 빼요
     usedDl[dl] = 1; usedName[nk] = 1;
-    const { ti, src } = tierOf(dl, null, null);
+    const { ti, src, base } = tierOf(dl, null, null, nt.slice(0, ix), nt.slice(ix + 1));
     const scores = {}; _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
     list.push({ did: 'dl:' + dl, dc: false, name: nt.slice(0, ix), tag: nt.slice(ix + 1), dlPuuid: dl, riotPuuid: null, mainLane: '', subLanes: [], icon: null,
-      discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dlc && dlc[dl]) });
+      discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, base, scores, tried: !!(dlc && dlc[dl]) });
   });
   // 관리자가 멸망전에 직접 추가한 소환사 (디스코드 연동 · 전적 페이지 명단에 없는 사람) — doom_extra_members/{딥롤 puuid} = { name, tag, at }
   Object.entries(extra || {}).forEach(([dl, x]) => {
@@ -5366,10 +5434,10 @@ async function _dmLoadPool(env, cid) {
     const nk = key(x.name, x.tag);
     if (usedDl[dl] || usedName[nk]) return;
     usedDl[dl] = 1; usedName[nk] = 1;
-    const { ti, src } = tierOf(dl, null, null);
+    const { ti, src, base } = tierOf(dl, null, null, x.name, x.tag);
     const scores = {}; _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
     list.push({ did: 'dl:' + dl, dc: false, manual: true, name: String(x.name), tag: String(x.tag || ''), dlPuuid: dl, riotPuuid: null, mainLane: '', subLanes: [], icon: null,
-      discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, scores, tried: !!(dlc && dlc[dl]) });
+      discordName: '', tier: ti ? _dmTierLabel(ti) : '', src, base, scores, tried: !!(dlc && dlc[dl]) });
   });
   return list;
 }
@@ -6017,13 +6085,14 @@ async function _scEnsureTier(env, cid, p, lane) {
     } else apiFail = true;
   } catch (e) { apiFail = true; }
   if (!v && apiFail) return { error: `딥롤에서 "${who}" 티어 정보를 불러오지 못했어요 (딥롤 일시 오류). 잠시 후 다시 신청해 주세요` };
-  const ti = v ? _dmParseTier(v) : null;
+  let ti = v ? _dmParseTier(v) : null;
   try { await fetch(`${C}/doom_tier_cache_dl/${dl}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v ? Object.assign({}, v, { at: Date.now() }) : { tier: 'UNRANKED', lp: 0, src: 'none', at: Date.now() }) }); } catch (e) {}
   if (!ti) return { error: `"${who}" 계정은 솔로랭크 티어 기록이 없어(언랭) 점수를 계산할 수 없어요. 관리자에게 임시 티어 등록을 요청한 뒤 다시 신청해 주세요` };
+  const cb = _ctBlend(await _ctLoad(env, cid), { dl, name: p.name, tag: p.tag }, ti); if (cb) ti = cb.ti;   // 🎖️ 내전 티어
   const tbl = await _dmTable(env, cid), sc = _dmScore(tbl, ti, lane);
   if (sc == null) return { error: `"${who}" 티어(${_dmTierLabel(ti)})는 확인했지만 커뮤니티 점수표에 이 티어 점수가 없어 점수를 계산할 수 없어요. 관리자에게 문의해 주세요` };
   // 다시 읽은 티어로 신청 정보 채우기
-  p.tier = _dmTierLabel(ti); p.src = v.src === 'cur' ? 'cur' : 'peak'; p.dlPuuid = dl;
+  p.tier = _dmTierLabel(ti); p.src = cb ? (cb.none ? 'nct' : 'ct') : v.src === 'cur' ? 'cur' : 'peak'; p.dlPuuid = dl;
   p.scores = p.scores || {}; _DM_LANES.forEach(l => { p.scores[l] = _dmScore(tbl, ti, l); });
   return { ok: true, refreshed: true };
 }
@@ -6193,6 +6262,15 @@ async function handleDoom(request, env) {
     return _dmApplyApps(pool, apps, tbl);
   };
   // 🧪 더미 테스트 멸망전도 일반 멸망전과 똑같이 열려요 (첫 화면 홍보 · 오버레이 후원 배너에서만 빠져요)
+  // 🎖️ 참가 신청서: 고른 최고티어에 내전 티어를 섞어요 (임시티어인 사람은 그대로) → { ti, base, ct }
+  const ctApp = async (who, t0) => {
+    const ct = await _ctLoad(env, cid); if (!ct) return { ti: t0, base: null, ct: null };
+    const rec = _ctFind(ct, { dl: who.dlPuuid, name: who.name, tag: who.tag }), dl = who.dlPuuid || (rec && rec.pu);
+    const tt = dl && !/[.#$\[\]\/]/.test(dl) ? await rd(`${C}/temp_tiers/${dl}.json${authQ}`) : null;
+    if (tt && _dmParseTier(tt)) return { ti: t0, base: null, ct: null };
+    const b = _ctBlend(ct, { dl, name: who.name, tag: who.tag }, t0);
+    return { ti: b.ti, base: _dmTierLabel(b.base), ct: b.mark };
+  };
   const doomOf = async (doomId) => idOk(doomId) ? await rd(`${C}/dooms/${doomId}.json${authQ}`) : null;
   const teamsOf = async (doomId) => {
     const t = await rd(`${C}/doom_teams/${doomId}.json${authQ}`) || {};
@@ -6859,8 +6937,9 @@ async function handleDoom(request, env) {
       }
       const slot = String(body.slot || '');
       if (!_dmSlotOk(slot)) return json({ ok: false, error: '고티어 · 저티어와 라인을 골라 주세요' }, 400);
-      const ti = _dmParseTier(body.tier);
-      if (!ti) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+      const t0 = _dmParseTier(body.tier);
+      if (!t0) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+      const { ti, base: baseTier, ct: ctMark } = await ctApp(who, t0);
       const terms = (Array.isArray(d.appTerms) ? d.appTerms : []).filter(Boolean);
       if (!proxy && terms.length) {
         const ag = Array.isArray(body.agreed) ? body.agreed : [];
@@ -6874,7 +6953,7 @@ async function handleDoom(request, env) {
       const a = {
         did: who.did, name: String(who.name).slice(0, 40), tag: String(who.tag || '').slice(0, 10), dlPuuid: who.dlPuuid || null,
         dcName: String(who.dcName || '').slice(0, 40), avatar: who.avatar || (prev && prev.avatar) || null,
-        slot, tier: _dmTierLabel(ti), comment: String(body.comment || '').trim().slice(0, 200),
+        slot, tier: _dmTierLabel(ti), baseTier, ct: ctMark, comment: String(body.comment || '').trim().slice(0, 200),
         // 칸을 바꾸면 그 칸의 맨 뒤로 (선착순) · 같은 칸이면 순서 그대로
         at: prev && prev.slot === slot ? prev.at : now, upAt: now,
         byAdmin: proxy ? true : null,
@@ -7339,8 +7418,9 @@ async function handleDoom(request, env) {
       const ag = Array.isArray(body.agreed) ? body.agreed : [];
       if (ag.length !== terms.length || !ag.every(v => v === true)) return json({ ok: false, error: '참가 조건을 모두 확인해 주세요' }, 400);
     }
-    const ti = _dmParseTier(body.tier);
-    if (!ti) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+    const t0 = _dmParseTier(body.tier);
+    if (!t0) return json({ ok: false, error: '최고 티어를 골라 주세요' }, 400);
+    const { ti, base: baseTier, ct: ctMark } = await ctApp(who, t0);
     const lanes = _DM_LANES.filter(l => Array.isArray(body.lanes) && body.lanes.indexOf(l) >= 0);
     if (!lanes.length) return json({ ok: false, error: '희망 라인을 하나 이상 골라 주세요' }, 400);
     // 어드밴티지: 라인 점수에서 빼요 · 마이너스면 패널티(점수가 올라가요) · -50 ~ 50
@@ -7350,7 +7430,7 @@ async function handleDoom(request, env) {
     const a = {
       did: who.did, name: String(who.name).slice(0, 40), tag: String(who.tag || '').slice(0, 10), dlPuuid: who.dlPuuid,
       dcName: String(who.dcName || '').slice(0, 40), avatar: who.avatar || (prev && prev.avatar) || null,
-      tier: _dmTierLabel(ti), lanes, comment: String(body.comment || '').trim().slice(0, 300), adv,
+      tier: _dmTierLabel(ti), baseTier, ct: ctMark, lanes, comment: String(body.comment || '').trim().slice(0, 300), adv,
       agreedTerms: proxy ? ((prev && prev.agreedTerms) || null) : (terms.length ? terms : null), agreedAt: proxy ? ((prev && prev.agreedAt) || null) : (terms.length ? Date.now() : null),
       byAdmin: proxy ? true : ((prev && prev.byAdmin && !dUser) || null),
       at: (prev && prev.at) || Date.now(), upAt: Date.now(),
@@ -7381,6 +7461,7 @@ async function handleDoom(request, env) {
   if (action === 'refresh-dl') {
     if (!dUser && !isAdmin) return json({ ok: false, error: '디스코드 로그인이 필요해요' }, 401);
     const dls = (Array.isArray(body.dls) ? body.dls : []).map(String).filter(x => x && x.length <= 200 && !/[.#$\[\]\/]/.test(x)).slice(0, 8);
+    const ct = await _ctLoad(env, cid);
     const tbl = await table(), out = {}, patch = {};
     const D = ['', 'I', 'II', 'III', 'IV'], NODIV = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
     await Promise.all(dls.map(async (dl) => {
@@ -7396,9 +7477,9 @@ async function handleDoom(request, env) {
       } catch (e) {}
       const rec = v ? Object.assign(v, { at: Date.now() }) : { tier: 'UNRANKED', lp: 0, src: 'none', at: Date.now() };
       patch[dl] = rec;
-      const ti = v ? _dmParseTier(v) : null, scores = {};
+      const t0 = v ? _dmParseTier(v) : null, cb = _ctBlend(ct, { dl }, t0), ti = cb ? cb.ti : t0, scores = {};
       _DM_LANES.forEach(l => { scores[l] = _dmScore(tbl, ti, l); });
-      out[dl] = { tier: ti ? _dmTierLabel(ti) : '', src: ti ? (v.src === 'cur' ? 'cur' : 'peak') : null, scores };
+      out[dl] = { tier: ti ? _dmTierLabel(ti) : '', src: ti ? (cb ? (cb.none ? 'nct' : 'ct') : v.src === 'cur' ? 'cur' : 'peak') : null, base: cb ? _dmTierLabel(cb.base) : undefined, scores };
     }));
     if (Object.keys(patch).length) { try { await fetch(`${C}/doom_tier_cache_dl.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) }); } catch (e) {} }
     return json({ ok: true, updated: out });
@@ -12082,6 +12163,10 @@ async function handleJoinMatch(riotName, riotTag, laneInput, subLanesInput, matc
     if (_autoLanes) { mainLane = _autoLanes.mainLane; _autoSubLanes = _autoLanes.subLanes; }
   }
 
+  // 🎖️ 내전 티어를 켠 커뮤니티: 최고티어 + 내전 티어 (임시티어는 그대로)
+  const _ctr = await _ctJoin(env, targetCid, { name: riotName, tag: riotTag }, highTierInput, tierFull);
+  if (_ctr) { tierStr = _ctr.ti.base; tierFull = _dmTierLabel(_ctr.ti); }
+
   // 티어 제한
   const _tlDeny = _tierLimitDeny(matchData, tierStr, tierFull);
   if (_tlDeny) return discordFollowup(appId, token, _tlDeny, env);
@@ -12094,6 +12179,7 @@ async function handleJoinMatch(riotName, riotTag, laneInput, subLanesInput, matc
     icon,
     tier: tierStr,
     tierFull,
+    ...(_ctr && _ctr.mark ? { ct: _ctr.mark } : {}),
     mainLane,
     subLane: _autoSubLanes || (Array.isArray(subLanesInput) ? subLanesInput.map(l => LANE_MAP[l] || l) : []),
     level,
@@ -12136,7 +12222,7 @@ async function handleJoinMatch(riotName, riotTag, laneInput, subLanesInput, matc
 
   return discordFollowup(appId, token,
     `✅ **${riotName}#${riotTag}** 참가 완료!\n` +
-    `${TIER_EMOJI[tierStr]||'❓'} 티어: **${tierFull}**\n` +
+    `${TIER_EMOJI[tierStr]||'❓'} 티어: **${tierFull}**${_ctNote(_ctr && _ctr.mark)}\n` +
     `${LANE_EMOJI[mainLane]||'🎮'} 주 포지션: **${mainLane ? ({top:'탑',jg:'정글',mid:'미드',bot:'원딜',sup:'서폿'}[mainLane] || mainLane) : '없음'}**\n` +
     `📋 내전: **${matchData.name || targetMatchId}**\n` +
     `👥 현재 대기 멤버: ${updatedMembers.length}명` +
@@ -12351,6 +12437,16 @@ async function handleJoinMatchDirect(riotName, riotTag, laneInput, subLanesInput
   const _autoLanes = await _autoLanesFromDeeplol(env, cid, riotName, riotTag);
   if (_autoLanes) { mainLane = _autoLanes.mainLane; subLanesMapped = _autoLanes.subLanes; }
 
+  // 🎖️ 내전 티어를 켠 커뮤니티: 최고티어 + 내전 티어 (임시티어는 그대로)
+  const _soloRaw = `${soloTier}${soloDivision&&!isManual?' '+soloDivision:''} ${soloLP&&!isManual?soloLP+'LP':''}`.trim();
+  const _ctrD = await _ctJoin(env, cid, { name, tag }, isManual ? tierFull + (/임시/.test(highTierInput || '') ? ' (임시)' : '') : '', highTier || tierFull);
+  if (_ctrD) {
+    tierStr = soloTier = _ctrD.ti.base; tierFull = manualHighFull = highTier = _dmTierLabel(_ctrD.ti); isManual = true;   // highTier 도 같이 (내전 점수표가 highTier 를 먼저 봐요 · 원래 최고티어는 ct.b)
+    const _hi = _CT_H.indexOf(tierStr) >= 0;
+    manualHighDetail = _hi ? _ctrD.ti.lp + 'LP' : ['', 'I', 'II', 'III', 'IV'][_ctrD.ti.div];
+    soloDivision = manualHighDetail; if (_hi) soloLP = _ctrD.ti.lp;
+  }
+
   // 티어 제한
   const _tlDenyD = _tierLimitDeny(matchData, tierStr, tierFull);
   if (_tlDenyD) return discordFollowup(appId, token, _tlDenyD, env);
@@ -12361,6 +12457,7 @@ async function handleJoinMatchDirect(riotName, riotTag, laneInput, subLanesInput
     name, tag, icon, level, puuid,
     tier: tierStr,
     tierFull,
+    ...(_ctrD && _ctrD.mark ? { ct: _ctrD.mark } : {}),
     mainLane,         // 소문자: top, jg, mid, bot, sup
     subLane: subLanesMapped,
     highTier: (manualHighTier ? manualHighFull : null) || highTier || null,
@@ -12406,13 +12503,13 @@ async function handleJoinMatchDirect(riotName, riotTag, laneInput, subLanesInput
   await updateForumPostMembers(cid, matchId, env);
 
   // 완료 메시지
-  const origSoloTier = `${soloTier}${soloDivision&&!isManual?' '+soloDivision:''} ${soloLP&&!isManual?soloLP+'LP':''}`.trim();
+  const origSoloTier = _soloRaw;
   const leaveBtnDirect = [{ type: 1, components: [{ type: 2, style: 4, label: '❌ 참가 취소', custom_id: `leave_match__${cid}__${matchId}` }] }];
 
   return discordFollowup(appId, token,
     `✅ **${name}#${tag}** 참가 완료!\n` +
-    `${TIER_EMOJI[tierStr]||'❓'} 설정 티어: **${tierFull}**\n` +
-    `${manualHighTier ? `🏅 최고/임시 티어 (수동): **${manualHighFull}**\n` : `📊 현재 솔랭: **${origSoloTier||'언랭크'}**\n`}` +
+    `${TIER_EMOJI[tierStr]||'❓'} 설정 티어: **${tierFull}**${_ctNote(_ctrD && _ctrD.mark)}\n` +
+    `${_ctrD ? '' : manualHighTier ? `🏅 최고/임시 티어 (수동): **${manualHighFull}**\n` : `📊 현재 솔랭: **${origSoloTier||'언랭크'}**\n`}` +
     `${{top:'🛡️',jg:'🌲',mid:'⚡',bot:'🏹',sup:'🌟'}[mainLane]||'🎮'} 주 포지션: **${mainLane}**${subText}\n` +
     `📋 내전: **${matchData.name || matchId}**\n` +
     `👥 현재 대기 멤버: ${updatedMembers.length}명`, env, leaveBtnDirect);

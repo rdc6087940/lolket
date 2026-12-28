@@ -6,6 +6,8 @@
   - Riot 목록에서 빠진 경기를 찾는 보조 목록
 에 쓴다. 상세는 받은 그대로 저장한다.
 
+기본 설정(collect.deeplol_mode: roster)에서는 멤버 목록만 받고 경기 목록·상세는 요청하지 않는다.
+
 ※ 비공식 API: 예고 없이 바뀌거나 막힐 수 있다. 요청 간격을 두고 천천히 받는다.
 """
 import time
@@ -34,10 +36,13 @@ class DeepLol:
         self.interval = interval_s
         self.last = 0.0
         self.calls = 0
+        self.blocked = False      # 403(차단)을 받으면 이번 실행에서는 더 요청하지 않음
         self.log = log
         self._champ = None
 
     def get(self, path, params):
+        if self.blocked:
+            return 403, None
         for attempt in range(6):
             wait = self.interval - (time.time() - self.last)
             if wait > 0:
@@ -55,6 +60,10 @@ class DeepLol:
                     return 200, r.json()
                 except ValueError:
                     return 200, None
+            if r.status_code == 403:
+                self.blocked = True
+                self.log("  ⛔ deeplol 이 요청을 막았어요 (403) — 이번 실행에서는 deeplol 에 더 요청하지 않고 저장된 자료로 이어가요")
+                return 403, None
             if r.status_code in (429, 500, 502, 503, 504):
                 time.sleep(int(r.headers.get("Retry-After", 0) or 0) or 5 * (attempt + 1))
                 continue

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><script src="/rg-copy.js?v=1"></script>
+<head><script src="/rg-copy.js?v=1"></script><script src="/rg-ctier.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><!--rg-nozoom-->
 <script>
@@ -572,6 +572,9 @@ a{color:inherit}
 .src.temp{background:rgba(176,124,240,.16);color:#CBA6F7}
 .src.peak{background:var(--gold-s);color:var(--gold)}
 .src.cur{background:rgba(79,168,255,.14);color:var(--blue)}
+.src.ct{background:rgba(43,217,197,.16);color:#5FEBDA}
+.src.nct{background:rgba(255,255,255,.08);color:var(--dim)}
+.ct-line{margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(43,217,197,.07);border:1px solid rgba(43,217,197,.28);font-size:12.5px;line-height:1.5}.ct-line b{color:#5FEBDA}.ct-line.no{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14)}.ct-line.no b{color:inherit}.ap-meta .rgct-b{align-self:center}
 .dcm{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:5px;border-radius:4px;background:rgba(88,101,242,.18);color:#AAB2FF;vertical-align:-2px;font-style:normal}
 label .dcm{margin:0 2px}
 .src.adj{background:rgba(53,224,138,.14);color:var(--ok)}
@@ -2054,7 +2057,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   var KO = { top: '탑', jg: '정글', mid: '미드', bot: '원딜', sup: '서폿' };
   var EN = { top: 'TOP', jg: 'JGL', mid: 'MID', bot: 'BOT', sup: 'SUP' };
   var ST = { ready: '준비 중', open: '팀 모집', confirmed: '팀 확정', running: '진행 중', ended: '종료' };
-  var SRC = { temp: '임시', peak: '최고', cur: '현재', adj: '보정' };
+  var SRC = { temp: '임시', peak: '최고', cur: '현재', adj: '보정', ct: '내전반영', nct: '최고·내전X' };   // ct = 내전 티어를 섞은 티어 · nct = 내전 기록이 없어 최고티어 그대로
   var COLORS = ['#4FA8FF', '#FF6B7A', '#3CE085', '#E8C26A', '#B07CF0', '#FF9F43', '#2BD9C5', '#F368E0'];
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
@@ -2469,7 +2472,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         (t.memo && (S.isAdmin || isCap) ? '<div class="memo in-card"><b>신청 메모</b>' + esc(t.memo) + '</div>' : '') +
         '<div class="rfoot">' + acts + '</div></article>' + (ent ? '</div>' : '');
     }).join('') + '</div>' +
-      '<div class="legend"><span>점수 = 커뮤니티 내전 점수표</span><span><i class="src temp">임시</i> 임시티어</span><span><i class="src peak">최고</i> 최고티어</span><span><i class="src cur">현재</i> 현재 솔랭 — 이 순서로 적용</span><span><i class="src adj">보정</i> 관리자가 고친 티어</span></div>';
+      '<div class="legend"><span>점수 = 커뮤니티 내전 점수표</span><span><i class="src temp">임시</i> 임시티어</span><span><i class="src peak">최고</i> 최고티어</span><span><i class="src cur">현재</i> 현재 솔랭 — 이 순서로 적용</span><span><i class="src adj">보정</i> 관리자가 고친 티어</span>' + (ctOn() ? '<span><i class="src ct">내전반영</i> 최고티어 + 내전 티어</span><span><i class="src nct">최고·내전X</i> 내전 기록이 없어 최고티어 그대로</span>' : '') + '</div>';
   }
   // ── 최종 출전 확정 (팀장 요청 → 관리자 승인) ──
   window.entryOpen = function (tid) {
@@ -3415,7 +3418,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
       '<header><span class="ap-av">' + (a.avatar ? '<img src="' + esc(a.avatar) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<b>' + esc(String(a.name || '?').charAt(0)) + '</b></span>' +
       '<div class="ap-nm"><b><span class="ap-nt">' + esc(a.name) + ' <small>#' + esc(a.tag) + '</small></span>' + (mine ? '<i class="ap-me">내 신청서</i>' : '') + (a.byAdmin ? '<i class="ap-adm">관리자 등록</i>' : '') + '</b>' +
         (a.dcName ? '<span>@' + esc(a.dcName) + '</span>' : '') + '</div></header>' +
-      '<div class="ap-meta"><span class="ap-tierc t-' + String(a.tier || 'none').split(/\s+/)[0].toLowerCase() + '">' + esc(a.tier || '티어 없음') + '</span>' + (adv ? '<span class="ap-advc' + (adv < 0 ? ' neg' : '') + '">어드밴티지 <b>' + adv + '</b>점' + (adv < 0 ? ' · 패널티' : '') + '</span>' : '') + '</div>' +
+      '<div class="ap-meta"><span class="ap-tierc t-' + String(a.tier || 'none').split(/\s+/)[0].toLowerCase() + '">' + esc(a.tier || '티어 없음') + '</span>' + (a.ct && window.RGCT ? RGCT.badge(a.ct) : '') + (adv ? '<span class="ap-advc' + (adv < 0 ? ' neg' : '') + '">어드밴티지 <b>' + adv + '</b>점' + (adv < 0 ? ' · 패널티' : '') + '</span>' : '') + '</div>' +
       '<div class="ap-lns">' + lanes + '</div>' +
       (a.comment ? '<p class="ap-cm">' + esc(a.comment) + '</p>' : '') +
       '<footer class="ap-ft">' + affH + (acts ? '<div class="ap-acts">' + acts + '</div>' : '') + '</footer></article>';
@@ -3486,16 +3489,30 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   };
   // ── 신청서 쓰기 ──
   var _ap = null;
+  // 🎖️ 내전 티어 (커뮤니티 설정에서 켠 곳만): 고른 최고티어 → 실제로 신청되는 티어 (임시티어인 사람은 그대로 · 저장할 때 서버가 다시 계산해요)
+  function ctOn() { var st = window.RGCT && RGCT.get(CID); return !!(st && st.on); }
+  function ctPrev(tierStr, p, who) {
+    var ti = parseTier(tierStr); if (!ti || !ctOn() || (p && (p.src === 'temp' || p.tmp))) return null;
+    return RGCT.blend(RGCT.get(CID), { dl: p && p.dlPuuid, name: (who || p || {}).name, tag: (who || p || {}).tag }, ti);
+  }
+  function ctLine(r) {
+    if (!r) return '';
+    var m = RGCT.mark(r);
+    return '<div class="ct-line' + (r.none ? ' no' : '') + '">🎖️ ' + (r.none ? '내전 기록이 없어 최고티어 <b>' + esc(tierKo(m.b)) + '</b> 그대로 신청돼요' : '신청 티어 <b>' + esc(tierKo(RGCT.label(r.ti))) + '</b> <small>= 최고 ' + esc(tierKo(m.b)) + ' + 내전 ' + esc(tierKo(m.c)) + ' (' + RGCT.LANES[m.l] + ') ' + m.p + '%</small>') + '</div>';
+  }
+  if (window.RGCT && CID && !DEMO) RGCT.load(CID);
   function appTerms() { return (S.doom && Array.isArray(S.doom.appTerms) ? S.doom.appTerms : []).filter(function (t) { return String(t || '').trim(); }); }
   // 신청서 열기 · target 있으면 관리자가 다른 소환사 대신 (target = 풀 항목 {did,name,tag,tier,…})
   async function apOpen(ma, target) {
     var terms = appTerms(), same = ma && Array.isArray(ma.agreedTerms) && JSON.stringify(ma.agreedTerms) === JSON.stringify(terms);
-    _ap = { tier: ma ? ma.tier : '', lanes: ma ? (ma.lanes || []).slice() : [], comment: ma ? ma.comment || '' : '', adv: ma ? (Number(ma.adv) || '') : '', edit: !!ma, hint: '',
+    _ap = { tier: ma ? (ma.baseTier || ma.tier) : '', lanes: ma ? (ma.lanes || []).slice() : [], comment: ma ? ma.comment || '' : '', adv: ma ? (Number(ma.adv) || '') : '', edit: !!ma, hint: '',
       target: target || null, agree: terms.map(function () { return !!same; }) };
     openModal('<div class="mini-spin"></div>');
     try { await ensurePool(); } catch (e) {}
     var p = poolBy(target ? target.did : myDid());
-    if (p && p.tier) { _ap.hint = p.tier + (p.src === 'temp' ? ' (임시)' : p.src === 'cur' ? ' (현재)' : ''); if (!_ap.tier) _ap.tier = p.tier; }
+    if (window.RGCT && CID && !DEMO) try { await RGCT.load(CID); } catch (e) {}
+    _ap.p = p || null; _ap.who = target || (S.me && S.me.profile) || null;
+    if (p && p.tier) { _ap.hint = (p.base || p.tier) + (p.src === 'temp' || p.tmp ? ' (임시)' : p.src === 'cur' ? ' (현재)' : ''); if (!_ap.tier) _ap.tier = p.base || p.tier; }
     drawApForm();
   }
   window.apEdit = async function () {
@@ -3572,7 +3589,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     return apOpen(a || null, { did: p.did, name: p.name, tag: p.tag, dcName: p.discordName });
   };
   function apScores() {
-    var ti = parseTier(_ap.tier), adv = Number(_ap.adv) || 0;
+    var ti = parseTier(_ap.tier), adv = Number(_ap.adv) || 0, cr = ctPrev(_ap.tier, _ap.p, _ap.who); if (cr) ti = cr.ti;
     return LANES.map(function (l) { var b = ti ? scoreOf(ti, l) : null; return { l: l, b: b, v: b == null ? null : r2a(b - adv) }; });
   }
   function apTierHtml() {
@@ -3597,6 +3614,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
   window._apSet = function (k, v) { _ap[k] = v; if (k === 'adv') apPrev(); if (k === 'comment') { var c = $('ap-cmn'); if (c) c.textContent = String(v).length + ' / 300'; } };
   function apPrev() {
     var el = $('ap-prev'); if (!el) return;
+    if ($('ap-ct')) $('ap-ct').innerHTML = ctLine(ctPrev(_ap.tier, _ap.p, _ap.who));
     var sc = apScores(), adv = Number(_ap.adv) || 0;
     LANES.forEach(function (l) { var s = sc.find(function (x) { return x.l === l; }), e = document.querySelector('.ap-lb[data-l="' + l + '"] .ap-lsc'); if (e) e.innerHTML = s.v == null ? '—' : s.v + (adv ? '<s>' + s.b + '</s>' : '') + '<span>점</span>'; });
     var sel = sc.filter(function (x) { return _ap.lanes.indexOf(x.l) >= 0; });
@@ -3621,7 +3639,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
         '<div><small>관리자가 대신 등록하는 소환사</small><b>' + esc(tg.name) + ' <em>#' + esc(tg.tag) + '</em></b><span>' + (tg.dcName ? '디스코드 @' + esc(tg.dcName) : '디스코드 연동 없음') + (_ap.hint ? ' · 등록된 티어 <i>' + esc(_ap.hint) + '</i>' : '') + '</span></div></div>'
       : '<div class="ap-acc"><span class="ap-av lg">' + (me && me.user && me.user.avatar ? '<img src="' + esc(me.user.avatar) + '" alt="">' : '') + '<b>' + esc(String(me.profile.name || '?').charAt(0)) + '</b></span>' +
         '<div><small>연결된 소환사 계정</small><b>' + esc(me.profile.name) + ' <em>#' + esc(me.profile.tag) + '</em></b><span>디스코드 ' + esc((me.user && me.user.name) || u.displayName || '') + (_ap.hint ? ' · 등록된 티어 <i>' + esc(_ap.hint) + '</i>' : '') + '</span></div></div>') +
-      '<div class="f"><label>최고 티어</label>' + apTierHtml() + '<div class="hint">점수는 최고 티어로 계산해요' + (_ap.hint ? ' · 처음엔 등록된 티어로 채워 뒀어요' : '') + '</div></div>' +
+      '<div class="f"><label>최고 티어</label>' + apTierHtml() + '<div class="hint">점수는 최고 티어로 계산해요' + (_ap.hint ? ' · 처음엔 등록된 티어로 채워 뒀어요' : '') + '</div><div id="ap-ct"></div></div>' +
       '<div class="f"><label>희망 라인 <span style="font-weight:500;color:var(--dim)">· 여러 개 고를 수 있어요</span></label><div class="ap-lbs">' + LANES.map(function (l) {
         var on = _ap.lanes.indexOf(l) >= 0;
         return '<button type="button" class="ap-lb' + (on ? ' on' : '') + '" data-l="' + l + '" style="--lc:' + LANE_C[l] + '" onclick="_apLane(\'' + l + '\')" aria-pressed="' + on + '"><i class="ap-ck">✓</i><span class="ap-li">' + laneIco(l, 34) + '</span><b>' + KO[l] + '</b><small>' + EN[l] + '</small><span class="ap-lsc"></span></button>';
@@ -5294,18 +5312,20 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var did = myDid(), mine = did && String(a.did) === did, cfg = clubCfg(), tv = tierVal(a.tier), cv = tierVal(cfg.cut);
     var off = cv != null && tv != null && ((slotG(a.slot) === 'hi' && tv < cv) || (slotG(a.slot) === 'lo' && tv >= cv));
     return '<div class="cp-p' + (mine ? ' me' : '') + (a.st === 'wait' ? ' w' : '') + '"' + (a.comment ? ' title="' + esc(a.comment) + '"' : '') + '><span class="cp-no">' + (a.st === 'wait' ? 'W' + a.wait : a.no) + '</span>' +
-      '<span class="cp-n"><b>' + esc(a.name) + (mine ? '<i class="ap-me">나</i>' : '') + '</b><small>' + esc(tierKo(a.tier)) + (off ? ' <em class="cp-off" title="경계 티어와 달라요">⚠</em>' : '') + '</small></span>' +
+      '<span class="cp-n"><b>' + esc(a.name) + (mine ? '<i class="ap-me">나</i>' : '') + '</b><small>' + esc(tierKo(a.tier)) + (a.ct && window.RGCT ? ' ' + RGCT.badge(a.ct) : '') + (off ? ' <em class="cp-off" title="경계 티어와 달라요">⚠</em>' : '') + '</small></span>' +
       (S.isAdmin && !(S.capps && S.capps.auc) ? '<button type="button" class="cp-x" title="이 신청 취소 (관리자)" onclick="cpCancelFor(\'' + esc(a.did) + '\',\'' + esc(a.name) + '\')">✕</button>' : '') + '</div>';
   }
   var _cp = null;
   async function cpForm(ma, target) {
     var terms = appTerms(), same = ma && Array.isArray(ma.agreedTerms) && JSON.stringify(ma.agreedTerms) === JSON.stringify(terms);
-    _cp = { slot: ma ? ma.slot : '', g: ma ? slotG(ma.slot) : '', tier: ma ? ma.tier : '', comment: ma ? ma.comment || '' : '', edit: !!ma, target: target || null, agree: terms.map(function () { return !!same; }), cur: ma || null };
+    _cp = { slot: ma ? ma.slot : '', g: ma ? slotG(ma.slot) : '', tier: ma ? (ma.baseTier || ma.tier) : '', comment: ma ? ma.comment || '' : '', edit: !!ma, target: target || null, agree: terms.map(function () { return !!same; }), cur: ma || null };
     openModal('<div class="mini-spin"></div>');
     try { await ensurePool(); } catch (e) {}
     var p = poolBy(target ? target.did : myDid());
-    if (p && p.tier && !_cp.tier) _cp.tier = p.tier;
-    if (!_cp.g && _cp.tier && clubCfg().cut) { var tv = tierVal(_cp.tier), cv = tierVal(clubCfg().cut); if (tv != null && cv != null) _cp.g = tv >= cv ? 'hi' : 'lo'; }
+    if (window.RGCT && CID && !DEMO) try { await RGCT.load(CID); } catch (e) {}
+    _cp.p = p || null; _cp.who = target || (S.me && S.me.profile) || null;
+    if (p && p.tier && !_cp.tier) _cp.tier = p.base || p.tier;
+    if (!_cp.g && _cp.tier && clubCfg().cut) { var _cr = ctPrev(_cp.tier, _cp.p, _cp.who), tv = tierVal(_cr ? RGCT.label(_cr.ti) : _cp.tier), cv = tierVal(clubCfg().cut); if (tv != null && cv != null) _cp.g = tv >= cv ? 'hi' : 'lo'; }
     drawCp();
   }
   window.cpOpen = function () {
@@ -5334,7 +5354,7 @@ if (/[?&]demo=/.test(location.search)) document.write('<script src="doom-demo.js
     var who = tg ? '<div class="ap-acc"><span class="ap-av lg"><b>' + esc(String(tg.name || '?').charAt(0)) + '</b></span><div><small>관리자가 대신 등록하는 소환사</small><b>' + esc(tg.name) + ' <em>#' + esc(tg.tag) + '</em></b><span>' + (tg.dcName ? '디스코드 @' + esc(tg.dcName) : '디스코드 연동 없음 · 팀장이면 관리자가 대신 호가해요') + '</span></div></div>'
       : '<div class="ap-acc"><span class="ap-av lg">' + (me.user && me.user.avatar ? '<img src="' + esc(me.user.avatar) + '" alt="">' : '') + '<b>' + esc(String(me.profile.name || '?').charAt(0)) + '</b></span><div><small>연결된 소환사 계정</small><b>' + esc(me.profile.name) + ' <em>#' + esc(me.profile.tag) + '</em></b><span>디스코드 ' + esc((me.user && me.user.name) || '') + '</span></div></div>';
     openModal('<h2>🏟️ ' + (_cp.edit ? '구단전 신청 수정' : '구단전 참가 신청') + '</h2><div class="sub">' + esc(S.doom.name) + ' · 칸마다 ' + cfg.teams + '명 선착순 · 넘치면 대기</div><div class="form">' + who +
-      '<div class="f"><label>최고 티어</label>' + cpTierHtml() + '<div class="hint">' + cutHint(cfg) + '</div></div>' +
+      '<div class="f"><label>최고 티어</label>' + cpTierHtml() + ctLine(ctPrev(_cp.tier, _cp.p, _cp.who)) + '<div class="hint">' + cutHint(cfg) + '</div></div>' +
       '<div class="f"><label>고티어 · 저티어</label><div class="cp-gbs">' + gBtn('hi') + gBtn('lo') + '</div></div>' +
       '<div class="f"><label>라인</label>' + lanes + (_cp.cur && _cp.slot && _cp.slot !== _cp.cur.slot ? '<div class="note warn">칸을 바꾸면 새 칸의 맨 뒤 순서로 들어가요 · 지금 자리는 다음 사람에게 넘어가요</div>' : '') +
         (willWait ? '<div class="note">이 칸은 다 찼어요 · <b>대기</b>로 신청돼요. 앞 사람이 취소하면 자동으로 출전하고 디스코드로 알려 드려요.</div>' : '') +

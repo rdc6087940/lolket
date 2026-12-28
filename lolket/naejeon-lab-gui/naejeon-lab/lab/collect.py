@@ -1,5 +1,8 @@
 """커뮤니티 내전 수집기 (Riot API 중심 + deeplol 보조 · 솔로랭크 사용 안 함)
 
+기본(collect.deeplol_mode: roster)은 deeplol 에서 커뮤니티 멤버 명단만 받는다 (커뮤니티당 1회).
+아래 5) 와 7) 의 deeplol 상세는 deeplol_mode: full 일 때만 한다 (요청이 수천~수만 회라 차단될 수 있음).
+
 멤버는 members.txt 의 deeplol puuid 그대로 쓴다 (사람 구분 기준). Riot puuid 는 자동으로 연결한다.
 
   1) seed       : members.txt (deeplol puuid 또는 닉네임#태그) → members
@@ -98,11 +101,14 @@ class Collector:
         self.riot_type = c.get("riot_list_type", "tourney") or None         # tourney = 토너먼트 코드 게임
         self.riot_queue = c.get("riot_list_queue", None)                    # 예: 3130 (비우면 사용 안 함)
         self.riot_timeline = bool(c.get("riot_timeline", True))
-        self.use_dl_list = bool(c.get("use_deeplol_list", True))
-        self.dl_detail = bool(c.get("deeplol_detail", True))
+        # roster(기본) = 멤버 명단만 · full = 경기 목록·상세까지 (예전 방식). 예전 config.yaml 의 use_deeplol_list 등은 full 일 때만 씀
+        self.dl_full = str(c.get("deeplol_mode", "roster")).lower() == "full"
+        self.use_dl_list = self.dl_full and bool(c.get("use_deeplol_list", True))
+        self.dl_detail = self.dl_full and bool(c.get("deeplol_detail", True))
         self.riot = Riot(cfg.get("env_path", ".env"), log=log) if self.use_riot else None
         if self.riot and not self.riot.key():
-            log("⚠️ .env 에 RIOT_API_KEY 가 없어 deeplol 만으로 수집합니다 (정확도↓). 키를 넣으면 다음 실행부터 Riot 사용")
+            if self.dl_full:
+                log("⚠️ .env 에 RIOT_API_KEY 가 없어 deeplol 만으로 수집합니다 (정확도↓). 키를 넣으면 다음 실행부터 Riot 사용")
             self.riot = None
         self._roster = None
         self._roster_names = {}
@@ -189,6 +195,9 @@ class Collector:
 
     # ── 2) 현재 닉네임 갱신 (deeplol 커뮤니티 목록) ──────────
     def refresh_names(self):
+        if now_ms() - (self.db.get_meta("member_synced_at", 0) or 0) < 3600 * 1000:
+            self.log("  방금 멤버 동기화에서 갱신했어요 (deeplol 요청 생략)")
+            return
         self.roster()
         n = 0
         for pu, (nm, tg) in self._roster_names.items():
@@ -326,7 +335,9 @@ class Collector:
     def candidates(self):
         """두 목록 합쳐 멤버 cand_min 명 이상이 나온 경기 중 아직 확정 안 된 것"""
         if self.riot:
-            done = ("(COALESCE(r.status, 0) IN (200, 204) OR (COALESCE(r.status, 0) = 404 AND d.match_id IS NOT NULL) "
+            # deeplol 상세를 안 쓰면 Riot 에 없는 경기(404)는 더 확인할 방법이 없으니 끝난 것으로 봄
+            ok = "(200, 204)" if self.dl_full else "(200, 204, 404)"
+            done = (f"(COALESCE(r.status, 0) IN {ok} OR (COALESCE(r.status, 0) = 404 AND d.match_id IS NOT NULL) "
                     "OR (r.match_id IS NULL AND COALESCE(d.status, 0) = 204))")
         else:
             done = "(d.match_id IS NOT NULL)"
@@ -405,10 +416,12 @@ class Collector:
         return good
 
     def _process_dl_only(self, mid, members):
-        """Riot 에 없는 경기(또는 Riot 미사용) → deeplol 상세로 판정 (예전 방식)"""
+        """Riot 에 없는 경기(또는 Riot 미사용) → deeplol 상세로 판정 (예전 방식 · deeplol_mode: full 일 때만)"""
         old = self.db.one("SELECT status, json FROM matches_raw WHERE match_id=?", (mid,))
         if old and old["json"]:
             return old["status"] == 200, True
+        if not self.dl_full:
+            return False, True
         st, raw = self.dl.match(mid)
         if st == 200 and raw:
             good = is_community_match(raw, members, self.min_members)
@@ -490,6 +503,9 @@ class Collector:
 
     # ── 전체 실행 ────────────────────────────────────────────
     def run(self, rounds=None):
+        if not self.riot and not self.dl_full:
+            self.log("❌ .env 에 RIOT_API_KEY 가 없어 새 경기를 수집하지 않았어요. 키를 넣고 다시 실행해 주세요. (이미 모아 둔 경기로 분석은 돼요)")
+            return
         self.status()
         steps = (["names", "riot_link", "riot_list"] if self.riot else []) + (["dl_list"] if self.use_dl_list or not self.riot else []) + ["detail"]
         N = len(steps)
@@ -552,6 +568,9 @@ class Collector:
         self.log(f"✅ 멤버 확인: {name[0]}#{name[1]}")
         members = self.member_set() or set(self._roster_names)
         if not self.riot:
+            if not self.dl_full:
+                self.log("❌ .env 에 RIOT_API_KEY 가 없어요. 경기 수집에 꼭 필요해요.")
+                return
             self.log("⚠️ Riot API 키 없음 → deeplol 만 점검합니다.")
             st, lst = self.dl.custom_ids(dlp, count=20)
             self.log(f"deeplol 최근 커스텀 경기 목록: 상태 {st}, {len(lst)}개")
@@ -574,10 +593,11 @@ class Collector:
         if not ids:
             self.log("❌ Riot 목록에 토너먼트(내전) 경기가 없습니다. → config.yaml 의 collect.use_riot: false 로 두고 deeplol 만 사용하세요.")
             return
-        st, lst = self.dl.custom_ids(dlp, count=20)
-        dl_ids = {norm_mid(x.get("match_id")) for x in lst}
-        both = len(dl_ids & set(ids))
-        self.log(f"  deeplol 최근 커스텀 {len(dl_ids)}개 중 Riot 목록에도 있는 경기 {both}개")
+        if self.dl_full:
+            st, lst = self.dl.custom_ids(dlp, count=20)
+            dl_ids = {norm_mid(x.get("match_id")) for x in lst}
+            both = len(dl_ids & set(ids))
+            self.log(f"  deeplol 최근 커스텀 {len(dl_ids)}개 중 Riot 목록에도 있는 경기 {both}개")
         maps = self._maps()
         if not self.db.q("SELECT 1 FROM members LIMIT 1"):
             maps = (maps[0], {k: v for k, v in roster.items()}, set(self._roster_names))

@@ -36,6 +36,8 @@ FEATURE_GROUPS = {
     "social": ["duo", "lane_vs"],
     "matchup": ["champ_vs"],   # 공용 챔피언 상성
 }
+# deeplol 에서만 오는 값 — 멤버 명단만 받는 설정(collect.deeplol_mode: roster)에서는 새 경기에 값이 없어서 수식에서 뺌
+DEEPLOL_FEATURES = {"tier", "ai", "lane_ai"}
 _GROUP_OF = {f: g for g, fs in FEATURE_GROUPS.items() for f in fs}
 
 
@@ -143,6 +145,7 @@ class Trainer:
     def __init__(self, db, cfg, log=print):
         self.db, self.cfg, self.log = db, cfg, log
         self.cache = {}
+        self._fast = None
         self._locked_off = set()
         self.out_dir = Path(cfg.get("output_dir", "output"))
 
@@ -153,6 +156,23 @@ class Trainer:
             if len(self.cache) > 12:
                 self.cache.pop(next(iter(self.cache)))
         return self.cache[key]
+
+    def matrix(self, P):
+        """최적화용 X, y — 빠른 계산(lab/fast.py). 시작할 때 한 번 원래 계산과 비교해서 다르면 원래 방식으로"""
+        if self._fast is None:
+            t = time.time()
+            try:
+                from .fast import FastData
+                fd, P0 = FastData(self.db), FeatureParams()
+                (X0, y0), (X1, y1) = self.dataset(P0)[:2], fd.matrix(P0)
+                sd = np.nan_to_num(np.nanstd(X0, axis=0), nan=1.0)
+                same = X0.shape == X1.shape and np.array_equal(y0, y1) and np.allclose(X0 / np.where(sd == 0, 1, sd), X1 / np.where(sd == 0, 1, sd), rtol=0, atol=1e-6, equal_nan=True)
+                self._fast = fd if same else False
+                self.log(f"특징 준비 {time.time() - t:.0f}초" if same else "⚠️ 빠른 계산이 원래 계산과 달라서 원래 방식(느림)으로 진행해요")
+            except Exception as e:
+                self._fast = False
+                self.log(f"⚠️ 빠른 계산을 쓸 수 없어 원래 방식(느림)으로 진행해요 ({e})")
+        return self._fast.matrix(P) if self._fast else self.dataset(P)[:2]
 
     # ── 교차검증 점수 ───────────────────────────────────────
     def cv_linear(self, X, y, mask, C):
@@ -198,6 +218,8 @@ class Trainer:
         optuna.logging.set_verbosity(optuna.logging.WARNING)
         sugg = suggestions or {}
         locked_off = set(sugg.get("disable_features", []))
+        if str((self.cfg.get("collect") or {}).get("deeplol_mode", "roster")).lower() != "full":
+            locked_off |= DEEPLOL_FEATURES
         self._locked_off = locked_off
 
         def objective(trial):
@@ -211,7 +233,7 @@ class Trainer:
                 elo_tier_scale=trial.suggest_float("elo_tier_scale", 0, 60),
                 stat_prior=trial.suggest_float("stat_prior", 0, 30),
             )
-            X, y, meta, pp, _, _ = self.dataset(P)
+            X, y = self.matrix(P)
             cut = int(len(y) * 0.8)          # 마지막 20%는 최종 확인(홀드아웃)용으로 최적화에 쓰지 않음
             if cut < 30:
                 raise optuna.TrialPruned()

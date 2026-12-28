@@ -1,7 +1,7 @@
 <!D
 OCTYPE html>
 <html lang="ko">
-<head><script src="/rg-copy.js?v=1"></script><script>/* 디스코드 로그인 유지: 브라우저를 껐다 켜면 sessionStorage 가 비어서, 오래 남는 localStorage(doom_discord)에서 다시 채워요 (토큰 만료 30일) */
+<head><script src="/rg-copy.js?v=1"></script><script src="/rg-ctier.js?v=1"></script><script>/* 디스코드 로그인 유지: 브라우저를 껐다 켜면 sessionStorage 가 비어서, 오래 남는 localStorage(doom_discord)에서 다시 채워요 (토큰 만료 30일) */
 (function(){try{if(sessionStorage.getItem('discord_user'))return;var j=JSON.parse(localStorage.getItem('doom_discord')||'null');if(!j||!j.dtoken||!j.user||!j.user.id)return;var exp=0;try{var p=String(j.dtoken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');exp=JSON.parse(decodeURIComponent(escape(atob(p)))).exp||0;}catch(e){}if(exp&&Date.now()>exp){localStorage.removeItem('doom_discord');return;}sessionStorage.setItem('discord_user',JSON.stringify(j.user));sessionStorage.setItem('discord_dtoken',j.dtoken);}catch(e){}})();</script>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-MY5Z9P4L0W"></script>
@@ -103,22 +103,60 @@ html,body{height:100%;background:var(--bg);color:var(--white);font-family:'IBM P
 .header-top-row{display:flex;align-items:center;justify-content:space-between;width:100%;}
 /* 우측 계정 영역 (디스코드 + 관리자) */
 .header-account{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;}
-#rg-champ{position:relative;flex:0 1 auto;min-width:0;max-width:440px;margin:0 18px;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;border-radius:999px;text-decoration:none;color:#F6E7BF;overflow:hidden;isolation:isolate;
-  background:linear-gradient(90deg,rgba(240,198,97,.2),rgba(240,198,97,.06));border:1px solid rgba(240,198,97,.45);animation:rgChGlow 3.2s ease-in-out infinite;cursor:pointer}
-#rg-champ[hidden],#rg-champ.no-room{display:none}
+/* 📢 헤더 광고 슬라이드 (PC 화면 전용): 우승 축하 → 커뮤니티 등록 → 부계 분석 */
+#rg-ads{position:relative;flex:0 0 auto;width:360px;height:48px;margin:0 18px}
+#rg-ads.no-room{display:none}
+#rg-ads .vp{position:absolute;inset:0;border-radius:999px;overflow:hidden;isolation:isolate}
+#rg-ads.is-champ .vp{animation:rgChGlow 3.2s ease-in-out infinite}
+#rg-ads a.sl{position:absolute;inset:0;box-sizing:border-box;visibility:hidden;transform:translateX(104%);transition:transform .55s cubic-bezier(.22,.8,.2,1),visibility 0s .55s}
+#rg-ads a.sl.on{visibility:visible;transform:none;transition:transform .55s cubic-bezier(.22,.8,.2,1),visibility 0s}
+#rg-ads a.sl.l:not(.on){transform:translateX(-104%)}
+#rg-ads a.sl.cut{transition:none}
+#rg-ads a.sl:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#rg-ads .ad{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 8px;border-radius:999px;text-decoration:none;color:#E9ECF1;cursor:pointer;border:1px solid var(--bd);background:linear-gradient(90deg,var(--b1),var(--b2))}
+#rg-ads .ad.reg{--bd:rgba(43,217,197,.42);--b1:rgba(43,217,197,.18);--b2:rgba(43,217,197,.05);--c:#5FEBDA}
+#rg-ads .ad.alt{--bd:rgba(255,107,122,.42);--b1:rgba(255,107,122,.17);--b2:rgba(255,107,122,.05);--c:#FF9AA5}
+#rg-ads .ad .ic{flex:0 0 34px;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+#rg-ads .ad .ic img{width:100%;height:100%;object-fit:cover;display:block}
+#rg-ads .ad .ic svg{width:34px;height:34px}
+#rg-ads .ad.alt .ic .fg{stroke-dasharray:88;stroke-dashoffset:88;transform:rotate(-90deg);transform-origin:17px 17px}
+#rg-ads .ad.alt.on .ic .fg{stroke-dashoffset:12;transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1) .25s}
+#rg-ads .ad .tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#rg-ads .ad .tx small{font:700 10px 'IBM Plex Sans KR',sans-serif;color:var(--c);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rg-ads .ad .tx b{font:800 14px 'IBM Plex Sans KR',sans-serif;color:#F4F6FA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rg-ads .ad .go{flex:0 0 auto;padding:7px 12px;border-radius:999px;font:800 11px 'IBM Plex Sans KR',sans-serif;color:#0B1016;background:var(--c);white-space:nowrap;transition:filter .15s}
+#rg-ads .ad:hover .go{filter:brightness(1.12)}
+#rg-ads.slim .ad .go{display:none}
+#rg-ads .dots{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);display:flex}
+#rg-ads .dots button{all:unset;box-sizing:border-box;padding:4px 3px;cursor:pointer;line-height:0}
+#rg-ads .dots button i{display:block;width:5px;height:5px;border-radius:99px;background:rgba(255,255,255,.24);transition:width .3s,background .3s}
+#rg-ads .dots button.on i{width:16px;background:rgba(255,255,255,.72)}
+#rg-ads .dots button:focus-visible i{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:768px){#rg-ads{display:none!important}}
+@media (prefers-reduced-motion:reduce){#rg-ads a.sl,#rg-ads a.sl.on,#rg-ads .ad.alt.on .ic .fg{transition:none}#rg-ads.is-champ .vp{animation:none}}
+#rg-champ{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;border-radius:999px;text-decoration:none;color:#F6E7BF;overflow:hidden;isolation:isolate;
+  background:linear-gradient(90deg,rgba(240,198,97,.2),rgba(240,198,97,.06));border:1px solid rgba(240,198,97,.45);cursor:pointer}
+#rg-champ[hidden]{display:none}
 #rg-champ::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,240,190,.22) 48%,transparent 60%);background-size:260% 100%;animation:rgChShine 4.5s ease-in-out infinite}
 #rg-champ .lg{position:relative;flex:0 0 34px;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#3A2E14,#15110A);box-shadow:0 0 0 2px #F0C661,0 0 12px rgba(240,198,97,.45)}
 #rg-champ .lg b{font:800 15px 'IBM Plex Sans KR',sans-serif;color:#F0C661}
 #rg-champ .lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #rg-champ .tro{font-size:18px;flex:0 0 auto;animation:rgChFloat 2.6s ease-in-out infinite}
-#rg-champ .tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#rg-champ .tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.25}
 #rg-champ .tx small{font:700 10px 'IBM Plex Sans KR',sans-serif;color:rgba(240,198,97,.85);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rg-champ .tx b{font:800 14px 'IBM Plex Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(100deg,#C89B3C,#F7D774 25%,#FFF6D2 38%,#F0C661 50%,#C89B3C 75%,#F7D774);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rgChShine 4.5s ease-in-out infinite}
 @keyframes rgChGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,198,97,0)}50%{box-shadow:0 0 18px -2px rgba(240,198,97,.45)}}
 @keyframes rgChShine{0%{background-position:-160% 0}60%,100%{background-position:260% 0}}
 @keyframes rgChFloat{50%{transform:translateY(-3px) rotate(-6deg)}}
-@media (max-width:768px){#rg-champ{display:none!important}}
 @media (prefers-reduced-motion:reduce){#rg-champ,#rg-champ::after,#rg-champ .tro,#rg-champ .tx b{animation:none}}
+/* 🎖️ 내전 티어 */
+.ct-col{display:none}
+html.ct-on .ct-col{display:table-cell}
+.ct-cell{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ct-mb{display:inline-flex;align-items:center;gap:4px;font-family:'IBM Plex Sans KR',sans-serif;font-size:12px}.ct-mb i{font-style:normal;font-size:9.5px;color:var(--muted)}
+#dm-ct{padding:12px 16px;border-bottom:1px solid var(--border)}
+#dm-ct .ct-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:11px;font-family:'IBM Plex Sans KR',sans-serif}
+#dm-ct .ct-h b{font-size:13px;color:#E9ECF1}#dm-ct .ct-h span{font-size:12px;color:#B7C0CE}#dm-ct .ct-h em{font-style:normal;font-weight:800;font-size:14px}#dm-ct .ct-h small{font-size:11px;color:#8B95A7}
 /* 구분선 */
 .header-sep{width:1px;height:18px;background:rgba(255,255,255,.1);flex-shrink:0;}
 /* 2행: 기능 버튼 영역 */
@@ -2447,8 +2485,20 @@ body:has(#ach-list-popup.on) #cal-float-btn{opacity:0;pointer-events:none}
           <div class="server-name" id="server-name">— 전적</div>
           <div class="member-count">전체 <span id="member-count">—</span>명 / 표시 <span id="filtered-count">—</span>명</div>
         </div>
-        <!-- 🏆 멸망전 우승팀 축하 (멸망전 설정의 '우승팀 홍보 기간' 동안 · 자리가 없으면 숨겨요) -->
-        <a id="rg-champ" hidden></a>
+        <!-- 🏆 멸망전 우승팀 축하 (멸망전 설정의 '우승팀 홍보 기간' 동안 · 자리가 없으면 숨겨요) · 📢 다른 광고와 한 자리에서 슬라이드로 돌아가요
+             광고 추가: 아래 .vp 안에 <a class="sl ad ..."> 를 하나 더 넣으면 자동으로 순서에 들어가요 -->
+        <div id="rg-ads" class="no-room" role="region" aria-label="룽잉닷컴 소식">
+          <div class="vp">
+            <a id="rg-champ" class="sl" hidden></a>
+            <a class="sl ad reg" href="/experience" target="_blank" rel="noopener" data-n="커뮤니티 등록">
+              <span class="ic"><img src="/icon-192.png" alt="" loading="lazy" decoding="async"></span>
+              <span class="tx"><small>내전 · 전적 · 멸망전을 한 곳에서</small><b>우리 커뮤니티도 등록하기</b></span><span class="go">둘러보기</span></a>
+            <a class="sl ad alt" href="/consult" target="_blank" rel="noopener" data-n="부계 분석">
+              <span class="ic"><svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="14" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle class="fg" cx="17" cy="17" r="14" stroke="#FF6B7A" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="4.4" stroke="#fff" stroke-width="2"/><path d="M19.4 19.4 23 23" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <span class="tx"><small>부계 · 위장 티어 무료 분석</small><b>그 유저, 혹시 부계일까?</b></span><span class="go">검사 요청</span></a>
+          </div>
+          <div class="dots"></div>
+        </div>
         <!-- 모바일 햄버거 버튼 -->
         <div class="m-hd-acts">
           <!-- 모바일 헤더: 상점 · 지갑 바로 가기 (디스코드 로그인 + 소환사 연동 시) -->
@@ -2951,6 +3001,7 @@ body:has(#ach-list-popup.on) #cal-float-btn{opacity:0;pointer-events:none}
           <th class="c3 sortable" data-sort="tier">현 티어</th>
           <th class="sortable" data-sort="peakTier">최고 티어</th>
           <th id="th-temp-tier" style="cursor:pointer;" onclick="sortByCol('tempTier')">임시 티어 <span id="th-temp-tier-arrow"></span></th>
+          <th class="ct-col sortable" data-sort="ctTier" title="최고티어에 AI 내전 티어를 섞어 정한 티어 (커뮤니티 설정)">적용 티어</th>
           <th class="c4">모스트 챔피언</th>
           <th class="c5 sortable" data-sort="kda">KDA</th>
           <th class="c6 sortable" data-sort="winrate">승률</th>
@@ -3420,6 +3471,7 @@ function applyAll(){
       case 'mmr': var _ma=calcMMR(a,allData),_mb=calcMMR(b,allData); va=_ma?_ma.mmr:-Infinity;vb=_mb?_mb.mmr:-Infinity;break;
       
       case 'peakTier': return (peakTierOrder(a)-peakTierOrder(b))*sortDir;
+      case 'ctTier': { var _ca=ctOf(a),_cb=ctOf(b); va=_ca?RGCT.val(_ca.ti):-1;vb=_cb?RGCT.val(_cb.ti):-1; break; }
       case 'tempTier': return (_tempTierSortOrder(a)-_tempTierSortOrder(b));
       default: va=0;vb=0;
     }
@@ -3595,6 +3647,7 @@ function _statsRowHtml(m, rank, subOf){
       })()}</td>
       <td>${renderTierBadge(m._peakTier, m._peakLp)}</td>
       <td>${renderTempTierCell(m)}</td>
+      <td class="ct-col">${ctCell(m)}</td>
       <td><div class="champ-list">${champs}</div></td>
       <td><span class="kda-val ${kc}">${kv}</span></td>
       <td><div class="wr-wrap sensitive-blur">
@@ -3693,7 +3746,7 @@ function renderMobileCards(slice, start) {
         '<div class="mc-tier">' +
           '<span style="font-family:IBM Plex Sans KR,sans-serif;font-size:12px;font-weight:700;color:'+tc+';background:'+tc+'18;border:1px solid '+tc+'40;padding:1px 6px;border-radius:3px;">'+esc(tp.short)+'</span>' +
         '</div>' +
-        ratingHtml + tempHtml +
+        ratingHtml + tempHtml + ctMobile(m) +
         '<div class="mc-champs">'+champs+'</div>' +
       '</div>' +
       '<div class="mc-stats">' +
@@ -4284,6 +4337,7 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
       </div>
       <button class="dm-close" onclick="closeDetail()">✕</button>
     </div>
+    <div id="dm-ct" hidden></div>
     <!-- 탭 헤더 -->
     <div style="display:flex;gap:4px;padding:.5rem 1rem 0;border-bottom:1px solid var(--border);">
       <button id="dm-tab-analysis" onclick="switchDetailTab('analysis')"
@@ -5647,6 +5701,7 @@ async function openDetail(memberData) {
   }
   document.getElementById('dm-tier').textContent = tp.short;
   document.getElementById('dm-tier').style.cssText = 'color:'+tc+';background:'+tc+'18;border:1px solid '+tc+'30';
+  try { ctDetail(memberData); } catch (e) {}
   // 최고 티어 표시
   var peakTierEl = document.getElementById('dm-peak-tier');
   if (peakTierEl) {
@@ -6634,6 +6689,42 @@ function statsAdminLogout() {
 }
 window.statsAdminLogout = statsAdminLogout;
 
+// ── 🎖️ 내전 티어 (커뮤니티 설정에서 켠 곳만) ──
+//   적용 티어 = 임시티어 → (최고티어 + 대표 내전 티어 비율) → 내전 기록이 없으면 최고티어 + 표시
+function ctOf(m) {
+  var st = window.RGCT && RGCT.get(COMMUNITY_ID); if (!st || !st.on || !m) return null;
+  var tt = (m.puu_id && _tempTiers && _tempTiers[m.puu_id]) || m._tempTier, t = tt ? RGCT.parse(tt) : null;
+  var w = { dl: m.puu_id, name: m.riot_name, tag: m.riot_tag };
+  if (t) { var ts = typeof tt === 'object' ? tt.tier : tt; if (ts && typeof ts === 'object') ts = ts.tier; return { ti: t, temp: true, tx: parseTier(ts).short + (RGCT.isHigh(t.base) ? ' ' + (t.lp || 0) : ''), rec: RGCT.find(st, w) }; }   // tx: 임시 티어 칸과 같은 표기
+  var b = RGCT.parse(m._peakTier, m._peakLp) || RGCT.parse(m.tier, m.lp);
+  return b ? RGCT.blend(st, w, b) : null;
+}
+function ctTag(r) { return r.temp ? '<span class="rgct-b no" title="임시티어는 그대로 써요">임시</span>' : RGCT.badge(RGCT.mark(r)); }
+function ctCell(m) {
+  var r = ctOf(m); if (!r) return '<span style="color:var(--muted);font-size:11px;">—</span>';
+  var c = RGCT.COL[r.ti.base] || '#8B95A7';
+  return '<div class="ct-cell"><span class="tier-badge" style="color:' + c + ';background:' + c + '18;border:1px solid ' + c + '40;">' + esc(r.tx || RGCT.short(r.ti)) + '</span>' + ctTag(r) + '</div>';
+}
+function ctMobile(m) {
+  var r = ctOf(m); if (!r) return '';
+  var c = RGCT.COL[r.ti.base] || '#8B95A7';
+  return '<span class="ct-mb"><i>적용</i><b style="color:' + c + '">' + esc(r.tx || RGCT.short(r.ti)) + '</b>' + (r.temp ? '' : ctTag(r)) + '</span>';
+}
+// 상세 창: 라인별 내전 티어 (판수 없는 라인 = 언랭 · 가장 많이 한 라인 = 대표)
+function ctDetail(m) {
+  var el = document.getElementById('dm-ct'); if (!el) return;
+  var r = ctOf(m), st = window.RGCT && RGCT.get(COMMUNITY_ID);
+  if (!st || !st.on) { el.hidden = true; el.innerHTML = ''; return; }
+  var rec = RGCT.find(st, { dl: m.puu_id, name: m.riot_name, tag: m.riot_tag }), mk = r && !r.temp ? RGCT.mark(r) : null;
+  el.innerHTML = '<div class="ct-h"><b>🎖️ 내전 티어</b>' + (r ? '<span>적용 티어 <em style="color:' + (RGCT.COL[r.ti.base] || '') + '">' + esc(r.tx || RGCT.short(r.ti)) + '</em></span>' : '') +
+    '<small>' + (!r ? '최고티어 정보가 없어요' : r.temp ? '임시티어는 내전 티어를 섞지 않고 그대로 써요' : esc(RGCT.tip(mk))) + '</small></div>' + RGCT.lanes(rec);
+  el.hidden = false;
+}
+if (window.RGCT && COMMUNITY_ID) RGCT.load(COMMUNITY_ID).then(function (st) {
+  if (!st || !st.on) return;
+  document.documentElement.classList.add('ct-on');
+  try { if (allData.length) renderPage(); if (typeof dsRender === 'function') dsRender(); } catch (e) {}
+});
 // 임시 티어 셀 렌더
 function renderTempTierCell(m) {
   var tierRaw = _tempTiers[m.puu_id] || m._tempTier || null;
@@ -13724,6 +13815,7 @@ function dsTierOf(m) {
   var ov = _dsLoadLS('ov', {})[m.puu_id];
   if (ov && ov.tier) return { tier: ov.tier, div: ov.div || 4, lp: ov.lp || 0, src: '수정' };
   var tmp = _dsTempOf(m), tt = tmp ? _dsParseTier(tmp.tier, tmp.lp) : null; if (tt) { tt.src = '임시'; return tt; }
+  var _cr = ctOf(m); if (_cr && !_cr.temp) return { tier: _cr.ti.base, div: _cr.ti.div, lp: _cr.ti.lp || 0, src: _cr.none ? '최고·내전X' : '내전반영' };   // 🎖️ 내전 티어를 켠 커뮤니티
   var pk = m._peakTier ? _dsParseTier(m._peakTier, m._peakLp) : null; if (pk) { pk.src = '최고'; return pk; }
   var cur = _dsParseTier(m.tier, m.lp); if (cur) { cur.src = '현재'; return cur; }
   return { tier: 'UNRANKED', div: 4, lp: 0, src: '' };
@@ -16735,12 +16827,55 @@ function _syncMobileMenu() {
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) chk(); });
   // 🏆 우승팀 축하: 종료 + 우승팀 + 오늘(한국 날짜)이 홍보 기간 안인 멸망전 (가장 최근에 끝난 것 하나)
   var esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+  // 📢 광고 슬라이드: 우승 축하(있을 때만) → 나머지 광고 순서로 돌아가요 · 마우스를 올리거나 탭을 벗어나면 멈춰요
+  var box = document.getElementById('rg-ads'), cur = null, tm = 0, hold = false;
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function slides(){ return box ? [].slice.call(box.querySelectorAll('.sl')).filter(function(x){ return !x.hidden; }) : []; }
+  function arm(){
+    clearTimeout(tm); if (RM || hold || document.hidden || !box || box.classList.contains('no-room')) return;
+    var L = slides(); if (L.length < 2) return;
+    tm = setTimeout(function(){ var l = slides(); go(l[(l.indexOf(cur) + 1) % l.length], 1); }, cur && cur.id === 'rg-champ' ? 7000 : 5000);
+  }
+  function go(to, dir){
+    if (!to) return;
+    if (to !== cur) {
+      var from = cur; cur = to;
+      to.classList.add('cut'); to.classList.toggle('l', dir < 0); void to.offsetWidth;   // 들어올 쪽에 먼저 놓고 밀어 넣어요
+      if (!from || !dir) { to.classList.add('on'); void to.offsetWidth; }
+      to.classList.remove('cut'); to.classList.add('on');
+      if (from) { from.classList.toggle('l', dir > 0); from.classList.remove('on'); }
+    }
+    slides().forEach(function(x){ x.tabIndex = x === cur ? 0 : -1; if (x === cur) x.removeAttribute('aria-hidden'); else x.setAttribute('aria-hidden', 'true'); });
+    box.classList.toggle('is-champ', cur.id === 'rg-champ');
+    dots(); arm();
+  }
+  function dots(){
+    var d = box.querySelector('.dots'), L = slides();
+    if (d.children.length !== L.length) {
+      d.innerHTML = L.length > 1 ? L.map(function(){ return '<button type="button"><i></i></button>'; }).join('') : '';
+      [].forEach.call(d.children, function(b, i){ b.onclick = function(){ var l = slides(); go(l[i], i < l.indexOf(cur) ? -1 : 1); }; });
+    }
+    [].forEach.call(d.children, function(b, i){ b.classList.toggle('on', L[i] === cur); b.setAttribute('aria-label', (L[i].dataset.n || '우승 축하') + ' 보기'); });
+  }
+  // 서버 이름 · 오른쪽 버튼들이 차지하고 남은 폭에만 들어가요 (버튼이 줄바꿈되게 밀지 않아요)
   function fit(){
-    var el = document.getElementById('rg-champ'); if (!el || el.hidden) return;
-    el.classList.remove('no-room');
-    // 같은 줄의 다른 칸에 밀려 너무 좁아지면(팀 이름이 거의 안 보이면) 숨겨요
-    var row = el.parentNode;
-    if (el.getBoundingClientRect().width < 190 || (row && row.scrollWidth > row.clientWidth + 1)) el.classList.add('no-room');
+    if (!box) return;
+    var row = box.parentNode, was = box.classList.contains('no-room');
+    box.classList.add('no-room');
+    var used = 0; [].forEach.call(row.children, function(c){ if (c !== box) used += c.getBoundingClientRect().width; });
+    var free = Math.floor(row.clientWidth - used - 37), ok = window.innerWidth > 768 && free >= 200;
+    if (ok) { var w = Math.min(360, free); box.style.width = w + 'px'; box.classList.toggle('slim', w < 290); box.classList.remove('no-room'); }
+    if (ok === was) arm();
+  }
+  if (box) {
+    box.addEventListener('mouseenter', function(){ hold = true; arm(); });
+    box.addEventListener('mouseleave', function(){ hold = false; arm(); });
+    box.addEventListener('focusin', function(e){ if (e.target.matches(':focus-visible')) { hold = true; arm(); } });
+    box.addEventListener('focusout', function(){ hold = false; arm(); });
+    document.addEventListener('visibilitychange', arm);
+    go(slides()[0], 0); fit();
+    // 로그인 · 앱 설치 버튼이 나타나거나 서버 이름이 채워져 폭이 바뀌면 다시 맞춰요
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function(){ clearTimeout(fit._t); fit._t = setTimeout(fit, 60); }); [].forEach.call(box.parentNode.children, function(c){ if (c !== box) ro.observe(c); }); }
   }
   window.addEventListener('resize', function(){ clearTimeout(fit._t); fit._t = setTimeout(fit, 120); });
   window.rgChampShow = function(ds){
@@ -16748,7 +16883,8 @@ function _syncMobileMenu() {
     var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     var c = ds.filter(function(d){ return d && d.status === 'ended' && d.champion && d.champion.name && d.champPromoEnd && d.champPromoEnd >= today && (!d.champPromoStart || d.champPromoStart <= today); })
       .sort(function(a, b){ return (b.updatedAt || 0) - (a.updatedAt || 0); })[0];
-    if (!c) { el.hidden = true; el.innerHTML = ''; return; }
+    var had = !el.hidden;
+    if (!c) { el.hidden = true; el.innerHTML = ''; el.classList.remove('on'); if (had) { if (cur === el) cur = null; go(cur || slides()[0], 0); } return; }
     var t = c.champion;
     el.href = '/doom?cid=' + encodeURIComponent(COMMUNITY_ID) + '#/d/' + encodeURIComponent(c.id);
     el.target = '_blank'; el.rel = 'noopener';
@@ -16757,7 +16893,7 @@ function _syncMobileMenu() {
     el.innerHTML = '<span class="lg"><b>' + esc(String(t.name).charAt(0)) + '</b>' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" onerror="this.remove()">' : '') + '</span>' +
       '<span class="tx"><small>' + esc(c.name) + ' 우승을 축하합니다!</small><b>' + esc(t.name) + '</b></span><span class="tro" aria-hidden="true">🏆</span>';
     el.onclick = function(e){ e.preventDefault(); var u = '/doom?cid=' + encodeURIComponent(COMMUNITY_ID) + '&from=' + encodeURIComponent(location.pathname + location.search) + '#/d/' + encodeURIComponent(c.id); var mobile = window.innerWidth <= 700 || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); if (mobile) location.href = u; else window.open(u, '_blank'); };
-    el.hidden = false; requestAnimationFrame(fit);
+    el.hidden = false; go(had ? cur : el, had ? 1 : 0);   // 처음 나타날 때는 우승 축하부터 보여요
   };
 })();
 </script>

@@ -14,7 +14,7 @@ import requests
 from dotenv import dotenv_values
 
 def _files(src):
-    """올릴 파일: model 폴더 안 전부 (latest.json · players.json · champions.json · communities/<ID>/players.json)"""
+    """올릴 파일: model 폴더 안 전부 (latest.json · players.json · champions.json · communities/<ID>/players.json · tiers.json)"""
     return sorted(p.relative_to(src).as_posix() for p in src.rglob("*.json"))
 
 
@@ -24,6 +24,14 @@ def publish(cfg, log=print):
     if not (src / "latest.json").exists():
         log("output/model/latest.json 이 없습니다. 먼저 학습(cycle)을 실행하세요.")
         return False
+    # 라인별 내전 티어를 최신 기록 · 최고티어로 다시 계산해서 같이 올림 (실패해도 나머지는 올림)
+    try:
+        from .db import DB
+        from .tiers import build_tiers
+        log("내전 티어 계산…")
+        build_tiers(DB(cfg["db_path"]), cfg.get("output_dir", "output"), log=log)
+    except Exception as e:
+        log(f"⚠️ 내전 티어 계산 실패: {e} — 나머지 결과만 올려요")
     version = json.loads((src / "latest.json").read_text(encoding="utf-8"))["version"]
     sub = gh.get("path", "model")
     files = _files(src)
