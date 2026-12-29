@@ -1540,7 +1540,7 @@ async function openCommunityDetail(cid) {
   document.getElementById('cm-guild').value = info.discordServerId || '';
   const q = encodeURIComponent(cid);
   const L = [['📊', '전적', '/stats?cid=' + q], ['🏆', '랭킹', '/ranking?cid=' + q], ['📰', '모닝 브리핑', '/news?c=' + q], ['⚔️', '멸망전', '/doom?cid=' + q],
-    ['🛍️', '상점', '/shop?cid=' + q], ['🪙', '포인트 관리', '/points?cid=' + q], ['⚖️', '사법부', '/court?cid=' + q], ['🎯', '컨텐츠 기획부', '/content?cid=' + q]];
+    ['🛍️', '상점', '/shop?cid=' + q], ['🪙', '포인트 관리', '/points?cid=' + q], ['⚖️', '사법부', '/court?cid=' + q], ['🎯', '컨텐츠 기획부', '/content?cid=' + q], ['🧑‍⚖️', '임시티어부', '/tempjury?cid=' + q]];
   document.getElementById('cm-links').innerHTML = L.map(x => '<a href="' + x[2] + '" target="_blank" rel="noopener"><span>' + x[0] + '</span>' + x[1] + '</a>').join('');
   document.getElementById('modal-comm').classList.add('open');
 }

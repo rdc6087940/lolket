@@ -443,6 +443,7 @@ tbody td{padding:.55rem 1rem;font-size:12px;vertical-align:middle;}
 .tt-tier-btn:hover{border-color:rgba(255,255,255,.2);color:var(--white);}
 .tt-tier-btn.selected{border-color:var(--blue);color:var(--blue);background:rgba(10,200,185,.1);}
 .tt-footer{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.5rem;}
+.tt-jury{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:.7rem;padding:10px 12px;border-radius:10px;border:1px dashed rgba(230,162,60,.45);background:rgba(230,162,60,.06);color:#F5CB86;font-family:'IBM Plex Sans KR',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}.tt-jury:hover{background:rgba(230,162,60,.12);border-color:rgba(230,162,60,.7)}.tt-jury small{font-size:10.5px;font-weight:500;color:#A3ACBA}
 .tt-cancel{padding:5px 12px;border-radius:2px;border:1px solid rgba(255,255,255,.1);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
 .tt-save{padding:5px 12px;border-radius:2px;border:1px solid var(--bacc);background:rgba(10,200,185,.08);color:var(--blue);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
 .tt-remove{padding:5px 12px;border-radius:2px;border:1px solid rgba(232,64,87,.3);background:transparent;color:var(--red);font-family:'IBM Plex Sans KR',sans-serif;font-size:11px;font-weight:700;cursor:pointer;}
@@ -2528,6 +2529,7 @@ body:has(#ach-list-popup.on) #cal-float-btn{opacity:0;pointer-events:none}
             <button id="btn-shop" onclick="openPtShop()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,138,61,.4);background:rgba(255,138,61,.08);color:#FFA66B;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🛍️ 상점</button>
             <button id="btn-wallet" onclick="openPtWallet()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,211,77,.4);background:rgba(255,211,77,.08);color:#FFD34D;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🪙 지갑</button>
             <button id="btn-cosm" onclick="openPtCosm()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(255,143,208,.45);background:rgba(255,143,208,.09);color:#FFB3E0;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🎨 치장</button>
+            <button id="btn-tempjury" onclick="goTempJury()" title="임시티어부 · 배심원" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(230,162,60,.45);background:rgba(230,162,60,.09);color:#F5CB86;font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">🧑‍⚖️ 임티부</button>
             <button id="btn-my-page" onclick="goToMyPage()" style="display:none;padding:2px 8px;border-radius:2px;border:1px solid rgba(10,200,185,.35);background:rgba(10,200,185,.08);color:var(--blue-bright);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;">내 페이지</button>
             <button onclick="discordLogout()" style="padding:2px 7px;border-radius:2px;border:1px solid rgba(114,137,218,.2);background:transparent;color:var(--muted);font-family:'IBM Plex Sans KR',sans-serif;font-size:10px;font-weight:700;cursor:pointer;">로그아웃</button>
           </div>
@@ -4265,6 +4267,7 @@ async function _cachedFetch(key, ttlSec, fetchFn) {
       <button class="tt-cancel" onclick="closeTempTierPopup()">취소</button>
       <button class="tt-save" onclick="saveTempTier()">저장</button>
     </div>
+    <button type="button" class="tt-jury" onclick="openTempJuryNew()">🧑‍⚖️ 임티부 토의 만들기<small>바로 정하지 않고 배심원 의견을 모아 정해요 · 임티 관리자만</small></button>
   </div>
 </div>
 
@@ -4597,7 +4600,52 @@ function _labRadarStats(D, p, role) {
     return { label: a[0], rank: rank, top: top, grade: _labRadarGrade(top) };
   }) };
 }
+// ── '라인전' 축: deeplol 라인전 AI 점수(lane_ai)가 없으면 Riot 라인전 값(roles[라인].lane · 내전 분석 랩이 내보냄)으로 ──
+//   15분 맞라인 상대와의 골드 · CS · 경험치 차이 · 라인전 우위 비율 · 포탑 방패 → 지표마다 같은 라인 안 백분위 → 평균 → 다시 백분위
+//   (서포터는 CS · 포탑 방패를 빼요) · 값은 랩이 판수 보정까지 한 평균
+var LAB_LANE_KEYS = { TOP: ['gd15', 'csd15', 'xpd15', 'laning_adv', 'plates'], MIDDLE: ['gd15', 'csd15', 'xpd15', 'laning_adv', 'plates'],
+  BOTTOM: ['gd15', 'csd15', 'xpd15', 'laning_adv', 'plates'], UTILITY: ['gd15', 'xpd15', 'laning_adv'] };
+function _labLaneAxis(D, p, role) {
+  var keys = LAB_LANE_KEYS[role]; if (!keys) return null;
+  D._radarL = D._radarL || {};
+  var C = D._radarL[role];
+  if (!C) {
+    var rows = [];
+    Object.keys(D.players).forEach(function (k) {
+      var q = D.players[k], r = q.roles && q.roles[role];
+      if (!r || !r.lane || (q.custom_games || 0) < 10 || (r.role_share || 0) < 0.15) return;
+      rows.push(r.lane);
+    });
+    if (rows.length < 5) { D._radarL[role] = { none: true }; return null; }
+    var feats = {};
+    keys.forEach(function (f) {
+      var srt = rows.map(function (st) { return st[f]; }).filter(function (v) { return v != null && isFinite(v); }).sort(function (x, y) { return x - y; });
+      feats[f] = { arr: srt, dead: _labIsDead(srt) };
+    });
+    var score = function (st) {
+      var xs = keys.filter(function (f) { return !feats[f].dead && st[f] != null && isFinite(st[f]); }).map(function (f) { return _labMidRank(feats[f].arr, st[f]); });
+      return xs.length ? xs.reduce(function (s0, x) { return s0 + x; }, 0) / xs.length : null;
+    };
+    var arr = rows.map(score).filter(function (v) { return v != null; }).sort(function (x, y) { return x - y; });
+    C = D._radarL[role] = arr.length >= 5 ? { arr: arr, score: score } : { none: true };
+  }
+  if (C.none) return null;
+  var me = p.roles[role] && p.roles[role].lane, v = me ? C.score(me) : null;
+  if (v == null) return { label: '라인전', rank: 0.5, top: 50, grade: _labRadarGrade(50) };
+  var rank = _labMidRank(C.arr, v), top = Math.max(1, Math.round((1 - rank) * 100));
+  return { label: '라인전', rank: rank, top: top, grade: _labRadarGrade(top) };
+}
 function _labRadarData(D, p, role) {
+  var R = _labRadarData0(D, p, role);
+  if (!R) return R;
+  (LAB_RADAR[role] || []).forEach(function (a, i) {
+    if (a[1].indexOf('lane_ai') < 0 || !R.axes[i] || !R.axes[i].dead) return;
+    var L = _labLaneAxis(D, p, role);
+    if (L) R.axes[i] = L;
+  });
+  return R;
+}
+function _labRadarData0(D, p, role) {
   var ax = LAB_RADAR[role]; if (!ax || !p.roles || !p.roles[role]) return null;
   var S0 = _labRadarStats(D, p, role);
   if (S0) return S0;
@@ -6841,6 +6889,16 @@ async function saveTempTier(override) {
   } catch(e) { alert('오류: ' + e.message); }
 }
 window.saveTempTier = saveTempTier;
+// 🧑‍⚖️ 임시티어부 토의 만들기 → /tempjury 에서 건의 내용을 적고 열어요 (권한은 서버가 확인 · 임티 관리자만)
+function openTempJuryNew() {
+  var m = _ttCurrentMember || {}; if (!m.puu_id) return;
+  var cur = String(m.tierFull || m.tier || '').replace(/\(임시\)/g, '').trim();
+  try { if (!localStorage.getItem('injeong_session_token') && typeof _statsAdminToken !== 'undefined' && _statsAdminToken) localStorage.setItem('injeong_session_token', _statsAdminToken); } catch (e) {}
+  var url = '/tempjury?cid=' + encodeURIComponent(COMMUNITY_ID) + '&puuid=' + encodeURIComponent(m.puu_id) + '&n=' + encodeURIComponent(m.riot_name || '') + '&tag=' + encodeURIComponent(m.riot_tag || '') + '&cur=' + encodeURIComponent(cur);
+  closeTempTierPopup();
+  var w = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? null : window.open(url, '_blank'); if (!w) location.href = url;
+}
+window.openTempJuryNew = openTempJuryNew;
 
 // 임시 티어 셀 클릭 이벤트 위임
 document.addEventListener('click', function(e) {
@@ -8191,7 +8249,7 @@ function openPtCosm() {
 (function () { function go() { if (window.ptCosmOpen) return; var s = document.createElement('script'); s.src = 'points-cosm.js?v=4'; s.async = true; document.head.appendChild(s); } if (document.readyState === 'complete') setTimeout(go, 800); else window.addEventListener('load', function () { setTimeout(go, 800); }); })();
 function openPtWallet() {
   if (window.ptWalletOpen) return window.ptWalletOpen(COMMUNITY_ID);
-  var s = document.createElement('script'); s.src = 'points-wallet.js?v=34';
+  var s = document.createElement('script'); s.src = 'points-wallet.js?v=35';
   s.onload = function () { window.ptWalletOpen(COMMUNITY_ID); };
   s.onerror = function () { alert('지갑을 불러오지 못했어요. 새로고침해 주세요.'); };
   document.head.appendChild(s);
@@ -9453,11 +9511,23 @@ function updateDiscordHeader() {
   }
 }
 
+// 🧑‍⚖️ 임시티어부 배심원이면 들어가는 버튼을 보여 줘요 (서버가 디스코드 로그인으로 확인)
+async function _tjJurorCheck() {
+  var t = _slDtoken(); if (!t || !COMMUNITY_ID) return;
+  try {
+    var r = await fetch(WORKER_URL + '/tempjury', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cid: COMMUNITY_ID, op: 'me', dtoken: t }) });
+    var j = await r.json(), on = !!(j && j.ok && (j.juror || j.jbUntil));
+    ['btn-tempjury', 'mm-tempjury'].forEach(function (id) { var b = document.getElementById(id); if (b) b.style.display = on ? '' : 'none'; });
+  } catch (e) {}
+}
+function goTempJury() { var url = '/tempjury?cid=' + encodeURIComponent(COMMUNITY_ID); var w = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? null : window.open(url, '_blank'); if (!w) location.href = url; }
+window.goTempJury = goTempJury;
 // 연동 여부 조회 후 버튼 상태 업데이트
 async function checkSummonerLink() {
   var slBtn = document.getElementById('btn-summoner-link');
   var mpBtn = document.getElementById('btn-my-page');
   if (!_discordUser || !COMMUNITY_ID) return;
+  _tjJurorCheck();
   try {
     var res = await fetch(WORKER_URL + '/discord-link-get', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -15962,6 +16032,7 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
         <button type="button" class="mm-it" onclick="closeMobileMenu();openScoreTable();"><span class="mm-ic">📋</span><span class="mm-tx"><b>내전 점수표</b><small>티어 · 라인별 점수 · 내 구간 찾기</small></span><i class="mm-ch" aria-hidden="true">›</i></button>
         <button type="button" class="mm-it gold" onclick="closeMobileMenu();goDoom();"><span class="mm-ic">⚔️</span><span class="mm-tx"><b>멸망전</b><small>팀 대항전 · 배팅</small></span><span id="mm-doom-live" class="mm-live" style="display:none">LIVE</span><i class="mm-ch" aria-hidden="true">›</i></button>
         <button type="button" class="mm-it" onclick="closeMobileMenu();openPtShop();"><span class="mm-ic">🛍️</span><span class="mm-tx"><b>상점</b><small>포인트로 치장 · 아이템</small></span><i class="mm-ch" aria-hidden="true">›</i></button>
+        <button type="button" class="mm-it" id="mm-tempjury" style="display:none" onclick="closeMobileMenu();goTempJury();"><span class="mm-ic">🧑‍⚖️</span><span class="mm-tx"><b>임시티어부</b><small>배심원 · 임티 토의 의견 내기</small></span><i class="mm-ch" aria-hidden="true">›</i></button>
         <button type="button" class="mm-it" onclick="closeMobileMenu();openPtCosm();"><span class="mm-ic">🎨</span><span class="mm-tx"><b>치장</b><small>배경 · 카드 꾸미기</small></span><i class="mm-ch" aria-hidden="true">›</i></button>
       </div>
       <!-- 🧭 도구 -->
@@ -15983,6 +16054,7 @@ function _getDiscordUserId() { return _discordUser && _discordUser.id ? _discord
             <button type="button" style="--c:#FFD34D" onclick="_mmGoAdmin('points')"><span>💰</span><b>기획재정부</b><small>포인트 경제</small></button>
             <button type="button" style="--c:#8B9BFF" onclick="_mmGoAdmin('court')"><span>⚖️</span><b>사법부</b><small>처분 · 신고</small></button>
             <button type="button" style="--c:#2FD3A5" onclick="_mmGoAdmin('content')"><span>🎯</span><b>컨텐츠 기획부</b><small>주간 미션 · 업적</small></button>
+            <button type="button" style="--c:#E6A23C" onclick="_mmGoAdmin('tempjury')"><span>🧑‍⚖️</span><b>임시티어부</b><small>배심원 토의 · 임티</small></button>
             <button type="button" style="--c:#C9D1DC" onclick="_mmGoAdmin('home')"><span>🏠</span><b>관리 홈</b><small>내전 · 커뮤니티 설정</small></button>
           </div>
           <button type="button" class="mm-fold" id="mm-tools-btn" onclick="_mmTools()" aria-expanded="false"><span>🛠️ 이 페이지 관리 도구</span><i>›</i></button>

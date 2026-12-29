@@ -509,6 +509,8 @@ const _WORKER = {
     if (path === '/auto-match' && request.method === 'POST') return handleAutoMatch(request, env, ctx);   // 자율 내전
     if (path === '/tpl-panel' && request.method === 'POST') return handleTplPanel(request, env);
     if (path === '/justice' && request.method === 'POST') return handleJustice(request, env);   // ⚖️ 사법부
+    if (path === '/tempjury' && request.method === 'POST') return handleTempJury(request, env);   // 🧑‍⚖️ 임시티어부
+    if (path === '/tempjury-doc' && request.method === 'GET') return handleTempJuryDoc(request, env);   // 🧑‍⚖️ 임시티어부 서류 (서명 링크)
     if (path === '/news' && request.method === 'GET') return handleNews(request, env, url);              // 📰 룽잉 모닝 뉴스
     if (path === '/news-weather' && request.method === 'GET') return handleNewsWeather(env, url);
     if (path === '/news-warm' && request.method === 'GET') return handleNewsWarm(env);
@@ -4680,6 +4682,14 @@ async function handleTempTierWrite(request, env) {
     // tier 없으면 삭제
     await fetch(dbUrl + '/' + path + '.json' + authQ, { method: 'DELETE' });
   } else {
+    // 📈 사후 관찰 기준점: 줄 때의 내전 누적 기록 (티어가 바뀔 때만 새로 · 날짜만 고치면 그대로)
+    if (tier && typeof tier === 'object') {
+      try {
+        const pr = await fetch(dbUrl + '/' + path + '.json' + authQ).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (pr && typeof pr === 'object' && pr.snap && pr.tier === tier.tier && pr.lp === tier.lp) tier.snap = pr.snap;
+        else { const ms = await _tjMembers(env, String(communityId)); const m = ms ? ms.find(x => x.puuid === String(puuId)) : null; if (m) tier.snap = _tjSnap(m); }
+      } catch (e) {}
+    }
     await fetch(dbUrl + '/' + path + '.json' + authQ, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -13343,8 +13353,10 @@ function _jcCfg(c) {
 function _jcId() { return Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6); }
 function _jcPens(u) { return Object.entries((u && u.pens) || {}).map(([id, p]) => Object.assign({ id }, p)).filter(p => p && p.k); }
 function _jcOn(u, k) { return _jcPens(u).filter(p => p.st === 'on' && (!k || p.k === k)).sort((a, b) => (a.t || 0) - (b.t || 0)); }
-function _jcCost(p, cfg) { if (p.noG || p.k === 'mb' || p.k === 'eb') return 0; return p.k === 'w' ? cfg.gW : cfg.gC; }
+function _jcCost(p, cfg) { if (p.noG || p.k === 'mb' || p.k === 'eb' || p.k === 'jb') return 0; return p.k === 'w' ? cfg.gW : cfg.gC; }
 // 🚫 지금 걸려 있는 내전 금지 (기간이 남은 것 중 가장 늦게 끝나는 것) — 업데이트 전이어도 시간으로 바로 판단해요
+// 🧑‍⚖️ 임티부 활동 중지 (k:'jb') — 끝나는 시각 (없으면 0)
+function _jcJuryBanOf(u, now) { now = now || Date.now(); const p = _jcPens(u).filter(x => x.k === 'jb' && x.st === 'on' && Number(x.until) > now).sort((a, b) => b.until - a.until)[0]; return p ? Number(p.until) : 0; }
 function _jcMatchBanOf(u, now) { now = now || Date.now(); return _jcPens(u).filter(p => p.k === 'mb' && p.st === 'on' && Number(p.until) > now).sort((a, b) => b.until - a.until)[0] || null; }
 async function _jcMatchBan(env, cid, did) {
   if (!cid || !/^\d{5,25}$/.test(String(did || ''))) return null;
@@ -13401,7 +13413,7 @@ function _jcRecalc(u, cfg, games, now, by) {
     let changed = false;
     // 1) 기간 소멸
     for (const p of _jcOn(u)) {
-      if (p.k === 'mb' || p.k === 'eb') { if (Number(p.until) <= now) { off(p, 'expire', (p.k === 'eb' ? '경제활동' : '내전') + ' 금지 기간 끝'); changed = true; } continue; }
+      if (p.k === 'mb' || p.k === 'eb' || p.k === 'jb') { if (Number(p.until) <= now) { off(p, 'expire', p.k === 'jb' ? '임티부 활동 중지 기간 끝' : (p.k === 'eb' ? '경제활동' : '내전') + ' 금지 기간 끝'); changed = true; } continue; }
       const d = p.k === 'w' ? cfg.dW : cfg.dC; if (d > 0 && (p.t || 0) + d * 864e5 <= now) { off(p, 'expire', `${d}일 지나 소멸`); changed = true; }
     }
     // 2) 판수 차감 (경고 → 주의 · 오래된 것부터)
@@ -13438,22 +13450,23 @@ function _jcRecalc(u, cfg, games, now, by) {
 }
 // 디스코드 알림 메시지 (부여 · 차감 상태를 매번 다시 그려요)
 function _jcMsg(u, p, cfg) {
-  const isW = p.k === 'w', isMB = p.k === 'mb', isEB = p.k === 'eb', off = p.st === 'off';
+  const isW = p.k === 'w', isMB = p.k === 'mb', isEB = p.k === 'eb', isJB = p.k === 'jb', off = p.st === 'off';
   const nm = u.riotName ? `${u.riotName}#${u.riotTag || ''}` : (u.dn || '디스코드 유저');
   const fields = [{ name: '사유', value: String(p.why || '-').slice(0, 1000) }];
   if (p.inc) fields.push({ name: '사건 정보', value: String(p.inc).slice(0, 1000) });
   const refs = _amList(p.refs).map(r => r && (r.name || r.text)).filter(Boolean);
   if (refs.length) fields.push({ name: '관련', value: refs.join(', ').slice(0, 1000) });
   if (isEB) fields.push({ name: '💸 경제활동 금지 기간', value: `${_jcKst(p.t)} ~ **${_jcKst(p.until)}** · 송금 · 상점 구매 · 지갑 업그레이드 · 카지노를 할 수 없고, 이 기간 보상은 끝난 뒤에 지급돼요` });
-  if (p.noG && !isMB && !isEB) fields.push({ name: '판수 차감', value: '내전 판수로는 차감되지 않아요', inline: true });
+  if (isJB) fields.push({ name: '🧑‍⚖️ 임티부 활동 중지 기간', value: `${_jcKst(p.t)} ~ **${_jcKst(p.until)}** · 이 기간에는 임시티어부 배심원으로 토의를 보거나 의견을 낼 수 없어요` });
+  if (p.noG && !isMB && !isEB && !isJB) fields.push({ name: '판수 차감', value: '내전 판수로는 차감되지 않아요', inline: true });
   if (isMB) fields.push({ name: '🚫 내전 금지 기간', value: `${_jcKst(p.t)} ~ **${_jcKst(p.until)}** · 이 기간에는 내전에 참가할 수 없어요` });
-  const why = { games: '내전 판수를 채웠어요', expire: isMB ? '내전 금지 기간이 끝났어요' : isEB ? '경제활동 금지 기간이 끝났어요' : '기간이 지나 소멸했어요', admin: '사법 관리자가 차감했어요', convert: '주의가 쌓여 경고로 전환됐어요', ban: '추방 처리됐어요' }[p.offWhy] || '';
+  const why = { games: '내전 판수를 채웠어요', expire: isMB ? '내전 금지 기간이 끝났어요' : isEB ? '경제활동 금지 기간이 끝났어요' : isJB ? '임티부 활동 중지 기간이 끝났어요' : '기간이 지나 소멸했어요', admin: '사법 관리자가 차감했어요', convert: '주의가 쌓여 경고로 전환됐어요', ban: '추방 처리됐어요' }[p.offWhy] || '';
   if (off) fields.push({ name: '✅ 차감 되었습니다', value: `${why}${p.offAt ? ' · ' + new Date(p.offAt + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : ''}` });
   return {
     embeds: [{
-      title: `${isMB ? '🚫 내전 금지' : isEB ? '💸 경제활동 금지' : isW ? '🚨 경고' : '⚠️ 주의'} · ${nm}`.slice(0, 250),
-      description: isMB ? `**${nm}** 님이 내전 금지 처분을 받았어요.` : isEB ? `**${nm}** 님이 경제활동 금지 처분을 받았어요.` : `**${nm}** 님이 ${isW ? '경고' : '주의'}를 받았어요.`,
-      color: off ? 0x4B5563 : (isMB ? 0x9B59B6 : isEB ? 0x1ABC9C : isW ? 0xE05050 : 0xF0B232), fields,
+      title: `${isMB ? '🚫 내전 금지' : isEB ? '💸 경제활동 금지' : isJB ? '🧑‍⚖️ 임티부 활동 중지' : isW ? '🚨 경고' : '⚠️ 주의'} · ${nm}`.slice(0, 250),
+      description: isMB ? `**${nm}** 님이 내전 금지 처분을 받았어요.` : isEB ? `**${nm}** 님이 경제활동 금지 처분을 받았어요.` : isJB ? `**${nm}** 님이 임티부 활동 중지 처분을 받았어요.` : `**${nm}** 님이 ${isW ? '경고' : '주의'}를 받았어요.`,
+      color: off ? 0x4B5563 : (isMB ? 0x9B59B6 : isEB ? 0x1ABC9C : isJB ? 0xE6A23C : isW ? 0xE05050 : 0xF0B232), fields,
       footer: { text: `${_jcBadge(u, cfg)} · 처리 ${p.by || '-'}` },
       timestamp: new Date(p.t || Date.now()).toISOString(),
     }], allowed_mentions: { parse: [] },
@@ -13470,7 +13483,7 @@ async function _jcApplyEv(env, cid, u, cfg, ev, by, upd, budget) {
   const now = Date.now(), name = u.riotName ? `${u.riotName}#${u.riotTag || ''}` : (u.dn || u.did);
   if (budget.ch === undefined) budget.ch = await _jcNotifyCh(env, cid);   // 요청마다 한 번만 읽어요
   const ch = budget.ch;
-  const K = { c: '주의', w: '경고', mb: '내전 금지', eb: '경제활동 금지' }, WHY = { games: '내전 판수', expire: '기간 소멸', admin: '관리자 차감', convert: '경고 전환', ban: '추방' };
+  const K = { c: '주의', w: '경고', mb: '내전 금지', eb: '경제활동 금지', jb: '임티부 활동 중지' }, WHY = { games: '내전 판수', expire: '기간 소멸', admin: '관리자 차감', convert: '경고 전환', ban: '추방' };
   for (const e of ev) {
     const id = _jcId();
     let h = null;
@@ -13533,6 +13546,7 @@ function _jcView(u, cfg, full) {
     last: Math.max(0, ...on.map(p => p.t || 0)) || 0 };
   const mb = _jcMatchBanOf(u); o.mbUntil = mb ? mb.until : 0;
   const eb = _jcPens(u).filter(p => p.k === 'eb' && p.st === 'on' && Number(p.until) > Date.now()).sort((a, b) => b.until - a.until)[0]; o.ebUntil = eb ? eb.until : 0;
+  o.jbUntil = _jcJuryBanOf(u);
   if (full) o.pens = _jcPens(u).sort((a, b) => (b.t || 0) - (a.t || 0));
   return o;
 }
@@ -13649,10 +13663,10 @@ async function handleJustice(request, env) {
   }
   // 주의 · 경고 주기
   if (op === 'grant') {
-    const did = String(b.did || ''), k = b.k === 'w' ? 'w' : b.k === 'c' ? 'c' : b.k === 'mb' ? 'mb' : b.k === 'eb' ? 'eb' : '';
+    const did = String(b.did || ''), k = b.k === 'w' ? 'w' : b.k === 'c' ? 'c' : b.k === 'mb' ? 'mb' : b.k === 'eb' ? 'eb' : b.k === 'jb' ? 'jb' : '';
     if (!/^\d{5,25}$/.test(did)) return json({ ok: false, error: '대상 디스코드 유저를 골라 주세요' }, 400);
-    if (!k) return json({ ok: false, error: '주의 / 경고 / 내전 금지 / 경제활동 금지를 골라 주세요' }, 400);
-    const timed = k === 'mb' || k === 'eb', KN = k === 'eb' ? '경제활동 금지' : '내전 금지';
+    if (!k) return json({ ok: false, error: '주의 / 경고 / 내전 금지 / 경제활동 금지 / 임티부 활동 중지를 골라 주세요' }, 400);
+    const timed = k === 'mb' || k === 'eb' || k === 'jb', KN = k === 'jb' ? '임티부 활동 중지' : k === 'eb' ? '경제활동 금지' : '내전 금지';
     const mbDays = timed ? Math.floor(Number(b.days)) : 0;
     if (timed && !(mbDays >= 1 && mbDays <= 365)) return json({ ok: false, error: KN + ' 기간은 1 ~ 365일로 넣어 주세요' }, 400);
     const why = String(b.why || '').trim().slice(0, 500), inc = String(b.inc || '').trim().slice(0, 1000);
@@ -13757,6 +13771,337 @@ async function handleJustice(request, env) {
   }
   return json({ ok: false, error: 'bad op' }, 400);
 }
+// ══════════════════════════════════════════════════════════════
+// 🧑‍⚖️ 임시티어부 — 배심원 토의로 임시티어를 정해요 (/tempjury · 서류 공개 /tempjury-doc)
+//   관리: 마스터 + 마스터가 지정한 임티 관리자 (tempjury/{cid}/mgr/{관리자 아이디})
+//   배심원: 임티 관리자가 고른 디스코드 계정 (tempjury/{cid}/jurors/{did}) — 사법부 '임티부 활동 중지' 중이면 못 해요
+//   토의: tempjury/{cid}/cases/{id} = { st: open|closed, tgt, memo, ops: {did: 의견}, dec: 관리자 결정 }
+//   마감하면 임티 부여 시 communities/{cid}/temp_tiers/{puuid} 에 바로 저장 · 기획재정부 '임티부 활동 보상'(의견 1건마다)을 줘요
+// ══════════════════════════════════════════════════════════════
+const _TJ_TIERS = ['CHALLENGER', 'GRANDMASTER', 'MASTER'].concat(...['DIAMOND', 'EMERALD', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'IRON'].map(b => ['I', 'II', 'III', 'IV'].map(d => `${b} ${d}`)));
+const _TJ_LP = ['CHALLENGER', 'GRANDMASTER', 'MASTER'];
+const _TJ_KO = { CHALLENGER: '챌린저', GRANDMASTER: '그랜드마스터', MASTER: '마스터', DIAMOND: '다이아', EMERALD: '에메랄드', PLATINUM: '플래티넘', GOLD: '골드', SILVER: '실버', BRONZE: '브론즈', IRON: '아이언' };
+function _tjTier(t, lp) {
+  const s = String(t || '').trim().toUpperCase();
+  if (!_TJ_TIERS.includes(s)) return null;
+  const o = { tier: s };
+  if (_TJ_LP.includes(s)) o.lp = Math.max(0, Math.min(9999, Math.floor(Number(lp)) || 0));
+  return o;
+}
+function _tjTierKo(o) { if (!o || !o.tier) return '-'; const [b, d] = String(o.tier).split(' '); return (_TJ_KO[b] || b) + (d ? ' ' + ({ I: 1, II: 2, III: 3, IV: 4 }[d] || d) : '') + (o.lp != null && _TJ_LP.includes(b) ? ` ${o.lp}LP` : ''); }
+function _tjId() { return Date.now().toString(36).padStart(9, '0') + Math.random().toString(36).slice(2, 6); }
+function _tjSig(cid, id) { return _SIGN_KEY ? _hmacSha256Hex(_SIGN_KEY, `tj1:${cid}:${id}`).slice(0, 32) : ''; }
+function _tjNo(c) { const k = _amKst(c.t); return `TJ-${k.y}${_amP2(k.mo)}${_amP2(k.d)}-${String(c.id).slice(-4).toUpperCase()}`; }
+function _tjOps(c) { return Object.entries((c && c.ops) || {}).filter(([, o]) => o && o.v).map(([did, o]) => Object.assign({ did }, o)).sort((a, b) => (a.t || 0) - (b.t || 0)); }
+// 서류 (공개 링크 · 화면 · 이미지가 모두 이걸 써요) — 디스코드 ID 는 넣지 않아요
+function _tjDoc(cid, cname, c) {
+  const ops = _tjOps(c), yes = ops.filter(o => o.v === 'grant'), no = ops.filter(o => o.v === 'reject');
+  const dist = {}; yes.forEach(o => { const k = _tjTierKo(o.tier); dist[k] = (dist[k] || 0) + 1; });
+  return {
+    no: _tjNo(c), cid, cname: cname || '', st: c.st, t: c.t, by: c.by || '',
+    tgt: { name: c.tgt && c.tgt.name || '', tag: c.tgt && c.tgt.tag || '', cur: c.tgt && c.tgt.cur || '' },
+    memo: c.memo || '',
+    sum: { n: ops.length, yes: yes.length, no: no.length, dist: Object.entries(dist).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ k, n })) },
+    ops: ops.map((o, i) => ({ i: i + 1, dn: o.dn || ('배심원 ' + (i + 1)), v: o.v, tier: o.tier ? _tjTierKo(o.tier) : '', text: o.text || '', t: o.upd || o.t })),
+    dec: c.dec ? { v: c.dec.v, tier: c.dec.tier ? _tjTierKo(c.dec.tier) : '', memo: c.dec.memo || '', t: c.dec.t, by: c.dec.by || '' } : null,
+  };
+}
+// 커뮤니티 멤버 (딥롤 커뮤니티 기록 · 전적 페이지와 같은 목록 · 1시간 캐시) → 임시티어 저장에 쓰는 멤버 ID(puu_id) 포함
+async function _tjMembers(env, cid) {
+  const ci = await _amRd(env, `communities_info/${cid}`) || {};
+  const sid = String(ci.deeplolServerId || await _amRd(env, `communities/${cid}/deeplolServerId`) || '').trim();
+  if (!/^\d{1,12}$/.test(sid)) return null;
+  const data = await cachedFetch(`server-info-${sid}`, async () => {
+    const res = await fetch(`https://b2c-api-cdn.deeplol.gg/tournament/server_info?server_id=${sid}`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', 'Referer': 'https://www.deeplol.gg/', 'Origin': 'https://www.deeplol.gg', 'Accept': 'application/json, text/plain, */*', 'Accept-Language': 'ko-KR,ko;q=0.9' } });
+    if (!res.ok) return null;
+    return await res.json();
+  }, 3600).catch(() => null);
+  const L = data && data.tournament_stats && data.tournament_stats.tournament_stats_all_list;
+  if (!Array.isArray(L)) return null;
+  return L.filter(m => m && m.puu_id && m.riot_name).map(m => ({ puuid: String(m.puu_id), name: String(m.riot_name).slice(0, 40), tag: String(m.riot_tag || '').slice(0, 10), tier: String(m.tier || '').slice(0, 30), lp: m.lp != null ? Number(m.lp) || 0 : null,
+    cnt: Math.max(0, Math.floor(Number(m.cnt) || 0)), win: Math.max(0, Math.floor(Number(m.win) || 0)), kda: Number(m.kda) || 0, pos: String(m.most_position || '').slice(0, 12) }));
+}
+// 임티 줄 때의 내전 누적 기록 (사후 관찰 기준점)
+function _tjSnap(m, now) { return m ? { t: now || Date.now(), cnt: m.cnt, win: m.win, kda: Math.round(m.kda * 100) / 100, tier: _tjTierTxt(m), pos: m.pos } : null; }
+function _tjTierTxt(m) { const t = String(m.tier || '').trim(); if (!t) return ''; return _TJ_LP.includes(t.split(' ')[0].toUpperCase()) && m.lp != null ? `${t} ${m.lp}LP` : t; }
+async function _tjJuryBan(env, cid, did) {
+  const u = await _amRd(env, `justice/${cid}/users/${did}`);
+  return u ? _jcJuryBanOf(Object.assign({ did }, u)) : 0;
+}
+// POST /tempjury { op, cid, token?, dtoken?, ... }
+async function handleTempJury(request, env) {
+  let b = {}; try { b = await request.json(); } catch (e) { return json({ ok: false, error: 'bad request' }, 400); }
+  const cid = String(b.cid || ''), op = String(b.op || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid)) return json({ ok: false, error: '커뮤니티 정보가 없어요' }, 400);
+  const { dbUrl, authQ } = _amBase(env), T = `tempjury/${cid}`, QS = authQ ? authQ + '&' : '?';
+  const session = getSession(request.headers.get('X-Session-Token') || b.token || '');
+  const isMaster = !!(session && session.role === 'master');
+  const isAdmin = isMaster || !!(session && session.role === 'admin' && (!session.communityId || String(session.communityId) === cid));
+  const isMgr = isMaster || (isAdmin && !!(session.id && await _amRd(env, `${T}/mgr/${encodeURIComponent(session.id)}`)));
+  const du = b.dtoken ? _dmVerifyDiscord(b.dtoken) : null, did = du ? String(du.did) : '';
+  const jr = did ? await _amRd(env, `${T}/jurors/${did}`) : null;
+  const ban = jr ? await _tjJuryBan(env, cid, did) : 0;
+  const isJuror = !!jr && !ban;
+  const now = Date.now();
+  const patch = (upd) => fetch(`${dbUrl}/${T}.json${authQ}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(upd) });
+  const byName = async () => {
+    if (isMaster) return '마스터';
+    try { const a = await _amRd(env, `admin/${encodeURIComponent(session.id)}`); return (a && a.nickname) || session.id; } catch (e) { return session.id; }
+  };
+  const log = async (e) => { const upd = {}; upd[`log/${_tjId()}`] = Object.assign({ t: now }, e); await patch(upd); };
+  const ci = (op === 'me' || op === 'case' || op === 'close') ? (await _amRd(env, `communities_info/${cid}`) || {}) : null;
+  if (op === 'me') {
+    return json({ ok: true, cname: ci.name || '', isMaster, isMgr, admin: isAdmin, juror: isJuror, jbUntil: ban || 0, discord: du ? { did, name: du.name || '' } : null,
+      why: isMgr || isJuror ? '' : ban ? 'ban' : du ? 'nojury' : isAdmin ? 'nomgr' : 'login' });
+  }
+  if (!isMgr && !isJuror) return json({ ok: false, error: ban ? `사법부 임티부 활동 중지 중이에요 (${_jcKst(ban)}까지)` : du ? '임시티어부 배심원이 아니에요' : '디스코드 로그인이 필요해요', relogin: !du && !isAdmin }, 403);
+  // ── 토의 목록 · 보기 (배심원은 마감 전 다른 사람 의견을 못 봐요) ──
+  if (op === 'list') {
+    const cs = await _amRd(env, `${T}/cases`) || {};
+    const list = Object.entries(cs).filter(([, c]) => c && c.tgt).map(([id, c]) => {
+      const ops = _tjOps(c), mine = did && c.ops && c.ops[did];
+      return { id, st: c.st, t: c.t, by: c.by || '', tgt: c.tgt, n: ops.length, mine: mine && mine.v ? { v: mine.v } : null, dec: c.dec ? { v: c.dec.v, tier: c.dec.tier ? _tjTierKo(c.dec.tier) : '', t: c.dec.t } : null };
+    }).sort((a, c) => (c.st === 'open') - (a.st === 'open') || (c.t || 0) - (a.t || 0));
+    return json({ ok: true, list, isMgr, juror: isJuror });
+  }
+  const id = String(b.id || '');
+  const needId = ['case', 'opine', 'close', 'case-del', 'share'].includes(op);
+  if (needId && !/^[a-z0-9]{6,20}$/.test(id)) return json({ ok: false, error: '토의 번호' }, 400);
+  if (op === 'case' || op === 'share') {
+    const c = await _amRd(env, `${T}/cases/${id}`);
+    if (!c || !c.tgt) return json({ ok: false, error: '없는 토의예요' }, 404);
+    c.id = id;
+    if (op === 'share') {
+      if (c.st !== 'closed') return json({ ok: false, error: '마감된 토의만 서류로 공유할 수 있어요' }, 400);
+      return json({ ok: true, url: `https://roonging.com/tempjury?cid=${encodeURIComponent(cid)}&doc=${id}&s=${_tjSig(cid, id)}` });
+    }
+    const full = isMgr || c.st === 'closed';
+    const ops = _tjOps(c);
+    const mine = did && c.ops && c.ops[did] && c.ops[did].v ? c.ops[did] : null;
+    return json({ ok: true, isMgr, juror: isJuror, c: { id, st: c.st, t: c.t, by: c.by || '', tgt: c.tgt, memo: c.memo || '', n: ops.length,
+      ops: full ? ops.map(o => ({ dn: o.dn || '', v: o.v, tier: o.tier || null, tierKo: o.tier ? _tjTierKo(o.tier) : '', text: o.text || '', t: o.t, upd: o.upd || o.t, me: o.did === did })) : null,
+      mine: mine ? { v: mine.v, tier: mine.tier || null, text: mine.text || '', t: mine.t, upd: mine.upd || mine.t } : null,
+      dec: c.dec ? Object.assign({}, c.dec, { tierKo: c.dec.tier ? _tjTierKo(c.dec.tier) : '' }) : null, paid: c.paid || null },
+      doc: c.st === 'closed' ? _tjDoc(cid, ci.name, c) : null });
+  }
+  // ── 🏷️ 지금 등록된 임시티어 (전적 페이지와 같은 communities/{cid}/temp_tiers) · 배심원은 보기만 ──
+  if (op === 'tt-list') {
+    const [tts, ms, cs] = await Promise.all([_amRd(env, `communities/${cid}/temp_tiers`), _tjMembers(env, cid), _amRd(env, `${T}/cases`)]);
+    const mm = {}; (ms || []).forEach(m => { mm[m.puuid] = m; });
+    const open = {}, byCase = {}; Object.entries(cs || {}).forEach(([k, c]) => { if (!c || !c.tgt) return; if (c.st === 'open') open[c.tgt.puuid] = k; byCase[k] = c; });
+    const list = Object.entries(tts || {}).filter(([, v]) => v).map(([pu, v]) => {
+      const o = typeof v === 'object' ? v : { tier: String(v) }, m = mm[pu], jc = o.jury && byCase[o.jury];
+      const nm = m ? m.name : jc ? jc.tgt.name : '', tg = m ? m.tag : jc ? jc.tgt.tag : '';
+      return { puuid: pu, name: nm, tag: tg, member: !!m, cur: m ? _tjTierTxt(m) : '', tier: String(o.tier || ''), lp: o.lp != null ? o.lp : null, tierKo: _tjTierKo({ tier: String(o.tier || ''), lp: o.lp }),
+        at: o.assignedAt || '', by: o.by || '', why: o.why || '', snap: o.snap || null, now: m ? { cnt: m.cnt, win: m.win, kda: m.kda } : null, jury: jc ? { id: o.jury, url: `https://roonging.com/tempjury?cid=${encodeURIComponent(cid)}&doc=${o.jury}&s=${_tjSig(cid, o.jury)}` } : null, open: open[pu] || '' };
+    });
+    return json({ ok: true, list, members: !!ms, canEdit: isMgr, peers: (ms || []).map(m => m.puuid) });
+  }
+  // ── 의견 등록 · 고치기 (배심원 · 마감 전) ──
+  if (op === 'opine') {
+    if (!isJuror) return json({ ok: false, error: '배심원만 의견을 낼 수 있어요' }, 403);
+    const v = b.v === 'grant' ? 'grant' : b.v === 'reject' ? 'reject' : '';
+    if (!v) return json({ ok: false, error: '임티 찬성 / 반대를 골라 주세요' }, 400);
+    const tier = v === 'grant' ? _tjTier(b.tier, b.lp) : null;
+    if (v === 'grant' && !tier) return json({ ok: false, error: '줄 임시티어를 골라 주세요' }, 400);
+    const text = String(b.text || '').trim().slice(0, 1000);
+    if (text.length < 5) return json({ ok: false, error: '의견을 5자 이상 적어 주세요' }, 400);
+    const dn = String(jr.dn || du.name || did).slice(0, 40);
+    const r = await _fbTx(`${dbUrl}/${T}/cases/${id}.json${authQ}`, c => {
+      if (!c || !c.tgt) return { abort: 'none' };
+      if (c.st !== 'open') return { abort: 'closed' };
+      const ops = Object.assign({}, c.ops || {}), prev = ops[did];
+      ops[did] = { v, tier, text, dn, t: prev && prev.t || now, upd: now };
+      return { value: Object.assign({}, c, { ops }), result: !!prev };
+    });
+    if (r.aborted) return json({ ok: false, error: r.result === 'closed' ? '이미 마감된 토의예요' : '없는 토의예요' }, 400);
+    return json({ ok: true, edited: !!r.result });
+  }
+  // ── 여기부터 임티 관리자 · 마스터 ──
+  if (!isMgr) return json({ ok: false, error: '마스터 관리자에게 임티 관리자 권한을 받은 관리자만 할 수 있어요' }, 403);
+  const by = await byName();
+  // 토의 대상 찾기: 커뮤니티 멤버 + 지금 임시티어 + 진행 중 토의 여부
+  if (op === 'members') {
+    const [ms, tts, cs] = await Promise.all([_tjMembers(env, cid), _amRd(env, `communities/${cid}/temp_tiers`), _amRd(env, `${T}/cases`)]);
+    if (!ms) return json({ ok: false, error: '커뮤니티 멤버 목록을 불러오지 못했어요 · 커뮤니티 설정의 딥롤 서버 ID를 확인해 주세요' }, 400);
+    const open = {}; Object.entries(cs || {}).forEach(([k, c]) => { if (c && c.st === 'open' && c.tgt) open[c.tgt.puuid] = k; });
+    return json({ ok: true, list: ms.map(m => { const tt = tts && tts[m.puuid]; const tv = tt && (typeof tt === 'object' ? tt.tier : tt);
+      return { puuid: m.puuid, name: m.name, tag: m.tag, tier: _tjTierTxt(m), temp: tv ? _tjTierKo({ tier: String(tv), lp: tt && tt.lp }) : '', open: open[m.puuid] || '' }; }) });
+  }
+  if (op === 'case-new') {
+    const t = b.tgt || {}, puuid = String(t.puuid || '').trim();
+    if (!/^[A-Za-z0-9_-]{10,120}$/.test(puuid)) return json({ ok: false, error: '대상 멤버를 골라 주세요' }, 400);
+    let name = String(t.name || '').trim().slice(0, 40), tag = String(t.tag || '').trim().replace(/^#/, '').slice(0, 10);
+    // 멤버 목록을 읽을 수 있으면 그 정보로 (없는 멤버는 거절) · 못 읽으면 넘겨받은 정보로
+    const ms = await _tjMembers(env, cid);
+    if (ms) { const m = ms.find(x => x.puuid === puuid); if (!m) return json({ ok: false, error: '이 커뮤니티 멤버가 아니에요' }, 400); name = m.name; tag = m.tag; t.cur = _tjTierTxt(m) || t.cur; }
+    if (!name) return json({ ok: false, error: '대상 소환사 이름이 없어요' }, 400);
+    const memo = String(b.memo || '').trim().slice(0, 1500);
+    if (memo.length < 5) return json({ ok: false, error: '건의 내용 · 참고할 점을 5자 이상 적어 주세요' }, 400);
+    const cs = await _amRd(env, `${T}/cases`) || {};
+    if (Object.values(cs).some(c => c && c.st === 'open' && c.tgt && c.tgt.puuid === puuid)) return json({ ok: false, error: '이 멤버는 이미 진행 중인 토의가 있어요' }, 400);
+    const nid = _tjId(), c = { t: now, by, byId: session.id || 'master', st: 'open', memo,
+      tgt: { puuid, name, tag, cur: String(t.cur || '').slice(0, 40), peak: String(t.peak || '').slice(0, 40) } };
+    const upd = {}; upd[`cases/${nid}`] = c; upd[`log/${_tjId()}`] = { t: now, by, k: 'new', id: nid, m: `토의 개시 · ${name}#${tag}` };
+    await patch(upd);
+    return json({ ok: true, id: nid });
+  }
+  // 임시티어 직접 바꾸기 · 지우기 (토의 없이 · 사유 필수 · 기록에 남아요)
+  if (op === 'tt-set' || op === 'tt-del') {
+    const puuid = String(b.puuid || '').trim();
+    if (!/^[A-Za-z0-9_-]{10,120}$/.test(puuid)) return json({ ok: false, error: '멤버를 골라 주세요' }, 400);
+    const why = String(b.why || '').trim().slice(0, 300);
+    if (why.length < 2) return json({ ok: false, error: '사유를 적어 주세요' }, 400);
+    const P = `${dbUrl}/communities/${cid}/temp_tiers/${encodeURIComponent(puuid)}.json${authQ}`;
+    const prev = await fetch(P).then(r => r.ok ? r.json() : null).catch(() => null);
+    const ms = await _tjMembers(env, cid), m = ms ? ms.find(x => x.puuid === puuid) : null;
+    if (op === 'tt-set' && ms && !m && !prev) return json({ ok: false, error: '이 커뮤니티 멤버가 아니에요' }, 400);
+    if (op === 'tt-del' && !prev) return json({ ok: false, error: '임시티어가 없는 멤버예요' }, 404);
+    const pv = prev ? (typeof prev === 'object' ? prev : { tier: String(prev) }) : null, pvTxt = pv ? _tjTierKo({ tier: String(pv.tier || ''), lp: pv.lp }) : '없음';
+    const who = m ? `${m.name}#${m.tag}` : String(b.name || puuid).slice(0, 60);
+    let msg;
+    if (op === 'tt-set') {
+      const tier = _tjTier(b.tier, b.lp); if (!tier) return json({ ok: false, error: '임시티어를 골라 주세요' }, 400);
+      const k = _amKst(now), day = `${k.y}-${_amP2(k.mo)}-${_amP2(k.d)}`;
+      const w = await fetch(P, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tier: tier.tier, lp: tier.lp != null ? tier.lp : null, assignedAt: day, by, why, snap: _tjSnap(m, now) }) });
+      if (!w.ok) return json({ ok: false, error: '저장하지 못했어요' }, 500);
+      msg = `임시티어 직접 ${pv ? '변경' : '부여'} · ${who} · ${pvTxt} → ${_tjTierKo(tier)} — ${why}`;
+    } else {
+      const w = await fetch(P, { method: 'DELETE' });
+      if (!w.ok) return json({ ok: false, error: '지우지 못했어요' }, 500);
+      msg = `임시티어 해제 · ${who} · ${pvTxt} — ${why}`;
+    }
+    try { await invalidateCache(`temp-tiers-${cid}`); } catch (e) {}
+    await log({ by, k: 'tt', m: msg });
+    return json({ ok: true });
+  }
+  if (op === 'case-del') {
+    const c = await _amRd(env, `${T}/cases/${id}`);
+    if (!c) return json({ ok: false, error: '없는 토의예요' }, 404);
+    if (c.st !== 'open') return json({ ok: false, error: '마감된 토의는 기록으로 남아서 지울 수 없어요' }, 400);
+    const memo = String(b.memo || '').trim().slice(0, 300); if (!memo) return json({ ok: false, error: '지우는 이유를 적어 주세요' }, 400);
+    const upd = {}; upd[`cases/${id}`] = null; upd[`log/${_tjId()}`] = { t: now, by, k: 'del', id, m: `토의 삭제 · ${c.tgt && c.tgt.name}#${c.tgt && c.tgt.tag} — ${memo}` };
+    await patch(upd);
+    return json({ ok: true });
+  }
+  // 마감 → 결정 · 임시티어 반영 · 서류 · 보상
+  if (op === 'close') {
+    const v = b.v === 'grant' ? 'grant' : b.v === 'reject' ? 'reject' : '';
+    if (!v) return json({ ok: false, error: '임티 부여 / 기각을 골라 주세요' }, 400);
+    const tier = v === 'grant' ? _tjTier(b.tier, b.lp) : null;
+    if (v === 'grant' && !tier) return json({ ok: false, error: '줄 임시티어를 골라 주세요' }, 400);
+    const memo = String(b.memo || '').trim().slice(0, 1500);
+    if (memo.length < 5) return json({ ok: false, error: '관리자 의견을 5자 이상 적어 주세요' }, 400);
+    const dec = { v, tier, memo, t: now, by };
+    const r = await _fbTx(`${dbUrl}/${T}/cases/${id}.json${authQ}`, c => {
+      if (!c || !c.tgt) return { abort: 'none' };
+      if (c.st !== 'open') return { abort: 'closed' };
+      return { value: Object.assign({}, c, { st: 'closed', dec }), result: c };
+    });
+    if (r.aborted) return json({ ok: false, error: r.result === 'closed' ? '이미 마감된 토의예요' : '없는 토의예요' }, 400);
+    const c = Object.assign({}, r.result, { st: 'closed', dec, id });
+    // 임시티어 반영 (부여일 = 마감일)
+    let applied = false;
+    if (v === 'grant') {
+      const k = _amKst(now), day = `${k.y}-${_amP2(k.mo)}-${_amP2(k.d)}`;
+      const ms0 = await _tjMembers(env, cid), m0 = ms0 ? ms0.find(x => x.puuid === c.tgt.puuid) : null;
+      const tv = { tier: tier.tier, lp: tier.lp != null ? tier.lp : null, assignedAt: day, jury: id, snap: _tjSnap(m0, now) };
+      const w = await fetch(`${dbUrl}/communities/${cid}/temp_tiers/${encodeURIComponent(c.tgt.puuid)}.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tv) });
+      applied = w.ok;
+      try { await invalidateCache(`temp-tiers-${cid}`); } catch (e) {}
+    }
+    // 🧑‍⚖️ 임티부 활동 보상 (기획재정부 설정 · 의견 1건마다 · 지갑이 있는 배심원만)
+    const paid = {}, nowal = [];
+    try {
+      const K = _ptKit(env, cid), pc = await K.rd('cfg') || {}, amt = Math.max(0, _ptInt(pc.jury && pc.jury.amt));
+      if (amt > 0) {
+        for (const o of _tjOps(c)) {
+          const mv = await K.moveIn(o.did, amt, 'jury').catch(e => ({ aborted: true, result: e.message }));
+          if (mv.aborted) { nowal.push(o.dn || o.did); continue; }
+          const cr = mv.result._cr || { add: amt };
+          paid[o.did] = cr.add;
+          await K.record({ k: 'jury', a: cr.add, to: o.did, tn: mv.result.ln || o.dn || '', b2: mv.result.bal, m: `🧑‍⚖️ 임시티어부 토의 참여 · ${c.tgt.name}#${c.tgt.tag}${_wupNote(cr)}` }, { mint: cr.add, tx: 1 });
+        }
+      }
+    } catch (e) { console.error('[tempjury pay]', e.message); }
+    const upd = {}; if (Object.keys(paid).length) upd[`cases/${id}/paid`] = paid;
+    upd[`log/${_tjId()}`] = { t: now, by, k: 'close', id, m: `토의 마감 · ${c.tgt.name}#${c.tgt.tag} · ${v === 'grant' ? '임티 부여 ' + _tjTierKo(tier) : '기각'} · 의견 ${_tjOps(c).length}건${Object.keys(paid).length ? ' · 보상 ' + Object.keys(paid).length + '명' : ''}` };
+    await patch(upd);
+    return json({ ok: true, applied, paid: Object.keys(paid).length, nowallet: nowal, doc: _tjDoc(cid, ci.name, c), share: `https://roonging.com/tempjury?cid=${encodeURIComponent(cid)}&doc=${id}&s=${_tjSig(cid, id)}` });
+  }
+  if (op === 'log') {
+    const r = await fetch(`${dbUrl}/${T}/log.json${QS}orderBy="$key"&limitToLast=150`);
+    const L = Object.entries((r.ok && await r.json()) || {}).map(([k, v]) => Object.assign({ id: k }, v)).sort((a, c) => (a.id < c.id ? 1 : -1));
+    return json({ ok: true, list: L });
+  }
+  // ── 배심원 인사 ──
+  if (op === 'jr-list') {
+    const [js, us] = await Promise.all([_amRd(env, `${T}/jurors`), _amRd(env, `justice/${cid}/users`)]);
+    return json({ ok: true, list: Object.entries(js || {}).filter(([, j]) => j).map(([d, j]) => ({ did: d, dn: j.dn || '', riotName: j.riotName || '', riotTag: j.riotTag || '', at: j.at || 0, by: j.by || '',
+      jbUntil: us && us[d] ? _jcJuryBanOf(Object.assign({ did: d }, us[d])) : 0 })).sort((a, c) => (a.at || 0) - (c.at || 0)) });
+  }
+  if (op === 'jr-add' || op === 'jr-del') {
+    const d = String(b.did || ''); if (!/^\d{5,25}$/.test(d)) return json({ ok: false, error: '디스코드 유저를 골라 주세요' }, 400);
+    if (op === 'jr-add') {
+      const prof = await _amRd(env, `communities/${cid}/discord_profiles/${d}`) || {};
+      const j = { dn: String(b.dn || prof.discordName || d).slice(0, 40), riotName: prof.riotName || '', riotTag: prof.riotTag || '', at: now, by };
+      const upd = {}; upd[`jurors/${d}`] = j; upd[`log/${_tjId()}`] = { t: now, by, k: 'jr', m: `배심원 임명 · ${j.dn}${j.riotName ? ' (' + j.riotName + '#' + j.riotTag + ')' : ''}` };
+      await patch(upd);
+    } else {
+      const j = await _amRd(env, `${T}/jurors/${d}`); if (!j) return json({ ok: false, error: '배심원이 아니에요' }, 404);
+      const memo = String(b.memo || '').trim().slice(0, 200);
+      const upd = {}; upd[`jurors/${d}`] = null; upd[`log/${_tjId()}`] = { t: now, by, k: 'jr', m: `배심원 해임 · ${j.dn || d}${memo ? ' — ' + memo : ''}` };
+      await patch(upd);
+    }
+    return json({ ok: true });
+  }
+  // 배심원 찾기: 소환사 연동된 디스코드(stats) · 디스코드 서버 멤버
+  if (op === 'find') {
+    const q = String(b.q || '').trim().toLowerCase().replace(/\s+/g, ''); if (!q) return json({ ok: true, list: [] });
+    const [profs, js] = await Promise.all([_amRd(env, `communities/${cid}/discord_profiles`), _amRd(env, `${T}/jurors`)]);
+    const L = Object.entries(profs || {}).filter(([, p]) => p && (p.riotName || p.discordName)).map(([k, p]) => ({ did: String(p.discordId || k), dn: p.discordName || '', riotName: p.riotName || '', riotTag: p.riotTag || '' }))
+      .filter(x => (x.riotName + '#' + x.riotTag).toLowerCase().replace(/\s+/g, '').includes(q) || String(x.dn).toLowerCase().replace(/\s+/g, '').includes(q) || x.did === q).slice(0, 20)
+      .map(x => Object.assign(x, { has: !!(js && js[x.did]) }));
+    return json({ ok: true, list: L });
+  }
+  if (op === 'dc-search') {
+    const c2 = await _amRd(env, `communities_info/${cid}`) || {}, gid = c2.discordGuildId || c2.discordServerId;
+    if (!gid) return json({ ok: false, error: '커뮤니티 설정에 디스코드 서버 ID가 없어요' }, 400);
+    const q = String(b.q || '').trim(); if (!q) return json({ ok: true, list: [] });
+    const r = await _jcDc(env, 'GET', `/guilds/${gid}/members/search?query=${encodeURIComponent(q)}&limit=20`);
+    if (!r || !r.ok) return json({ ok: false, error: '디스코드 멤버 검색에 실패했어요 (' + (r ? r.status : '연결') + ')' }, 400);
+    const mem = await r.json() || [];
+    const [profs, js] = await Promise.all([_amRd(env, `communities/${cid}/discord_profiles`), _amRd(env, `${T}/jurors`)]);
+    return json({ ok: true, list: mem.filter(m => m && m.user && !m.user.bot).map(m => {
+      const d = String(m.user.id), p = (profs || {})[d];
+      return { did: d, dn: m.nick || m.user.global_name || m.user.username || '', riotName: p && p.riotName || '', riotTag: p && p.riotTag || '', has: !!(js && js[d]) };
+    }) });
+  }
+  // 임티 관리자 권한 (마스터만)
+  if (op === 'mgr-list' || op === 'mgr-set') {
+    if (!isMaster) return json({ ok: false, error: '마스터만 할 수 있어요' }, 403);
+    if (op === 'mgr-set') {
+      const aid = String(b.id || ''); if (!aid || aid.length > 80 || /[.#$\[\]/]/.test(aid)) return json({ ok: false, error: '관리자 아이디' }, 400);
+      const ad = await _amRd(env, `admin/${encodeURIComponent(aid)}`);
+      if (!ad || String(ad.communityId || '') !== cid || (ad.role || 'admin') === 'master') return json({ ok: false, error: '이 커뮤니티의 일반 관리자가 아니에요' }, 400);
+      await _amPut(env, `${T}/mgr/${encodeURIComponent(aid)}`, b.on ? { at: now, by } : null);
+      await log({ by, k: 'perm', m: `${ad.nickname || aid} 임티 관리자 권한 ${b.on ? '부여' : '해제'}` });
+    }
+    const [admins, mg] = await Promise.all([_amRd(env, 'admin'), _amRd(env, `${T}/mgr`)]);
+    return json({ ok: true, admins: Object.entries(admins || {}).filter(([, a]) => a && String(a.communityId || '') === cid && (a.role || 'admin') !== 'master').map(([aid, a]) => ({ id: aid, nickname: a.nickname || '', granted: !!(mg && mg[encodeURIComponent(aid)]) })) });
+  }
+  return json({ ok: false, error: 'bad op' }, 400);
+}
+// GET /tempjury-doc?cid=&id=&s= — 서명된 링크로 마감된 토의 서류만 (로그인 없이 · 디스코드 ID 없이)
+async function handleTempJuryDoc(request, env) {
+  const u = new URL(request.url), cid = String(u.searchParams.get('cid') || ''), id = String(u.searchParams.get('id') || ''), s = String(u.searchParams.get('s') || '');
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(cid) || !/^[a-z0-9]{6,20}$/.test(id) || !/^[0-9a-f]{32}$/.test(s)) return json({ ok: false, error: '잘못된 서류 링크예요' }, 400);
+  if (!_safeEq(_tjSig(cid, id), s)) return json({ ok: false, error: '잘못된 서류 링크예요' }, 403);
+  const [c, ci] = await Promise.all([_amRd(env, `tempjury/${cid}/cases/${id}`), _amRd(env, `communities_info/${cid}`)]);
+  if (!c || !c.tgt || c.st !== 'closed') return json({ ok: false, error: '서류를 찾지 못했어요' }, 404);
+  c.id = id;
+  return json({ ok: true, doc: _tjDoc(cid, (ci && ci.name) || '', c) });
+}
 function _jcPanelMsg(cid, cfg) {
   return {
     embeds: [{ title: '⚖️ 사법부 · 나의 범죄 기록', color: 0x8B5CF6,
@@ -13768,7 +14113,7 @@ function _jcPanelMsg(cid, cfg) {
 }
 function _jcMeText(u, cfg, hist, note) {
   if (!u) return (note ? note + '\n\n' : '') + '✨ 사법부 기록이 없어요. 깨끗해요!';
-  const K = { c: '⚠️ 주의', w: '🚨 경고', mb: '🚫 내전 금지', eb: '💸 경제활동 금지' }, fmt = t => { const k = _amKst(t); return `${k.mo}/${k.d} ${_amP2(k.h)}:${_amP2(k.mi)}`; };
+  const K = { c: '⚠️ 주의', w: '🚨 경고', mb: '🚫 내전 금지', eb: '💸 경제활동 금지', jb: '🧑‍⚖️ 임티부 활동 중지' }, fmt = t => { const k = _amKst(t); return `${k.mo}/${k.d} ${_amP2(k.h)}:${_amP2(k.mi)}`; };
   const v = _jcView(u, cfg), on = _jcOn(u);
   const L = [];
   if (note) L.push(note, '');
@@ -13777,7 +14122,7 @@ function _jcMeText(u, cfg, hist, note) {
   if (v.anchor && v.nextCost) L.push(`🎮 판수: 쌓인 **${v.avail}판** · 다음 차감까지 **${Math.max(0, v.nextCost - v.avail)}판** 남음 (${v.nextCost}판마다 1개)`);
   if (on.length) {
     L.push('', '**지금 받은 처분**');
-    on.forEach(p => { if (p.k === 'mb' || p.k === 'eb') { L.push(`${K[p.k]} · ${fmt(p.t)} · ${String(p.why || '').slice(0, 60)} · **${fmt(p.until)}까지** ${p.k === 'eb' ? '송금 · 구매 · 카지노 · 업그레이드 불가 (보상은 끝난 뒤 지급)' : '내전 참가 불가'}`); return; } const d = p.k === 'w' ? cfg.dW : cfg.dC; L.push(`${K[p.k]} · ${fmt(p.t)} · ${String(p.why || '').slice(0, 60)}${p.noG ? ' · 판수 차감 없음' : ''}${d ? ` · ${fmt((p.t || 0) + d * 864e5)} 소멸` : ''}`); });
+    on.forEach(p => { if (p.k === 'mb' || p.k === 'eb' || p.k === 'jb') { L.push(`${K[p.k]} · ${fmt(p.t)} · ${String(p.why || '').slice(0, 60)} · **${fmt(p.until)}까지** ${p.k === 'eb' ? '송금 · 구매 · 카지노 · 업그레이드 불가 (보상은 끝난 뒤 지급)' : p.k === 'jb' ? '임시티어부 배심원 활동 불가' : '내전 참가 불가'}`); return; } const d = p.k === 'w' ? cfg.dW : cfg.dC; L.push(`${K[p.k]} · ${fmt(p.t)} · ${String(p.why || '').slice(0, 60)}${p.noG ? ' · 판수 차감 없음' : ''}${d ? ` · ${fmt((p.t || 0) + d * 864e5)} 소멸` : ''}`); });
   }
   if (hist && hist.length) { L.push('', '**범죄 이력 (최근 10개)**'); hist.slice(0, 10).forEach(h => L.push(`-# ${fmt(h.t)} · ${String(h.m || h.k).slice(0, 90)}`)); }
   if (u.upAt) L.push('', `-# 마지막 업데이트 ${fmt(u.upAt)}`);
@@ -17426,7 +17771,7 @@ function casinoBjSim(g, hands, seed) {
   return { rtp, edge: -ev, sd, se: sd / Math.sqrt(hands) };
 }
 
-const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' }, amFee: 0, vc: { on: false, min: 10, amt: 0, cap: 0 }, stb: { on: false, per: 10, amt: 0 } };
+const _PT_DEF = { unit: 'RC', name: '룽코인', feePct: 0, sendOn: true, attend: { on: false, amt: 10 }, match: { on: false, win: 0, lose: 0, host: 0 }, alert: { on: false, amt: 0, ch: '' }, amFee: 0, vc: { on: false, min: 10, amt: 0, cap: 0 }, stb: { on: false, per: 10, amt: 0 }, jury: { amt: 0 } };
 function _ptDay(ms) { return new Date((ms || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, ''); }
 function _ptInt(v) { const n = Math.floor(Number(v)); return isFinite(n) ? n : 0; }
 // ══════════════════════════════════════════════════════════════
@@ -17574,7 +17919,7 @@ async function _ptMatchReward(env, cid, mid) {
   return { ok: true, changed: changes.length, mint, burn };
 }
 // 🚨 큰 금액 이동 감시 — 설정한 금액 이상이 움직이면 로그에 big 표시 + 디스코드 알림
-const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상', ach: '🏆 업적 보상', achr: '🏆 업적 회수' , vc: '🎙️ 음성방 보상' };
+const _PT_BIG_NAME = { send: '💸 송금', grant: '🎁 지급', revoke: '↩️ 회수', buy: '🛍️ 상점 구매', refund: '↩️ 상점 환불', attend: '📅 출석 보상', match: '⚔️ 내전 보상', csv: '📄 CSV 반영', wm: '🎯 주간 미션 보상', ach: '🏆 업적 보상', achr: '🏆 업적 회수' , vc: '🎙️ 음성방 보상', jury: '🧑‍⚖️ 임티부 활동 보상' };
 function _ptIsBig(cfg, e) { const al = cfg && cfg.alert; return !!(al && al.on && _ptInt(al.amt) > 0 && _PT_BIG_NAME[e.k] && _ptInt(e.a) >= _ptInt(al.amt)); }
 function _ptBigLine(cfg, e) {
   const u = cfg.unit || '', f = (n) => _ptInt(n).toLocaleString('en-US');
@@ -17789,7 +18134,7 @@ async function handlePoints(request, env) {
   const dbUrl = env.FB_DATABASE_URL, authQ = env.FB_DB_SECRET ? '?auth=' + env.FB_DB_SECRET : '';
   const P = `${dbUrl}/points/${cid}`, QS = authQ ? authQ + '&' : '?';
   const rd = async (path) => { const r = await fetch(`${P}/${path}.json${authQ}`); return r.ok ? await r.json() : null; };
-  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}), match: Object.assign({}, _PT_DEF.match, c.match || {}), alert: Object.assign({}, _PT_DEF.alert, c.alert || {}), vc: Object.assign({}, _PT_DEF.vc, c.vc || {}), stb: Object.assign({}, _PT_DEF.stb, c.stb || {}) }); };
+  const cfgOf = async () => { const c = await rd('cfg') || {}; return Object.assign({}, _PT_DEF, c, { attend: Object.assign({}, _PT_DEF.attend, c.attend || {}), match: Object.assign({}, _PT_DEF.match, c.match || {}), alert: Object.assign({}, _PT_DEF.alert, c.alert || {}), vc: Object.assign({}, _PT_DEF.vc, c.vc || {}), stb: Object.assign({}, _PT_DEF.stb, c.stb || {}), jury: Object.assign({}, _PT_DEF.jury, c.jury || {}) }); };
   // 권한
   const session = body.token ? getSession(body.token) : null;
   const isMaster = !!(session && session.role === 'master');
@@ -18855,7 +19200,9 @@ async function handlePoints(request, env) {
     // 🎁 시작 자금 (지갑을 처음 만들 때 · 이 커뮤니티 내전 N판마다 X)
     const stb = c.stb ? { on: !!c.stb.on, per: Math.max(1, Math.min(1000, _ptInt(c.stb.per) || 10)), amt: Math.max(0, Math.min(1e6, _ptInt(c.stb.amt))) } : (prev0.stb || _PT_DEF.stb);
     if (stb.on && !(stb.amt > 0)) return json({ ok: false, error: '시작 자금 금액을 1 이상으로 넣어 주세요' }, 400);
-    const nx = { unit, name, feePct, sendOn, attend, match, alert, amFee, vc, stb };
+    // 🧑‍⚖️ 임시티어부 활동 보상 (토의가 마감될 때 의견을 낸 배심원마다 · 0 = 안 줌)
+    const jury = c.jury ? { amt: Math.max(0, Math.min(1e6, _ptInt(c.jury.amt))) } : (prev0.jury || _PT_DEF.jury);
+    const nx = { unit, name, feePct, sendOn, attend, match, alert, amFee, vc, stb, jury };
     await fetch(`${P}/cfg.json${authQ}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nx) });
     const ch = [];
     if (prev.unit !== unit || prev.name !== name) ch.push(`화폐 ${prev.name}(${prev.unit}) → ${name}(${unit})`);
@@ -18871,6 +19218,7 @@ async function handlePoints(request, env) {
     if (vtx(prev.vc) !== vtx(vc)) ch.push(`음성방 보상 ${vtx(prev.vc)} → ${vtx(vc)}`);
     const stx = (v) => v && v.on ? `${v.per}판마다 ${v.amt}` : '꺼짐';
     if (stx(prev.stb) !== stx(stb)) ch.push(`시작 자금 ${stx(prev.stb)} → ${stx(stb)}`);
+    if (_ptInt(prev.jury && prev.jury.amt) !== jury.amt) ch.push(`임티부 활동 보상 ${_ptInt(prev.jury && prev.jury.amt) || '없음'} → ${jury.amt || '없음'}`);
     if (ch.length) await record({ k: 'cfg', a: 0, by: await adminName(), m: ch.join(' · ') }, {});
     return json({ ok: true, cfg: nx });
   }

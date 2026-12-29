@@ -44,6 +44,21 @@ def _accounts(db, cid):
         "LEFT JOIN members m ON m.puuid=p.puuid GROUP BY p.puuid", (cid, cid))]
 
 
+# 사이트 레이더 '라인전' 축용 실제 라인전 값 (Riot 타임라인 · challenges — deeplol 없이도 쌓임)
+#   gd15 · csd15 · xpd15: 15분 맞라인 상대와의 골드 · CS · 경험치 차이 / laning_adv: 라인전 우위 비율 / plates: 포탑 방패
+#   값은 features.player_features 가 이미 판수 보정(stat_prior)까지 한 평균
+LANE_STATS = ("gd15", "csd15", "xpd15", "laning_adv", "plates")
+
+
+def _lane_stats(row):
+    out = {}
+    for k in LANE_STATS:
+        v = row.get(k)
+        if not _nan(v):
+            out[k] = round(float(v), 3)
+    return out
+
+
 def _community_players(db, cid, feats, P, hist, state):
     accounts = _accounts(db, cid)
     if not accounts:
@@ -75,6 +90,9 @@ def _community_players(db, cid, feats, P, hist, state):
             s, parts = score(pr[r])
             roles[r] = {"score": round(s, 4), "role_share": _r(pr[r].get("role_share")),
                         "role_wr": _r(pr[r].get("role_wr")), "parts": parts}
+            ln = _lane_stats(pr[r])
+            if ln:
+                roles[r]["lane"] = ln
         main = max(ROLES, key=lambda r: (pr[r].get("role_share") or 0))
         cs = state.get(a["puuid"], {"elo": 1500.0, "g": 0, "w": 0})
         key = _norm_id(a["game_name"], a["tag_line"])

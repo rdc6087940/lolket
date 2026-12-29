@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>임시티어부 · 룽잉닷컴</title><meta name="robots" content="noindex"><meta name="theme-color" content="#070B10"><link rel="icon" href="favicon.png">
+<meta property="og:title" content="임시티어 토의 결과서 · 룽잉닷컴 임시티어부"><meta property="og:description" content="어떤 절차와 사유로 임시티어가 정해졌는지 확인할 수 있어요"><meta property="og:image" content="https://roonging.com/og-image-v2.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#070B10;color:#E8EDF3;font-family:'IBM Plex Sans KR',sans-serif;min-height:100vh}body{background:radial-gradient(900px 400px at 50% -10%,rgba(230,162,60,.11),transparent 70%),#070B10}.pg-msg{max-width:420px;margin:80px auto;padding:24px;text-align:center;color:#8B95A3;font-size:14px;line-height:1.7}.pg-msg a{color:#F5CB86}</style>
+<script src="/rg-mobile.js?v=1" defer></script>
+</head><body>
+<div id="tj-root"></div>
+<script src="tempjury.js?v=5"></script>
+<script>
+// 관리자 로그인 · 디스코드 로그인은 홈(index) · 전적 페이지에서 한 것을 그대로 써요 · 권한은 서버가 확인해요
+(function () {
+  var q = new URLSearchParams(location.search), cid = q.get('cid') || '';
+  if (!/^[A-Za-z0-9_\-]{1,80}$/.test(cid)) { document.getElementById('tj-root').innerHTML = '<div class="pg-msg">커뮤니티 정보가 없어요.<br><a href="/">룽잉닷컴 홈으로</a></div>'; return; }
+  try { var cn = localStorage.getItem('pt_cname_' + cid); if (cn && !q.get('doc')) document.title = '임시티어부 · ' + cn; } catch (e) {}
+  tjOpen(cid, { doc: q.get('doc') || '', s: q.get('s') || '', puuid: q.get('puuid') || '', n: q.get('n') || '', tag: q.get('tag') || '', cur: q.get('cur') || '' });
+})();
+</script>
+</body></html>
